@@ -738,6 +738,94 @@ mod tests {
         assert!(engine.get_planet_full(at(2051), 15, 256).is_err());
     }
 
+    /// Before VSOP87's nominal window (2001 BCE) the same theory is extended
+    /// to 3100 BCE. Reference: JPL Horizons DE441, apparent geocentric
+    /// ecliptic longitude of date (quantity 31), UT epochs.
+    #[test]
+    fn ancient_positions_match_jpl() {
+        let engine = AstroEngine::new();
+        // JD (UT) -> Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune
+        let cases: [(f64, [f64; 9]); 3] = [
+            // -2499-06-15 (proleptic Gregorian) = 2500 BCE
+            (
+                808_119.0,
+                [
+                    81.4814432,
+                    145.2400135,
+                    97.3301261,
+                    119.6057323,
+                    154.0777222,
+                    203.2192036,
+                    87.9253287,
+                    49.3927718,
+                    131.0106802,
+                ],
+            ),
+            // -2999-06-15 = 3000 BCE
+            (
+                625_863.0,
+                [
+                    81.4633484,
+                    237.2966079,
+                    66.1695361,
+                    103.2291168,
+                    83.9764452,
+                    172.0145605,
+                    100.2262325,
+                    65.6581236,
+                    114.4360598,
+                ],
+            ),
+            // -3100-06-15 = 3101 BCE
+            (
+                588_974.0,
+                [
+                    81.9441665,
+                    164.5691197,
+                    108.9075996,
+                    77.5279458,
+                    148.9861445,
+                    15.2092814,
+                    295.0518347,
+                    351.3042465,
+                    251.4764672,
+                ],
+            ),
+        ];
+        for (jd, jpl) in cases {
+            let secs = ((jd - 2_440_587.5) * 86_400.0).round() as i64;
+            let time = Utc.timestamp_opt(secs, 0).unwrap();
+            for (id, want) in jpl.iter().enumerate() {
+                let lon = engine.get_planet_position(time, id as i32, 0).unwrap();
+                let diff = ((lon - want + 540.0).rem_euclid(360.0) - 180.0).abs();
+                // Planets measured within 0.07°, the Moon within 0.16° (ΔT model spread).
+                let tolerance = if id == 1 { 0.25 } else { 0.1 };
+                assert!(
+                    diff <= tolerance,
+                    "JD {jd} body {id}: {lon} vs {want} ({diff:.3}°)"
+                );
+            }
+        }
+    }
+
+    /// Before 3100 BCE there is no ephemeris; Pluto stays limited to 1885-2099.
+    #[test]
+    fn ancient_window_has_hard_edges() {
+        let engine = AstroEngine::new();
+        let at = |y| Utc.with_ymd_and_hms(y, 6, 1, 0, 0, 0).unwrap();
+        assert!(engine.get_planet_full(at(-3099), 0, 256).is_ok());
+        assert!(engine.get_planet_full(at(-3101), 0, 256).is_err());
+        assert!(engine.get_planet_full(at(-2999), 9, 256).is_err());
+        assert!(engine.get_planet_full(at(-2999), 15, 256).is_err());
+        // The lunar nodes are served too (Vedic Rahu/Ketu, Western True Node).
+        assert!(engine.get_planet_full(at(-2999), 10, 256).is_ok());
+        assert!(engine.get_planet_full(at(-2999), 11, 256).is_ok());
+        // Houses only need sidereal time and obliquity.
+        assert!(engine
+            .get_houses(at(-2999), 30.0, 31.2, b'P' as i32)
+            .is_ok());
+    }
+
     /// Pholus, Ceres, Pallas, Juno and Vesta have no reliable analytical
     /// ephemeris here, so they are reported unavailable instead of guessed.
     #[test]

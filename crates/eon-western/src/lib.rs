@@ -294,6 +294,18 @@ pub fn get_sign_ruler(sign_idx: usize) -> &'static str {
     }
 }
 
+/// Modern ruler of a sign when that body is in `planets`, otherwise its
+/// traditional ruler. Pluto is absent outside 1885-2099, so a Scorpio cusp in
+/// an ancient chart falls back to Mars instead of pointing at a missing body.
+fn available_ruler(sign_idx: usize, planets: &[WesternPlanetData]) -> &'static str {
+    let modern = get_sign_ruler(sign_idx);
+    if planets.iter().any(|p| p.name == modern) {
+        modern
+    } else {
+        get_traditional_ruler(sign_idx)
+    }
+}
+
 /// Domicile ruler of a sign using the seven classical planets only (no Uranus, Neptune or Pluto).
 pub fn get_traditional_ruler(sign_idx: usize) -> &'static str {
     match sign_idx % 12 {
@@ -482,7 +494,7 @@ pub fn calculate_house_rulerships(
     let mut result = Vec::new();
 
     for h in houses {
-        let ruler = get_sign_ruler(h.sign_index);
+        let ruler = available_ruler(h.sign_index, planets);
         let ruler_planet = planets.iter().find(|p| p.name == ruler);
 
         let ruler_in_house = ruler_planet.map(|p| p.house_number).unwrap_or(1);
@@ -793,10 +805,12 @@ pub fn calculate_western(
     for (id, name) in bodies {
         let (long, speed) = match engine.get_planet_full(datetime, id, flag) {
             Ok(position) => position,
-            // Chiron is only tabulated for 1950-2050 and the minor asteroids
-            // are unavailable. Skip them rather than turning an unavailable
-            // optional body into a fake zero-degree planet.
-            Err(_) if id >= 15 => continue,
+            // Pluto's analytical theory covers 1885-2099, Chiron is only
+            // tabulated for 1950-2050 and the minor asteroids are unavailable.
+            // Skip them rather than turning an unavailable optional body into
+            // a fake zero-degree planet, so charts outside those windows (back
+            // to 3100 BCE) still compute with the remaining bodies.
+            Err(_) if id == 9 || id >= 15 => continue,
             Err(error) => return Err(error.into()),
         };
         let sign_index = (long / 30.0).floor() as usize;
@@ -1014,7 +1028,7 @@ pub fn calculate_western(
     let dominant_modality = mo_vec[0].0.to_string();
 
     let asc_sign = (asc / 30.0).floor() as usize;
-    let chart_ruler = get_sign_ruler(asc_sign).to_string();
+    let chart_ruler = available_ruler(asc_sign, &planets).to_string();
 
     // Day/Night birth determination
     let sun_house = planets
@@ -1364,6 +1378,37 @@ pub fn calculate_secondary_progression(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Pluto's theory stops at 1885 and the ephemeris reaches back to 3100 BCE:
+    /// such charts drop Pluto and Chiron but keep every other body, and a
+    /// Scorpio ruler falls back to Mars.
+    #[test]
+    fn charts_outside_the_pluto_window_skip_pluto() {
+        use chrono::TimeZone;
+        for year in [1800, -500, -2999] {
+            let t = Utc.with_ymd_and_hms(year, 11, 5, 12, 0, 0).unwrap();
+            let chart = calculate_western(t, 30.0, 31.2, 'P').unwrap();
+            let names: Vec<&str> = chart.planets.iter().map(|p| p.name.as_str()).collect();
+            assert!(!names.contains(&"Pluto"), "{year}: {names:?}");
+            assert!(!names.contains(&"Chiron"), "{year}: {names:?}");
+            for body in [
+                "Sun",
+                "Moon",
+                "Mercury",
+                "Venus",
+                "Mars",
+                "Jupiter",
+                "Saturn",
+                "Uranus",
+                "Neptune",
+                "True Node",
+            ] {
+                assert!(names.contains(&body), "{year}: missing {body}");
+            }
+            assert_ne!(chart.chart_ruler, "Pluto");
+        }
+        assert_eq!(available_ruler(7, &[]), "Mars");
+    }
 
     #[test]
     fn test_angle_between() {

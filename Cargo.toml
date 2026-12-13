@@ -16,7 +16,7 @@ members = [
 ]
 
 [workspace.package]
-version = "2.0.1"
+version = "2.1.0"
 edition = "2021"
 authors = ["SJKim <sjkim1127@github.com>"]
 license = "MIT"
@@ -36,17 +36,17 @@ xalen-time = { version = "0.7", default-features = false }
 bincode = { version = "2", features = ["serde"] }
 clap = { version = "4.5", features = ["derive", "env"] }
 
-eon-core = { path = "crates/eon-core", version = "=2.0.1" }
-eon-data = { path = "crates/eon-data", version = "=2.0.1" }
-eon-astro = { path = "crates/eon-astro", version = "=2.0.1" }
-eon-saju = { path = "crates/eon-saju", version = "=2.0.1" }
-eon-vedic = { path = "crates/eon-vedic", version = "=2.0.1" }
-eon-zwds = { path = "crates/eon-zwds", version = "=2.0.1" }
-eon-western = { path = "crates/eon-western", version = "=2.0.1" }
-eon-human-design = { path = "crates/eon-human-design", version = "=2.0.1" }
-eon-qimen = { path = "crates/eon-qimen", version = "=2.0.1" }
-eon-numerology = { path = "crates/eon-numerology", version = "=2.0.1" }
-eon-service = { path = "crates/eon-service", version = "=2.0.1" }
+eon-core = { path = "crates/eon-core", version = "=2.1.0" }
+eon-data = { path = "crates/eon-data", version = "=2.1.0" }
+eon-astro = { path = "crates/eon-astro", version = "=2.1.0" }
+eon-saju = { path = "crates/eon-saju", version = "=2.1.0" }
+eon-vedic = { path = "crates/eon-vedic", version = "=2.1.0" }
+eon-zwds = { path = "crates/eon-zwds", version = "=2.1.0" }
+eon-western = { path = "crates/eon-western", version = "=2.1.0" }
+eon-human-design = { path = "crates/eon-human-design", version = "=2.1.0" }
+eon-qimen = { path = "crates/eon-qimen", version = "=2.1.0" }
+eon-numerology = { path = "crates/eon-numerology", version = "=2.1.0" }
+eon-service = { path = "crates/eon-service", version = "=2.1.0" }
 
 [profile.release]
 opt-level = 3         # Maximum speed optimization
