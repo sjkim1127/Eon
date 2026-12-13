@@ -256,6 +256,9 @@ dependencies = [
  "serde",
  "swisseph-rs",
  "thiserror",
+ "xalen-coords",
+ "xalen-ephem",
+ "xalen-time",
 ]
 
 [[package]]
@@ -755,6 +758,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "051eb1abcf10076295e815102942cc58f9d5e3b4560e46e53c21e8ff6f3af7b1"
 
 [[package]]
+name = "vsop87"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "37cde47f1fc639613a2a48a6a8685db063693c55ea6b09260b78f95c9e775575"
+
+[[package]]
 name = "wasm-bindgen"
 version = "0.2.130"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -864,6 +873,84 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
  "windows-link",
+]
+
+[[package]]
+name = "xalen-ayanamsa"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3424eecc3185f19c1230d79856fceba93009b555cd53612def17a3cc24e7dbba"
+dependencies = [
+ "serde",
+ "xalen-coords",
+ "xalen-star-anchors",
+ "xalen-time",
+]
+
+[[package]]
+name = "xalen-coords"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a9ccf761849a8a8cad69adfb0f2dd00c557885bacf0a46b6312b344b892300c0"
+dependencies = [
+ "serde",
+ "thiserror",
+ "xalen-time",
+]
+
+[[package]]
+name = "xalen-ephem"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6924e6d4b1d46f9d00fd7eab236c7256f9dbd8ce827c9d97bae54e3b40a3c484"
+dependencies = [
+ "serde",
+ "thiserror",
+ "vsop87",
+ "xalen-ayanamsa",
+ "xalen-coords",
+ "xalen-houses",
+ "xalen-stars",
+ "xalen-time",
+]
+
+[[package]]
+name = "xalen-houses"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "13f549b4efa4a5de4e7adf9dc96ee3febc7478fe60638eb62ff0411c82bb867b"
+dependencies = [
+ "serde",
+ "thiserror",
+ "xalen-coords",
+ "xalen-time",
+]
+
+[[package]]
+name = "xalen-star-anchors"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f8bb6fde591dbe43d2db89ef157f7731a01bfa1c8b896fa7daf5de0839232825"
+
+[[package]]
+name = "xalen-stars"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0784d995c7f4898f8af360c69e7c181f6ee7c9f486676ad65c002f14d399db41"
+dependencies = [
+ "serde",
+ "xalen-coords",
+ "xalen-time",
+]
+
+[[package]]
+name = "xalen-time"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7582fa1ab50f5c7dee62853f3576e2f2e564f1ddd5c5c3cdc77c740754efe507"
+dependencies = [
+ "serde",
+ "thiserror",
 ]
 
 [[package]]

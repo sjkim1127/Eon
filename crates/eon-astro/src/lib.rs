@@ -1,13 +1,24 @@
 //! eon-astro: High-precision pure-Rust astronomical calculation engine.
 //!
-//! Based on `swisseph-rs` (pure-Rust port of Swiss Ephemeris), running Moshier analytical
-//! astronomical algorithms in 100% Rust without external C/FFI toolchains.
+//! The ephemeris backend is selected with cargo features; both are 100% Rust
+//! with no external C/FFI toolchain or data files:
+//!
+//! - `swisseph` (default): `swisseph-rs`, a port of Swiss Ephemeris running the
+//!   Moshier analytical ephemeris. Licensed AGPL-3.0-or-later.
+//! - `xalen`: `xalen-ephem`, VSOP87 / ELP2000 analytical theories. Apache-2.0.
+//!
+//! All public APIs keep Swiss Ephemeris numbering (planet IDs, flag bits,
+//! house-system letters, sidereal modes) whichever backend is active.
+
+#[cfg(not(any(feature = "swisseph", feature = "xalen")))]
+compile_error!("eon-astro needs at least one ephemeris backend: enable `swisseph` or `xalen`");
+
+#[cfg(feature = "swisseph")]
+mod swisseph_backend;
+#[cfg(feature = "xalen")]
+mod xalen_backend;
 
 use chrono::{DateTime, Datelike, Timelike, Utc};
-use std::sync::LazyLock;
-use swisseph::{
-    date::julday, Body, CalcFlags, CalendarType, Ephemeris, EphemerisConfig, HouseSystem,
-};
 
 /// Astronomical calculation errors
 #[derive(Debug, thiserror::Error, serde::Serialize, Clone, PartialEq, Eq)]
@@ -16,7 +27,7 @@ pub enum AstroError {
     #[error("Mutex lock poisoned")]
     LockPoisoned,
 
-    #[error("Swiss Ephemeris error: {0}")]
+    #[error("Ephemeris error: {0}")]
     FfiError(String),
 
     #[error("Failed to calculate houses")]
@@ -27,49 +38,77 @@ pub enum AstroError {
     )]
     InvalidCoordinates,
 
-    #[error("Invalid Swiss Ephemeris house system code: {0}")]
+    #[error("Invalid house system code: {0}")]
     InvalidHouseSystem(i32),
 }
 
-static GLOBAL_EPH: LazyLock<Ephemeris> = LazyLock::new(|| {
-    Ephemeris::new(EphemerisConfig::default()).expect("failed to initialize swisseph ephemeris")
-});
+/// Ephemeris backend used by an [`AstroEngine`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Backend {
+    /// Swiss Ephemeris / Moshier via `swisseph-rs` (AGPL-3.0-or-later).
+    #[cfg(feature = "swisseph")]
+    Swisseph,
+    /// VSOP87 / ELP2000 via `xalen-ephem` (Apache-2.0).
+    #[cfg(feature = "xalen")]
+    Xalen,
+}
 
-fn planet_id_to_body(planet_id: i32) -> Result<Body, AstroError> {
-    match planet_id {
-        0 => Ok(Body::Sun),
-        1 => Ok(Body::Moon),
-        2 => Ok(Body::Mercury),
-        3 => Ok(Body::Venus),
-        4 => Ok(Body::Mars),
-        5 => Ok(Body::Jupiter),
-        6 => Ok(Body::Saturn),
-        7 => Ok(Body::Uranus),
-        8 => Ok(Body::Neptune),
-        9 => Ok(Body::Pluto),
-        10 => Ok(Body::MeanNode),
-        11 => Ok(Body::TrueNode),
-        12 => Ok(Body::MeanApogee), // Black Moon Lilith (mean apogee)
-        13 => Ok(Body::OscuApogee),
-        14 => Ok(Body::Earth),
-        15 => Ok(Body::Chiron),
-        16 => Ok(Body::Pholus),
-        17 => Ok(Body::Ceres),
-        18 => Ok(Body::Pallas),
-        19 => Ok(Body::Juno),
-        20 => Ok(Body::Vesta),
-        _ => Err(AstroError::FfiError(format!(
-            "Unsupported planet ID: {planet_id}"
-        ))),
+impl Backend {
+    /// Every backend compiled into this build.
+    pub const ALL: &'static [Backend] = &[
+        #[cfg(feature = "swisseph")]
+        Backend::Swisseph,
+        #[cfg(feature = "xalen")]
+        Backend::Xalen,
+    ];
+}
+
+impl Default for Backend {
+    /// Swiss Ephemeris when compiled in, otherwise xalen.
+    fn default() -> Self {
+        Self::ALL[0]
     }
 }
 
+/// Julian Day (UT) for a proleptic Gregorian calendar date and fractional hour.
+///
+/// Meeus, *Astronomical Algorithms*, ch. 7; identical to `swe_julday` with
+/// `SE_GREG_CAL`.
+fn julian_day_gregorian(year: i32, month: i32, day: i32, hour: f64) -> f64 {
+    let (y, m) = if month <= 2 {
+        (year - 1, month + 12)
+    } else {
+        (year, month)
+    };
+    let a = y.div_euclid(100);
+    let b = 2 - a + a.div_euclid(4);
+    (365.25 * (f64::from(y) + 4716.0)).floor()
+        + (30.6001 * f64::from(m + 1)).floor()
+        + f64::from(day)
+        + f64::from(b)
+        - 1524.5
+        + hour / 24.0
+}
+
 #[derive(Debug, Clone, Copy, Default)]
-pub struct AstroEngine;
+pub struct AstroEngine {
+    backend: Backend,
+}
 
 impl AstroEngine {
+    /// Engine on the default backend (see [`Backend::default`]).
     pub fn new() -> Self {
-        Self
+        Self::default()
+    }
+
+    /// Engine on an explicit backend.
+    pub fn with_backend(backend: Backend) -> Self {
+        Self { backend }
+    }
+
+    /// The backend this engine computes with.
+    pub fn backend(&self) -> Backend {
+        self.backend
     }
 
     /// Convert Chrono DateTime to Julian Day.
@@ -82,16 +121,12 @@ impl AstroEngine {
             + (dt.second() as f64 / 3600.0)
             + (dt.timestamp_subsec_nanos() as f64 / 3_600_000_000_000.0);
 
-        julday(year, month, day, hour, CalendarType::Gregorian)
+        julian_day_gregorian(year, month, day, hour)
     }
 
     /// Calculate tropical longitude of the Sun at a given datetime.
     pub fn get_sun_longitude(&self, datetime: DateTime<Utc>) -> Result<f64, AstroError> {
-        let julian_day = self.to_julian_day(datetime);
-        let res = GLOBAL_EPH
-            .calc_ut(julian_day, Body::Sun, CalcFlags::SPEED | CalcFlags::MOSEPH)
-            .map_err(|e| AstroError::FfiError(e.to_string()))?;
-        Ok(res.data[0])
+        self.get_planet_position(datetime, 0, 0)
     }
 
     /// Calculate the 24 solar term index (0~23) for a given datetime.
@@ -234,30 +269,12 @@ impl AstroEngine {
         flag: i32,
     ) -> Result<(f64, f64), AstroError> {
         let julian_day = self.to_julian_day(datetime);
-        let body = planet_id_to_body(planet_id)?;
-
-        let mut flags = CalcFlags::MOSEPH;
-        if flag & 256 != 0 {
-            flags |= CalcFlags::SPEED;
+        match self.backend {
+            #[cfg(feature = "swisseph")]
+            Backend::Swisseph => swisseph_backend::planet_full(julian_day, planet_id, flag),
+            #[cfg(feature = "xalen")]
+            Backend::Xalen => xalen_backend::planet_full(julian_day, planet_id, flag),
         }
-        if flag & 2048 != 0 {
-            flags |= CalcFlags::EQUATORIAL;
-        }
-        if flag & 16 != 0 {
-            flags |= CalcFlags::TRUEPOS;
-        }
-        if flag & 8 != 0 {
-            flags |= CalcFlags::HELCTR;
-        }
-        if flag & 65536 != 0 {
-            flags |= CalcFlags::SIDEREAL;
-        }
-
-        let res = GLOBAL_EPH
-            .calc_ut(julian_day, body, flags)
-            .map_err(|e| AstroError::FfiError(e.to_string()))?;
-
-        Ok((res.data[0], res.data[3])) // Longitude, Speed
     }
 
     /// Calculate position of planet, moon, or node (for Vedic/Western astrology).
@@ -282,17 +299,17 @@ impl AstroEngine {
 
         let sign = |longitude: f64| (longitude.rem_euclid(360.0) / 30.0).floor() as i32;
         let mut before_time = start_time;
-        let mut before_sign = sign(self.get_planet_position(before_time, planet_id, 256)?);
+        let mut before_sign = sign(self.get_planet_position(before_time, planet_id, 0)?);
 
         for _ in 0..1100 {
             let after_time = before_time + Duration::days(1);
-            let after_sign = sign(self.get_planet_position(after_time, planet_id, 256)?);
+            let after_sign = sign(self.get_planet_position(after_time, planet_id, 0)?);
             if after_sign != before_sign {
                 let mut low = before_time;
                 let mut high = after_time;
                 while (high - low).num_seconds() > 1 {
                     let mid = low + (high - low) / 2;
-                    if sign(self.get_planet_position(mid, planet_id, 256)?) == before_sign {
+                    if sign(self.get_planet_position(mid, planet_id, 0)?) == before_sign {
                         low = mid;
                     } else {
                         high = mid;
@@ -320,17 +337,17 @@ impl AstroEngine {
 
         let sign = |longitude: f64| (longitude.rem_euclid(360.0) / 30.0).floor() as i32;
         let mut after_time = end_time;
-        let mut after_sign = sign(self.get_planet_position(after_time, planet_id, 256)?);
+        let mut after_sign = sign(self.get_planet_position(after_time, planet_id, 0)?);
 
         for _ in 0..1100 {
             let before_time = after_time - Duration::days(1);
-            let before_sign = sign(self.get_planet_position(before_time, planet_id, 256)?);
+            let before_sign = sign(self.get_planet_position(before_time, planet_id, 0)?);
             if before_sign != after_sign {
                 let mut low = before_time;
                 let mut high = after_time;
                 while (high - low).num_seconds() > 1 {
                     let mid = low + (high - low) / 2;
-                    if sign(self.get_planet_position(mid, planet_id, 256)?) == after_sign {
+                    if sign(self.get_planet_position(mid, planet_id, 0)?) == after_sign {
                         high = mid;
                     } else {
                         low = mid;
@@ -363,17 +380,17 @@ impl AstroEngine {
         let sign =
             |longitude: f64| ((longitude - ayanamsa).rem_euclid(360.0) / 30.0).floor() as i32;
         let mut after_time = end_time;
-        let mut after_sign = sign(self.get_planet_position(after_time, planet_id, 256)?);
+        let mut after_sign = sign(self.get_planet_position(after_time, planet_id, 0)?);
 
         for _ in 0..1100 {
             let before_time = after_time - Duration::days(1);
-            let before_sign = sign(self.get_planet_position(before_time, planet_id, 256)?);
+            let before_sign = sign(self.get_planet_position(before_time, planet_id, 0)?);
             if before_sign != after_sign {
                 let mut low = before_time;
                 let mut high = after_time;
                 while (high - low).num_seconds() > 1 {
                     let mid = low + (high - low) / 2;
-                    if sign(self.get_planet_position(mid, planet_id, 256)?) == after_sign {
+                    if sign(self.get_planet_position(mid, planet_id, 0)?) == after_sign {
                         high = mid;
                     } else {
                         low = mid;
@@ -397,13 +414,12 @@ impl AstroEngine {
         planet_id: i32,
     ) -> Result<(f64, f64), AstroError> {
         let julian_day = self.to_julian_day(datetime);
-        let body = planet_id_to_body(planet_id)?;
-
-        let res = GLOBAL_EPH
-            .calc_ut(julian_day, body, CalcFlags::EQUATORIAL | CalcFlags::MOSEPH)
-            .map_err(|e| AstroError::FfiError(e.to_string()))?;
-
-        Ok((res.data[0], res.data[1])) // RA, Declination
+        match self.backend {
+            #[cfg(feature = "swisseph")]
+            Backend::Swisseph => swisseph_backend::planet_equatorial(julian_day, planet_id),
+            #[cfg(feature = "xalen")]
+            Backend::Xalen => xalen_backend::planet_equatorial(julian_day, planet_id),
+        }
     }
 
     /// Find the nearest New Moon occurring before or at the given datetime.
@@ -435,7 +451,7 @@ impl AstroEngine {
 
         // 1. Initial angular difference check (Newton-Raphson approximation seed)
         let sun_l = self.get_sun_longitude(t)?;
-        let moon_l = self.get_planet_position(t, 1, 256)?;
+        let moon_l = self.get_planet_position(t, 1, 0)?;
         let diff = (moon_l - sun_l + 360.0) % 360.0;
 
         // Relative speed of Moon vs Sun is ~12.19 deg/day
@@ -445,7 +461,7 @@ impl AstroEngine {
         // 2. Convergence loop
         for _ in 0..10 {
             let s = self.get_sun_longitude(t)?;
-            let m = self.get_planet_position(t, 1, 256)?;
+            let m = self.get_planet_position(t, 1, 0)?;
             let d = (m - s + 360.0) % 360.0;
 
             let mut err = target_diff - d;
@@ -540,27 +556,14 @@ impl AstroEngine {
             return Err(AstroError::InvalidHouseSystem(house_system));
         }
 
-        let Ok(hsys) = HouseSystem::try_from(house_system as u8) else {
-            return Err(AstroError::InvalidHouseSystem(house_system));
-        };
-
+        let hsys = house_system as u8;
         let julian_day = self.to_julian_day(datetime);
-        let res = GLOBAL_EPH
-            .houses_ex(julian_day, CalcFlags::MOSEPH, latitude, longitude, hsys)
-            .map_err(|_| AstroError::HouseCalculationError)?;
-
-        let cusps_vec = res.cusps[1..=12].to_vec();
-        let mut ascmc = [0.0; 10];
-        ascmc[0] = res.ascmc.ascendant;
-        ascmc[1] = res.ascmc.mc;
-        ascmc[2] = res.ascmc.armc;
-        ascmc[3] = res.ascmc.vertex;
-        ascmc[4] = res.ascmc.equatorial_ascendant;
-        ascmc[5] = res.ascmc.coascendant_koch;
-        ascmc[6] = res.ascmc.coascendant_munkasey;
-        ascmc[7] = res.ascmc.polar_ascendant;
-
-        Ok((cusps_vec, ascmc))
+        match self.backend {
+            #[cfg(feature = "swisseph")]
+            Backend::Swisseph => swisseph_backend::houses(julian_day, latitude, longitude, hsys),
+            #[cfg(feature = "xalen")]
+            Backend::Xalen => xalen_backend::houses(julian_day, latitude, longitude, hsys),
+        }
     }
 
     /// Calculate Ayanamsa value at a given datetime (default: Lahiri).
@@ -580,173 +583,272 @@ impl AstroEngine {
         ayan_t0: f64,
     ) -> f64 {
         let julian_day = self.to_julian_day(datetime);
-        let mut config = GLOBAL_EPH.config().clone();
-        config.set_sidereal_mode(method_id, t0, ayan_t0);
-
-        let dt = swisseph::deltat::calc_deltat(julian_day, &config);
-        GLOBAL_EPH
-            .get_ayanamsa_ex_with_config(julian_day + dt, CalcFlags::empty(), &config)
-            .unwrap_or(0.0)
+        match self.backend {
+            #[cfg(feature = "swisseph")]
+            Backend::Swisseph => swisseph_backend::ayanamsa(julian_day, method_id, t0, ayan_t0),
+            #[cfg(feature = "xalen")]
+            Backend::Xalen => xalen_backend::ayanamsa(julian_day, method_id, t0, ayan_t0),
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{AstroEngine, AstroError};
+    use super::{AstroEngine, AstroError, Backend};
     use chrono::{TimeZone, Utc};
     use std::thread;
+
+    /// One engine per backend compiled into this build.
+    fn engines() -> impl Iterator<Item = AstroEngine> {
+        Backend::ALL.iter().copied().map(AstroEngine::with_backend)
+    }
+
+    #[test]
+    fn julian_day_matches_reference_epochs() {
+        // Meeus, Astronomical Algorithms, examples 7.a / 7.b and J2000.0.
+        assert_eq!(super::julian_day_gregorian(2000, 1, 1, 12.0), 2_451_545.0);
+        assert_eq!(
+            super::julian_day_gregorian(1957, 10, 4, 19.26),
+            2_436_116.302_5
+        );
+        assert_eq!(super::julian_day_gregorian(1600, 1, 1, 0.0), 2_305_447.5);
+        assert_eq!(super::julian_day_gregorian(1988, 6, 19, 12.0), 2_447_332.0);
+    }
+
+    #[cfg(feature = "swisseph")]
+    #[test]
+    fn julian_day_matches_swe_julday() {
+        for (y, m, d, h) in [
+            (-500, 3, 1, 0.0),
+            (1582, 10, 15, 6.5),
+            (1900, 2, 28, 23.999),
+            (2024, 2, 29, 12.25),
+            (2400, 12, 31, 18.0),
+        ] {
+            let ours = super::julian_day_gregorian(y, m, d, h);
+            let swiss = super::swisseph_backend::julday_gregorian(y, m, d, h);
+            assert!(
+                (ours - swiss).abs() < 1e-9,
+                "{y}-{m}-{d}: {ours} vs {swiss}"
+            );
+        }
+    }
 
     #[test]
     fn sidereal_mode_and_ayanamsa_are_atomic_across_threads() {
         let time = Utc.with_ymd_and_hms(2020, 1, 1, 0, 0, 0).unwrap();
-        let expected_lahiri = AstroEngine::new().get_ayanamsa_ut_for_mode(time, 1, 0.0, 0.0);
-        let expected_raman = AstroEngine::new().get_ayanamsa_ut_for_mode(time, 3, 0.0, 0.0);
+        for engine in engines() {
+            let expected_lahiri = engine.get_ayanamsa_ut_for_mode(time, 1, 0.0, 0.0);
+            let expected_raman = engine.get_ayanamsa_ut_for_mode(time, 3, 0.0, 0.0);
+            assert!((expected_lahiri - expected_raman).abs() > 1e-3);
 
-        let handles = (0..16)
-            .map(|i| {
-                thread::spawn(move || {
-                    let engine = AstroEngine::new();
-                    let method = if i % 2 == 0 { 1 } else { 3 };
-                    let actual = engine.get_ayanamsa_ut_for_mode(time, method, 0.0, 0.0);
-                    let expected = if method == 1 {
-                        expected_lahiri
-                    } else {
-                        expected_raman
-                    };
-                    assert!((actual - expected).abs() < 1e-12);
+            let handles = (0..16)
+                .map(|i| {
+                    thread::spawn(move || {
+                        let method = if i % 2 == 0 { 1 } else { 3 };
+                        let actual = engine.get_ayanamsa_ut_for_mode(time, method, 0.0, 0.0);
+                        let expected = if method == 1 {
+                            expected_lahiri
+                        } else {
+                            expected_raman
+                        };
+                        assert!((actual - expected).abs() < 1e-12);
+                    })
                 })
-            })
-            .collect::<Vec<_>>();
+                .collect::<Vec<_>>();
 
-        for handle in handles {
-            handle.join().unwrap();
+            for handle in handles {
+                handle.join().unwrap();
+            }
         }
     }
 
     #[test]
     fn houses_reject_non_finite_or_out_of_range_coordinates() {
-        let engine = AstroEngine::new();
         let time = Utc.with_ymd_and_hms(2024, 4, 15, 12, 0, 0).unwrap();
+        for engine in engines() {
+            for (lat, lon) in [
+                (90.0001, 0.0),
+                (-90.0001, 0.0),
+                (0.0, 180.0001),
+                (0.0, f64::NAN),
+            ] {
+                assert_eq!(
+                    engine.get_houses(time, lat, lon, b'W' as i32),
+                    Err(AstroError::InvalidCoordinates)
+                );
+            }
 
-        for (lat, lon) in [
-            (90.0001, 0.0),
-            (-90.0001, 0.0),
-            (0.0, 180.0001),
-            (0.0, f64::NAN),
-        ] {
+            assert!(engine.get_houses(time, 90.0, 180.0, b'W' as i32).is_ok());
+            assert!(engine.get_houses(time, 0.0, 0.0, b'V' as i32).is_ok());
             assert_eq!(
-                engine.get_houses(time, lat, lon, b'W' as i32),
-                Err(AstroError::InvalidCoordinates)
+                engine.get_houses(time, 0.0, 0.0, b'Z' as i32),
+                Err(AstroError::InvalidHouseSystem(b'Z' as i32))
             );
         }
-
-        assert!(engine.get_houses(time, 90.0, 180.0, b'W' as i32).is_ok());
-        assert!(engine.get_houses(time, 0.0, 0.0, b'V' as i32).is_ok());
-        assert_eq!(
-            engine.get_houses(time, 0.0, 0.0, b'Z' as i32),
-            Err(AstroError::InvalidHouseSystem(b'Z' as i32))
-        );
     }
 
     #[test]
     fn finds_next_solar_rasi_entry() {
-        let engine = AstroEngine::new();
         let start = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();
-        let entry = engine.find_next_planet_sign_entry(start, 0).unwrap();
+        for engine in engines() {
+            let entry = engine.find_next_planet_sign_entry(start, 0).unwrap();
 
-        assert!(entry >= Utc.with_ymd_and_hms(2024, 1, 19, 0, 0, 0).unwrap());
-        assert!(entry <= Utc.with_ymd_and_hms(2024, 1, 22, 0, 0, 0).unwrap());
-        let before = engine
-            .get_planet_position(entry - chrono::Duration::seconds(2), 0, 256)
-            .unwrap();
-        let after = engine
-            .get_planet_position(entry + chrono::Duration::seconds(2), 0, 256)
-            .unwrap();
-        assert_ne!((before / 30.0).floor(), (after / 30.0).floor());
+            assert!(entry >= Utc.with_ymd_and_hms(2024, 1, 19, 0, 0, 0).unwrap());
+            assert!(entry <= Utc.with_ymd_and_hms(2024, 1, 22, 0, 0, 0).unwrap());
+            let before = engine
+                .get_planet_position(entry - chrono::Duration::seconds(2), 0, 256)
+                .unwrap();
+            let after = engine
+                .get_planet_position(entry + chrono::Duration::seconds(2), 0, 256)
+                .unwrap();
+            assert_ne!((before / 30.0).floor(), (after / 30.0).floor());
+        }
     }
 
     #[test]
     fn finds_next_lunar_rasi_entry() {
-        let engine = AstroEngine::new();
         let start = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();
-        let entry = engine.find_next_planet_sign_entry(start, 1).unwrap();
+        for engine in engines() {
+            let entry = engine.find_next_planet_sign_entry(start, 1).unwrap();
 
-        assert!(entry > start);
-        assert!(entry <= start + chrono::Duration::days(4));
-        let before = engine
-            .get_planet_position(entry - chrono::Duration::seconds(2), 1, 256)
-            .unwrap();
-        let after = engine
-            .get_planet_position(entry + chrono::Duration::seconds(2), 1, 256)
-            .unwrap();
-        assert_ne!((before / 30.0).floor(), (after / 30.0).floor());
+            assert!(entry > start);
+            assert!(entry <= start + chrono::Duration::days(4));
+            let before = engine
+                .get_planet_position(entry - chrono::Duration::seconds(2), 1, 256)
+                .unwrap();
+            let after = engine
+                .get_planet_position(entry + chrono::Duration::seconds(2), 1, 256)
+                .unwrap();
+            assert_ne!((before / 30.0).floor(), (after / 30.0).floor());
+        }
     }
 
     #[test]
     fn finds_previous_solar_rasi_entry() {
-        let engine = AstroEngine::new();
         let end = Utc.with_ymd_and_hms(2024, 2, 1, 0, 0, 0).unwrap();
-        let entry = engine.find_previous_planet_sign_entry(end, 0).unwrap();
+        for engine in engines() {
+            let entry = engine.find_previous_planet_sign_entry(end, 0).unwrap();
 
-        assert!(entry >= Utc.with_ymd_and_hms(2024, 1, 19, 0, 0, 0).unwrap());
-        assert!(entry <= Utc.with_ymd_and_hms(2024, 1, 22, 0, 0, 0).unwrap());
-        assert!(entry < end);
+            assert!(entry >= Utc.with_ymd_and_hms(2024, 1, 19, 0, 0, 0).unwrap());
+            assert!(entry <= Utc.with_ymd_and_hms(2024, 1, 22, 0, 0, 0).unwrap());
+            assert!(entry < end);
+        }
     }
 
     #[test]
     fn finds_previous_sidereal_solar_rasi_entry() {
-        let engine = AstroEngine::new();
         let end = Utc.with_ymd_and_hms(2024, 3, 1, 0, 0, 0).unwrap();
-        let entry = engine
-            .find_previous_planet_sidereal_sign_entry(end, 0, 24.0)
-            .unwrap();
+        for engine in engines() {
+            let entry = engine
+                .find_previous_planet_sidereal_sign_entry(end, 0, 24.0)
+                .unwrap();
 
-        assert!(entry >= Utc.with_ymd_and_hms(2024, 2, 12, 0, 0, 0).unwrap());
-        assert!(entry <= Utc.with_ymd_and_hms(2024, 2, 16, 0, 0, 0).unwrap());
+            assert!(entry >= Utc.with_ymd_and_hms(2024, 2, 12, 0, 0, 0).unwrap());
+            assert!(entry <= Utc.with_ymd_and_hms(2024, 2, 16, 0, 0, 0).unwrap());
+        }
     }
 
     #[test]
     fn rejects_non_finite_sidereal_ayanamsa() {
-        let engine = AstroEngine::new();
         let time = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();
-
-        for ayanamsa in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            assert!(engine
-                .find_previous_planet_sidereal_sign_entry(time, 0, ayanamsa)
-                .is_err());
+        for engine in engines() {
+            for ayanamsa in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                assert!(engine
+                    .find_previous_planet_sidereal_sign_entry(time, 0, ayanamsa)
+                    .is_err());
+            }
         }
     }
 
     #[test]
     fn finds_previous_sidereal_saturn_rasi_entry() {
-        let engine = AstroEngine::new();
         let end = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();
-        let entry = engine
-            .find_previous_planet_sidereal_sign_entry(end, 6, 24.0)
-            .unwrap();
+        for engine in engines() {
+            let entry = engine
+                .find_previous_planet_sidereal_sign_entry(end, 6, 24.0)
+                .unwrap();
 
-        assert!(entry >= Utc.with_ymd_and_hms(2023, 1, 15, 0, 0, 0).unwrap());
-        assert!(entry <= Utc.with_ymd_and_hms(2023, 1, 20, 0, 0, 0).unwrap());
+            assert!(entry >= Utc.with_ymd_and_hms(2023, 1, 15, 0, 0, 0).unwrap());
+            assert!(entry <= Utc.with_ymd_and_hms(2023, 1, 20, 0, 0, 0).unwrap());
+        }
     }
 
-    #[test]
-    fn solar_term_crossings_match_swiss_ephemeris_oracle() {
-        let engine = AstroEngine::new();
-        let year_start = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();
-        let expected = [
+    /// Swiss Ephemeris oracle for four 2024 solar terms.
+    fn solar_term_oracle() -> [chrono::DateTime<Utc>; 4] {
+        [
             Utc.with_ymd_and_hms(2024, 2, 4, 8, 27, 8).unwrap(),
             Utc.with_ymd_and_hms(2024, 5, 5, 0, 10, 4).unwrap(),
             Utc.with_ymd_and_hms(2024, 8, 7, 0, 9, 15).unwrap(),
             Utc.with_ymd_and_hms(2024, 11, 6, 22, 20, 5).unwrap(),
-        ];
+        ]
+    }
 
-        for (term_idx, expected_time) in [0u8, 6, 12, 18].into_iter().zip(expected) {
+    fn assert_solar_terms_within(engine: AstroEngine, tolerance_secs: i64) {
+        let year_start = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();
+        for (term_idx, expected_time) in [0u8, 6, 12, 18].into_iter().zip(solar_term_oracle()) {
             let actual = engine.find_solar_term_time(year_start, term_idx).unwrap();
             assert!(
-                (actual - expected_time).num_seconds().abs() <= 2,
-                "term {term_idx} differs by {} seconds",
+                (actual - expected_time).num_seconds().abs() <= tolerance_secs,
+                "{:?} term {term_idx} differs by {} seconds",
+                engine.backend(),
                 (actual - expected_time).num_seconds()
             );
         }
+    }
+
+    #[cfg(feature = "swisseph")]
+    #[test]
+    fn solar_term_crossings_match_swiss_ephemeris_oracle() {
+        assert_solar_terms_within(AstroEngine::with_backend(Backend::Swisseph), 2);
+    }
+
+    /// VSOP87 differs from Swiss/Moshier by ~0.2-0.6" in solar longitude
+    /// (a few seconds of time); the backend comparison measured <= 16 s over
+    /// 1600-2099.
+    #[cfg(feature = "xalen")]
+    #[test]
+    fn solar_term_crossings_stay_close_to_swiss_ephemeris_oracle() {
+        assert_solar_terms_within(AstroEngine::with_backend(Backend::Xalen), 20);
+    }
+
+    /// Chiron and the main-belt asteroids need Swiss data files under the
+    /// swisseph backend; xalen computes them from Keplerian elements.
+    #[cfg(feature = "xalen")]
+    #[test]
+    fn xalen_computes_chiron_and_asteroids() {
+        let engine = AstroEngine::with_backend(Backend::Xalen);
+        let time = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();
+        for id in 15..=20 {
+            let (lon, speed) = engine.get_planet_full(time, id, 256).unwrap();
+            assert!((0.0..360.0).contains(&lon), "body {id}: {lon}");
+            assert!(speed.is_finite() && speed.abs() < 1.0, "body {id}: {speed}");
+        }
+    }
+
+    /// The analytical Pluto theory only covers 1885-2099: it must fail loudly
+    /// outside that window rather than extrapolate.
+    #[cfg(feature = "xalen")]
+    #[test]
+    fn xalen_pluto_is_limited_to_1885_2099() {
+        let engine = AstroEngine::with_backend(Backend::Xalen);
+        let inside = Utc.with_ymd_and_hms(2099, 6, 1, 0, 0, 0).unwrap();
+        let after = Utc.with_ymd_and_hms(2100, 6, 1, 0, 0, 0).unwrap();
+        let before = Utc.with_ymd_and_hms(1884, 6, 1, 0, 0, 0).unwrap();
+        assert!(engine.get_planet_full(inside, 9, 256).is_ok());
+        assert!(engine.get_planet_full(after, 9, 256).is_err());
+        assert!(engine.get_planet_full(before, 9, 256).is_err());
+    }
+
+    #[cfg(feature = "xalen")]
+    #[test]
+    fn xalen_rejects_unsupported_frame_flags() {
+        let engine = AstroEngine::with_backend(Backend::Xalen);
+        let time = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();
+        for flag in [8, 16, 2048, 65536] {
+            assert!(engine.get_planet_full(time, 0, 256 | flag).is_err());
+        }
+        // Ephemeris-source bits only choose a source and are accepted.
+        assert!(engine.get_planet_full(time, 0, 256 | 2 | 4).is_ok());
     }
 }

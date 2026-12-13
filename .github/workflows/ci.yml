@@ -25,6 +25,10 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Run Clippy Linter
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Run Clippy Linter (eon-astro xalen backend)
+        run: |
+          cargo clippy -p eon-astro --all-targets --features xalen -- -D warnings
+          cargo clippy -p eon-astro --all-targets --no-default-features --features xalen -- -D warnings
 
   test:
     name: Test & Coverage
@@ -39,6 +43,8 @@ jobs:
         uses: taiki-e/install-action@cargo-llvm-cov
       - name: Run Tests & Generate Coverage
         run: cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
+      - name: Test eon-astro on the xalen backend only
+        run: cargo test -p eon-astro --no-default-features --features xalen
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:

@@ -8,14 +8,24 @@ description = "High-precision astronomical engine for Eon"
 repository.workspace = true
 
 [dependencies]
-swisseph.workspace = true
+swisseph = { workspace = true, optional = true }
+xalen-ephem = { workspace = true, optional = true }
+xalen-coords = { workspace = true, optional = true }
+xalen-time = { workspace = true, optional = true }
 chrono.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 
 [features]
-default = []
+default = ["swisseph"]
+# Swiss Ephemeris (Moshier) backend via swisseph-rs. AGPL-3.0-or-later.
+swisseph = ["dep:swisseph"]
+# VSOP87 / ELP2000 analytical backend via xalen-ephem. Apache-2.0.
+xalen = ["dep:xalen-ephem", "dep:xalen-coords", "dep:xalen-time"]
 
+[[example]]
+name = "compare_backends"
+required-features = ["swisseph", "xalen"]
 
 [lints]
 workspace = true
