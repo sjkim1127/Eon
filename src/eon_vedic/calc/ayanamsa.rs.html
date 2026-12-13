@@ -2,23 +2,25 @@
 <a href=#2 id=2 data-nosnippet>2</a><span class="kw">use </span>chrono::{DateTime, Utc};
 <a href=#3 id=3 data-nosnippet>3</a><span class="kw">use </span>eon_astro::AstroEngine;
 <a href=#4 id=4 data-nosnippet>4</a>
-<a href=#5 id=5 data-nosnippet>5</a><span class="doccomment">/// Calculate Ayanamsa (Precession correction) using Swiss Ephemeris
-<a href=#6 id=6 data-nosnippet>6</a></span><span class="kw">pub fn </span>get_ayanamsa(astro: <span class="kw-2">&amp;</span>AstroEngine, time: DateTime&lt;Utc&gt;, method: AyanamsaSystem) -&gt; f64 {
-<a href=#7 id=7 data-nosnippet>7</a>    <span class="comment">// 1. Set Sidereal Mode based on config
-<a href=#8 id=8 data-nosnippet>8</a>    </span><span class="kw">let </span>method_id = <span class="kw">match </span>method {
-<a href=#9 id=9 data-nosnippet>9</a>        AyanamsaSystem::Lahiri =&gt; <span class="number">1</span>,       <span class="comment">// SE_SIDM_LAHIRI
-<a href=#10 id=10 data-nosnippet>10</a>        </span>AyanamsaSystem::FaganBradley =&gt; <span class="number">0</span>, <span class="comment">// SE_SIDM_FAGAN_BRADLEY
-<a href=#11 id=11 data-nosnippet>11</a>        </span>AyanamsaSystem::Raman =&gt; <span class="number">3</span>,        <span class="comment">// SE_SIDM_RAMAN
-<a href=#12 id=12 data-nosnippet>12</a>        </span>AyanamsaSystem::Krishnamurti =&gt; <span class="number">5</span>, <span class="comment">// SE_SIDM_KRISHNAMURTI
-<a href=#13 id=13 data-nosnippet>13</a>    </span>};
-<a href=#14 id=14 data-nosnippet>14</a>
-<a href=#15 id=15 data-nosnippet>15</a>    <span class="comment">// Keep mode selection and calculation in one critical section because
-<a href=#16 id=16 data-nosnippet>16</a>    // Swiss Ephemeris stores the sidereal mode process-wide.
-<a href=#17 id=17 data-nosnippet>17</a>    </span>astro.get_ayanamsa_ut_for_mode(time, method_id, <span class="number">0.0</span>, <span class="number">0.0</span>)
-<a href=#18 id=18 data-nosnippet>18</a>}
-<a href=#19 id=19 data-nosnippet>19</a>
-<a href=#20 id=20 data-nosnippet>20</a><span class="doccomment">/// Helper for default Lahiri Ayanamsa
-<a href=#21 id=21 data-nosnippet>21</a></span><span class="kw">pub fn </span>get_lahiri_ayanamsa(astro: <span class="kw-2">&amp;</span>AstroEngine, time: DateTime&lt;Utc&gt;) -&gt; f64 {
-<a href=#22 id=22 data-nosnippet>22</a>    get_ayanamsa(astro, time, AyanamsaSystem::Lahiri)
-<a href=#23 id=23 data-nosnippet>23</a>}
+<a href=#5 id=5 data-nosnippet>5</a><span class="doccomment">/// Calculate Ayanamsa (precession correction) for a sidereal system.
+<a href=#6 id=6 data-nosnippet>6</a>///
+<a href=#7 id=7 data-nosnippet>7</a>/// Method IDs follow Swiss Ephemeris `SE_SIDM_*` numbering.
+<a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">pub fn </span>get_ayanamsa(astro: <span class="kw-2">&amp;</span>AstroEngine, time: DateTime&lt;Utc&gt;, method: AyanamsaSystem) -&gt; f64 {
+<a href=#9 id=9 data-nosnippet>9</a>    <span class="comment">// 1. Set Sidereal Mode based on config
+<a href=#10 id=10 data-nosnippet>10</a>    </span><span class="kw">let </span>method_id = <span class="kw">match </span>method {
+<a href=#11 id=11 data-nosnippet>11</a>        AyanamsaSystem::Lahiri =&gt; <span class="number">1</span>,       <span class="comment">// SE_SIDM_LAHIRI
+<a href=#12 id=12 data-nosnippet>12</a>        </span>AyanamsaSystem::FaganBradley =&gt; <span class="number">0</span>, <span class="comment">// SE_SIDM_FAGAN_BRADLEY
+<a href=#13 id=13 data-nosnippet>13</a>        </span>AyanamsaSystem::Raman =&gt; <span class="number">3</span>,        <span class="comment">// SE_SIDM_RAMAN
+<a href=#14 id=14 data-nosnippet>14</a>        </span>AyanamsaSystem::Krishnamurti =&gt; <span class="number">5</span>, <span class="comment">// SE_SIDM_KRISHNAMURTI
+<a href=#15 id=15 data-nosnippet>15</a>    </span>};
+<a href=#16 id=16 data-nosnippet>16</a>
+<a href=#17 id=17 data-nosnippet>17</a>    <span class="comment">// The engine evaluates the mode statelessly, so concurrent callers with
+<a href=#18 id=18 data-nosnippet>18</a>    // different systems cannot interfere.
+<a href=#19 id=19 data-nosnippet>19</a>    </span>astro.get_ayanamsa_ut_for_mode(time, method_id, <span class="number">0.0</span>, <span class="number">0.0</span>)
+<a href=#20 id=20 data-nosnippet>20</a>}
+<a href=#21 id=21 data-nosnippet>21</a>
+<a href=#22 id=22 data-nosnippet>22</a><span class="doccomment">/// Helper for default Lahiri Ayanamsa
+<a href=#23 id=23 data-nosnippet>23</a></span><span class="kw">pub fn </span>get_lahiri_ayanamsa(astro: <span class="kw-2">&amp;</span>AstroEngine, time: DateTime&lt;Utc&gt;) -&gt; f64 {
+<a href=#24 id=24 data-nosnippet>24</a>    get_ayanamsa(astro, time, AyanamsaSystem::Lahiri)
+<a href=#25 id=25 data-nosnippet>25</a>}
 </code></pre></div></section></main></body></html>

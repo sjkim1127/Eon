@@ -901,129 +901,136 @@
 <a href=#901 id=901 data-nosnippet>901</a>
 <a href=#902 id=902 data-nosnippet>902</a>    <span class="doccomment">/// Golden chart cross-checked against an independent implementation on swisseph
 <a href=#903 id=903 data-nosnippet>903</a>    /// (1990-05-15 01:30 UTC): personality Sun 23.6, design Sun 30.2, profile 6/2.
-<a href=#904 id=904 data-nosnippet>904</a>    </span><span class="attr">#[test]
-<a href=#905 id=905 data-nosnippet>905</a>    </span><span class="kw">fn </span>golden_chart_1990_05_15() {
-<a href=#906 id=906 data-nosnippet>906</a>        <span class="kw">let </span>engine = AstroEngine::new();
-<a href=#907 id=907 data-nosnippet>907</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">1</span>, <span class="number">30</span>, <span class="number">0</span>).unwrap();
-<a href=#908 id=908 data-nosnippet>908</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
-<a href=#909 id=909 data-nosnippet>909</a>
-<a href=#910 id=910 data-nosnippet>910</a>        <span class="macro">assert_eq!</span>(r.chart_type, <span class="string">"Projector"</span>);
-<a href=#911 id=911 data-nosnippet>911</a>        <span class="macro">assert_eq!</span>(r.profile, <span class="string">"6/2"</span>);
-<a href=#912 id=912 data-nosnippet>912</a>        <span class="macro">assert_eq!</span>(r.authority, <span class="string">"Emotional"</span>);
-<a href=#913 id=913 data-nosnippet>913</a>        <span class="macro">assert_eq!</span>(r.definition_type, <span class="string">"Split Definition"</span>);
-<a href=#914 id=914 data-nosnippet>914</a>
-<a href=#915 id=915 data-nosnippet>915</a>        <span class="kw">let </span>p_sun = <span class="kw-2">&amp;</span>r.personality[<span class="string">"Sun"</span>];
-<a href=#916 id=916 data-nosnippet>916</a>        <span class="kw">let </span>d_sun = <span class="kw-2">&amp;</span>r.design[<span class="string">"Sun"</span>];
-<a href=#917 id=917 data-nosnippet>917</a>        <span class="macro">assert_eq!</span>((p_sun.gate, p_sun.line), (<span class="number">23</span>, <span class="number">6</span>));
-<a href=#918 id=918 data-nosnippet>918</a>        <span class="macro">assert_eq!</span>((d_sun.gate, d_sun.line), (<span class="number">30</span>, <span class="number">2</span>));
-<a href=#919 id=919 data-nosnippet>919</a>
-<a href=#920 id=920 data-nosnippet>920</a>        <span class="kw">let </span><span class="kw-2">mut </span>gates: Vec&lt;u8&gt; = r.active_gates.to_vec();
-<a href=#921 id=921 data-nosnippet>921</a>        gates.sort_unstable();
-<a href=#922 id=922 data-nosnippet>922</a>        <span class="macro">assert_eq!</span>(
-<a href=#923 id=923 data-nosnippet>923</a>            gates,
-<a href=#924 id=924 data-nosnippet>924</a>            <span class="macro">vec!</span>[<span class="number">1</span>, <span class="number">7</span>, <span class="number">13</span>, <span class="number">15</span>, <span class="number">19</span>, <span class="number">21</span>, <span class="number">22</span>, <span class="number">23</span>, <span class="number">24</span>, <span class="number">29</span>, <span class="number">30</span>, <span class="number">32</span>, <span class="number">33</span>, <span class="number">38</span>, <span class="number">41</span>, <span class="number">43</span>, <span class="number">52</span>, <span class="number">54</span>, <span class="number">58</span>, <span class="number">61</span>]
-<a href=#925 id=925 data-nosnippet>925</a>        );
-<a href=#926 id=926 data-nosnippet>926</a>        <span class="kw">let </span><span class="kw-2">mut </span>channels = r.active_channels.clone();
-<a href=#927 id=927 data-nosnippet>927</a>        channels.sort_unstable();
-<a href=#928 id=928 data-nosnippet>928</a>        <span class="macro">assert_eq!</span>(
-<a href=#929 id=929 data-nosnippet>929</a>            channels,
-<a href=#930 id=930 data-nosnippet>930</a>            <span class="macro">vec!</span>[(<span class="number">13</span>, <span class="number">33</span>), (<span class="number">23</span>, <span class="number">43</span>), (<span class="number">24</span>, <span class="number">61</span>), (<span class="number">30</span>, <span class="number">41</span>), (<span class="number">32</span>, <span class="number">54</span>)]
-<a href=#931 id=931 data-nosnippet>931</a>        );
-<a href=#932 id=932 data-nosnippet>932</a>    }
-<a href=#933 id=933 data-nosnippet>933</a>
-<a href=#934 id=934 data-nosnippet>934</a>    <span class="attr">#[test]
-<a href=#935 id=935 data-nosnippet>935</a>    </span><span class="kw">fn </span>design_time_is_88_degrees_of_solar_arc_before_birth() {
-<a href=#936 id=936 data-nosnippet>936</a>        <span class="kw">let </span>engine = AstroEngine::new();
-<a href=#937 id=937 data-nosnippet>937</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">1</span>, <span class="number">30</span>, <span class="number">0</span>).unwrap();
-<a href=#938 id=938 data-nosnippet>938</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
-<a href=#939 id=939 data-nosnippet>939</a>        <span class="kw">let </span>p = r.personality[<span class="string">"Sun"</span>].degree;
-<a href=#940 id=940 data-nosnippet>940</a>        <span class="kw">let </span>d = r.design[<span class="string">"Sun"</span>].degree;
-<a href=#941 id=941 data-nosnippet>941</a>        <span class="kw">let </span>arc = (p - d + <span class="number">360.0</span>) % <span class="number">360.0</span>;
-<a href=#942 id=942 data-nosnippet>942</a>        <span class="macro">assert!</span>((arc - <span class="number">88.0</span>).abs() &lt; <span class="number">1e-3</span>, <span class="string">"solar arc was {arc}"</span>);
-<a href=#943 id=943 data-nosnippet>943</a>    }
-<a href=#944 id=944 data-nosnippet>944</a>
-<a href=#945 id=945 data-nosnippet>945</a>    <span class="attr">#[test]
-<a href=#946 id=946 data-nosnippet>946</a>    </span><span class="kw">fn </span>golden_chart_circuitry() {
-<a href=#947 id=947 data-nosnippet>947</a>        <span class="kw">let </span>engine = AstroEngine::new();
-<a href=#948 id=948 data-nosnippet>948</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">1</span>, <span class="number">30</span>, <span class="number">0</span>).unwrap();
-<a href=#949 id=949 data-nosnippet>949</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
-<a href=#950 id=950 data-nosnippet>950</a>        <span class="kw">let </span>c = <span class="kw-2">&amp;</span>r.circuitry;
+<a href=#904 id=904 data-nosnippet>904</a>    /// Chiron activates gate 39 on both sides (personality 39.4, design 39.2),
+<a href=#905 id=905 data-nosnippet>905</a>    /// matching the gates JPL Horizons' Chiron longitudes map to.
+<a href=#906 id=906 data-nosnippet>906</a>    </span><span class="attr">#[test]
+<a href=#907 id=907 data-nosnippet>907</a>    </span><span class="kw">fn </span>golden_chart_1990_05_15() {
+<a href=#908 id=908 data-nosnippet>908</a>        <span class="kw">let </span>engine = AstroEngine::new();
+<a href=#909 id=909 data-nosnippet>909</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">1</span>, <span class="number">30</span>, <span class="number">0</span>).unwrap();
+<a href=#910 id=910 data-nosnippet>910</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
+<a href=#911 id=911 data-nosnippet>911</a>
+<a href=#912 id=912 data-nosnippet>912</a>        <span class="macro">assert_eq!</span>(r.chart_type, <span class="string">"Projector"</span>);
+<a href=#913 id=913 data-nosnippet>913</a>        <span class="macro">assert_eq!</span>(r.profile, <span class="string">"6/2"</span>);
+<a href=#914 id=914 data-nosnippet>914</a>        <span class="macro">assert_eq!</span>(r.authority, <span class="string">"Emotional"</span>);
+<a href=#915 id=915 data-nosnippet>915</a>        <span class="macro">assert_eq!</span>(r.definition_type, <span class="string">"Split Definition"</span>);
+<a href=#916 id=916 data-nosnippet>916</a>
+<a href=#917 id=917 data-nosnippet>917</a>        <span class="kw">let </span>p_sun = <span class="kw-2">&amp;</span>r.personality[<span class="string">"Sun"</span>];
+<a href=#918 id=918 data-nosnippet>918</a>        <span class="kw">let </span>d_sun = <span class="kw-2">&amp;</span>r.design[<span class="string">"Sun"</span>];
+<a href=#919 id=919 data-nosnippet>919</a>        <span class="macro">assert_eq!</span>((p_sun.gate, p_sun.line), (<span class="number">23</span>, <span class="number">6</span>));
+<a href=#920 id=920 data-nosnippet>920</a>        <span class="macro">assert_eq!</span>((d_sun.gate, d_sun.line), (<span class="number">30</span>, <span class="number">2</span>));
+<a href=#921 id=921 data-nosnippet>921</a>
+<a href=#922 id=922 data-nosnippet>922</a>        <span class="kw">let </span><span class="kw-2">mut </span>gates: Vec&lt;u8&gt; = r.active_gates.to_vec();
+<a href=#923 id=923 data-nosnippet>923</a>        gates.sort_unstable();
+<a href=#924 id=924 data-nosnippet>924</a>        <span class="macro">assert_eq!</span>(
+<a href=#925 id=925 data-nosnippet>925</a>            gates,
+<a href=#926 id=926 data-nosnippet>926</a>            <span class="macro">vec!</span>[<span class="number">1</span>, <span class="number">7</span>, <span class="number">13</span>, <span class="number">15</span>, <span class="number">19</span>, <span class="number">21</span>, <span class="number">22</span>, <span class="number">23</span>, <span class="number">24</span>, <span class="number">29</span>, <span class="number">30</span>, <span class="number">32</span>, <span class="number">33</span>, <span class="number">38</span>, <span class="number">39</span>, <span class="number">41</span>, <span class="number">43</span>, <span class="number">52</span>, <span class="number">54</span>, <span class="number">58</span>, <span class="number">61</span>]
+<a href=#927 id=927 data-nosnippet>927</a>        );
+<a href=#928 id=928 data-nosnippet>928</a>
+<a href=#929 id=929 data-nosnippet>929</a>        <span class="kw">let </span>p_chiron = <span class="kw-2">&amp;</span>r.personality[<span class="string">"Chiron"</span>];
+<a href=#930 id=930 data-nosnippet>930</a>        <span class="kw">let </span>d_chiron = <span class="kw-2">&amp;</span>r.design[<span class="string">"Chiron"</span>];
+<a href=#931 id=931 data-nosnippet>931</a>        <span class="macro">assert_eq!</span>((p_chiron.gate, p_chiron.line), (<span class="number">39</span>, <span class="number">4</span>));
+<a href=#932 id=932 data-nosnippet>932</a>        <span class="macro">assert_eq!</span>((d_chiron.gate, d_chiron.line), (<span class="number">39</span>, <span class="number">2</span>));
+<a href=#933 id=933 data-nosnippet>933</a>        <span class="kw">let </span><span class="kw-2">mut </span>channels = r.active_channels.clone();
+<a href=#934 id=934 data-nosnippet>934</a>        channels.sort_unstable();
+<a href=#935 id=935 data-nosnippet>935</a>        <span class="macro">assert_eq!</span>(
+<a href=#936 id=936 data-nosnippet>936</a>            channels,
+<a href=#937 id=937 data-nosnippet>937</a>            <span class="macro">vec!</span>[(<span class="number">13</span>, <span class="number">33</span>), (<span class="number">23</span>, <span class="number">43</span>), (<span class="number">24</span>, <span class="number">61</span>), (<span class="number">30</span>, <span class="number">41</span>), (<span class="number">32</span>, <span class="number">54</span>)]
+<a href=#938 id=938 data-nosnippet>938</a>        );
+<a href=#939 id=939 data-nosnippet>939</a>    }
+<a href=#940 id=940 data-nosnippet>940</a>
+<a href=#941 id=941 data-nosnippet>941</a>    <span class="attr">#[test]
+<a href=#942 id=942 data-nosnippet>942</a>    </span><span class="kw">fn </span>design_time_is_88_degrees_of_solar_arc_before_birth() {
+<a href=#943 id=943 data-nosnippet>943</a>        <span class="kw">let </span>engine = AstroEngine::new();
+<a href=#944 id=944 data-nosnippet>944</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">1</span>, <span class="number">30</span>, <span class="number">0</span>).unwrap();
+<a href=#945 id=945 data-nosnippet>945</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
+<a href=#946 id=946 data-nosnippet>946</a>        <span class="kw">let </span>p = r.personality[<span class="string">"Sun"</span>].degree;
+<a href=#947 id=947 data-nosnippet>947</a>        <span class="kw">let </span>d = r.design[<span class="string">"Sun"</span>].degree;
+<a href=#948 id=948 data-nosnippet>948</a>        <span class="kw">let </span>arc = (p - d + <span class="number">360.0</span>) % <span class="number">360.0</span>;
+<a href=#949 id=949 data-nosnippet>949</a>        <span class="macro">assert!</span>((arc - <span class="number">88.0</span>).abs() &lt; <span class="number">1e-3</span>, <span class="string">"solar arc was {arc}"</span>);
+<a href=#950 id=950 data-nosnippet>950</a>    }
 <a href=#951 id=951 data-nosnippet>951</a>
-<a href=#952 id=952 data-nosnippet>952</a>        <span class="comment">// Channels 13-33, 23-43, 24-61, 30-41, 32-54.
-<a href=#953 id=953 data-nosnippet>953</a>        </span><span class="macro">assert_eq!</span>(c.channels.len(), r.active_channels.len());
-<a href=#954 id=954 data-nosnippet>954</a>        <span class="kw">let </span>group_of = |ch: (u8, u8)| c.channels.iter().find(|x| x.channel == ch).unwrap().group;
-<a href=#955 id=955 data-nosnippet>955</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">13</span>, <span class="number">33</span>)), CircuitGroup::Sensing);
-<a href=#956 id=956 data-nosnippet>956</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">30</span>, <span class="number">41</span>)), CircuitGroup::Sensing);
-<a href=#957 id=957 data-nosnippet>957</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">23</span>, <span class="number">43</span>)), CircuitGroup::Knowing);
-<a href=#958 id=958 data-nosnippet>958</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">24</span>, <span class="number">61</span>)), CircuitGroup::Knowing);
-<a href=#959 id=959 data-nosnippet>959</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">32</span>, <span class="number">54</span>)), CircuitGroup::Defense);
-<a href=#960 id=960 data-nosnippet>960</a>        <span class="macro">assert_eq!</span>(c.circuit_counts[<span class="kw-2">&amp;</span>Circuit::Collective], <span class="number">2</span>);
-<a href=#961 id=961 data-nosnippet>961</a>        <span class="macro">assert_eq!</span>(c.circuit_counts[<span class="kw-2">&amp;</span>Circuit::Individual], <span class="number">2</span>);
-<a href=#962 id=962 data-nosnippet>962</a>        <span class="macro">assert_eq!</span>(c.circuit_counts[<span class="kw-2">&amp;</span>Circuit::Tribal], <span class="number">1</span>);
-<a href=#963 id=963 data-nosnippet>963</a>        <span class="macro">assert_eq!</span>(c.dominant_circuit, <span class="prelude-val">None</span>);
-<a href=#964 id=964 data-nosnippet>964</a>        <span class="macro">assert_eq!</span>(r.authority_ko, <span class="string">"감정 권위"</span>);
-<a href=#965 id=965 data-nosnippet>965</a>    }
-<a href=#966 id=966 data-nosnippet>966</a>
-<a href=#967 id=967 data-nosnippet>967</a>    <span class="doccomment">/// 2000-02-23 16:00 UTC has no defined center at all: a Reflector.
-<a href=#968 id=968 data-nosnippet>968</a>    </span><span class="attr">#[test]
-<a href=#969 id=969 data-nosnippet>969</a>    </span><span class="kw">fn </span>reflector_chart_gets_lunar_authority() {
-<a href=#970 id=970 data-nosnippet>970</a>        <span class="kw">let </span>engine = AstroEngine::new();
-<a href=#971 id=971 data-nosnippet>971</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">2000</span>, <span class="number">2</span>, <span class="number">23</span>, <span class="number">16</span>, <span class="number">0</span>, <span class="number">0</span>).unwrap();
-<a href=#972 id=972 data-nosnippet>972</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
-<a href=#973 id=973 data-nosnippet>973</a>        <span class="macro">assert_eq!</span>(r.chart_type, <span class="string">"Reflector"</span>);
-<a href=#974 id=974 data-nosnippet>974</a>        <span class="macro">assert!</span>(r.defined_centers.is_empty());
-<a href=#975 id=975 data-nosnippet>975</a>        <span class="macro">assert_eq!</span>(r.authority, <span class="string">"Lunar"</span>);
-<a href=#976 id=976 data-nosnippet>976</a>        <span class="macro">assert_eq!</span>(r.authority_ko, authority_name_ko(<span class="string">"Lunar"</span>));
-<a href=#977 id=977 data-nosnippet>977</a>        <span class="macro">assert!</span>(r.circuitry.channels.is_empty());
-<a href=#978 id=978 data-nosnippet>978</a>        <span class="macro">assert_eq!</span>(r.circuitry.dominant_circuit, <span class="prelude-val">None</span>);
-<a href=#979 id=979 data-nosnippet>979</a>    }
-<a href=#980 id=980 data-nosnippet>980</a>
-<a href=#981 id=981 data-nosnippet>981</a>    <span class="attr">#[test]
-<a href=#982 id=982 data-nosnippet>982</a>    </span><span class="kw">fn </span>non_reflector_authorities_are_unchanged() {
-<a href=#983 id=983 data-nosnippet>983</a>        <span class="kw">for </span>(gates, auth) <span class="kw">in </span>[
-<a href=#984 id=984 data-nosnippet>984</a>            (<span class="kw-2">&amp;</span>[<span class="number">35u8</span>, <span class="number">36</span>][..], <span class="string">"Emotional"</span>),
-<a href=#985 id=985 data-nosnippet>985</a>            (<span class="kw-2">&amp;</span>[<span class="number">5</span>, <span class="number">15</span>], <span class="string">"Sacral"</span>),
-<a href=#986 id=986 data-nosnippet>986</a>            (<span class="kw-2">&amp;</span>[<span class="number">16</span>, <span class="number">48</span>], <span class="string">"Splenic"</span>),
-<a href=#987 id=987 data-nosnippet>987</a>            (<span class="kw-2">&amp;</span>[<span class="number">21</span>, <span class="number">45</span>], <span class="string">"Ego"</span>),
-<a href=#988 id=988 data-nosnippet>988</a>            (<span class="kw-2">&amp;</span>[<span class="number">7</span>, <span class="number">31</span>], <span class="string">"Self-Projected"</span>),
-<a href=#989 id=989 data-nosnippet>989</a>            (<span class="kw-2">&amp;</span>[<span class="number">64</span>, <span class="number">47</span>], <span class="string">"Mental/Outer"</span>),
-<a href=#990 id=990 data-nosnippet>990</a>        ] {
-<a href=#991 id=991 data-nosnippet>991</a>            <span class="macro">assert_eq!</span>(analyse(gates).<span class="number">1</span>, auth, <span class="string">"gates {gates:?}"</span>);
-<a href=#992 id=992 data-nosnippet>992</a>            <span class="macro">assert_ne!</span>(authority_name_ko(auth), <span class="string">""</span>);
-<a href=#993 id=993 data-nosnippet>993</a>        }
-<a href=#994 id=994 data-nosnippet>994</a>    }
-<a href=#995 id=995 data-nosnippet>995</a>
-<a href=#996 id=996 data-nosnippet>996</a>    <span class="attr">#[test]
-<a href=#997 id=997 data-nosnippet>997</a>    </span><span class="kw">fn </span>line_fixation_is_surfaced_from_the_table() {
-<a href=#998 id=998 data-nosnippet>998</a>        <span class="kw">let </span>engine = AstroEngine::new();
-<a href=#999 id=999 data-nosnippet>999</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">1</span>, <span class="number">30</span>, <span class="number">0</span>).unwrap();
-<a href=#1000 id=1000 data-nosnippet>1000</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
-<a href=#1001 id=1001 data-nosnippet>1001</a>        <span class="kw">for </span>p <span class="kw">in </span>r.personality.values().chain(r.design.values()) {
-<a href=#1002 id=1002 data-nosnippet>1002</a>            <span class="kw">let </span>want = db::get_line_fixation(p.gate, p.line);
-<a href=#1003 id=1003 data-nosnippet>1003</a>            <span class="kw">match </span><span class="kw-2">&amp;</span>p.fixation {
-<a href=#1004 id=1004 data-nosnippet>1004</a>                <span class="prelude-val">Some</span>(f) =&gt; {
-<a href=#1005 id=1005 data-nosnippet>1005</a>                    <span class="macro">assert_eq!</span>(f.exaltation_planet.as_deref(), want.exaltation_planet);
-<a href=#1006 id=1006 data-nosnippet>1006</a>                    <span class="macro">assert_eq!</span>(f.detriment_planet.as_deref(), want.detriment_planet);
-<a href=#1007 id=1007 data-nosnippet>1007</a>                }
-<a href=#1008 id=1008 data-nosnippet>1008</a>                <span class="prelude-val">None </span>=&gt; {
-<a href=#1009 id=1009 data-nosnippet>1009</a>                    <span class="macro">assert!</span>(want.exaltation_planet.is_none() &amp;&amp; want.detriment_planet.is_none())
-<a href=#1010 id=1010 data-nosnippet>1010</a>                }
-<a href=#1011 id=1011 data-nosnippet>1011</a>            }
-<a href=#1012 id=1012 data-nosnippet>1012</a>        }
-<a href=#1013 id=1013 data-nosnippet>1013</a>    }
-<a href=#1014 id=1014 data-nosnippet>1014</a>
-<a href=#1015 id=1015 data-nosnippet>1015</a>    <span class="attr">#[test]
-<a href=#1016 id=1016 data-nosnippet>1016</a>    </span><span class="kw">fn </span>old_json_without_new_fields_still_deserializes() {
-<a href=#1017 id=1017 data-nosnippet>1017</a>        <span class="kw">let </span>engine = AstroEngine::new();
-<a href=#1018 id=1018 data-nosnippet>1018</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">1</span>, <span class="number">30</span>, <span class="number">0</span>).unwrap();
-<a href=#1019 id=1019 data-nosnippet>1019</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
-<a href=#1020 id=1020 data-nosnippet>1020</a>        <span class="kw">let </span><span class="kw-2">mut </span>v = serde_json::to_value(<span class="kw-2">&amp;</span>r).unwrap();
-<a href=#1021 id=1021 data-nosnippet>1021</a>        <span class="kw">let </span>o = v.as_object_mut().unwrap();
-<a href=#1022 id=1022 data-nosnippet>1022</a>        o.remove(<span class="string">"circuitry"</span>);
-<a href=#1023 id=1023 data-nosnippet>1023</a>        o.remove(<span class="string">"authority_ko"</span>);
-<a href=#1024 id=1024 data-nosnippet>1024</a>        <span class="kw">let </span>back: HumanDesignResult = serde_json::from_value(v).unwrap();
-<a href=#1025 id=1025 data-nosnippet>1025</a>        <span class="macro">assert!</span>(back.circuitry.channels.is_empty());
-<a href=#1026 id=1026 data-nosnippet>1026</a>        <span class="macro">assert_eq!</span>(back.authority, r.authority);
-<a href=#1027 id=1027 data-nosnippet>1027</a>    }
-<a href=#1028 id=1028 data-nosnippet>1028</a>}
+<a href=#952 id=952 data-nosnippet>952</a>    <span class="attr">#[test]
+<a href=#953 id=953 data-nosnippet>953</a>    </span><span class="kw">fn </span>golden_chart_circuitry() {
+<a href=#954 id=954 data-nosnippet>954</a>        <span class="kw">let </span>engine = AstroEngine::new();
+<a href=#955 id=955 data-nosnippet>955</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">1</span>, <span class="number">30</span>, <span class="number">0</span>).unwrap();
+<a href=#956 id=956 data-nosnippet>956</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
+<a href=#957 id=957 data-nosnippet>957</a>        <span class="kw">let </span>c = <span class="kw-2">&amp;</span>r.circuitry;
+<a href=#958 id=958 data-nosnippet>958</a>
+<a href=#959 id=959 data-nosnippet>959</a>        <span class="comment">// Channels 13-33, 23-43, 24-61, 30-41, 32-54.
+<a href=#960 id=960 data-nosnippet>960</a>        </span><span class="macro">assert_eq!</span>(c.channels.len(), r.active_channels.len());
+<a href=#961 id=961 data-nosnippet>961</a>        <span class="kw">let </span>group_of = |ch: (u8, u8)| c.channels.iter().find(|x| x.channel == ch).unwrap().group;
+<a href=#962 id=962 data-nosnippet>962</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">13</span>, <span class="number">33</span>)), CircuitGroup::Sensing);
+<a href=#963 id=963 data-nosnippet>963</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">30</span>, <span class="number">41</span>)), CircuitGroup::Sensing);
+<a href=#964 id=964 data-nosnippet>964</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">23</span>, <span class="number">43</span>)), CircuitGroup::Knowing);
+<a href=#965 id=965 data-nosnippet>965</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">24</span>, <span class="number">61</span>)), CircuitGroup::Knowing);
+<a href=#966 id=966 data-nosnippet>966</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">32</span>, <span class="number">54</span>)), CircuitGroup::Defense);
+<a href=#967 id=967 data-nosnippet>967</a>        <span class="macro">assert_eq!</span>(c.circuit_counts[<span class="kw-2">&amp;</span>Circuit::Collective], <span class="number">2</span>);
+<a href=#968 id=968 data-nosnippet>968</a>        <span class="macro">assert_eq!</span>(c.circuit_counts[<span class="kw-2">&amp;</span>Circuit::Individual], <span class="number">2</span>);
+<a href=#969 id=969 data-nosnippet>969</a>        <span class="macro">assert_eq!</span>(c.circuit_counts[<span class="kw-2">&amp;</span>Circuit::Tribal], <span class="number">1</span>);
+<a href=#970 id=970 data-nosnippet>970</a>        <span class="macro">assert_eq!</span>(c.dominant_circuit, <span class="prelude-val">None</span>);
+<a href=#971 id=971 data-nosnippet>971</a>        <span class="macro">assert_eq!</span>(r.authority_ko, <span class="string">"감정 권위"</span>);
+<a href=#972 id=972 data-nosnippet>972</a>    }
+<a href=#973 id=973 data-nosnippet>973</a>
+<a href=#974 id=974 data-nosnippet>974</a>    <span class="doccomment">/// 2000-02-23 16:00 UTC has no defined center at all: a Reflector.
+<a href=#975 id=975 data-nosnippet>975</a>    </span><span class="attr">#[test]
+<a href=#976 id=976 data-nosnippet>976</a>    </span><span class="kw">fn </span>reflector_chart_gets_lunar_authority() {
+<a href=#977 id=977 data-nosnippet>977</a>        <span class="kw">let </span>engine = AstroEngine::new();
+<a href=#978 id=978 data-nosnippet>978</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">2000</span>, <span class="number">2</span>, <span class="number">23</span>, <span class="number">16</span>, <span class="number">0</span>, <span class="number">0</span>).unwrap();
+<a href=#979 id=979 data-nosnippet>979</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
+<a href=#980 id=980 data-nosnippet>980</a>        <span class="macro">assert_eq!</span>(r.chart_type, <span class="string">"Reflector"</span>);
+<a href=#981 id=981 data-nosnippet>981</a>        <span class="macro">assert!</span>(r.defined_centers.is_empty());
+<a href=#982 id=982 data-nosnippet>982</a>        <span class="macro">assert_eq!</span>(r.authority, <span class="string">"Lunar"</span>);
+<a href=#983 id=983 data-nosnippet>983</a>        <span class="macro">assert_eq!</span>(r.authority_ko, authority_name_ko(<span class="string">"Lunar"</span>));
+<a href=#984 id=984 data-nosnippet>984</a>        <span class="macro">assert!</span>(r.circuitry.channels.is_empty());
+<a href=#985 id=985 data-nosnippet>985</a>        <span class="macro">assert_eq!</span>(r.circuitry.dominant_circuit, <span class="prelude-val">None</span>);
+<a href=#986 id=986 data-nosnippet>986</a>    }
+<a href=#987 id=987 data-nosnippet>987</a>
+<a href=#988 id=988 data-nosnippet>988</a>    <span class="attr">#[test]
+<a href=#989 id=989 data-nosnippet>989</a>    </span><span class="kw">fn </span>non_reflector_authorities_are_unchanged() {
+<a href=#990 id=990 data-nosnippet>990</a>        <span class="kw">for </span>(gates, auth) <span class="kw">in </span>[
+<a href=#991 id=991 data-nosnippet>991</a>            (<span class="kw-2">&amp;</span>[<span class="number">35u8</span>, <span class="number">36</span>][..], <span class="string">"Emotional"</span>),
+<a href=#992 id=992 data-nosnippet>992</a>            (<span class="kw-2">&amp;</span>[<span class="number">5</span>, <span class="number">15</span>], <span class="string">"Sacral"</span>),
+<a href=#993 id=993 data-nosnippet>993</a>            (<span class="kw-2">&amp;</span>[<span class="number">16</span>, <span class="number">48</span>], <span class="string">"Splenic"</span>),
+<a href=#994 id=994 data-nosnippet>994</a>            (<span class="kw-2">&amp;</span>[<span class="number">21</span>, <span class="number">45</span>], <span class="string">"Ego"</span>),
+<a href=#995 id=995 data-nosnippet>995</a>            (<span class="kw-2">&amp;</span>[<span class="number">7</span>, <span class="number">31</span>], <span class="string">"Self-Projected"</span>),
+<a href=#996 id=996 data-nosnippet>996</a>            (<span class="kw-2">&amp;</span>[<span class="number">64</span>, <span class="number">47</span>], <span class="string">"Mental/Outer"</span>),
+<a href=#997 id=997 data-nosnippet>997</a>        ] {
+<a href=#998 id=998 data-nosnippet>998</a>            <span class="macro">assert_eq!</span>(analyse(gates).<span class="number">1</span>, auth, <span class="string">"gates {gates:?}"</span>);
+<a href=#999 id=999 data-nosnippet>999</a>            <span class="macro">assert_ne!</span>(authority_name_ko(auth), <span class="string">""</span>);
+<a href=#1000 id=1000 data-nosnippet>1000</a>        }
+<a href=#1001 id=1001 data-nosnippet>1001</a>    }
+<a href=#1002 id=1002 data-nosnippet>1002</a>
+<a href=#1003 id=1003 data-nosnippet>1003</a>    <span class="attr">#[test]
+<a href=#1004 id=1004 data-nosnippet>1004</a>    </span><span class="kw">fn </span>line_fixation_is_surfaced_from_the_table() {
+<a href=#1005 id=1005 data-nosnippet>1005</a>        <span class="kw">let </span>engine = AstroEngine::new();
+<a href=#1006 id=1006 data-nosnippet>1006</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">1</span>, <span class="number">30</span>, <span class="number">0</span>).unwrap();
+<a href=#1007 id=1007 data-nosnippet>1007</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
+<a href=#1008 id=1008 data-nosnippet>1008</a>        <span class="kw">for </span>p <span class="kw">in </span>r.personality.values().chain(r.design.values()) {
+<a href=#1009 id=1009 data-nosnippet>1009</a>            <span class="kw">let </span>want = db::get_line_fixation(p.gate, p.line);
+<a href=#1010 id=1010 data-nosnippet>1010</a>            <span class="kw">match </span><span class="kw-2">&amp;</span>p.fixation {
+<a href=#1011 id=1011 data-nosnippet>1011</a>                <span class="prelude-val">Some</span>(f) =&gt; {
+<a href=#1012 id=1012 data-nosnippet>1012</a>                    <span class="macro">assert_eq!</span>(f.exaltation_planet.as_deref(), want.exaltation_planet);
+<a href=#1013 id=1013 data-nosnippet>1013</a>                    <span class="macro">assert_eq!</span>(f.detriment_planet.as_deref(), want.detriment_planet);
+<a href=#1014 id=1014 data-nosnippet>1014</a>                }
+<a href=#1015 id=1015 data-nosnippet>1015</a>                <span class="prelude-val">None </span>=&gt; {
+<a href=#1016 id=1016 data-nosnippet>1016</a>                    <span class="macro">assert!</span>(want.exaltation_planet.is_none() &amp;&amp; want.detriment_planet.is_none())
+<a href=#1017 id=1017 data-nosnippet>1017</a>                }
+<a href=#1018 id=1018 data-nosnippet>1018</a>            }
+<a href=#1019 id=1019 data-nosnippet>1019</a>        }
+<a href=#1020 id=1020 data-nosnippet>1020</a>    }
+<a href=#1021 id=1021 data-nosnippet>1021</a>
+<a href=#1022 id=1022 data-nosnippet>1022</a>    <span class="attr">#[test]
+<a href=#1023 id=1023 data-nosnippet>1023</a>    </span><span class="kw">fn </span>old_json_without_new_fields_still_deserializes() {
+<a href=#1024 id=1024 data-nosnippet>1024</a>        <span class="kw">let </span>engine = AstroEngine::new();
+<a href=#1025 id=1025 data-nosnippet>1025</a>        <span class="kw">let </span>birth = Utc.with_ymd_and_hms(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">1</span>, <span class="number">30</span>, <span class="number">0</span>).unwrap();
+<a href=#1026 id=1026 data-nosnippet>1026</a>        <span class="kw">let </span>r = calculate_human_design(<span class="kw-2">&amp;</span>engine, birth).unwrap();
+<a href=#1027 id=1027 data-nosnippet>1027</a>        <span class="kw">let </span><span class="kw-2">mut </span>v = serde_json::to_value(<span class="kw-2">&amp;</span>r).unwrap();
+<a href=#1028 id=1028 data-nosnippet>1028</a>        <span class="kw">let </span>o = v.as_object_mut().unwrap();
+<a href=#1029 id=1029 data-nosnippet>1029</a>        o.remove(<span class="string">"circuitry"</span>);
+<a href=#1030 id=1030 data-nosnippet>1030</a>        o.remove(<span class="string">"authority_ko"</span>);
+<a href=#1031 id=1031 data-nosnippet>1031</a>        <span class="kw">let </span>back: HumanDesignResult = serde_json::from_value(v).unwrap();
+<a href=#1032 id=1032 data-nosnippet>1032</a>        <span class="macro">assert!</span>(back.circuitry.channels.is_empty());
+<a href=#1033 id=1033 data-nosnippet>1033</a>        <span class="macro">assert_eq!</span>(back.authority, r.authority);
+<a href=#1034 id=1034 data-nosnippet>1034</a>    }
+<a href=#1035 id=1035 data-nosnippet>1035</a>}
 </code></pre></div></section></main></body></html>
