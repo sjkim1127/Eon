@@ -1,7 +1,7 @@
 //! eon-western: Western Astrology Engine
 //!
-//! Utilizes Swiss Ephemeris FFI from eon-astro to calculate 10 major planetary bodies, True Node, South Node,
-//! Black Moon Lilith, and House Cusps (Placidus, Koch, Whole Sign, Equal House, etc.),
+//! Uses the eon-astro ephemeris (VSOP87 / ELP2000) to calculate 10 major planetary bodies, True Node, South Node,
+//! Black Moon Lilith, Chiron, and House Cusps (Placidus, Koch, Whole Sign, Equal House, etc.),
 //! major/minor aspects (applying/separating), Essential Dignities, House Rulership networks, Arabian Parts (Lot of Fortune/Spirit/Eros),
 //! geometric aspect patterns (Grand Trine, T-Square, Grand Cross, Yod, Kite), Synastry, Composite, Secondary Progressions,
 //! transits, solar/lunar returns, solar arc directions, annual profections (`timing`), and antiscia, mutual receptions
@@ -764,8 +764,9 @@ pub fn calculate_western(
 
     // 2. Standard celestial bodies and node positions
     // 0: Sun, 1: Moon, 2: Mercury, 3: Venus, 4: Mars, 5: Jupiter, 6: Saturn, 7: Uranus, 8: Neptune, 9: Pluto
-    // 11: True Node (North Node), 12: Lilith. Chiron/asteroids are optional
-    // and require external Swiss Ephemeris asteroid files.
+    // 11: True Node (North Node), 12: Lilith, 15: Chiron (1950-2050 only).
+    // Ceres/Pallas/Juno/Vesta are listed for forward compatibility but are
+    // currently unavailable from eon-astro.
     let bodies = vec![
         (0, "Sun"),
         (1, "Moon"),
@@ -792,9 +793,9 @@ pub fn calculate_western(
     for (id, name) in bodies {
         let (long, speed) = match engine.get_planet_full(datetime, id, flag) {
             Ok(position) => position,
-            // Chiron and the asteroids require optional Swiss Ephemeris files
-            // that are not bundled with the Wasm/Moshier runtime. Do not turn
-            // an unavailable optional body into a fake zero-degree planet.
+            // Chiron is only tabulated for 1950-2050 and the minor asteroids
+            // are unavailable. Skip them rather than turning an unavailable
+            // optional body into a fake zero-degree planet.
             Err(_) if id >= 15 => continue,
             Err(error) => return Err(error.into()),
         };
@@ -1401,7 +1402,7 @@ mod tests {
         assert!(res.is_ok());
         let result = res.unwrap();
 
-        assert_eq!(result.planets.len(), 13); // 10 planets + True Node + South Node + Lilith; optional asteroids require ephemeris files
+        assert_eq!(result.planets.len(), 14); // 10 planets + True Node + South Node + Lilith + Chiron (minor asteroids unavailable)
         assert_eq!(result.houses.len(), 12);
         assert_eq!(result.arabian_parts.len(), 3);
         assert_eq!(result.house_rulerships.len(), 12);

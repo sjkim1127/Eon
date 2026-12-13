@@ -901,6 +901,8 @@ mod tests {
 
     /// Golden chart cross-checked against an independent implementation on swisseph
     /// (1990-05-15 01:30 UTC): personality Sun 23.6, design Sun 30.2, profile 6/2.
+    /// Chiron activates gate 39 on both sides (personality 39.4, design 39.2),
+    /// matching the gates JPL Horizons' Chiron longitudes map to.
     #[test]
     fn golden_chart_1990_05_15() {
         let engine = AstroEngine::new();
@@ -921,8 +923,13 @@ mod tests {
         gates.sort_unstable();
         assert_eq!(
             gates,
-            vec![1, 7, 13, 15, 19, 21, 22, 23, 24, 29, 30, 32, 33, 38, 41, 43, 52, 54, 58, 61]
+            vec![1, 7, 13, 15, 19, 21, 22, 23, 24, 29, 30, 32, 33, 38, 39, 41, 43, 52, 54, 58, 61]
         );
+
+        let p_chiron = &r.personality["Chiron"];
+        let d_chiron = &r.design["Chiron"];
+        assert_eq!((p_chiron.gate, p_chiron.line), (39, 4));
+        assert_eq!((d_chiron.gate, d_chiron.line), (39, 2));
         let mut channels = r.active_channels.clone();
         channels.sort_unstable();
         assert_eq!(

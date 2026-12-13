@@ -30,7 +30,7 @@ The engine supports the standard Early Rat Hour system (and configurable Night R
 
 Each seasonal month begins at the entry of the corresponding major solar term (e.g. JingZhi for Mao month, QingMing for Chen month).
 
-- The engine calculates exact minute-level solar term crossings via `swisseph-rs` astronomical algorithms to assign the Month branch.
+- The engine calculates exact minute-level solar term crossings from the VSOP87 solar longitude of `eon-astro` to assign the Month branch.
 
 ## 5. Daylight Saving Time
 
@@ -181,7 +181,7 @@ details, so the scores rank the palaces of one plate against each other and are 
 
 ## 10. Western Timing Techniques and Natal Extras
 
-All techniques are tropical and use the Swiss Ephemeris (Moshier) positions of `eon-astro`.
+All techniques are tropical and use the VSOP87 / ELP2000 positions of `eon-astro`.
 
 - **Transits**: the sky at the target instant over the *natal* chart (houses stay natal). Orbs
   are school-dependent: Moon 1°, Sun/Mercury/Venus/Mars 2°, Jupiter to Pluto 3°, nodes/Lilith/Chiron

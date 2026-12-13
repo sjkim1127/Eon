@@ -8,14 +8,15 @@ description = "High-precision astronomical engine for Eon"
 repository.workspace = true
 
 [dependencies]
-swisseph.workspace = true
+xalen-ephem.workspace = true
+xalen-coords.workspace = true
+xalen-time.workspace = true
 chrono.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 
 [features]
 default = []
-
 
 [lints]
 workspace = true
