@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["NumerologySystemArg"],"fn":["execute","parse_target_date","run"],"struct":["NumerologyCommand"]};

@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["QuestionArg"],"fn":["execute","palace_line","run","verdict_text"],"struct":["QimenCommand"]};
