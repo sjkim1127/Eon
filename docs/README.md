@@ -8,7 +8,7 @@ The engine is structured into 3 primary conceptual layers: **Calculation**, **An
 
 ### 1. Calculation Layer (`eon-core`, `eon-astro`, `eon-saju/pillars`)
 
-- **Astronomical Precision**: Swiss Ephemeris (NASA JPL ephemeris algorithms) for exact solar ecliptic longitude and true solar time correction.
+- **Astronomical Precision**: VSOP87 / ELP2000 analytical theories (`xalen-ephem`) for exact solar ecliptic longitude and true solar time correction.
 - **GanZi Computation**: Exact 24 solar terms determination (15° solar longitude intervals) for celestial pillar assignment.
 - **Precision Major Luck**: Minute-resolution solar term ingress tracking to compute exact major luck transition milestones.
 - **Zi-Hour Options**: Flexible early rat hour / night rat hour handling.

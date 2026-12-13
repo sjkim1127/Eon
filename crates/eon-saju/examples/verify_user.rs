@@ -84,8 +84,8 @@ fn main() {
     println!("{}", pillars.spirit_markers());
     println!();
 
-    // Major Luck Precision Analysis (Swiss Ephemeris)
-    println!("【Major Luck Precision Analysis (Swiss Ephemeris)】");
+    // Major Luck Precision Analysis (astronomical solar terms)
+    println!("【Major Luck Precision Analysis (astronomical solar terms)】");
     // 2004-11-27 22:00 KST = 2004-11-27 13:00 UTC
     let luck = pillars
         .major_luck(Gender::Male, 2004, 11, 27, 13, 0)
