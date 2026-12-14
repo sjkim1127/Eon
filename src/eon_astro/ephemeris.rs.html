@@ -279,48 +279,66 @@
 <a href=#279 id=279 data-nosnippet>279</a>///
 <a href=#280 id=280 data-nosnippet>280</a>/// `t0` / `ayan_t0` (Swiss user-defined mode 255) are not supported; an
 <a href=#281 id=281 data-nosnippet>281</a>/// unknown mode yields `0.0`, as the previous Swiss Ephemeris engine did.
-<a href=#282 id=282 data-nosnippet>282</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>ayanamsa(jd_ut: f64, method_id: i32, _t0: f64, _ayan_t0: f64) -&gt; f64 {
-<a href=#283 id=283 data-nosnippet>283</a>    compat::swe_get_ayanamsa_ut_ex(jd_ut, method_id).unwrap_or(<span class="number">0.0</span>)
-<a href=#284 id=284 data-nosnippet>284</a>}
-<a href=#285 id=285 data-nosnippet>285</a>
-<a href=#286 id=286 data-nosnippet>286</a><span class="attr">#[cfg(test)]
-<a href=#287 id=287 data-nosnippet>287</a></span><span class="kw">mod </span>frame_tests {
-<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#289 id=289 data-nosnippet>289</a>
-<a href=#290 id=290 data-nosnippet>290</a>    <span class="doccomment">/// The shared-frame path must reproduce the provider bit for bit.
-<a href=#291 id=291 data-nosnippet>291</a>    </span><span class="attr">#[test]
-<a href=#292 id=292 data-nosnippet>292</a>    </span><span class="kw">fn </span>shared_frame_matches_the_provider_bit_for_bit() {
-<a href=#293 id=293 data-nosnippet>293</a>        <span class="kw">let </span><span class="kw-2">mut </span>state = <span class="number">0x9E37_79B9_7F4A_7C15_u64</span>;
-<a href=#294 id=294 data-nosnippet>294</a>        <span class="kw">let </span><span class="kw-2">mut </span>next = || {
-<a href=#295 id=295 data-nosnippet>295</a>            state = state
-<a href=#296 id=296 data-nosnippet>296</a>                .wrapping_mul(<span class="number">6_364_136_223_846_793_005</span>)
-<a href=#297 id=297 data-nosnippet>297</a>                .wrapping_add(<span class="number">1_442_695_040_888_963_407</span>);
-<a href=#298 id=298 data-nosnippet>298</a>            (state &gt;&gt; <span class="number">11</span>) <span class="kw">as </span>f64 / (<span class="number">1u64 </span>&lt;&lt; <span class="number">53</span>) <span class="kw">as </span>f64
-<a href=#299 id=299 data-nosnippet>299</a>        };
-<a href=#300 id=300 data-nosnippet>300</a>        <span class="kw">let </span>(lo, hi) = (EXTENDED_START_JD_TT + <span class="number">2.0</span>, VSOP87_END_JD_TT - <span class="number">2.0</span>);
-<a href=#301 id=301 data-nosnippet>301</a>        <span class="kw">let </span><span class="kw-2">mut </span>checked = <span class="number">0</span>;
-<a href=#302 id=302 data-nosnippet>302</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">1500 </span>{
-<a href=#303 id=303 data-nosnippet>303</a>            <span class="comment">// Spread over 3100 BCE-6000 CE, with extra weight on the modern era.
-<a href=#304 id=304 data-nosnippet>304</a>            </span><span class="kw">let </span>jd_ut = <span class="kw">if </span>i % <span class="number">3 </span>== <span class="number">0 </span>{
-<a href=#305 id=305 data-nosnippet>305</a>                lo + (hi - lo) * next()
-<a href=#306 id=306 data-nosnippet>306</a>            } <span class="kw">else </span>{
-<a href=#307 id=307 data-nosnippet>307</a>                <span class="number">2_415_020.5 </span>+ <span class="number">73_000.0 </span>* next()
-<a href=#308 id=308 data-nosnippet>308</a>            };
-<a href=#309 id=309 data-nosnippet>309</a>            <span class="kw">for </span>id <span class="kw">in </span>[<span class="number">0</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>] {
-<a href=#310 id=310 data-nosnippet>310</a>                <span class="kw">for </span>with_speed <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
-<a href=#311 id=311 data-nosnippet>311</a>                    <span class="kw">let </span>fast = ecliptic(jd_ut, id, with_speed).unwrap();
-<a href=#312 id=312 data-nosnippet>312</a>                    <span class="kw">let </span>slow =
-<a href=#313 id=313 data-nosnippet>313</a>                        provider_ecliptic(jd_ut, jd_tt(jd_ut - <span class="number">0.5</span>), id, with_speed).unwrap();
-<a href=#314 id=314 data-nosnippet>314</a>                    <span class="macro">assert_eq!</span>(
-<a href=#315 id=315 data-nosnippet>315</a>                        fast.map(f64::to_bits),
-<a href=#316 id=316 data-nosnippet>316</a>                        slow.map(f64::to_bits),
-<a href=#317 id=317 data-nosnippet>317</a>                        <span class="string">"JD {jd_ut} id {id} speed {with_speed}: {fast:?} vs {slow:?}"
-<a href=#318 id=318 data-nosnippet>318</a>                    </span>);
-<a href=#319 id=319 data-nosnippet>319</a>                    checked += <span class="number">1</span>;
-<a href=#320 id=320 data-nosnippet>320</a>                }
-<a href=#321 id=321 data-nosnippet>321</a>            }
-<a href=#322 id=322 data-nosnippet>322</a>        }
-<a href=#323 id=323 data-nosnippet>323</a>        <span class="macro">assert_eq!</span>(checked, <span class="number">1500 </span>* <span class="number">16</span>);
-<a href=#324 id=324 data-nosnippet>324</a>    }
-<a href=#325 id=325 data-nosnippet>325</a>}
+<a href=#282 id=282 data-nosnippet>282</a>/// [`try_ayanamsa`] reports those cases as errors instead.
+<a href=#283 id=283 data-nosnippet>283</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>ayanamsa(jd_ut: f64, method_id: i32, _t0: f64, _ayan_t0: f64) -&gt; f64 {
+<a href=#284 id=284 data-nosnippet>284</a>    try_ayanamsa(jd_ut, method_id).unwrap_or(<span class="number">0.0</span>)
+<a href=#285 id=285 data-nosnippet>285</a>}
+<a href=#286 id=286 data-nosnippet>286</a>
+<a href=#287 id=287 data-nosnippet>287</a><span class="doccomment">/// Ayanamsa in degrees, or an error for an unsupported mode or a
+<a href=#288 id=288 data-nosnippet>288</a>/// non-finite result.
+<a href=#289 id=289 data-nosnippet>289</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>try_ayanamsa(jd_ut: f64, method_id: i32) -&gt; <span class="prelude-ty">Result</span>&lt;f64, AstroError&gt; {
+<a href=#290 id=290 data-nosnippet>290</a>    <span class="kw">if </span>!jd_ut.is_finite() {
+<a href=#291 id=291 data-nosnippet>291</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(<span class="string">"non-finite Julian day {jd_ut}"</span>)));
+<a href=#292 id=292 data-nosnippet>292</a>    }
+<a href=#293 id=293 data-nosnippet>293</a>    <span class="kw">let </span>deg = compat::swe_get_ayanamsa_ut_ex(jd_ut, method_id)
+<a href=#294 id=294 data-nosnippet>294</a>        .map_err(|e| ffi(<span class="macro">format!</span>(<span class="string">"sidereal mode {method_id}: {e}"</span>)))<span class="question-mark">?</span>;
+<a href=#295 id=295 data-nosnippet>295</a>    <span class="kw">if </span>deg.is_finite() {
+<a href=#296 id=296 data-nosnippet>296</a>        <span class="prelude-val">Ok</span>(deg)
+<a href=#297 id=297 data-nosnippet>297</a>    } <span class="kw">else </span>{
+<a href=#298 id=298 data-nosnippet>298</a>        <span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(
+<a href=#299 id=299 data-nosnippet>299</a>            <span class="string">"sidereal mode {method_id} gave {deg} at JD {jd_ut}"
+<a href=#300 id=300 data-nosnippet>300</a>        </span>)))
+<a href=#301 id=301 data-nosnippet>301</a>    }
+<a href=#302 id=302 data-nosnippet>302</a>}
+<a href=#303 id=303 data-nosnippet>303</a>
+<a href=#304 id=304 data-nosnippet>304</a><span class="attr">#[cfg(test)]
+<a href=#305 id=305 data-nosnippet>305</a></span><span class="kw">mod </span>frame_tests {
+<a href=#306 id=306 data-nosnippet>306</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#307 id=307 data-nosnippet>307</a>
+<a href=#308 id=308 data-nosnippet>308</a>    <span class="doccomment">/// The shared-frame path must reproduce the provider bit for bit.
+<a href=#309 id=309 data-nosnippet>309</a>    </span><span class="attr">#[test]
+<a href=#310 id=310 data-nosnippet>310</a>    </span><span class="kw">fn </span>shared_frame_matches_the_provider_bit_for_bit() {
+<a href=#311 id=311 data-nosnippet>311</a>        <span class="kw">let </span><span class="kw-2">mut </span>state = <span class="number">0x9E37_79B9_7F4A_7C15_u64</span>;
+<a href=#312 id=312 data-nosnippet>312</a>        <span class="kw">let </span><span class="kw-2">mut </span>next = || {
+<a href=#313 id=313 data-nosnippet>313</a>            state = state
+<a href=#314 id=314 data-nosnippet>314</a>                .wrapping_mul(<span class="number">6_364_136_223_846_793_005</span>)
+<a href=#315 id=315 data-nosnippet>315</a>                .wrapping_add(<span class="number">1_442_695_040_888_963_407</span>);
+<a href=#316 id=316 data-nosnippet>316</a>            (state &gt;&gt; <span class="number">11</span>) <span class="kw">as </span>f64 / (<span class="number">1u64 </span>&lt;&lt; <span class="number">53</span>) <span class="kw">as </span>f64
+<a href=#317 id=317 data-nosnippet>317</a>        };
+<a href=#318 id=318 data-nosnippet>318</a>        <span class="kw">let </span>(lo, hi) = (EXTENDED_START_JD_TT + <span class="number">2.0</span>, VSOP87_END_JD_TT - <span class="number">2.0</span>);
+<a href=#319 id=319 data-nosnippet>319</a>        <span class="kw">let </span><span class="kw-2">mut </span>checked = <span class="number">0</span>;
+<a href=#320 id=320 data-nosnippet>320</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">1500 </span>{
+<a href=#321 id=321 data-nosnippet>321</a>            <span class="comment">// Spread over 3100 BCE-6000 CE, with extra weight on the modern era.
+<a href=#322 id=322 data-nosnippet>322</a>            </span><span class="kw">let </span>jd_ut = <span class="kw">if </span>i % <span class="number">3 </span>== <span class="number">0 </span>{
+<a href=#323 id=323 data-nosnippet>323</a>                lo + (hi - lo) * next()
+<a href=#324 id=324 data-nosnippet>324</a>            } <span class="kw">else </span>{
+<a href=#325 id=325 data-nosnippet>325</a>                <span class="number">2_415_020.5 </span>+ <span class="number">73_000.0 </span>* next()
+<a href=#326 id=326 data-nosnippet>326</a>            };
+<a href=#327 id=327 data-nosnippet>327</a>            <span class="kw">for </span>id <span class="kw">in </span>[<span class="number">0</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>] {
+<a href=#328 id=328 data-nosnippet>328</a>                <span class="kw">for </span>with_speed <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
+<a href=#329 id=329 data-nosnippet>329</a>                    <span class="kw">let </span>fast = ecliptic(jd_ut, id, with_speed).unwrap();
+<a href=#330 id=330 data-nosnippet>330</a>                    <span class="kw">let </span>slow =
+<a href=#331 id=331 data-nosnippet>331</a>                        provider_ecliptic(jd_ut, jd_tt(jd_ut - <span class="number">0.5</span>), id, with_speed).unwrap();
+<a href=#332 id=332 data-nosnippet>332</a>                    <span class="macro">assert_eq!</span>(
+<a href=#333 id=333 data-nosnippet>333</a>                        fast.map(f64::to_bits),
+<a href=#334 id=334 data-nosnippet>334</a>                        slow.map(f64::to_bits),
+<a href=#335 id=335 data-nosnippet>335</a>                        <span class="string">"JD {jd_ut} id {id} speed {with_speed}: {fast:?} vs {slow:?}"
+<a href=#336 id=336 data-nosnippet>336</a>                    </span>);
+<a href=#337 id=337 data-nosnippet>337</a>                    checked += <span class="number">1</span>;
+<a href=#338 id=338 data-nosnippet>338</a>                }
+<a href=#339 id=339 data-nosnippet>339</a>            }
+<a href=#340 id=340 data-nosnippet>340</a>        }
+<a href=#341 id=341 data-nosnippet>341</a>        <span class="macro">assert_eq!</span>(checked, <span class="number">1500 </span>* <span class="number">16</span>);
+<a href=#342 id=342 data-nosnippet>342</a>    }
+<a href=#343 id=343 data-nosnippet>343</a>}
 </code></pre></div></section></main></body></html>
