@@ -17,6 +17,7 @@ pub fn get_day_ganzi_index(date: NaiveDate) -> u8 {
 /// Retrieve the date and time of a solar term for a given year.
 ///
 /// Checks the binary cache first; falls back to real-time astronomical calculation via eon-astro.
+/// Years outside the ephemeris range (about 3100 BCE – 5999 CE) return an error.
 pub fn get_solar_term_datetime(
     year: i32,
     term_index: u8,
@@ -37,20 +38,8 @@ pub fn get_solar_term_datetime(
         .single()
         .ok_or(crate::error::DataError::InvalidDate)?;
 
-    match engine.find_solar_term_time(approx_start, term_index) {
-        Ok(dt) => Ok(dt),
-        Err(_) => {
-            // Ultimate fallback approximation if astronomical engine fails
-            // Lichun (index 0) is approximately Feb 4
-            // Each solar term/sub-term occurs at roughly 15.22 day intervals
-            let base_date = Utc
-                .with_ymd_and_hms(year, 2, 4, 0, 0, 0)
-                .single()
-                .ok_or(crate::error::DataError::InvalidDate)?;
-            let offset_days = (term_index as f64 * 15.218).round() as i64;
-            Ok(base_date + chrono::Duration::days(offset_days))
-        }
-    }
+    // Outside the ephemeris range this is an error, never a calendar guess.
+    Ok(engine.find_solar_term_time(approx_start, term_index)?)
 }
 
 /// Convert Gregorian date to Julian Day Number (JDN).
@@ -213,6 +202,19 @@ impl LunarCalendar {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn solar_terms_outside_the_ephemeris_are_errors() {
+        // Uncached but in range: computed.
+        assert!(get_solar_term_datetime(-2999, 0).is_ok());
+        assert!(get_solar_term_datetime(5000, 12).is_ok());
+        // Out of range: an error, not a Feb-4-based guess.
+        assert!(matches!(
+            get_solar_term_datetime(-4000, 0),
+            Err(crate::error::DataError::Astro(_))
+        ));
+        assert!(get_solar_term_datetime(7000, 0).is_err());
+    }
 
     #[test]
     fn test_get_day_ganzi_index() {
