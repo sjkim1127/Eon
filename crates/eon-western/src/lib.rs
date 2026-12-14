@@ -757,61 +757,132 @@ pub fn detect_aspect_patterns(
     patterns
 }
 
-pub fn calculate_western(
+/// Bodies a natal chart asks the ephemeris for, in output order, by Swiss
+/// Ephemeris number: Sun-Pluto, True Node, Lilith, Chiron, then Ceres,
+/// Pallas, Juno and Vesta (listed for forward compatibility; currently
+/// unavailable from eon-astro).
+pub const NATAL_BODY_IDS: [i32; 17] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 17, 18, 19, 20];
+
+/// Id of the derived South Node (the point opposite the True Node).
+pub const SOUTH_NODE_ID: i32 = -11;
+
+/// Display name of a natal body id, as `WesternPlanetData::name` spells it.
+pub fn natal_body_name(id: i32) -> Option<&'static str> {
+    Some(match id {
+        0 => "Sun",
+        1 => "Moon",
+        2 => "Mercury",
+        3 => "Venus",
+        4 => "Mars",
+        5 => "Jupiter",
+        6 => "Saturn",
+        7 => "Uranus",
+        8 => "Neptune",
+        9 => "Pluto",
+        11 => "True Node",
+        12 => "Lilith",
+        15 => "Chiron",
+        17 => "Ceres",
+        18 => "Pallas",
+        19 => "Juno",
+        20 => "Vesta",
+        SOUTH_NODE_ID => "South Node",
+        _ => return None,
+    })
+}
+
+/// One body of a [`NatalGeometry`].
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct NatalBody {
+    /// Swiss Ephemeris number, or [`SOUTH_NODE_ID`].
+    pub id: i32,
+    /// Tropical ecliptic longitude, degrees in [0, 360).
+    pub longitude: f64,
+    /// Longitude speed in degrees/day, when speeds were requested.
+    pub speed: Option<f64>,
+    /// Zodiac sign, 0 = Aries.
+    pub sign_index: u8,
+    /// House 1-12.
+    pub house_number: u8,
+}
+
+/// The geometric core of a natal chart: positions, houses and day/night
+/// status, without aspects, dignities, patterns or any strings.
+///
+/// [`calculate_western`] is built on this, so the two always agree on
+/// longitudes, signs, houses, cusps, angles and day/night status.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NatalGeometry {
+    /// Available bodies in [`NATAL_BODY_IDS`] order, then the South Node.
+    pub bodies: Vec<NatalBody>,
+    /// Optional bodies skipped because the ephemeris does not cover them at
+    /// this instant (Pluto outside 1885-2099, Chiron outside 1950-2050, and
+    /// the asteroids, which are unavailable).
+    pub unavailable: Vec<i32>,
+    /// House cusps 1-12 in degrees (overridden for Whole Sign / Equal).
+    pub cusps: [f64; 12],
+    pub ascendant: f64,
+    pub midheaven: f64,
+    /// The Sun is above the horizon (houses 7-12).
+    pub is_day_birth: bool,
+}
+
+impl NatalGeometry {
+    /// The body with this id, if it is available.
+    pub fn body(&self, id: i32) -> Option<&NatalBody> {
+        self.bodies.iter().find(|b| b.id == id)
+    }
+}
+
+fn house_of(longitude: f64, cusps: &[f64; 12]) -> usize {
+    (0..12)
+        .find(|&h| is_angle_between(longitude, cusps[h], cusps[(h + 1) % 12]))
+        .map_or(1, |h| h + 1)
+}
+
+/// Natal positions, houses and day/night status for `datetime` (UTC) at a
+/// geographic location.
+///
+/// `house_system` takes Swiss letters ('P' Placidus, 'K' Koch, 'W' Whole
+/// Sign, 'E' Equal, ...). With `with_speed` false no speeds are computed,
+/// which is about three times cheaper; longitudes, signs and houses are the
+/// same either way. Chiron's availability edge differs by half a day between
+/// the two modes, because a speed samples ±0.5 day.
+pub fn calculate_natal_geometry(
     datetime: DateTime<Utc>,
     latitude: f64,
     longitude: f64,
-    house_system_char: char, // 'P', 'K', 'W', 'E', etc.
-) -> Result<WesternResult, WesternError> {
+    house_system: char,
+    with_speed: bool,
+) -> Result<NatalGeometry, WesternError> {
     let engine = AstroEngine::new();
 
-    // 1. House Cusp coordinates and ASC/MC calculation
-    let house_sys_byte = house_system_char as i32;
-    let (mut cusps, ascmc) = engine.get_houses(datetime, latitude, longitude, house_sys_byte)?;
-
+    // 1. House cusps and ASC/MC.
+    let (cusp_list, ascmc) =
+        engine.get_houses(datetime, latitude, longitude, house_system as i32)?;
+    let mut cusps: [f64; 12] = cusp_list
+        .get(..12)
+        .and_then(|c| c.try_into().ok())
+        .ok_or(AstroError::HouseCalculationError)?;
     let asc = ascmc[0];
     let mc = ascmc[1];
 
-    if house_system_char == 'W' {
+    if house_system == 'W' {
         let asc_sign = (asc / 30.0).floor() as usize;
-        for i in 0..12 {
-            cusps[i] = ((asc_sign + i) % 12) as f64 * 30.0;
+        for (i, cusp) in cusps.iter_mut().enumerate() {
+            *cusp = ((asc_sign + i) % 12) as f64 * 30.0;
         }
-    } else if house_system_char == 'E' {
-        for i in 0..12 {
-            cusps[i] = (asc + i as f64 * 30.0) % 360.0;
+    } else if house_system == 'E' {
+        for (i, cusp) in cusps.iter_mut().enumerate() {
+            *cusp = (asc + i as f64 * 30.0) % 360.0;
         }
     }
 
-    // 2. Standard celestial bodies and node positions
-    // 0: Sun, 1: Moon, 2: Mercury, 3: Venus, 4: Mars, 5: Jupiter, 6: Saturn, 7: Uranus, 8: Neptune, 9: Pluto
-    // 11: True Node (North Node), 12: Lilith, 15: Chiron (1950-2050 only).
-    // Ceres/Pallas/Juno/Vesta are listed for forward compatibility but are
-    // currently unavailable from eon-astro.
-    let bodies = vec![
-        (0, "Sun"),
-        (1, "Moon"),
-        (2, "Mercury"),
-        (3, "Venus"),
-        (4, "Mars"),
-        (5, "Jupiter"),
-        (6, "Saturn"),
-        (7, "Uranus"),
-        (8, "Neptune"),
-        (9, "Pluto"),
-        (11, "True Node"),
-        (12, "Lilith"),
-        (15, "Chiron"),
-        (17, "Ceres"),
-        (18, "Pallas"),
-        (19, "Juno"),
-        (20, "Vesta"),
-    ];
-
-    let mut planets = Vec::new();
-    let flag = 4 | 256; // SEFLG_MOEPH | SEFLG_SPEED
-
-    for (id, name) in bodies {
+    // 2. Bodies.
+    let flag = if with_speed { 4 | 256 } else { 4 }; // SEFLG_MOEPH [| SEFLG_SPEED]
+    let mut bodies = Vec::with_capacity(NATAL_BODY_IDS.len() + 1);
+    let mut unavailable = Vec::new();
+    for id in NATAL_BODY_IDS {
         let (long, speed) = match engine.get_planet_full(datetime, id, flag) {
             Ok(position) => position,
             // Pluto's analytical theory covers 1885-2099, Chiron is only
@@ -819,70 +890,79 @@ pub fn calculate_western(
             // Skip them rather than turning an unavailable optional body into
             // a fake zero-degree planet, so charts outside those windows (back
             // to 3100 BCE) still compute with the remaining bodies.
-            Err(_) if id == 9 || id >= 15 => continue,
+            Err(_) if id == 9 || id >= 15 => {
+                unavailable.push(id);
+                continue;
+            }
             Err(error) => return Err(error.into()),
         };
-        let sign_index = (long / 30.0).floor() as usize;
-        let degree_in_sign = long % 30.0;
-        let is_retrograde = speed < 0.0;
-
-        let mut house_number = 1;
-        for h in 0..12 {
-            let start = cusps[h];
-            let end = cusps[(h + 1) % 12];
-            if is_angle_between(long, start, end) {
-                house_number = h + 1;
-                break;
-            }
-        }
-
-        planets.push(WesternPlanetData {
+        bodies.push(NatalBody {
             id,
-            name: name.to_string(),
             longitude: long,
-            speed,
-            is_retrograde,
-            sign_index,
-            degree_in_sign,
-            house_number,
+            speed: with_speed.then_some(speed),
+            sign_index: (long / 30.0).floor() as u8,
+            house_number: house_of(long, &cusps) as u8,
         });
     }
 
-    // South Node (derived 180-degree opposition point)
-    let node_long = planets
-        .iter()
-        .find(|p| p.name == "True Node")
-        .map(|p| p.longitude)
-        .unwrap_or(0.0);
-    let node_speed = planets
-        .iter()
-        .find(|p| p.name == "True Node")
-        .map(|p| p.speed)
-        .unwrap_or(0.0);
-
-    let (south_node_long, south_node_speed) = south_node_from_north(node_long, node_speed);
-    let sn_sign_index = (south_node_long / 30.0).floor() as usize;
-    let sn_degree_in_sign = south_node_long % 30.0;
-    let mut sn_house_number = 1;
-    for h in 0..12 {
-        let start = cusps[h];
-        let end = cusps[(h + 1) % 12];
-        if is_angle_between(south_node_long, start, end) {
-            sn_house_number = h + 1;
-            break;
-        }
-    }
-
-    planets.push(WesternPlanetData {
-        id: -11,
-        name: "South Node".to_string(),
-        longitude: south_node_long,
-        speed: south_node_speed,
-        is_retrograde: south_node_speed < 0.0,
-        sign_index: sn_sign_index,
-        degree_in_sign: sn_degree_in_sign,
-        house_number: sn_house_number,
+    // South Node (derived 180-degree opposition point, same speed as the node).
+    let node = bodies.iter().find(|b| b.id == 11).copied();
+    let (south_long, south_speed) = south_node_from_north(
+        node.map_or(0.0, |n| n.longitude),
+        node.and_then(|n| n.speed).unwrap_or(0.0),
+    );
+    bodies.push(NatalBody {
+        id: SOUTH_NODE_ID,
+        longitude: south_long,
+        speed: with_speed.then_some(south_speed),
+        sign_index: (south_long / 30.0).floor() as u8,
+        house_number: house_of(south_long, &cusps) as u8,
     });
+
+    let sun_house = bodies
+        .iter()
+        .find(|b| b.id == 0)
+        .map_or(1, |b| b.house_number);
+
+    Ok(NatalGeometry {
+        bodies,
+        unavailable,
+        cusps,
+        ascendant: asc,
+        midheaven: mc,
+        is_day_birth: (7..=12).contains(&sun_house),
+    })
+}
+
+pub fn calculate_western(
+    datetime: DateTime<Utc>,
+    latitude: f64,
+    longitude: f64,
+    house_system_char: char, // 'P', 'K', 'W', 'E', etc.
+) -> Result<WesternResult, WesternError> {
+    let geometry =
+        calculate_natal_geometry(datetime, latitude, longitude, house_system_char, true)?;
+    let cusps = geometry.cusps;
+    let asc = geometry.ascendant;
+    let mc = geometry.midheaven;
+
+    let planets: Vec<WesternPlanetData> = geometry
+        .bodies
+        .iter()
+        .map(|b| {
+            let speed = b.speed.unwrap_or(0.0);
+            WesternPlanetData {
+                id: b.id,
+                name: natal_body_name(b.id).unwrap_or("?").to_string(),
+                longitude: b.longitude,
+                speed,
+                is_retrograde: speed < 0.0,
+                sign_index: usize::from(b.sign_index),
+                degree_in_sign: b.longitude % 30.0,
+                house_number: usize::from(b.house_number),
+            }
+        })
+        .collect();
 
     // 3. Assemble 12 House data list
     let mut houses = Vec::new();
@@ -1039,13 +1119,7 @@ pub fn calculate_western(
     let asc_sign = (asc / 30.0).floor() as usize;
     let chart_ruler = available_ruler(asc_sign, &planets).to_string();
 
-    // Day/Night birth determination
-    let sun_house = planets
-        .iter()
-        .find(|p| p.name == "Sun")
-        .map(|p| p.house_number)
-        .unwrap_or(1);
-    let is_day_birth = (7..=12).contains(&sun_house);
+    let is_day_birth = geometry.is_day_birth;
 
     // 6. Calculate Dignities, House Rulerships, Arabian Parts, Aspect Patterns
     let dignities = calculate_essential_dignities(&planets);
