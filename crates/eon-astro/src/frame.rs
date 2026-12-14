@@ -22,7 +22,7 @@ use xalen_time::{JdTT, JulianDay};
 /// Speed of light in AU per day, as `xalen-ephem`'s VSOP87 provider uses it.
 const LIGHT_SPEED_AU_PER_DAY: f64 = 173.14463267;
 /// Frames kept per thread: the epoch and its ±0.5 day speed samples.
-const CACHED_FRAMES: usize = 3;
+pub(crate) const CACHED_FRAMES: usize = 3;
 
 /// Bodies served by the shared frame, by Swiss Ephemeris number.
 pub(crate) fn is_frame_body(planet_id: i32) -> bool {
@@ -162,4 +162,10 @@ pub(crate) fn apparent(jd_tt: f64, planet_id: i32, with_speed: bool) -> [f64; 3]
         pos.latitude.to_degrees(),
         speed,
     ]
+}
+
+/// Frames currently cached on this thread (never more than [`CACHED_FRAMES`]).
+#[cfg(test)]
+pub(crate) fn cached_frames() -> usize {
+    FRAMES.with(|cell| cell.borrow().0.iter().flatten().count())
 }

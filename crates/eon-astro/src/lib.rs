@@ -218,6 +218,28 @@ impl AstroEngine {
         ephemeris::planet_full(julian_day, planet_id, flag)
     }
 
+    /// Several bodies at one instant: per-body results in `planet_ids` order,
+    /// each identical to [`Self::get_planet_full`] for that body (an
+    /// unavailable body yields its own error without affecting the others).
+    ///
+    /// The instant is converted once. Epoch-dependent terms (Earth, precession,
+    /// nutation) are shared through a per-thread cache bounded at three TT
+    /// epochs, the instant and its ±0.5 day speed samples, so asking for
+    /// bodies one by one at the same instant shares the same work; this entry
+    /// point only removes the per-call conversion and dispatch.
+    pub fn get_planets_full(
+        &self,
+        datetime: DateTime<Utc>,
+        planet_ids: &[i32],
+        flag: i32,
+    ) -> Vec<Result<(f64, f64), AstroError>> {
+        let julian_day = self.to_julian_day(datetime);
+        planet_ids
+            .iter()
+            .map(|&id| ephemeris::planet_full(julian_day, id, flag))
+            .collect()
+    }
+
     /// Calculate position of planet, moon, or node (for Vedic/Western astrology).
     pub fn get_planet_position(
         &self,
@@ -562,6 +584,95 @@ mod tests {
         // Works across the whole ephemeris range.
         let ancient = Utc.with_ymd_and_hms(-2999, 6, 15, 0, 0, 0).unwrap();
         assert!(e.try_get_ayanamsa_ut_for_mode(ancient, 1).is_ok());
+    }
+
+    /// Every body id the engine knows of, including unavailable ones.
+    const ALL_IDS: [i32; 23] = [
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, -1,
+    ];
+
+    fn batch_instants() -> Vec<chrono::DateTime<Utc>> {
+        [
+            (1985, 6, 1, 3),
+            (1999, 12, 31, 23),
+            (2024, 2, 4, 8),
+            (1890, 1, 1, 0),
+            (-500, 3, 21, 12),
+            (-2999, 6, 15, 6),
+            (4500, 9, 9, 9),
+        ]
+        .iter()
+        .map(|&(y, m, d, h)| Utc.with_ymd_and_hms(y, m, d, h, 17, 31).unwrap())
+        .collect()
+    }
+
+    fn bits(r: &Result<(f64, f64), AstroError>) -> Result<(u64, u64), AstroError> {
+        r.clone().map(|(a, b)| (a.to_bits(), b.to_bits()))
+    }
+
+    #[test]
+    fn batch_matches_scalar_calls_body_by_body() {
+        let e = AstroEngine::new();
+        for t in batch_instants() {
+            for flag in [0, 256, 4 | 256, 2, 8] {
+                let batch = e.get_planets_full(t, &ALL_IDS, flag);
+                assert_eq!(batch.len(), ALL_IDS.len());
+                for (&id, got) in ALL_IDS.iter().zip(&batch) {
+                    let scalar = e.get_planet_full(t, id, flag);
+                    assert_eq!(bits(got), bits(&scalar), "{t} id {id} flag {flag}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn batch_results_do_not_depend_on_order_or_thread() {
+        let e = AstroEngine::new();
+        let t = Utc.with_ymd_and_hms(1985, 6, 1, 3, 17, 31).unwrap();
+        let forward: Vec<_> = e
+            .get_planets_full(t, &ALL_IDS, 256)
+            .iter()
+            .map(bits)
+            .collect();
+        let mut reversed_ids = ALL_IDS;
+        reversed_ids.reverse();
+        let mut reversed: Vec<_> = e
+            .get_planets_full(t, &reversed_ids, 256)
+            .iter()
+            .map(bits)
+            .collect();
+        reversed.reverse();
+        assert_eq!(forward, reversed);
+
+        let handles: Vec<_> = (0..4)
+            .map(|k| {
+                thread::spawn(move || {
+                    let e = AstroEngine::new();
+                    // Interleave other instants so each thread's cache churns differently.
+                    for d in 0..k * 3 {
+                        let _ = e.get_planet_full(t + chrono::Duration::days(d + 1), 4, 256);
+                    }
+                    e.get_planets_full(t, &ALL_IDS, 256)
+                        .iter()
+                        .map(bits)
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        for h in handles {
+            assert_eq!(h.join().unwrap(), forward);
+        }
+    }
+
+    #[test]
+    fn shared_frame_cache_stays_bounded() {
+        let e = AstroEngine::new();
+        let t = Utc.with_ymd_and_hms(1985, 6, 1, 3, 0, 0).unwrap();
+        for d in 0..500 {
+            let _ = e.get_planets_full(t + chrono::Duration::hours(d), &[0, 3, 6], 256);
+            assert!(crate::frame::cached_frames() <= crate::frame::CACHED_FRAMES);
+        }
+        assert_eq!(crate::frame::cached_frames(), crate::frame::CACHED_FRAMES);
     }
 
     /// Smallest absolute angular difference in arcminutes.
