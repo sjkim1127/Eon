@@ -41,7 +41,18 @@ pub struct VargaNakshatraReport {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VargaNakshatraReports {
+    #[serde(serialize_with = "serialize_sorted_reports")]
     pub reports: std::collections::HashMap<String, VargaNakshatraReport>,
+}
+
+/// Serializes the map with sorted keys so that identical input always gives
+/// byte-identical output (HashMap iteration order changes from run to run).
+fn serialize_sorted_reports<S: serde::Serializer>(
+    reports: &std::collections::HashMap<String, VargaNakshatraReport>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    let sorted: std::collections::BTreeMap<_, _> = reports.iter().collect();
+    serde::Serialize::serialize(&sorted, serializer)
 }
 
 /// VargaType -> (varga_id, varga_label) for frontend VARGA_DEFS compatibility

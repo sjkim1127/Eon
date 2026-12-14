@@ -187,7 +187,60 @@ impl VedicChartCalculator {
         }
     }
 
+    /// Dasha year length (days) for the configured [`crate::core::config::VedicYearType`].
+    fn year_days(&self) -> f64 {
+        match self.config.year_type {
+            crate::core::config::VedicYearType::Savana => 360.0,
+            crate::core::config::VedicYearType::Sidereal => 365.256363,
+            crate::core::config::VedicYearType::Gregorian => 365.2425,
+        }
+    }
+
+    /// Full chart for `time`, with the analysis report evaluated at the system clock.
+    ///
+    /// Reads `Utc::now()` to pick the report's current dasha period, so
+    /// `analysis_report.dasha_focus` changes as time passes. Use
+    /// [`Self::calculate_at`] for a deterministic chart and report, or
+    /// [`Self::calculate_natal`] for the natal geometry alone.
     pub fn calculate(
+        &self,
+        time: DateTime<Utc>,
+        latitude: f64,
+        longitude: f64,
+    ) -> Result<VedicChart, VedicError> {
+        self.calculate_at(time, latitude, longitude, Utc::now())
+    }
+
+    /// Full chart for `time`, with the analysis report evaluated at `evaluation_time`.
+    ///
+    /// `evaluation_time` only selects the report's current dasha period; the
+    /// natal geometry is the same as [`Self::calculate_natal`]. Pure: the same
+    /// birth input, configuration and evaluation instant always give the same chart.
+    pub fn calculate_at(
+        &self,
+        time: DateTime<Utc>,
+        latitude: f64,
+        longitude: f64,
+        evaluation_time: DateTime<Utc>,
+    ) -> Result<VedicChart, VedicError> {
+        let mut chart = self.calculate_natal(time, latitude, longitude)?;
+        chart.analysis_report = Some(
+            crate::analysis::report::VedicAnalysisReport::generate_with_year_days_at(
+                &chart,
+                time,
+                chart.ascendant.rasi,
+                self.year_days(),
+                evaluation_time,
+            ),
+        );
+        Ok(chart)
+    }
+
+    /// Natal geometry and strengths for `time`, without the analysis report.
+    ///
+    /// Neither reads the clock nor generates report text: `analysis_report` is
+    /// `None`. Every other field matches [`Self::calculate_at`].
+    pub fn calculate_natal(
         &self,
         time: DateTime<Utc>,
         latitude: f64,
@@ -470,24 +523,14 @@ impl VedicChartCalculator {
         }
         chart.shadbalas = shadbalas;
 
-        let year_days = match self.config.year_type {
-            crate::core::config::VedicYearType::Savana => 360.0,
-            crate::core::config::VedicYearType::Sidereal => 365.256363,
-            crate::core::config::VedicYearType::Gregorian => 365.2425,
-        };
-        chart.analysis_report = Some(
-            crate::analysis::report::VedicAnalysisReport::generate_with_year_days(
-                &chart,
-                time,
-                chart.ascendant.rasi,
-                year_days,
-            ),
-        );
-
         Ok(chart)
     }
 
-    /// Calculate Solar Return (Varshaphala) chart for a specific year
+    /// Solar Return (Varshaphala) chart for `target_year`, with the analysis
+    /// report evaluated at the system clock.
+    ///
+    /// Reads `Utc::now()` to pick the report's current dasha period. Use
+    /// [`Self::calculate_solar_return_at`] for a deterministic result.
     pub fn calculate_solar_return(
         &self,
         birth_time: DateTime<Utc>,
@@ -495,8 +538,24 @@ impl VedicChartCalculator {
         longitude: f64,
         target_year: i32,
     ) -> Result<VedicChart, VedicError> {
+        self.calculate_solar_return_at(birth_time, latitude, longitude, target_year, Utc::now())
+    }
+
+    /// Solar Return (Varshaphala) chart for `target_year`, with the analysis
+    /// report evaluated at `evaluation_time`.
+    ///
+    /// Pure: the same birth input, configuration, target year and evaluation
+    /// instant always give the same chart.
+    pub fn calculate_solar_return_at(
+        &self,
+        birth_time: DateTime<Utc>,
+        latitude: f64,
+        longitude: f64,
+        target_year: i32,
+        evaluation_time: DateTime<Utc>,
+    ) -> Result<VedicChart, VedicError> {
         // 1. Get birth Sun sidereal longitude
-        let birth_chart = self.calculate(birth_time, latitude, longitude)?;
+        let birth_chart = self.calculate_natal(birth_time, latitude, longitude)?;
         let birth_sun_sidereal = birth_chart
             .planets
             .iter()
@@ -539,21 +598,17 @@ impl VedicChartCalculator {
             }
         }
 
-        // 3. Calculate full chart for the exact return time
-        let mut annual_chart = self.calculate(current_guess, latitude, longitude)?;
+        // 3. Natal geometry at the exact return time
+        let mut annual_chart = self.calculate_natal(current_guess, latitude, longitude)?;
 
-        // Overwrite report with correct birth lagna context and correct return time
-        let year_days = match self.config.year_type {
-            crate::core::config::VedicYearType::Savana => 360.0,
-            crate::core::config::VedicYearType::Sidereal => 365.256363,
-            crate::core::config::VedicYearType::Gregorian => 365.2425,
-        };
+        // Report with the birth lagna context and the exact return time
         annual_chart.analysis_report = Some(
-            crate::analysis::report::VedicAnalysisReport::generate_with_year_days(
+            crate::analysis::report::VedicAnalysisReport::generate_with_year_days_at(
                 &annual_chart,
                 current_guess,
                 birth_chart.ascendant.rasi,
-                year_days,
+                self.year_days(),
+                evaluation_time,
             ),
         );
 

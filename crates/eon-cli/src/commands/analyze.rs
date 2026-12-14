@@ -21,7 +21,8 @@ pub fn run(cmd: AnalyzeCommand) -> Result<()> {
     let is_male = cmd.birth.is_male()?;
     let name = cmd.birth.name.clone();
 
-    let omni = facade::analyze_all_synthesized(input, is_male, name)?;
+    // Host boundary: every time-dependent part is evaluated now.
+    let omni = facade::analyze_all_synthesized_at(input, is_male, name, chrono::Utc::now())?;
 
     match cmd.format {
         OutputFormat::Json => {

@@ -20,7 +20,8 @@ pub fn run(cmd: PromptCommand) -> Result<()> {
     let is_male = cmd.birth.is_male()?;
     let name = cmd.birth.name.clone();
 
-    let omni = facade::analyze_all_synthesized(input, is_male, name)?;
+    // Host boundary: every time-dependent part is evaluated now.
+    let omni = facade::analyze_all_synthesized_at(input, is_male, name, chrono::Utc::now())?;
 
     if cmd.system {
         println!("You are an expert Destiny Intelligence AI Counselor powered by the Eon 8-Engine Framework.");

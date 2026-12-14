@@ -2,6 +2,8 @@ pub mod contract;
 #[cfg(test)]
 mod destiny_tier_omni_tests;
 #[cfg(test)]
+mod evaluation_instant;
+#[cfg(test)]
 mod exposure;
 #[cfg(test)]
 mod tuning;

@@ -19,6 +19,7 @@ pub struct PentaChannelInfo {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PentaResult {
     pub participants: usize,
+    #[serde(serialize_with = "crate::sorted_serde::map")]
     pub active_gates: HashMap<u8, PentaGateInfo>,
     pub channels: Vec<PentaChannelInfo>,
     pub fully_defined_channels: usize,

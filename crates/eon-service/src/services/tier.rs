@@ -7,10 +7,25 @@ use eon_vedic::analysis::avasthas::BaladiAvastha;
 use eon_vedic::analysis::gochara::SadeSatiPhase;
 use eon_vedic::analysis::yogas::YogaQuality;
 
+/// Destiny tier from Saju, Vedic and transit; without a transit the age comes
+/// from the system clock.
+///
+/// Use [`analyze_at`] for a deterministic result.
 pub fn analyze(
     saju: SajuAnalysisOutput,
     vedic: Option<VedicAnalysisOutput>,
     transit: Option<TransitAnalysisOutput>,
+) -> TierResult {
+    analyze_at(saju, vedic, transit, chrono::Utc::now())
+}
+
+/// Destiny tier from Saju, Vedic and transit; without a transit the age is
+/// taken at `evaluation_time`.
+pub fn analyze_at(
+    saju: SajuAnalysisOutput,
+    vedic: Option<VedicAnalysisOutput>,
+    transit: Option<TransitAnalysisOutput>,
+    evaluation_time: chrono::DateTime<chrono::Utc>,
 ) -> TierResult {
     // #6 Fix: Delegate to analyze_omni to eliminate code duplication
     let omni_input = crate::dto::OmniDestinyTierInput {
@@ -23,10 +38,22 @@ pub fn analyze(
         numerology: None,
         transit,
     };
-    analyze_omni(omni_input)
+    analyze_omni_at(omni_input, evaluation_time)
 }
 
+/// Omni destiny tier; without a transit the age comes from the system clock.
+///
+/// Use [`analyze_omni_at`] for a deterministic result.
 pub fn analyze_omni(input: crate::dto::OmniDestinyTierInput) -> TierResult {
+    analyze_omni_at(input, chrono::Utc::now())
+}
+
+/// Omni destiny tier; without a transit the age is the difference between the
+/// UTC year of `evaluation_time` and the birth year.
+pub fn analyze_omni_at(
+    input: crate::dto::OmniDestinyTierInput,
+    evaluation_time: chrono::DateTime<chrono::Utc>,
+) -> TierResult {
     let saju = &input.saju;
     // Vedic is absent when the birth time is unknown (ascendant/Moon dependent)
     let vedic = input.vedic.as_ref();
@@ -48,7 +75,7 @@ pub fn analyze_omni(input: crate::dto::OmniDestinyTierInput) -> TierResult {
     let current_age = transit.map(|t| t.current_age).unwrap_or_else(|| {
         use chrono::Datelike;
         let birth_year = saju.report.pillars.birth_time.year();
-        let current_year = chrono::Utc::now().year();
+        let current_year = evaluation_time.year();
         (current_year - birth_year).max(0) as u32
     });
 

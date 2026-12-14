@@ -231,7 +231,7 @@ mod tests {
     use crate::core::branch::EarthlyBranch::{self as B};
     use crate::core::pillars::SajuInput;
     use crate::core::stem::HeavenlyStem::{self as S};
-    use chrono::Utc;
+    use chrono::{TimeZone, Utc};
 
     fn create_mock_pillars(y: (S, B), m: (S, B), d: (S, B), h: (S, B)) -> FourPillars {
         let year_pillar = GanZi::new(y.0, y.1);
@@ -244,7 +244,7 @@ mod tests {
             month: month_pillar,
             day: day_pillar,
             hour: Some(hour_pillar),
-            birth_time: Utc::now(),
+            birth_time: Utc.with_ymd_and_hms(2000, 1, 1, 12, 0, 0).unwrap(),
             gender: eon_core::Gender::Male,
             raw_input: SajuInput::new_solar(2000, 1, 1, 12, 0),
             supplementary_pillars: SupplementaryPillars::calculate_partial(

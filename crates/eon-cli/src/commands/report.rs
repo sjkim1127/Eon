@@ -43,11 +43,15 @@ pub fn execute(cmd: &ReportCommand) -> Result<Rendered> {
     let input = cmd.birth.to_analysis_input()?;
     let is_male = cmd.birth.is_male()?;
     let base = SajuAnalysisInput::new(input.clone(), is_male, false, Some(input.unknown_time));
-    let res = facade::generate_themed_report(ThemedReportInput {
-        base,
-        theme: cmd.theme.into(),
-        user_name: cmd.birth.name.clone().unwrap_or_else(|| "You".to_string()),
-    })?;
+    // Host boundary: the love report's year window starts at the current year.
+    let res = facade::generate_themed_report_at(
+        ThemedReportInput {
+            base,
+            theme: cmd.theme.into(),
+            user_name: cmd.birth.name.clone().unwrap_or_else(|| "You".to_string()),
+        },
+        chrono::Utc::now(),
+    )?;
 
     let text = format!("# {}\n\n{}", res.title, res.content);
     Rendered::new(&res, text)

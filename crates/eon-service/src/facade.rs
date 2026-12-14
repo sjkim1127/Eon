@@ -1,10 +1,13 @@
 use crate::dto::*;
 use crate::error::ServiceError;
+use chrono::{DateTime, Utc};
 
 pub fn analyze_saju(input: SajuAnalysisInput) -> Result<SajuAnalysisOutput, ServiceError> {
     crate::services::saju::analyze(input)
 }
 
+/// Vedic analysis evaluated at `input.current.now_utc`; deterministic for a
+/// given input.
 pub fn analyze_vedic(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, ServiceError> {
     crate::services::vedic::analyze(input)
 }
@@ -15,8 +18,19 @@ pub fn analyze_vedic_compatibility(
     crate::services::vedic::analyze_compatibility(input)
 }
 
+/// Zi Wei Dou Shu analysis; a missing `target_year` reads the system clock.
+/// Use [`analyze_zwds_at`] for a deterministic result.
 pub fn analyze_zwds(input: ZwdsAnalysisInput) -> Result<ZwdsAnalysisOutput, ServiceError> {
-    crate::services::zwds::analyze(input)
+    analyze_zwds_at(input, Utc::now())
+}
+
+/// Zi Wei Dou Shu analysis; a missing `target_year` defaults to the UTC year of
+/// `evaluation_time`.
+pub fn analyze_zwds_at(
+    input: ZwdsAnalysisInput,
+    evaluation_time: DateTime<Utc>,
+) -> Result<ZwdsAnalysisOutput, ServiceError> {
+    crate::services::zwds::analyze_at(input, evaluation_time)
 }
 
 /// Two-person Zi Wei Dou Shu 合盤 (cross-chart 四化 flights and star overlaps; heuristic score).
@@ -56,27 +70,77 @@ pub fn analyze_transit(input: TransitAnalysisInput) -> Result<TransitAnalysisOut
     crate::services::transit::analyze(input)
 }
 
+/// Destiny tier; without a transit the age reads the system clock.
+/// Use [`analyze_destiny_tier_at`] for a deterministic result.
 pub fn analyze_destiny_tier(
     saju: SajuAnalysisOutput,
     vedic: VedicAnalysisOutput,
     transit: Option<TransitAnalysisOutput>,
 ) -> Result<TierResult, ServiceError> {
-    Ok(crate::services::tier::analyze(saju, Some(vedic), transit))
+    analyze_destiny_tier_at(saju, vedic, transit, Utc::now())
 }
 
+/// Destiny tier; without a transit the age is taken at `evaluation_time`.
+pub fn analyze_destiny_tier_at(
+    saju: SajuAnalysisOutput,
+    vedic: VedicAnalysisOutput,
+    transit: Option<TransitAnalysisOutput>,
+    evaluation_time: DateTime<Utc>,
+) -> Result<TierResult, ServiceError> {
+    Ok(crate::services::tier::analyze_at(
+        saju,
+        Some(vedic),
+        transit,
+        evaluation_time,
+    ))
+}
+
+/// Omni destiny tier; without a transit the age reads the system clock.
+/// Use [`analyze_destiny_tier_omni_at`] for a deterministic result.
 pub fn analyze_destiny_tier_omni(
     input: crate::dto::OmniDestinyTierInput,
 ) -> Result<TierResult, ServiceError> {
-    Ok(crate::services::tier::analyze_omni(input))
+    analyze_destiny_tier_omni_at(input, Utc::now())
 }
 
+/// Omni destiny tier; without a transit the age is taken at `evaluation_time`.
+pub fn analyze_destiny_tier_omni_at(
+    input: crate::dto::OmniDestinyTierInput,
+    evaluation_time: DateTime<Utc>,
+) -> Result<TierResult, ServiceError> {
+    Ok(crate::services::tier::analyze_omni_at(
+        input,
+        evaluation_time,
+    ))
+}
+
+/// All-engine synthesis evaluated at the system clock.
+/// Use [`analyze_all_synthesized_at`] for a deterministic result.
 pub fn analyze_all_synthesized(
     input: AnalysisInput,
     is_male: bool,
     name: Option<String>,
 ) -> Result<SynthesizedOmniAnalysis, ServiceError> {
+    analyze_all_synthesized_at(input, is_male, name, Utc::now())
+}
+
+/// All-engine synthesis with every time-dependent part evaluated at
+/// `evaluation_time`: the Vedic dasha focus, gochara and solar return, the ZWDS
+/// annual palace, the numerology personal cycles and the tier age.
+///
+/// Pure: the same input and evaluation instant always give the same result.
+pub fn analyze_all_synthesized_at(
+    input: AnalysisInput,
+    is_male: bool,
+    name: Option<String>,
+    evaluation_time: DateTime<Utc>,
+) -> Result<SynthesizedOmniAnalysis, ServiceError> {
     let saju_in = SajuAnalysisInput::new(input.clone(), is_male, false, Some(input.unknown_time));
-    let vedic_in = VedicAnalysisInput::new(input.clone(), Some(input.unknown_time), None);
+    let vedic_in = VedicAnalysisInput::new(
+        input.clone(),
+        Some(input.unknown_time),
+        Some(evaluation_time),
+    );
     let western_in = WesternAnalysisInput::new(input.clone(), "Placidus".to_string());
     let zwds_in = ZwdsAnalysisInput::new(input.clone(), is_male, None);
     let hd_in = HumanDesignAnalysisInput::new(input.clone());
@@ -90,10 +154,10 @@ pub fn analyze_all_synthesized(
             let saju_handle = s.spawn(|| analyze_saju(saju_in));
             let vedic_handle = s.spawn(|| analyze_vedic(vedic_in));
             let western_handle = s.spawn(|| analyze_western(western_in).ok());
-            let zwds_handle = s.spawn(|| analyze_zwds(zwds_in).ok());
+            let zwds_handle = s.spawn(|| analyze_zwds_at(zwds_in, evaluation_time).ok());
             let hd_handle = s.spawn(|| analyze_human_design(hd_in).ok());
             let qimen_handle = s.spawn(|| analyze_qimen(qimen_in).ok());
-            let num_handle = s.spawn(|| analyze_numerology(num_in).ok());
+            let num_handle = s.spawn(|| analyze_numerology_at(num_in, evaluation_time).ok());
 
             let saju = saju_handle
                 .join()
@@ -148,7 +212,7 @@ pub fn analyze_all_synthesized(
         transit: None,
     };
 
-    let tier = analyze_destiny_tier_omni(omni_input)?;
+    let tier = analyze_destiny_tier_omni_at(omni_input, evaluation_time)?;
 
     let handbook = crate::lexicon::build_handbook(
         &saju,
@@ -236,24 +300,57 @@ pub fn analyze_hd_penta(
     crate::services::human_design::analyze_penta(inputs)
 }
 
+/// Themed report; the love report's year window reads the system clock.
+/// Use [`generate_themed_report_at`] for a deterministic result.
 pub fn generate_themed_report(
     input: ThemedReportInput,
 ) -> Result<ThemedReportOutput, ServiceError> {
-    crate::services::report::generate(input)
+    generate_themed_report_at(input, Utc::now())
 }
 
+/// Themed report; the love report's year window starts at the UTC year of
+/// `evaluation_time`.
+pub fn generate_themed_report_at(
+    input: ThemedReportInput,
+    evaluation_time: DateTime<Utc>,
+) -> Result<ThemedReportOutput, ServiceError> {
+    crate::services::report::generate_at(input, evaluation_time)
+}
+
+/// Numerology; a missing target date reads the system clock.
+/// Use [`analyze_numerology_at`] for a deterministic result.
 pub fn analyze_numerology(
     input: NumerologyAnalysisInput,
 ) -> Result<NumerologyAnalysisOutput, ServiceError> {
-    crate::services::numerology::analyze(input)
+    analyze_numerology_at(input, Utc::now())
+}
+
+/// Numerology; a missing target date defaults to the UTC date of `evaluation_time`.
+pub fn analyze_numerology_at(
+    input: NumerologyAnalysisInput,
+    evaluation_time: DateTime<Utc>,
+) -> Result<NumerologyAnalysisOutput, ServiceError> {
+    crate::services::numerology::analyze_at(input, evaluation_time)
 }
 
 /// Two-person numerology compatibility (Life Path, Expression and Soul Urge pairs; heuristic).
+/// A missing target date reads the system clock; use
+/// [`analyze_numerology_compatibility_at`] for a deterministic result.
 pub fn analyze_numerology_compatibility(
     a: NumerologyAnalysisInput,
     b: NumerologyAnalysisInput,
 ) -> Result<NumerologyCompatibilityOutput, ServiceError> {
-    crate::services::numerology::analyze_compatibility(a, b)
+    analyze_numerology_compatibility_at(a, b, Utc::now())
+}
+
+/// Two-person numerology compatibility; a missing target date defaults to the
+/// UTC date of `evaluation_time`.
+pub fn analyze_numerology_compatibility_at(
+    a: NumerologyAnalysisInput,
+    b: NumerologyAnalysisInput,
+    evaluation_time: DateTime<Utc>,
+) -> Result<NumerologyCompatibilityOutput, ServiceError> {
+    crate::services::numerology::analyze_compatibility_at(a, b, evaluation_time)
 }
 
 /// Synastry and composite chart of two people (Western astrology).

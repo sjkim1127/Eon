@@ -31,7 +31,7 @@ fn make_pillars(
         month: GanZi::new(m_s, m_b),
         day: GanZi::new(d_s, d_b),
         hour: Some(GanZi::new(h_s, h_b)),
-        birth_time: chrono::Utc::now(),
+        birth_time: chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2000, 1, 1, 12, 0, 0).unwrap(),
         gender: eon_core::Gender::Male,
         raw_input: dummy_input,
         supplementary_pillars: Default::default(),

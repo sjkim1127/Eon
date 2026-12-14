@@ -5,6 +5,7 @@ pub mod dream_rave;
 pub mod penta;
 pub mod phs;
 pub mod quarters;
+mod sorted_serde;
 pub mod transit;
 use chrono::{DateTime, Utc};
 use eon_astro::{AstroEngine, AstroError};
@@ -112,7 +113,9 @@ pub struct HumanDesignResult {
     pub authority: String,
     pub defined_centers: Vec<HdCenter>,
     pub undefined_centers: Vec<HdCenter>,
+    #[serde(serialize_with = "sorted_serde::map")]
     pub personality: HashMap<String, HdPlanetData>,
+    #[serde(serialize_with = "sorted_serde::map")]
     pub design: HashMap<String, HdPlanetData>,
     pub active_gates: Vec<u8>,
     pub active_channels: Vec<(u8, u8)>,

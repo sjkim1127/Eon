@@ -1,4 +1,4 @@
-use chrono::Utc;
+use chrono::{TimeZone, Utc};
 use eon_vedic::analysis::ashtakavarga::Sarvashtakavarga;
 use eon_vedic::chart::{VedicChart, VedicPosition};
 use eon_vedic::panchanga::PanchangaEngine;
@@ -81,7 +81,13 @@ fn test_libra_lagna_saturn_yogakaraka() {
         planets.push(pos);
     }
 
-    let dummy_panchanga = PanchangaEngine::calculate(0.0, 0.0, Utc::now(), 0.0, 0.0);
+    let dummy_panchanga = PanchangaEngine::calculate(
+        0.0,
+        0.0,
+        Utc.with_ymd_and_hms(2000, 1, 1, 12, 0, 0).unwrap(),
+        0.0,
+        0.0,
+    );
 
     let chart = VedicChart {
         ascendant,

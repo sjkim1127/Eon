@@ -101,8 +101,9 @@ pub fn build_chart_from_lunar(
             }
         }
 
-        // Sort stars (major stars first)
-        stars_in_palace.sort_by_key(|s| !s.star.is_main_star());
+        // Major stars first, then the fixed star order: `star_positions` is a
+        // HashMap whose iteration order changes from run to run.
+        stars_in_palace.sort_by_key(|s| (!s.star.is_main_star(), s.star));
 
         // Map decadal age range
         let daxian_range = daxian_list

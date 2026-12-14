@@ -6,7 +6,7 @@
 //!    correctly suppresses lower-priority Branch Clash  and Six Combination  in combined_relations.
 //! 3. Expanded transformations: 5/6 pillar transformation scores update elemental power in power.rs.
 
-use chrono::{Duration, NaiveDate, Utc};
+use chrono::{Duration, NaiveDate, TimeZone, Utc};
 use eon_astro::AstroEngine;
 use eon_core::Gender;
 use eon_saju::analysis::dynamic_luck::DynamicLuckAnalysis;
@@ -36,7 +36,7 @@ fn make_pillars(
         month: GanZi::new(m_s, m_b),
         day: GanZi::new(d_s, d_b),
         hour: Some(GanZi::new(h_s, h_b)),
-        birth_time: Utc::now(),
+        birth_time: Utc.with_ymd_and_hms(2000, 1, 1, 12, 0, 0).unwrap(),
         gender: Gender::Male,
         raw_input: dummy_input,
         supplementary_pillars: Default::default(),

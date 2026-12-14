@@ -7,6 +7,10 @@ use eon_vedic::core::chart::VedicChartCalculator;
 use eon_vedic::core::config::{AyanamsaSystem, VedicConfig, VedicYearType};
 use eon_vedic::core::planets::VedicPlanet;
 
+/// Vedic analysis evaluated at `input.current.now_utc`.
+///
+/// The natal chart, report, transit (gochara) and solar return all use that
+/// instant, so the same input always gives the same output.
 pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, ServiceError> {
     crate::birth::require_known_birth_time(&input.base, "Vedic astrology")?;
     let birth_ctx = prepare_birth_context(&input.base, None, false)?;
@@ -42,12 +46,13 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
     } else {
         VedicChartCalculator::new()
     };
+    let evaluation_time = input.current.now_utc;
     let chart = calculator
-        .calculate(dt, input.base.lat, input.base.lon)
+        .calculate_at(dt, input.base.lat, input.base.lon, evaluation_time)
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
 
     let transit_chart = calculator
-        .calculate(input.current.now_utc, input.base.lat, input.base.lon)
+        .calculate_natal(evaluation_time, input.base.lat, input.base.lon)
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
     let mut gochara = eon_vedic::analysis::gochara::GocharaEngine::analyze(&chart, &transit_chart);
     apply_sign_entry_murti(
@@ -60,24 +65,29 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
             .unwrap_or(0),
         transit_chart.ayanamsa,
         &mut gochara,
-        input.current.now_utc,
+        evaluation_time,
         input.base.lat,
         input.base.lon,
     )?;
 
     let report = {
-        let mut r = VedicAnalysisReport::generate(&chart, dt, chart.ascendant.rasi);
+        let mut r =
+            VedicAnalysisReport::generate_at(&chart, dt, chart.ascendant.rasi, evaluation_time);
         // Unify Sade Sati for text summary
         r.sade_sati = gochara.sade_sati.clone();
         r
     };
 
     // Calculate Annual Chart & Tajika Report
-    let target_year = input
-        .target_year
-        .unwrap_or_else(|| input.current.now_utc.year());
+    let target_year = input.target_year.unwrap_or_else(|| evaluation_time.year());
     let annual_chart = calculator
-        .calculate_solar_return(dt, input.base.lat, input.base.lon, target_year)
+        .calculate_solar_return_at(
+            dt,
+            input.base.lat,
+            input.base.lon,
+            target_year,
+            evaluation_time,
+        )
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
 
     let age_years = (i64::from(target_year) - i64::from(dt.year())).unsigned_abs() as u32;
@@ -167,7 +177,7 @@ fn apply_sign_entry_murti(
             .map_err(|e| ServiceError::Vedic(e.to_string()))?;
         transit.murti_entry_time = Some(entry);
         let entry_chart = calculator
-            .calculate(entry, latitude, longitude)
+            .calculate_natal(entry, latitude, longitude)
             .map_err(|e| ServiceError::Vedic(e.to_string()))?;
         if let Some(entry_moon) = entry_chart
             .planets
@@ -201,11 +211,12 @@ pub fn analyze_compatibility(
         .map_err(|e| ServiceError::BirthInfo(e.to_string()))?;
 
     let calculator = VedicChartCalculator::new();
+    // Matching reads only the natal geometry, never the time-dependent report.
     let male_chart = calculator
-        .calculate(male_dt, input.male.lat, input.male.lon)
+        .calculate_natal(male_dt, input.male.lat, input.male.lon)
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
     let female_chart = calculator
-        .calculate(female_dt, input.female.lat, input.female.lon)
+        .calculate_natal(female_dt, input.female.lat, input.female.lon)
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
 
     let report = eon_vedic::analysis::matching::MatchingEngine::calculate_compatibility(

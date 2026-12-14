@@ -1,6 +1,6 @@
 mod common;
 
-use chrono::Utc;
+use chrono::{TimeZone, Utc};
 use common::create_test_chart;
 use eon_vedic::analysis::jaimini::JaiminiEngine;
 use eon_vedic::analysis::report::VedicAnalysisReport;
@@ -108,8 +108,9 @@ fn test_argala_and_virodhargala_matrix() {
 #[test]
 fn test_jaimini_report_integration() {
     let chart = create_test_chart(1990, 5, 15, 12, 37.5, 127.0);
-    let now = Utc::now();
-    let report = VedicAnalysisReport::generate(&chart, now, 1);
+    let birth = Utc.with_ymd_and_hms(1990, 5, 15, 12, 0, 0).unwrap();
+    let evaluation = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
+    let report = VedicAnalysisReport::generate_at(&chart, birth, 1, evaluation);
 
     assert!(report.jaimini_report.is_some());
     let j_report = report.jaimini_report.as_ref().unwrap();
