@@ -8,6 +8,7 @@
 //! house-system letters, sidereal modes) so callers are unaffected.
 
 mod ephemeris;
+mod frame;
 mod solar_terms;
 
 use chrono::{DateTime, Datelike, Timelike, Utc};

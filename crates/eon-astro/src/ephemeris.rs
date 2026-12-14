@@ -41,6 +41,9 @@ fn is_chiron_epoch_valid(jd_tt: f64) -> bool {
 /// Start of `xalen-ephem`'s VSOP87 provider window (TT), J2000 − 4000 Julian years.
 const VSOP87_START_JD_TT: f64 = J2000_JD - 4000.0 * 365.25;
 
+/// End of `xalen-ephem`'s VSOP87 provider window (TT), J2000 + 4000 Julian years.
+const VSOP87_END_JD_TT: f64 = J2000_JD + 4000.0 * 365.25;
+
 /// Earliest epoch served (TT), J2000 − 5100 Julian years, about 3100 BCE.
 /// This covers births in 3000 BCE plus a century of margin for searches that
 /// look backwards (solar terms of the previous year, dasha balances).
@@ -179,12 +182,37 @@ fn ecliptic(jd_ut: f64, planet_id: i32, with_speed: bool) -> Result<[f64; 3], As
     // covers the nominal window, so take it whenever the early end falls before
     // that window and both ends stay on one path.
     let jd_tt_early = jd_tt(jd_ut - 0.5);
-    if jd_tt_early < VSOP87_START_JD_TT {
+    let window_start = if jd_tt_early < VSOP87_START_JD_TT {
         if jd_tt_early < EXTENDED_START_JD_TT {
             return Err(ffi(format!(
                 "ephemeris is only available from 3100 BCE (JD {jd_ut})"
             )));
         }
+        EXTENDED_START_JD_TT
+    } else {
+        VSOP87_START_JD_TT
+    };
+
+    // Sun and Mercury-Neptune share per-epoch terms (bit-identical results).
+    // Epochs within half a day of a window edge take the provider path, which
+    // owns the exact coverage rules.
+    if crate::frame::is_frame_body(planet_id) {
+        let tt = jd_tt(jd_ut);
+        if tt - 0.5 >= window_start && tt + 0.5 <= VSOP87_END_JD_TT {
+            return Ok(crate::frame::apparent(tt, planet_id, with_speed));
+        }
+    }
+    provider_ecliptic(jd_ut, jd_tt_early, planet_id, with_speed)
+}
+
+/// The `xalen-ephem` provider path for any body (after the range checks above).
+fn provider_ecliptic(
+    jd_ut: f64,
+    jd_tt_early: f64,
+    planet_id: i32,
+    with_speed: bool,
+) -> Result<[f64; 3], AstroError> {
+    if jd_tt_early < VSOP87_START_JD_TT {
         return extended_ecliptic(jd_ut, planet_id, with_speed);
     }
 
@@ -253,4 +281,45 @@ pub(crate) fn houses(
 /// unknown mode yields `0.0`, as the previous Swiss Ephemeris engine did.
 pub(crate) fn ayanamsa(jd_ut: f64, method_id: i32, _t0: f64, _ayan_t0: f64) -> f64 {
     compat::swe_get_ayanamsa_ut_ex(jd_ut, method_id).unwrap_or(0.0)
+}
+
+#[cfg(test)]
+mod frame_tests {
+    use super::*;
+
+    /// The shared-frame path must reproduce the provider bit for bit.
+    #[test]
+    fn shared_frame_matches_the_provider_bit_for_bit() {
+        let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+        let mut next = || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (state >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let (lo, hi) = (EXTENDED_START_JD_TT + 2.0, VSOP87_END_JD_TT - 2.0);
+        let mut checked = 0;
+        for i in 0..1500 {
+            // Spread over 3100 BCE-6000 CE, with extra weight on the modern era.
+            let jd_ut = if i % 3 == 0 {
+                lo + (hi - lo) * next()
+            } else {
+                2_415_020.5 + 73_000.0 * next()
+            };
+            for id in [0, 2, 3, 4, 5, 6, 7, 8] {
+                for with_speed in [false, true] {
+                    let fast = ecliptic(jd_ut, id, with_speed).unwrap();
+                    let slow =
+                        provider_ecliptic(jd_ut, jd_tt(jd_ut - 0.5), id, with_speed).unwrap();
+                    assert_eq!(
+                        fast.map(f64::to_bits),
+                        slow.map(f64::to_bits),
+                        "JD {jd_ut} id {id} speed {with_speed}: {fast:?} vs {slow:?}"
+                    );
+                    checked += 1;
+                }
+            }
+        }
+        assert_eq!(checked, 1500 * 16);
+    }
 }

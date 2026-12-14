@@ -11,6 +11,7 @@ repository.workspace = true
 xalen-ephem.workspace = true
 xalen-coords.workspace = true
 xalen-time.workspace = true
+vsop87.workspace = true
 chrono.workspace = true
 serde.workspace = true
 thiserror.workspace = true

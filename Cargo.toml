@@ -33,6 +33,7 @@ thiserror = "2.0"
 xalen-ephem = { version = "0.7", default-features = false }
 xalen-coords = { version = "0.7", default-features = false }
 xalen-time = { version = "0.7", default-features = false }
+vsop87 = { version = "3", default-features = false }
 bincode = { version = "2", features = ["serde"] }
 clap = { version = "4.5", features = ["derive", "env"] }
 
