@@ -13,6 +13,7 @@ members = [
     "crates/eon-numerology",
     "crates/eon-service",
     "crates/eon-cli",
+    "crates/eon-bench",
 ]
 
 [workspace.package]

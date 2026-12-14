@@ -1,0 +1,21 @@
+[package]
+name = "eon-bench"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Eon: reproducible in-process benchmark suite for the embedded engines (not published)"
+repository.workspace = true
+publish = false
+
+[dependencies]
+eon-core = { workspace = true }
+eon-astro = { workspace = true }
+eon-saju = { workspace = true }
+eon-vedic = { workspace = true }
+eon-western = { workspace = true }
+chrono = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

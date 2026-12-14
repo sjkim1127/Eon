@@ -57,9 +57,10 @@ Eon/
 │   ├── eon-human-design/        # Human Design (Type, Authority, Centers, Channels, Gates)
 │   ├── eon-qimen/               # QiMen DunJia (9 Palaces, 8 Doors, 9 Stars, 8 Deities)
 │   ├── eon-numerology/          # Pythagorean Numerology (Life Path, Expression, Soul Urge, Pinnacles)
-│   └── eon-service/             # Unified façade and DTO contract boundary (SSOT)
-│       ├── src/dto.rs           # AnalysisInput, OmniDestinyTierInput, output structures
-│       └── src/facade.rs        # analyze_saju, analyze_all_synthesized, etc.
+│   ├── eon-service/             # Unified façade and DTO contract boundary (SSOT)
+│   │   ├── src/dto.rs           # AnalysisInput, OmniDestinyTierInput, output structures
+│   │   └── src/facade.rs        # analyze_saju, analyze_all_synthesized, etc.
+│   └── eon-bench/               # Unpublished in-process benchmark suite with correctness checksums
 │
 ├── .github/workflows/           # CI/CD (formatting, clippy, test suite, binary release)
 ├── scripts/                     # Release packaging and version synchronization scripts
@@ -123,6 +124,14 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 python3 scripts/sync_release_version.py --check
 ```
+
+### 4-3. Performance Changes
+A change made for speed must come with before/after numbers from the benchmark suite, run on the same machine, and its discrete checksums must not change unless the change is meant to alter results (say so in the PR):
+```bash
+cargo run --locked --release -p eon-bench -- --out after.json
+scripts/bench_at_ref.sh main before.json
+```
+See `crates/eon-bench/README.md`. Never add timing assertions to tests or CI; shared runners are too noisy.
 
 ---
 

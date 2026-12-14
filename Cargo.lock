@@ -256,6 +256,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "eon-bench"
+version = "2.2.1"
+dependencies = [
+ "chrono",
+ "eon-astro",
+ "eon-core",
+ "eon-saju",
+ "eon-vedic",
+ "eon-western",
+ "serde_json",
+]
+
+[[package]]
 name = "eon-cli"
 version = "2.2.1"
 dependencies = [
