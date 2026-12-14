@@ -376,23 +376,6 @@ impl VedicChartCalculator {
             }
         };
 
-        let (sun_trop, _) = self
-            .engine
-            .get_planet_full(time, VedicPlanet::Sun.se_id(), 256 | 2)?;
-        let (_, _sun_dec) = self
-            .engine
-            .get_planet_equatorial(time, VedicPlanet::Sun.se_id())?;
-        let sun_sidereal = (sun_trop - ayanamsa + 360.0) % 360.0;
-
-        let asc_position = create_position(
-            VedicPlanet::Ascendant,
-            asc_sidereal,
-            ascmc[0],
-            0.0,
-            0.0,
-            Some(sun_sidereal),
-        );
-
         let planets_names = [
             VedicPlanet::Sun,
             VedicPlanet::Moon,
@@ -404,7 +387,8 @@ impl VedicChartCalculator {
             VedicPlanet::Rahu,
         ];
 
-        let mut planets = Vec::new();
+        let mut planets = Vec::with_capacity(planets_names.len() + 1);
+        let mut sun_sidereal = 0.0_f64;
         for p in &planets_names {
             let se_id = if *p == VedicPlanet::Rahu {
                 match self.config.node_calc {
@@ -415,9 +399,13 @@ impl VedicChartCalculator {
                 p.se_id()
             };
             let flag = 256 | 2;
-            let (trop, speed) = self.engine.get_planet_full(time, se_id, flag)?;
-            let (_, dec) = self.engine.get_planet_equatorial(time, se_id)?;
+            let (trop, speed, _ra, dec) = self
+                .engine
+                .get_planet_full_and_equatorial(time, se_id, flag)?;
             let sidereal = (trop - ayanamsa + 360.0) % 360.0;
+            if *p == VedicPlanet::Sun {
+                sun_sidereal = sidereal;
+            }
             planets.push(create_position(
                 *p,
                 sidereal,
@@ -441,6 +429,15 @@ impl VedicChartCalculator {
                 ));
             }
         }
+
+        let asc_position = create_position(
+            VedicPlanet::Ascendant,
+            asc_sidereal,
+            ascmc[0],
+            0.0,
+            0.0,
+            Some(sun_sidereal),
+        );
 
         let sun_deg = planets
             .iter()
@@ -477,7 +474,6 @@ impl VedicChartCalculator {
         };
 
         chart.aspects = crate::analysis::aspects::AspectEngine::calculate_aspects(&chart);
-        chart.sav = crate::analysis::ashtakavarga::AshtakavargaEngine::calculate_sav(&chart);
 
         let bav_planets = [
             VedicPlanet::Sun,
@@ -488,25 +484,35 @@ impl VedicChartCalculator {
             VedicPlanet::Venus,
             VedicPlanet::Saturn,
         ];
-        chart.bav = bav_planets
-            .iter()
-            .map(|&p| crate::analysis::ashtakavarga::AshtakavargaEngine::calculate_bav(p, &chart))
-            .collect();
+        let mut bav = Vec::with_capacity(bav_planets.len());
+        let mut sav_points = [0u8; 12];
+        for &p in &bav_planets {
+            let entry = crate::analysis::ashtakavarga::AshtakavargaEngine::calculate_bav(p, &chart);
+            for (dst, &src) in sav_points.iter_mut().zip(&entry.points) {
+                *dst += src;
+            }
+            bav.push(entry);
+        }
+        chart.sav = crate::analysis::ashtakavarga::Sarvashtakavarga { points: sav_points };
+        chart.bav = bav;
 
         chart.karakas = crate::analysis::jaimini::JaiminiEngine::calculate_karakas(&chart, true);
         chart.arudha_padas =
             crate::analysis::jaimini::JaiminiEngine::calculate_arudha_padas(&chart);
         chart.special_lagnas =
             crate::analysis::jaimini::JaiminiEngine::calculate_special_lagnas(&chart);
+        chart.shadbalas = crate::analysis::strength::StrengthEngine::calculate_all(&chart);
         chart.bhava_strengths = crate::analysis::bhava::BhavaEngine::calculate_all(&chart);
 
-        chart.avasthas = chart
-            .planets
-            .iter()
-            .map(|p| crate::analysis::avasthas::AvasthaEngine::calculate(p, &chart))
-            .collect();
+        let mut avasthas = Vec::with_capacity(chart.planets.len());
+        for p in &chart.planets {
+            avasthas.push(crate::analysis::avasthas::AvasthaEngine::calculate(
+                p, &chart,
+            ));
+        }
+        chart.avasthas = avasthas;
 
-        let mut v_scores = Vec::new();
+        let mut v_scores = Vec::with_capacity(chart.planets.len());
         for p in &chart.planets {
             v_scores.push((
                 p.planet,
@@ -514,14 +520,6 @@ impl VedicChartCalculator {
             ));
         }
         chart.vimshopaka_scores = v_scores;
-
-        let mut shadbalas = Vec::new();
-        for p in &chart.planets {
-            shadbalas.push(crate::analysis::strength::StrengthEngine::calculate(
-                p, &chart,
-            ));
-        }
-        chart.shadbalas = shadbalas;
 
         Ok(chart)
     }

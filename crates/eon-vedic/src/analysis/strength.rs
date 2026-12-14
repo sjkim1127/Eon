@@ -33,103 +33,38 @@ pub struct PlanetStrength {
     pub drik_bala: f64,
 }
 
+#[derive(Clone, Copy)]
+struct ProvisionalParts {
+    ex_score: f64,
+    dig_score: f64,
+    chesta_score: f64,
+    naisargika_score: f64,
+    kala_score: f64,
+    ayana_score: f64,
+    drik_score: f64,
+    paksha_score: f64,
+    sapta_score: f64,
+    kendra_bala: f64,
+    drekkana_bala: f64,
+    ojayugmarasyamsa_bala: f64,
+    provisional_total: f64,
+}
+
+const WAR_PARTICIPANTS: [VedicPlanet; 5] = [
+    VedicPlanet::Mars,
+    VedicPlanet::Mercury,
+    VedicPlanet::Jupiter,
+    VedicPlanet::Venus,
+    VedicPlanet::Saturn,
+];
+
 pub struct StrengthEngine;
 
 impl StrengthEngine {
-    /// Calculate basic strength metrics (Shadbala with BPHS Sthana Bala)
-    pub fn calculate(pos: &VedicPosition, chart: &crate::chart::VedicChart) -> PlanetStrength {
-        let ex_score = Self::calculate_uchcha_bala(pos.planet, pos.sidereal_deg);
-        let dig_score = Self::calculate_dig_bala(pos.planet, pos.house_index);
-        let chesta_score = Self::calculate_chesta_bala(pos, chart);
-        let naisargika_score = Self::calculate_naisargika_bala(pos.planet);
-        let kala_score = Self::calculate_kala_bala(pos.planet, chart);
-        let ayana_score = Self::calculate_ayana_bala(pos.planet, pos.declination);
-
-        let drik_score = Self::calculate_drik_bala(pos, chart);
-        let paksha_score = Self::calculate_paksha_bala(pos.planet, chart);
-
-        let sapta_score = Self::calculate_saptavargaja_bala(pos, chart);
-
-        // Additional Sthana Bala components (BPHS)
-        let kendra_bala = Self::calculate_kendra_bala(pos.house_index);
-        let drekkana_bala = Self::calculate_drekkana_bala(pos);
-        let ojayugmarasyamsa_bala = Self::calculate_ojayugmarasyamsa_bala(pos);
-
-        // Ishta & Kashta Phala based on Exaltation (Uchcha) and Motion (Chesta)
-        let (ishta_phala, kashta_phala) = Self::calculate_ishta_kashta(ex_score, chesta_score);
-
-        // Compute provisional Shadbala for all planets to determine Yuddha Bala
-        let mut provisional_scores = std::collections::HashMap::new();
-        for p_pos in &chart.planets {
-            let p_total = Self::calculate_provisional_total(p_pos, chart);
-            provisional_scores.insert(p_pos.planet, p_total);
-        }
-
-        // Yuddha Bala (Planetary War) uses the difference between total provisional Shadbalas
-        let yuddha_scores = Self::calculate_yuddha_bala(chart, &provisional_scores);
-        let yuddha_bala = *yuddha_scores.get(&pos.planet).unwrap_or(&0.0);
-
-        let total = provisional_scores.get(&pos.planet).cloned().unwrap_or(0.0) + yuddha_bala;
-
-        // Simple status determination
-        let status = if ex_score >= 50.0 {
-            "Exalted".to_string()
-        } else if ex_score <= 10.0 {
-            "Debilitated".to_string()
-        } else if total > 240.0 {
-            "Strong".to_string()
-        } else if total < 120.0 {
-            "Weak".to_string()
-        } else {
-            "Neutral".to_string()
-        };
-
-        let sthana_bala =
-            ex_score + sapta_score + kendra_bala + drekkana_bala + ojayugmarasyamsa_bala;
-        let dig_bala = dig_score;
-        let kala_bala = kala_score;
-        let chesta_bala = chesta_score;
-        let naisargika_bala = naisargika_score;
-        let drik_bala = drik_score.clamp(-60.0, 60.0);
-
-        PlanetStrength {
-            planet: pos.planet,
-            exaltation_score: ex_score,
-            directional_score: dig_score,
-            chesta_score, // Store the final value (Paksha for Moon)
-            naisargika_score,
-            kala_score,
-            drik_score,
-            paksha_score,
-            ayana_score,
-            saptavargaja_score: sapta_score,
-            kendra_bala,
-            drekkana_bala,
-            ojayugmarasyamsa_bala,
-            yuddha_bala,
-            ishta_phala,
-            kashta_phala,
-            total_score: total,
-            status,
-            sthana_bala,
-            dig_bala,
-            kala_bala,
-            chesta_bala,
-            naisargika_bala,
-            drik_bala,
-        }
-    }
-
-    fn calculate_ishta_kashta(uchcha: f64, chesta: f64) -> (f64, f64) {
-        // BPHS: Ishta = sqrt(Uchcha Bala * Chesta Bala)
-        // This geometric mean standard is used to determine auspiciousness.
-        let ishta = (uchcha * chesta).sqrt();
-        let kashta = (60.0 - ishta).max(0.0);
-        (ishta, kashta)
-    }
-
-    /// Calculates Shadbala components excluding Yuddha Bala
-    fn calculate_provisional_total(pos: &VedicPosition, chart: &crate::chart::VedicChart) -> f64 {
+    fn provisional_parts(
+        pos: &VedicPosition,
+        chart: &crate::chart::VedicChart,
+    ) -> ProvisionalParts {
         let ex_score = Self::calculate_uchcha_bala(pos.planet, pos.sidereal_deg);
         let dig_score = Self::calculate_dig_bala(pos.planet, pos.house_index);
         let chesta_score = Self::calculate_chesta_bala(pos, chart);
@@ -143,7 +78,7 @@ impl StrengthEngine {
         let drekkana_bala = Self::calculate_drekkana_bala(pos);
         let ojayugmarasyamsa_bala = Self::calculate_ojayugmarasyamsa_bala(pos);
 
-        ex_score
+        let provisional_total = ex_score
             + dig_score
             + chesta_score
             + naisargika_score
@@ -154,7 +89,215 @@ impl StrengthEngine {
             + sapta_score
             + kendra_bala
             + drekkana_bala
-            + ojayugmarasyamsa_bala
+            + ojayugmarasyamsa_bala;
+
+        ProvisionalParts {
+            ex_score,
+            dig_score,
+            chesta_score,
+            naisargika_score,
+            kala_score,
+            ayana_score,
+            drik_score,
+            paksha_score,
+            sapta_score,
+            kendra_bala,
+            drekkana_bala,
+            ojayugmarasyamsa_bala,
+            provisional_total,
+        }
+    }
+
+    fn build_strength(
+        pos: &VedicPosition,
+        parts: ProvisionalParts,
+        base_total: f64,
+        yuddha_bala: f64,
+    ) -> PlanetStrength {
+        let (ishta_phala, kashta_phala) =
+            Self::calculate_ishta_kashta(parts.ex_score, parts.chesta_score);
+        let total = base_total + yuddha_bala;
+
+        // Simple status determination
+        let status = if parts.ex_score >= 50.0 {
+            "Exalted".to_string()
+        } else if parts.ex_score <= 10.0 {
+            "Debilitated".to_string()
+        } else if total > 240.0 {
+            "Strong".to_string()
+        } else if total < 120.0 {
+            "Weak".to_string()
+        } else {
+            "Neutral".to_string()
+        };
+
+        let sthana_bala = parts.ex_score
+            + parts.sapta_score
+            + parts.kendra_bala
+            + parts.drekkana_bala
+            + parts.ojayugmarasyamsa_bala;
+
+        PlanetStrength {
+            planet: pos.planet,
+            exaltation_score: parts.ex_score,
+            directional_score: parts.dig_score,
+            chesta_score: parts.chesta_score, // Store the final value (Paksha for Moon)
+            naisargika_score: parts.naisargika_score,
+            kala_score: parts.kala_score,
+            drik_score: parts.drik_score,
+            paksha_score: parts.paksha_score,
+            ayana_score: parts.ayana_score,
+            saptavargaja_score: parts.sapta_score,
+            kendra_bala: parts.kendra_bala,
+            drekkana_bala: parts.drekkana_bala,
+            ojayugmarasyamsa_bala: parts.ojayugmarasyamsa_bala,
+            yuddha_bala,
+            ishta_phala,
+            kashta_phala,
+            total_score: total,
+            status,
+            sthana_bala,
+            dig_bala: parts.dig_score,
+            kala_bala: parts.kala_score,
+            chesta_bala: parts.chesta_score,
+            naisargika_bala: parts.naisargika_score,
+            drik_bala: parts.drik_score.clamp(-60.0, 60.0),
+        }
+    }
+
+    fn yuddha_pair_winner_is_first(pos1: &VedicPosition, pos2: &VedicPosition) -> bool {
+        let dec1 = pos1.declination;
+        let dec2 = pos2.declination;
+        if (dec1 - dec2).abs() > 0.1 {
+            dec1 > dec2
+        } else {
+            Self::get_planet_relative_size(pos1.planet)
+                > Self::get_planet_relative_size(pos2.planet)
+        }
+    }
+
+    fn war_long_diff(pos1: &VedicPosition, pos2: &VedicPosition) -> f64 {
+        let mut long_diff = (pos1.sidereal_deg - pos2.sidereal_deg).abs();
+        if long_diff > 180.0 {
+            long_diff = 360.0 - long_diff;
+        }
+        long_diff
+    }
+
+    /// Compute Shadbala strengths for every planet in `chart.planets` in a
+    /// single pass over provisional totals.
+    pub(crate) fn calculate_all(chart: &crate::chart::VedicChart) -> Vec<PlanetStrength> {
+        let mut entries = Vec::with_capacity(chart.planets.len());
+        for p_pos in &chart.planets {
+            entries.push((p_pos, Self::provisional_parts(p_pos, chart)));
+        }
+
+        let mut war_slots = [0usize; 5];
+        let mut war_len = 0usize;
+        for &planet in &WAR_PARTICIPANTS {
+            if let Some(idx) = entries.iter().position(|(p, _)| p.planet == planet) {
+                war_slots[war_len] = idx;
+                war_len += 1;
+            }
+        }
+
+        let mut war_yuddha = [0.0_f64; 5];
+        for i in 0..war_len {
+            for j in (i + 1)..war_len {
+                let (pos1, parts1) = entries[war_slots[i]];
+                let (pos2, parts2) = entries[war_slots[j]];
+                if Self::war_long_diff(pos1, pos2) <= 1.0 {
+                    let diff = (parts1.provisional_total - parts2.provisional_total).abs();
+                    if Self::yuddha_pair_winner_is_first(pos1, pos2) {
+                        war_yuddha[i] += diff;
+                        war_yuddha[j] -= diff;
+                    } else {
+                        war_yuddha[j] += diff;
+                        war_yuddha[i] -= diff;
+                    }
+                }
+            }
+        }
+
+        let mut out = Vec::with_capacity(entries.len());
+        for &(pos, parts) in &entries {
+            let yuddha_bala = war_slots[..war_len]
+                .iter()
+                .enumerate()
+                .find(|(_, &idx)| entries[idx].0.planet == pos.planet)
+                .map_or(0.0, |(slot, _)| war_yuddha[slot]);
+            out.push(Self::build_strength(
+                pos,
+                parts,
+                parts.provisional_total,
+                yuddha_bala,
+            ));
+        }
+        out
+    }
+
+    /// Calculate basic strength metrics (Shadbala with BPHS Sthana Bala)
+    pub fn calculate(pos: &VedicPosition, chart: &crate::chart::VedicChart) -> PlanetStrength {
+        let parts = Self::provisional_parts(pos, chart);
+        let chart_match = chart.planets.iter().rfind(|p| p.planet == pos.planet);
+        let base_total = match chart_match {
+            Some(c_pos) if c_pos.sidereal_deg == pos.sidereal_deg && c_pos.rasi == pos.rasi => {
+                parts.provisional_total
+            }
+            Some(c_pos) => Self::provisional_parts(c_pos, chart).provisional_total,
+            None => 0.0,
+        };
+
+        let yuddha_bala = if let Some(target_idx) =
+            WAR_PARTICIPANTS.iter().position(|&p| p == pos.planet)
+        {
+            if let Some(target_pos) = chart.planets.iter().find(|p| p.planet == pos.planet) {
+                let target_total = if target_pos.sidereal_deg == pos.sidereal_deg {
+                    parts.provisional_total
+                } else {
+                    Self::provisional_parts(target_pos, chart).provisional_total
+                };
+                let mut adj = 0.0;
+                for (other_idx, &other_planet) in WAR_PARTICIPANTS.iter().enumerate() {
+                    if other_idx == target_idx {
+                        continue;
+                    }
+                    if let Some(other_pos) = chart.planets.iter().find(|p| p.planet == other_planet)
+                    {
+                        if Self::war_long_diff(target_pos, other_pos) <= 1.0 {
+                            let other_total =
+                                Self::provisional_parts(other_pos, chart).provisional_total;
+                            let diff = (target_total - other_total).abs();
+                            let first_wins = if target_idx < other_idx {
+                                Self::yuddha_pair_winner_is_first(target_pos, other_pos)
+                            } else {
+                                !Self::yuddha_pair_winner_is_first(other_pos, target_pos)
+                            };
+                            if first_wins {
+                                adj += diff;
+                            } else {
+                                adj -= diff;
+                            }
+                        }
+                    }
+                }
+                adj
+            } else {
+                0.0
+            }
+        } else {
+            0.0
+        };
+
+        Self::build_strength(pos, parts, base_total, yuddha_bala)
+    }
+
+    fn calculate_ishta_kashta(uchcha: f64, chesta: f64) -> (f64, f64) {
+        // BPHS: Ishta = sqrt(Uchcha Bala * Chesta Bala)
+        // This geometric mean standard is used to determine auspiciousness.
+        let ishta = (uchcha * chesta).sqrt();
+        let kashta = (60.0 - ishta).max(0.0);
+        (ishta, kashta)
     }
 
     /// Ayana Bala (Equinoctial/Declination Strength) - BPHS Standard
@@ -692,90 +835,5 @@ impl StrengthEngine {
             VedicPlanet::Mercury => 1.0,
             _ => 0.0, // Should not happen (only war participants)
         }
-    }
-
-    /// Yuddha Bala (Planetary War) - BPHS Standard
-    /// When two planets (excluding Sun, Moon, Rahu, Ketu) are within 1 degree,
-    /// a planetary war occurs. The planet with higher latitude wins.
-    /// Winner gains strength, loser loses strength.
-    ///
-    /// BPHS Chapter 27, Verse 31-33:
-    /// - War occurs when planets are within 1° in longitude
-    /// - Sun and Moon don't participate in wars
-    /// - Rahu and Ketu don't participate in wars
-    /// - Winner: Planet with higher latitude (farther from ecliptic)
-    /// - Winner gains 60 Virupas, Loser loses 60 Virupas
-    fn calculate_yuddha_bala(
-        chart: &crate::chart::VedicChart,
-        provisional_scores: &std::collections::HashMap<VedicPlanet, f64>,
-    ) -> std::collections::HashMap<VedicPlanet, f64> {
-        let mut yuddha_scores = std::collections::HashMap::new();
-
-        // Only Mars, Mercury, Jupiter, Venus, and Saturn can engage in wars
-        let war_participants = vec![
-            VedicPlanet::Mars,
-            VedicPlanet::Mercury,
-            VedicPlanet::Jupiter,
-            VedicPlanet::Venus,
-            VedicPlanet::Saturn,
-        ];
-
-        // Find all planet positions
-        let mut positions: Vec<(&VedicPosition, VedicPlanet)> = Vec::new();
-        for planet in &war_participants {
-            if let Some(pos) = chart.planets.iter().find(|p| p.planet == *planet) {
-                positions.push((pos, *planet));
-            }
-        }
-
-        // Check each pair of planets
-        for i in 0..positions.len() {
-            for j in (i + 1)..positions.len() {
-                let (pos1, p1) = positions[i];
-                let (pos2, p2) = positions[j];
-
-                // Calculate longitudinal difference
-                let mut long_diff = (pos1.sidereal_deg - pos2.sidereal_deg).abs();
-                if long_diff > 180.0 {
-                    long_diff = 360.0 - long_diff;
-                }
-
-                // War occurs if within 1 degree
-                if long_diff <= 1.0 {
-                    // Winner is the planet with higher latitude (farther from ecliptic)
-                    // BPHS: Higher latitude/declination (Northward) wins.
-                    let dec1 = pos1.declination;
-                    let dec2 = pos2.declination;
-
-                    // BPHS: Winner has higher declination (Northern wins)
-                    // If declinations are close, use inherent size
-                    let size1 = Self::get_planet_relative_size(p1);
-                    let size2 = Self::get_planet_relative_size(p2);
-
-                    let (winner, loser) = if (dec1 - dec2).abs() > 0.1 {
-                        if dec1 > dec2 {
-                            (p1, p2)
-                        } else {
-                            (p2, p1)
-                        }
-                    } else if size1 > size2 {
-                        (p1, p2)
-                    } else {
-                        (p2, p1)
-                    };
-
-                    // BPHS: Winner gains strength equal to the difference in their provisional Shadbalas
-                    // Loser loses the same amount.
-                    let total1 = *provisional_scores.get(&p1).unwrap_or(&0.0);
-                    let total2 = *provisional_scores.get(&p2).unwrap_or(&0.0);
-                    let diff = (total1 - total2).abs();
-
-                    *yuddha_scores.entry(winner).or_insert(0.0) += diff;
-                    *yuddha_scores.entry(loser).or_insert(0.0) -= diff;
-                }
-            }
-        }
-
-        yuddha_scores
     }
 }

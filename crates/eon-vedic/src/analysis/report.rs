@@ -264,7 +264,16 @@ impl VedicAnalysisReport {
 
         // Yoga calculation & Vimshottari Dasha manifestation period linkage
         let mut yogas = YogaEngine::check_yogas(chart);
-        YogaEngine::attach_dasha_activations(chart, &mut yogas, birth_time);
+        let effective_year_days = if year_days.is_finite() && year_days > 0.0 {
+            year_days
+        } else {
+            365.2425
+        };
+        if !dasha_timeline.is_empty() && effective_year_days == 365.2425 {
+            YogaEngine::attach_dasha_activations_with_timeline(&dasha_timeline, &mut yogas);
+        } else {
+            YogaEngine::attach_dasha_activations(chart, &mut yogas, birth_time);
+        }
 
         // Jaimini Integration
         let al = chart
@@ -295,7 +304,7 @@ impl VedicAnalysisReport {
             VedicPlanet::Venus,
             VedicPlanet::Saturn,
         ];
-        let mut varga_interpretations = Vec::new();
+        let mut varga_interpretations = Vec::with_capacity(planets_to_check.len());
         for p in planets_to_check {
             varga_interpretations.push(VargaInterpretationEngine::interpret_planet(chart, p));
         }
@@ -314,8 +323,11 @@ impl VedicAnalysisReport {
         };
 
         // Jaimini Full System Report
-        let jaimini_karakas =
-            crate::analysis::jaimini::JaiminiEngine::calculate_karakas(chart, true);
+        let jaimini_karakas = if !chart.karakas.is_empty() {
+            chart.karakas.clone()
+        } else {
+            crate::analysis::jaimini::JaiminiEngine::calculate_karakas(chart, true)
+        };
         let karakamsha_analysis =
             crate::analysis::jaimini::JaiminiEngine::analyze_karakamsha(chart);
         let arudha_padas_info =
