@@ -79,7 +79,7 @@
 <a href=#79 id=79 data-nosnippet>79</a>        <span class="kw">let </span>remaining_in_nak = nak_duration - elapsed_in_nak;
 <a href=#80 id=80 data-nosnippet>80</a>        <span class="kw">let </span>portion_remaining = remaining_in_nak / nak_duration;
 <a href=#81 id=81 data-nosnippet>81</a>
-<a href=#82 id=82 data-nosnippet>82</a>        <span class="kw">let </span><span class="kw-2">mut </span>timeline = Vec::new();
+<a href=#82 id=82 data-nosnippet>82</a>        <span class="kw">let </span><span class="kw-2">mut </span>timeline = Vec::with_capacity(<span class="number">10</span>);
 <a href=#83 id=83 data-nosnippet>83</a>        <span class="kw">let </span><span class="kw-2">mut </span>current_start = birth_time;
 <a href=#84 id=84 data-nosnippet>84</a>
 <a href=#85 id=85 data-nosnippet>85</a>        <span class="comment">// Initial Dasha balance
@@ -194,7 +194,7 @@
 <a href=#194 id=194 data-nosnippet>194</a>            total_duration
 <a href=#195 id=195 data-nosnippet>195</a>        };
 <a href=#196 id=196 data-nosnippet>196</a>
-<a href=#197 id=197 data-nosnippet>197</a>        <span class="kw">let </span><span class="kw-2">mut </span>sub_periods = Vec::new();
+<a href=#197 id=197 data-nosnippet>197</a>        <span class="kw">let </span><span class="kw-2">mut </span>sub_periods = Vec::with_capacity(<span class="number">9</span>);
 <a href=#198 id=198 data-nosnippet>198</a>        <span class="kw">let </span><span class="kw-2">mut </span>current_start = start;
 <a href=#199 id=199 data-nosnippet>199</a>        <span class="kw">let </span><span class="kw-2">mut </span>cumulative_fraction = <span class="number">0.0</span>;
 <a href=#200 id=200 data-nosnippet>200</a>
@@ -254,7 +254,7 @@
 <a href=#254 id=254 data-nosnippet>254</a>            .position(|<span class="kw-2">&amp;</span>(p, <span class="kw">_</span>)| p == lord)
 <a href=#255 id=255 data-nosnippet>255</a>            .unwrap_or(<span class="number">0</span>);
 <a href=#256 id=256 data-nosnippet>256</a>
-<a href=#257 id=257 data-nosnippet>257</a>        <span class="kw">let </span><span class="kw-2">mut </span>sub_periods = Vec::new();
+<a href=#257 id=257 data-nosnippet>257</a>        <span class="kw">let </span><span class="kw-2">mut </span>sub_periods = Vec::with_capacity(<span class="number">9</span>);
 <a href=#258 id=258 data-nosnippet>258</a>        <span class="kw">let </span><span class="kw-2">mut </span>current_start = start;
 <a href=#259 id=259 data-nosnippet>259</a>
 <a href=#260 id=260 data-nosnippet>260</a>        <span class="comment">// If it's the first dasha, we only show the remaining sub-dashas
@@ -545,7 +545,7 @@
 <a href=#545 id=545 data-nosnippet>545</a>        <span class="kw">let </span>remaining_in_nak = nak_duration - elapsed_in_nak;
 <a href=#546 id=546 data-nosnippet>546</a>        <span class="kw">let </span>portion_remaining = remaining_in_nak / nak_duration;
 <a href=#547 id=547 data-nosnippet>547</a>
-<a href=#548 id=548 data-nosnippet>548</a>        <span class="kw">let </span><span class="kw-2">mut </span>timeline = Vec::new();
+<a href=#548 id=548 data-nosnippet>548</a>        <span class="kw">let </span><span class="kw-2">mut </span>timeline = Vec::with_capacity(<span class="number">10</span>);
 <a href=#549 id=549 data-nosnippet>549</a>        <span class="kw">let </span><span class="kw-2">mut </span>current_start = birth_time;
 <a href=#550 id=550 data-nosnippet>550</a>        <span class="kw">let </span>years_to_secs = |y: f64| (y * <span class="number">365.2425 </span>* <span class="number">24.0 </span>* <span class="number">60.0 </span>* <span class="number">60.0</span>) <span class="kw">as </span>i64;
 <a href=#551 id=551 data-nosnippet>551</a>
