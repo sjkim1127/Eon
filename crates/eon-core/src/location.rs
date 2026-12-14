@@ -23,7 +23,16 @@ pub struct CityInfo {
     pub latitude: f64,
     pub longitude: f64,
     pub timezone: &'static str,
+    /// Country name (GeoNames English name for database entries).
     pub country: &'static str,
+    /// ISO 3166-1 alpha-2 country code.
+    pub country_code: &'static str,
+    /// First-level division (state, province, do), "" when unknown.
+    pub region: &'static str,
+    /// GeoNames population (0 when unknown, and in [`BUILTIN_CITIES`]).
+    pub population: u32,
+    /// GeoNames id (0 in [`BUILTIN_CITIES`]).
+    pub geoname_id: u32,
 }
 
 impl CityInfo {
@@ -39,6 +48,14 @@ impl CityInfo {
     }
 }
 
+/// The 72 cities eon-core shipped before the GeoNames database.
+///
+/// Lookups now use [`crate::cities()`]; these entries are kept there with the
+/// same coordinates and timezone.
+#[deprecated(
+    since = "2.3.0",
+    note = "use eon_core::cities() / eon_core::resolve_city(); this is the old 72-city list"
+)]
 pub static BUILTIN_CITIES: &[CityInfo] = &[
     // South Korea (All major metropolitan cities & provinces)
     CityInfo {
@@ -48,6 +65,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 126.9780,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Busan",
@@ -56,6 +77,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 129.0756,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Incheon",
@@ -64,6 +89,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 126.7052,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Daegu",
@@ -72,6 +101,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 128.6014,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Daejeon",
@@ -80,6 +113,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 127.3845,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Gwangju",
@@ -88,6 +125,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 126.8526,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Ulsan",
@@ -96,6 +137,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 129.3114,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Suwon",
@@ -104,6 +149,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 127.0286,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Changwon",
@@ -112,6 +161,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 128.6811,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Seongnam",
@@ -120,6 +173,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 127.1265,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Goyang",
@@ -128,6 +185,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 126.8320,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Yongin",
@@ -136,6 +197,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 127.1776,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Bucheon",
@@ -144,6 +209,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 126.7660,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Ansan",
@@ -152,6 +221,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 126.8309,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Cheongju",
@@ -160,6 +233,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 127.4890,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Jeonju",
@@ -168,6 +245,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 127.1480,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Cheonan",
@@ -176,6 +257,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 127.1139,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Pohang",
@@ -184,6 +269,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 129.3435,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Gimhae",
@@ -192,6 +281,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 128.8894,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Jeju",
@@ -200,6 +293,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 126.5312,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Chuncheon",
@@ -208,6 +305,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 127.7298,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Wonju",
@@ -216,6 +317,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 127.9202,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Gangneung",
@@ -224,6 +329,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 128.8761,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Sejong",
@@ -232,6 +341,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 127.2890,
         timezone: "Asia/Seoul",
         country: "South Korea",
+        country_code: "KR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Pyeongyang",
@@ -240,6 +353,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 125.7625,
         timezone: "Asia/Pyongyang",
         country: "North Korea",
+        country_code: "KP",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     // Asia
     CityInfo {
@@ -249,6 +366,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 139.6503,
         timezone: "Asia/Tokyo",
         country: "Japan",
+        country_code: "JP",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Osaka",
@@ -257,6 +378,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 135.5023,
         timezone: "Asia/Tokyo",
         country: "Japan",
+        country_code: "JP",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Kyoto",
@@ -265,6 +390,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 135.7681,
         timezone: "Asia/Tokyo",
         country: "Japan",
+        country_code: "JP",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Beijing",
@@ -273,6 +402,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 116.4074,
         timezone: "Asia/Shanghai",
         country: "China",
+        country_code: "CN",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Shanghai",
@@ -281,6 +414,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 121.4737,
         timezone: "Asia/Shanghai",
         country: "China",
+        country_code: "CN",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Guangzhou",
@@ -289,6 +426,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 113.2644,
         timezone: "Asia/Shanghai",
         country: "China",
+        country_code: "CN",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Shenzhen",
@@ -297,6 +438,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 114.0579,
         timezone: "Asia/Shanghai",
         country: "China",
+        country_code: "CN",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Hong Kong",
@@ -305,6 +450,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 114.1694,
         timezone: "Asia/Hong_Kong",
         country: "Hong Kong",
+        country_code: "HK",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Taipei",
@@ -313,6 +462,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 121.5654,
         timezone: "Asia/Taipei",
         country: "Taiwan",
+        country_code: "TW",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Singapore",
@@ -321,6 +474,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 103.8198,
         timezone: "Asia/Singapore",
         country: "Singapore",
+        country_code: "SG",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Bangkok",
@@ -329,6 +486,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 100.5018,
         timezone: "Asia/Bangkok",
         country: "Thailand",
+        country_code: "TH",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Hanoi",
@@ -337,6 +498,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 105.8542,
         timezone: "Asia/Ho_Chi_Minh",
         country: "Vietnam",
+        country_code: "VN",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Ho Chi Minh City",
@@ -345,6 +510,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 106.6297,
         timezone: "Asia/Ho_Chi_Minh",
         country: "Vietnam",
+        country_code: "VN",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Jakarta",
@@ -353,6 +522,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 106.8456,
         timezone: "Asia/Jakarta",
         country: "Indonesia",
+        country_code: "ID",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Kuala Lumpur",
@@ -361,6 +534,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 101.6869,
         timezone: "Asia/Kuala_Lumpur",
         country: "Malaysia",
+        country_code: "MY",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Manila",
@@ -369,6 +546,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 120.9842,
         timezone: "Asia/Manila",
         country: "Philippines",
+        country_code: "PH",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "New Delhi",
@@ -377,6 +558,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 77.2090,
         timezone: "Asia/Kolkata",
         country: "India",
+        country_code: "IN",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Mumbai",
@@ -385,6 +570,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 72.8777,
         timezone: "Asia/Kolkata",
         country: "India",
+        country_code: "IN",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     // Middle East
     CityInfo {
@@ -394,6 +583,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 55.2708,
         timezone: "Asia/Dubai",
         country: "United Arab Emirates",
+        country_code: "AE",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Riyadh",
@@ -402,6 +595,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 46.6753,
         timezone: "Asia/Riyadh",
         country: "Saudi Arabia",
+        country_code: "SA",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Istanbul",
@@ -410,6 +607,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 28.9784,
         timezone: "Europe/Istanbul",
         country: "Turkey",
+        country_code: "TR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     // Europe
     CityInfo {
@@ -419,6 +620,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -0.1278,
         timezone: "Europe/London",
         country: "United Kingdom",
+        country_code: "GB",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Paris",
@@ -427,6 +632,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 2.3522,
         timezone: "Europe/Paris",
         country: "France",
+        country_code: "FR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Berlin",
@@ -435,6 +644,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 13.4050,
         timezone: "Europe/Berlin",
         country: "Germany",
+        country_code: "DE",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Rome",
@@ -443,6 +656,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 12.4964,
         timezone: "Europe/Rome",
         country: "Italy",
+        country_code: "IT",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Madrid",
@@ -451,6 +668,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -3.7038,
         timezone: "Europe/Madrid",
         country: "Spain",
+        country_code: "ES",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Amsterdam",
@@ -459,6 +680,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 4.9041,
         timezone: "Europe/Amsterdam",
         country: "Netherlands",
+        country_code: "NL",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Zurich",
@@ -467,6 +692,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 8.5417,
         timezone: "Europe/Zurich",
         country: "Switzerland",
+        country_code: "CH",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Vienna",
@@ -475,6 +704,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 16.3738,
         timezone: "Europe/Vienna",
         country: "Austria",
+        country_code: "AT",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     // North America
     CityInfo {
@@ -484,6 +717,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -74.0060,
         timezone: "America/New_York",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Los Angeles",
@@ -492,6 +729,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -118.2437,
         timezone: "America/Los_Angeles",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Chicago",
@@ -500,6 +741,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -87.6298,
         timezone: "America/Chicago",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "San Francisco",
@@ -508,6 +753,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -122.4194,
         timezone: "America/Los_Angeles",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Seattle",
@@ -516,6 +765,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -122.3321,
         timezone: "America/Los_Angeles",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Boston",
@@ -524,6 +777,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -71.0589,
         timezone: "America/New_York",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Washington DC",
@@ -532,6 +789,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -77.0369,
         timezone: "America/New_York",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Atlanta",
@@ -540,6 +801,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -84.3880,
         timezone: "America/New_York",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Dallas",
@@ -548,6 +813,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -96.7970,
         timezone: "America/Chicago",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Houston",
@@ -556,6 +825,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -95.3698,
         timezone: "America/Chicago",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Miami",
@@ -564,6 +837,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -80.1918,
         timezone: "America/New_York",
         country: "United States",
+        country_code: "US",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Toronto",
@@ -572,6 +849,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -79.3832,
         timezone: "America/Toronto",
         country: "Canada",
+        country_code: "CA",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Vancouver",
@@ -580,6 +861,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -123.1207,
         timezone: "America/Vancouver",
         country: "Canada",
+        country_code: "CA",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     // Oceania & South America
     CityInfo {
@@ -589,6 +874,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 151.2093,
         timezone: "Australia/Sydney",
         country: "Australia",
+        country_code: "AU",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Melbourne",
@@ -597,6 +886,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 144.9631,
         timezone: "Australia/Melbourne",
         country: "Australia",
+        country_code: "AU",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Auckland",
@@ -605,6 +898,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: 174.7633,
         timezone: "Pacific/Auckland",
         country: "New Zealand",
+        country_code: "NZ",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "São Paulo",
@@ -613,6 +910,10 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -46.6333,
         timezone: "America/Sao_Paulo",
         country: "Brazil",
+        country_code: "BR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
     CityInfo {
         name: "Buenos Aires",
@@ -621,32 +922,20 @@ pub static BUILTIN_CITIES: &[CityInfo] = &[
         longitude: -58.3816,
         timezone: "America/Argentina/Buenos_Aires",
         country: "Argentina",
+        country_code: "AR",
+        region: "",
+        population: 0,
+        geoname_id: 0,
     },
 ];
 
-/// Looks up a city in the built-in offline city database by name or alias (case-insensitive)
+/// Looks up a city in the offline city database by name (English or
+/// Korean, case-insensitive), optionally qualified as `name, country-or-region`.
+///
+/// See [`crate::resolve_city`] for the matching rules; this returns `None`
+/// where that returns an error with suggestions.
 pub fn lookup_city(query: &str) -> Option<&'static CityInfo> {
-    let q = query.trim().to_lowercase();
-    if q.is_empty() {
-        return None;
-    }
-
-    // 1. Exact match on name or alias
-    if let Some(c) = BUILTIN_CITIES
-        .iter()
-        .find(|c| c.name.to_lowercase() == q || c.aliases.iter().any(|&a| a == q))
-    {
-        return Some(c);
-    }
-
-    // 2. Substring match (only for queries >= 4 chars to avoid false positives like "la")
-    if q.len() >= 4 {
-        BUILTIN_CITIES.iter().find(|c| {
-            c.name.to_lowercase().contains(&q) || c.aliases.iter().any(|&a| a.contains(&q))
-        })
-    } else {
-        None
-    }
+    crate::cities::resolve_city(query).ok()
 }
 
 impl Location {

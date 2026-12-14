@@ -183,3 +183,15 @@ Commercial licensing available at https://vedika.io/ephemeris
 `xalen-ephem` depends on the `vsop87` crate, Copyright (c) 2015-2016 Iban
 Eguia, licensed under the MIT License or the Apache License, Version 2.0, at
 your option.
+
+## GeoNames city data (CC BY 4.0)
+
+`eon-core` embeds city names, coordinates, timezones and populations in
+`crates/eon-core/data/` (`cities.tsv`, `city_index.tsv`, `admin1.tsv`,
+`countries.tsv`). They are derived from the GeoNames geographical database
+(<https://www.geonames.org>) dumps `cities15000`, `cities1000`, `KR`,
+`admin1CodesASCII` and `countryInfo`, licensed under the Creative Commons
+Attribution 4.0 License (<https://creativecommons.org/licenses/by/4.0/>).
+`scripts/build_city_db.py` selects and reformats the rows; for the 72 cities
+eon-core listed before, it keeps eon-core's own coordinates. Data © GeoNames
+contributors.

@@ -145,8 +145,9 @@ pub struct BirthArgs {
     #[arg(short, long, default_value = "m")]
     pub gender: String,
 
-    /// Birth city or region (e.g. 'seoul', 'busan', 'tokyo', 'new york', 'la', 'london')
-    /// Automatically resolves latitude, longitude, and timezone.
+    /// Birth city, in English or Korean (e.g. 'seoul', '목포', 'new york', 'Gwangju, Gyeonggi').
+    /// Resolves latitude, longitude and timezone from 34,520 GeoNames places;
+    /// add ', country' or ', region' to pick between places with the same name.
     #[arg(short, long)]
     pub city: Option<String>,
 
@@ -158,7 +159,7 @@ pub struct BirthArgs {
     #[arg(long, allow_negative_numbers = true)]
     pub lon: Option<f64>,
 
-    /// Timezone (default: Asia/Seoul, or automatically resolved from --city)
+    /// IANA timezone (default: from --city, else the nearest city to --lat/--lon, else Asia/Seoul)
     #[arg(long)]
     pub tz: Option<String>,
 
@@ -275,32 +276,17 @@ impl BirthArgs {
             ));
         }
 
-        let (lat, lon, tz, resolved_city) = if let Some(ref city_query) = self.city {
-            match eon_core::lookup_city(city_query) {
-                Some(info) => {
-                    let lat = self.lat.unwrap_or(info.latitude);
-                    let lon = self.lon.unwrap_or(info.longitude);
-                    let tz = self.tz.clone().unwrap_or_else(|| info.timezone.to_string());
-                    (lat, lon, tz, Some(info.name.to_string()))
-                }
-                None => {
-                    if let (Some(lat), Some(lon)) = (self.lat, self.lon) {
-                        let tz = self.tz.clone().unwrap_or_else(|| "Asia/Seoul".to_string());
-                        (lat, lon, tz, Some(city_query.clone()))
-                    } else {
-                        return Err(anyhow!(
-                            "Unknown city '{}'. Please provide a recognized city (e.g. 'Seoul', 'Busan', 'Tokyo', 'New York', 'London') or specify explicit coordinates with --lat and --lon.",
-                            city_query
-                        ));
-                    }
-                }
-            }
-        } else {
-            let lat = self.lat.unwrap_or(37.5665);
-            let lon = self.lon.unwrap_or(126.9780);
-            let tz = self.tz.clone().unwrap_or_else(|| "Asia/Seoul".to_string());
-            (lat, lon, tz, None)
-        };
+        let place = resolve_place(self.city.as_deref(), self.lat, self.lon, self.tz.as_deref())?;
+        for note in &place.notes {
+            eprintln!("note: {note}");
+        }
+        let Place {
+            lat,
+            lon,
+            tz,
+            city: resolved_city,
+            ..
+        } = place;
 
         Ok(AnalysisInput {
             year,
@@ -319,9 +305,171 @@ impl BirthArgs {
     }
 }
 
+/// Explicit coordinates further than this from the named city are treated as
+/// a conflict rather than a refinement.
+const CITY_COORDINATE_MAX_KM: f64 = 100.0;
+
+/// Birthplace resolved from `--city`, `--lat`/`--lon` and `--tz`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Place {
+    pub lat: f64,
+    pub lon: f64,
+    pub tz: String,
+    pub city: Option<String>,
+    /// How the timezone or place was inferred, for stderr.
+    pub notes: Vec<String>,
+}
+
+/// Resolve the birthplace.
+///
+/// - `--city` alone: the city's coordinates and timezone.
+/// - `--city` with `--lat`/`--lon`: the coordinates refine the city and must
+///   lie within 100 km of it; an unknown city name is kept as a label.
+/// - `--lat`/`--lon` alone: the timezone of the nearest city in the database
+///   (or the nautical zone at sea) unless `--tz` is given.
+/// - Nothing: Seoul.
+///
+/// `--tz` always wins. One of `--lat`/`--lon` without the other is an error.
+pub fn resolve_place(
+    city: Option<&str>,
+    lat: Option<f64>,
+    lon: Option<f64>,
+    tz: Option<&str>,
+) -> Result<Place> {
+    let coords = match (lat, lon) {
+        (Some(la), Some(lo)) => {
+            if !(-90.0..=90.0).contains(&la) || !(-180.0..=180.0).contains(&lo) {
+                return Err(anyhow!(
+                    "Coordinates out of range: --lat {la} --lon {lo} (latitude -90..90, longitude -180..180)"
+                ));
+            }
+            Some((la, lo))
+        }
+        (None, None) => None,
+        _ => {
+            return Err(anyhow!(
+                "Give both --lat and --lon (or neither, with --city)"
+            ))
+        }
+    };
+    let mut notes = Vec::new();
+    let infer_tz = |la: f64, lo: f64, notes: &mut Vec<String>| -> String {
+        if let Some(tz) = tz {
+            return tz.to_string();
+        }
+        let (zone, source) = eon_core::timezone_for_coordinates(la, lo);
+        match source {
+            eon_core::TimezoneSource::NearestCity(c, d) => notes.push(format!(
+                "timezone {zone} taken from the nearest city, {} ({d:.0} km); pass --tz to override",
+                eon_core::describe_city(c)
+            )),
+            eon_core::TimezoneSource::NauticalZone => notes.push(format!(
+                "no city within 300 km: using the nautical timezone {zone}; pass --tz to override"
+            )),
+        }
+        zone
+    };
+
+    let Some(query) = city else {
+        return Ok(match coords {
+            Some((la, lo)) => Place {
+                lat: la,
+                lon: lo,
+                tz: infer_tz(la, lo, &mut notes),
+                city: None,
+                notes,
+            },
+            None => Place {
+                lat: 37.5665,
+                lon: 126.9780,
+                tz: tz.unwrap_or("Asia/Seoul").to_string(),
+                city: None,
+                notes,
+            },
+        });
+    };
+
+    match (eon_core::resolve_city(query), coords) {
+        (Ok(info), None) => Ok(Place {
+            lat: info.latitude,
+            lon: info.longitude,
+            tz: tz.unwrap_or(info.timezone).to_string(),
+            city: Some(info.name.to_string()),
+            notes,
+        }),
+        (Ok(info), Some((la, lo))) => {
+            let d = eon_core::distance_km(la, lo, info.latitude, info.longitude);
+            if d > CITY_COORDINATE_MAX_KM {
+                return Err(anyhow!(
+                    "--lat {la} --lon {lo} is {d:.0} km from {}. Drop --city, or fix the coordinates.",
+                    eon_core::describe_city(info)
+                ));
+            }
+            Ok(Place {
+                lat: la,
+                lon: lo,
+                tz: tz.unwrap_or(info.timezone).to_string(),
+                city: Some(info.name.to_string()),
+                notes,
+            })
+        }
+        (Err(_), Some((la, lo))) => Ok(Place {
+            lat: la,
+            lon: lo,
+            tz: infer_tz(la, lo, &mut notes),
+            city: Some(query.trim().to_string()),
+            notes,
+        }),
+        (Err(e), None) => Err(anyhow!("{e}")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn place_resolution_rules() {
+        // City alone (Korean name).
+        let p = resolve_place(Some("목포"), None, None, None).unwrap();
+        assert_eq!(
+            (p.tz.as_str(), p.city.as_deref()),
+            ("Asia/Seoul", Some("Mokpo"))
+        );
+        // Legacy city keeps its coordinates.
+        let p = resolve_place(Some("seoul"), None, None, None).unwrap();
+        assert_eq!((p.lat, p.lon), (37.5665, 126.9780));
+        // Bare coordinates take the nearest city's timezone, not Seoul's.
+        let p = resolve_place(None, Some(48.85), Some(2.35), None).unwrap();
+        assert_eq!(p.tz, "Europe/Paris");
+        assert_eq!(p.notes.len(), 1);
+        // --tz wins and adds no note.
+        let p = resolve_place(None, Some(48.85), Some(2.35), Some("UTC")).unwrap();
+        assert_eq!((p.tz.as_str(), p.notes.len()), ("UTC", 0));
+        // City and far-away coordinates conflict.
+        assert!(resolve_place(Some("london"), Some(37.5), Some(127.0), None).is_err());
+        // Nearby coordinates refine the city.
+        let p = resolve_place(Some("london"), Some(51.48), Some(0.0), None).unwrap();
+        assert_eq!((p.lat, p.tz.as_str()), (51.48, "Europe/London"));
+        // Unknown name with coordinates is a label.
+        let p = resolve_place(Some("Nowhere Village"), Some(34.81), Some(126.39), None).unwrap();
+        assert_eq!(
+            (p.tz.as_str(), p.city.as_deref()),
+            ("Asia/Seoul", Some("Nowhere Village"))
+        );
+        // Unknown name alone fails with suggestions.
+        let e = resolve_place(Some("Seou"), None, None, None)
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("Did you mean: Seoul"), "{e}");
+        // Half a coordinate is an error; nothing at all is Seoul.
+        assert!(resolve_place(None, Some(37.0), None, None).is_err());
+        let p = resolve_place(None, None, None, None).unwrap();
+        assert_eq!(
+            (p.lat, p.lon, p.tz.as_str()),
+            (37.5665, 126.9780, "Asia/Seoul")
+        );
+    }
 
     #[test]
     fn test_valid_birth_args() {

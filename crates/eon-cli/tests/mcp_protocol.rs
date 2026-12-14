@@ -430,7 +430,7 @@ fn western_techniques_are_mutually_exclusive_and_validated_through_mcp() {
         ),
         &tool_call(
             "eon_western",
-            r#"{"birth":"2004-11-27 22:00","solar_return":2027,"return_city":"Atlantis"}"#,
+            r#"{"birth":"2004-11-27 22:00","solar_return":2027,"return_city":"Sunken Atlantis"}"#,
         ),
     ]);
     for resp in &r {
