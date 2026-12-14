@@ -1,2 +1,2 @@
-window.ALL_CRATES = ["eon","eon_astro","eon_core","eon_data","eon_human_design","eon_numerology","eon_qimen","eon_saju","eon_service","eon_vedic","eon_western","eon_zwds"];
-//{"start":21,"fragment_lengths":[5,12,11,11,19,17,12,11,14,12,14,11]}
+window.ALL_CRATES = ["eon","eon_astro","eon_bench","eon_core","eon_data","eon_human_design","eon_numerology","eon_qimen","eon_saju","eon_service","eon_vedic","eon_western","eon_zwds"];
+//{"start":21,"fragment_lengths":[5,12,12,11,11,19,17,12,11,14,12,14,11]}
