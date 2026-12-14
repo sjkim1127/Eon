@@ -88,3 +88,22 @@ jobs:
           ./target/release/eon --help
           ./target/release/eon analyze --birth "1990-05-15 10:30" --gender m
           ./target/release/eon prompt --birth "1990-05-15 10:30" --system
+
+  bench-smoke:
+    name: Benchmark Smoke (checksums only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+      # Timings on shared runners are noise and are never compared; the run
+      # fails only if a case errors or the checksums change with thread count.
+      - name: Run eon-bench --quick
+        run: cargo run --locked --release -p eon-bench -- --quick --threads 1,2 --out eon-bench-quick.json
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: eon-bench-quick-linux
+          path: eon-bench-quick.json
