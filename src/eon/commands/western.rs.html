@@ -81,9 +81,9 @@
 <a href=#81 id=81 data-nosnippet>81</a><span class="kw">fn </span>relocation(city: <span class="kw-2">&amp;</span><span class="prelude-ty">Option</span>&lt;String&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;(f64, f64)&gt;&gt; {
 <a href=#82 id=82 data-nosnippet>82</a>    <span class="kw">match </span>city {
 <a href=#83 id=83 data-nosnippet>83</a>        <span class="prelude-val">None </span>=&gt; <span class="prelude-val">Ok</span>(<span class="prelude-val">None</span>),
-<a href=#84 id=84 data-nosnippet>84</a>        <span class="prelude-val">Some</span>(name) =&gt; eon_core::lookup_city(name)
+<a href=#84 id=84 data-nosnippet>84</a>        <span class="prelude-val">Some</span>(name) =&gt; eon_core::resolve_city(name)
 <a href=#85 id=85 data-nosnippet>85</a>            .map(|c| <span class="prelude-val">Some</span>((c.latitude, c.longitude)))
-<a href=#86 id=86 data-nosnippet>86</a>            .ok_or_else(|| <span class="macro">anyhow!</span>(<span class="string">"Unknown return city '{name}'"</span>)),
+<a href=#86 id=86 data-nosnippet>86</a>            .map_err(|e| <span class="macro">anyhow!</span>(<span class="string">"Return city: {e}"</span>)),
 <a href=#87 id=87 data-nosnippet>87</a>    }
 <a href=#88 id=88 data-nosnippet>88</a>}
 <a href=#89 id=89 data-nosnippet>89</a>

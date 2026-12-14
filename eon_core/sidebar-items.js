@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["birth","error","location","timezone"]};
+window.SIDEBAR_ITEMS = {"mod":["birth","cities","error","location","timezone"]};

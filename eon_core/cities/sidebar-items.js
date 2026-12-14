@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["TimezoneSource"],"fn":["cities","describe","distance_km","nearest_city","resolve_city","timezone_for_coordinates"],"struct":["CityLookupError"]};
