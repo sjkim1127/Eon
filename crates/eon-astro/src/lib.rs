@@ -8,6 +8,7 @@
 //! house-system letters, sidereal modes) so callers are unaffected.
 
 mod ephemeris;
+mod solar_terms;
 
 use chrono::{DateTime, Datelike, Timelike, Utc};
 
@@ -76,7 +77,7 @@ impl AstroEngine {
 
     /// Calculate tropical longitude of the Sun at a given datetime.
     pub fn get_sun_longitude(&self, datetime: DateTime<Utc>) -> Result<f64, AstroError> {
-        self.get_planet_position(datetime, 0, 0)
+        self.sun_longitude_memo(datetime)
     }
 
     /// Calculate the 24 solar term index (0~23) for a given datetime.
@@ -185,20 +186,15 @@ impl AstroEngine {
     }
 
     /// Find the exact start time of a given 24 Solar Term occurring AT or AFTER birth_time.
+    ///
+    /// Instants are memoized per (cycle year, term), so repeated queries for
+    /// the same term are lookups.
     pub fn find_solar_term_time(
         &self,
         birth_time: DateTime<Utc>,
         term_idx: u8, // 0: Lichun, 1: Yushui ... 23: Dahan
     ) -> Result<DateTime<Utc>, AstroError> {
-        let target_long = (315.0 + (term_idx as f64) * 15.0) % 360.0;
-        let current_long = self.get_sun_longitude(birth_time)?;
-
-        let diff = (target_long - current_long).rem_euclid(360.0);
-
-        use chrono::Duration;
-        let approx_time = birth_time + Duration::seconds((diff * 86400.0 / 0.9856) as i64);
-
-        self.find_time_for_longitude(approx_time, target_long)
+        self.next_term_instant(birth_time, term_idx % 24)
     }
 
     /// Find the exact start time of a given 24 Solar Term occurring BEFORE or AT the reference time.
@@ -207,8 +203,7 @@ impl AstroEngine {
         reference_time: DateTime<Utc>,
         term_idx: u8, // 0: Lichun, 1: Yushui ... 23: Dahan
     ) -> Result<DateTime<Utc>, AstroError> {
-        let target_long = (315.0 + (term_idx as f64) * 15.0) % 360.0;
-        self.find_longitude_time_backward(reference_time, target_long)
+        self.previous_term_instant(reference_time, term_idx % 24)
     }
 
     /// Calculate detailed planet/moon/node data (longitude, speed).
