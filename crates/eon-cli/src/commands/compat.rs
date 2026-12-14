@@ -189,7 +189,9 @@ fn numerology_part(a: &BirthArgs, b: &BirthArgs) -> Result<Part> {
             None,
         ))
     };
-    let res = facade::analyze_numerology_compatibility(input(a)?, input(b)?)?;
+    // Host boundary: personal cycles are evaluated for today's date.
+    let res =
+        facade::analyze_numerology_compatibility_at(input(a)?, input(b)?, chrono::Utc::now())?;
     let c = &res.compatibility;
 
     let mut t = String::new();

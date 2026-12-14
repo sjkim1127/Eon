@@ -244,10 +244,12 @@ pub fn run(_cmd: McpCommand) -> Result<()> {
                     match birth_args.to_analysis_input() {
                         Ok(input) => {
                             let is_male = birth_args.is_male().unwrap_or(true);
-                            match facade::analyze_all_synthesized(
+                            // Host boundary: the tool call is evaluated now.
+                            match facade::analyze_all_synthesized_at(
                                 input,
                                 is_male,
                                 birth_args.name.clone(),
+                                chrono::Utc::now(),
                             ) {
                                 Ok(omni) => {
                                     let content_text = if format_str == "json" {

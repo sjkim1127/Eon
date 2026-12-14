@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, PartialOrd, Ord)]
 pub enum DreamCenter {
     LightField,
     DemonRealm,
@@ -12,7 +12,9 @@ pub enum DreamCenter {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct DreamRaveResult {
+    #[serde(serialize_with = "crate::sorted_serde::set")]
     pub active_gates: HashSet<u8>,
+    #[serde(serialize_with = "crate::sorted_serde::set")]
     pub defined_centers: HashSet<DreamCenter>,
     pub active_channels: Vec<(u8, u8)>,
 }

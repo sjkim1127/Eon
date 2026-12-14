@@ -231,7 +231,15 @@ fn assert_pan(pan: &crate::core::QimenPan, rows: &[Row; 9]) {
 
 fn pan_for(hour: GanZi, yin: bool, ju: u8) -> crate::core::QimenPan {
     let any = GanZi::from_index(0);
-    build_qimen_pan(chrono::Utc::now(), any, any, any, hour, yin, ju)
+    build_qimen_pan(
+        chrono::Utc.with_ymd_and_hms(2000, 1, 1, 12, 0, 0).unwrap(),
+        any,
+        any,
+        any,
+        hour,
+        yin,
+        ju,
+    )
 }
 
 #[test]

@@ -260,6 +260,7 @@ name = "eon-cli"
 version = "2.2.1"
 dependencies = [
  "anyhow",
+ "chrono",
  "clap",
  "eon-core",
  "eon-human-design",

@@ -106,19 +106,65 @@ pub struct HouseRating {
 }
 
 impl VedicAnalysisReport {
+    /// Builds the report with the Gregorian dasha year, evaluating the current
+    /// period at the system clock.
+    ///
+    /// Reads `Utc::now()`, so the `dasha_focus` field changes as time passes.
+    /// Use [`Self::generate_at`] for a deterministic report.
     pub fn generate(
         chart: &VedicChart,
         birth_time: chrono::DateTime<Utc>,
-        _birth_lagna_rasi: u8,
+        birth_lagna_rasi: u8,
     ) -> Self {
-        Self::generate_with_year_days(chart, birth_time, _birth_lagna_rasi, 365.2425)
+        Self::generate_at(chart, birth_time, birth_lagna_rasi, Utc::now())
     }
 
+    /// Builds the report with the Gregorian dasha year, selecting the current
+    /// Vimshottari period at `evaluation_time`.
+    ///
+    /// Pure: the same chart, birth time and evaluation instant always give the
+    /// same report.
+    pub fn generate_at(
+        chart: &VedicChart,
+        birth_time: chrono::DateTime<Utc>,
+        birth_lagna_rasi: u8,
+        evaluation_time: chrono::DateTime<Utc>,
+    ) -> Self {
+        Self::generate_with_year_days_at(
+            chart,
+            birth_time,
+            birth_lagna_rasi,
+            365.2425,
+            evaluation_time,
+        )
+    }
+
+    /// Builds the report with a configurable dasha year length, evaluating the
+    /// current period at the system clock.
+    ///
+    /// Reads `Utc::now()`, so the `dasha_focus` field changes as time passes.
+    /// Use [`Self::generate_with_year_days_at`] for a deterministic report.
     pub fn generate_with_year_days(
+        chart: &VedicChart,
+        birth_time: chrono::DateTime<Utc>,
+        birth_lagna_rasi: u8,
+        year_days: f64,
+    ) -> Self {
+        Self::generate_with_year_days_at(chart, birth_time, birth_lagna_rasi, year_days, Utc::now())
+    }
+
+    /// Builds the report with a configurable dasha year length, selecting the
+    /// current Vimshottari period at `evaluation_time`.
+    ///
+    /// `evaluation_time` only affects `dasha_focus`; every other field is a
+    /// function of the natal chart and birth time. Pure: the same inputs always
+    /// give the same report.
+    pub fn generate_with_year_days_at(
         chart: &VedicChart,
         birth_time: chrono::DateTime<Utc>,
         _birth_lagna_rasi: u8,
         year_days: f64,
+        evaluation_time: chrono::DateTime<Utc>,
     ) -> Self {
         let get_karaka = |role: crate::analysis::jaimini::JaiminiKarakaRole| {
             chart
@@ -193,15 +239,7 @@ impl VedicAnalysisReport {
                     year_days,
                 );
             crate::analysis::dasha::VimshottariDasha::attach_interpretations(&mut timeline, chart);
-            let current_time = chrono::Utc::now();
-            let focus = if let Some(current_dasha) = timeline
-                .iter()
-                .find(|d| d.start_time <= current_time && d.end_time > current_time)
-            {
-                format!("Current Major Period: {:?}", current_dasha.lord)
-            } else {
-                "Dasha info unavailable".to_string()
-            };
+            let focus = Self::dasha_focus_at(&timeline, evaluation_time);
             (focus, timeline)
         } else {
             ("Moon position required for Dasha".to_string(), Vec::new())
@@ -326,6 +364,23 @@ impl VedicAnalysisReport {
             d10_career_analysis,
             kalachakra_timeline,
             jaimini_report,
+        }
+    }
+}
+
+impl VedicAnalysisReport {
+    /// `dasha_focus` text for the Mahadasha that is running at
+    /// `evaluation_time` in a Vimshottari `timeline`.
+    ///
+    /// A period covers `[start_time, end_time)`, so an instant exactly on a
+    /// boundary selects the period that starts there.
+    pub fn dasha_focus_at(
+        timeline: &[DashaPeriod],
+        evaluation_time: chrono::DateTime<Utc>,
+    ) -> String {
+        match crate::analysis::dasha::VimshottariDasha::period_at(timeline, evaluation_time) {
+            Some(period) => format!("Current Major Period: {:?}", period.lord),
+            None => "Dasha info unavailable".to_string(),
         }
     }
 }

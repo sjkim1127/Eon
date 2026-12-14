@@ -1,6 +1,6 @@
 use crate::dto::*;
 use crate::facade;
-use chrono::Utc;
+use chrono::{TimeZone, Utc};
 
 #[cfg(test)]
 mod tests {
@@ -16,7 +16,7 @@ mod tests {
         let mut tier_scores = Vec::new();
 
         let sample_count = 500;
-        let now = Utc::now();
+        let now = Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap();
 
         for i in 0..sample_count {
             let year = 1950 + (i % 71);

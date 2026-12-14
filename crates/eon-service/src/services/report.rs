@@ -7,16 +7,32 @@ use eon_saju::core::branch::EarthlyBranch;
 use eon_saju::core::element::Element;
 use eon_saju::core::stem::HeavenlyStem;
 
+/// Themed report; the love report's five-year window starts at the current
+/// year from the system clock.
+///
+/// Use [`generate_at`] for a deterministic result.
 pub fn generate(input: ThemedReportInput) -> Result<ThemedReportOutput, ServiceError> {
+    generate_at(input, chrono::Utc::now())
+}
+
+/// Themed report; the love report's five-year window starts at the UTC year of
+/// `evaluation_time`.
+pub fn generate_at(
+    input: ThemedReportInput,
+    evaluation_time: chrono::DateTime<chrono::Utc>,
+) -> Result<ThemedReportOutput, ServiceError> {
     // 1. Run Saju calculation
     let saju_out = saju::analyze(input.base.clone())?;
 
     // 2. Compose themed report title and content
     let (title, content) = match input.theme {
         ReportTheme::WealthAndCareer => generate_wealth_report(&saju_out, &input.user_name),
-        ReportTheme::LoveAndMarriage => {
-            generate_love_report(&saju_out, &input.user_name, input.base.is_male)
-        }
+        ReportTheme::LoveAndMarriage => generate_love_report(
+            &saju_out,
+            &input.user_name,
+            input.base.is_male,
+            evaluation_time.year(),
+        ),
         ReportTheme::HealthAndVitality => generate_health_report(&saju_out, &input.user_name),
     };
 
@@ -148,7 +164,12 @@ fn generate_wealth_report(saju: &SajuAnalysisOutput, name: &str) -> (String, Str
 // ─────────────────────────────────────────────────────────────────────────────
 // 2. Love & Marriage Themed Report Generator
 // ─────────────────────────────────────────────────────────────────────────────
-fn generate_love_report(saju: &SajuAnalysisOutput, name: &str, is_male: bool) -> (String, String) {
+fn generate_love_report(
+    saju: &SajuAnalysisOutput,
+    name: &str,
+    is_male: bool,
+    current_year: i32,
+) -> (String, String) {
     let title = format!("Relationship & Marriage Dynamics Report for {}", name);
     let mut s = String::new();
 
@@ -198,7 +219,6 @@ fn generate_love_report(saju: &SajuAnalysisOutput, name: &str, is_male: bool) ->
     s.push_str("| Year | Annual Pillar | Lifecycle Stage | Partnership Potential |\n");
     s.push_str("| --- | --- | --- | --- |\n");
 
-    let current_year = chrono::Utc::now().year();
     let years = (current_year..current_year.saturating_add(5)).collect::<Vec<_>>();
     for (i, yr) in years.into_iter().enumerate() {
         let ganzi_value = eon_saju::core::ganzi::GanZi::from_year(yr);

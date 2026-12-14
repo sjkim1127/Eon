@@ -68,7 +68,8 @@ pub fn execute(cmd: &NumerologyCommand) -> Result<Rendered> {
         let (y, m, d) = parse_target_date(raw)?;
         num_in = num_in.with_target_date(y, m, d);
     }
-    let res = facade::analyze_numerology(num_in)?;
+    // Host boundary: without a target date today's date is used.
+    let res = facade::analyze_numerology_at(num_in, chrono::Utc::now())?;
 
     let needs_name = "N/A (pass --name with a Latin name)";
     let core = &res.result.core;

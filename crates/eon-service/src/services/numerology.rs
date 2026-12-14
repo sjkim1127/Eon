@@ -5,7 +5,20 @@ use crate::dto::{
 use crate::error::ServiceError;
 use chrono::{Datelike, NaiveDate};
 
+/// Numerology analysis; a missing target date defaults to today's UTC date
+/// from the system clock.
+///
+/// Use [`analyze_at`] for a deterministic result.
 pub fn analyze(input: NumerologyAnalysisInput) -> Result<NumerologyAnalysisOutput, ServiceError> {
+    analyze_at(input, chrono::Utc::now())
+}
+
+/// Numerology analysis; a missing target date (or the missing year of a
+/// month/day target) defaults to the UTC date of `evaluation_time`.
+pub fn analyze_at(
+    input: NumerologyAnalysisInput,
+    evaluation_time: chrono::DateTime<chrono::Utc>,
+) -> Result<NumerologyAnalysisOutput, ServiceError> {
     if input.base.is_lunar {
         return Err(ServiceError::InvalidInput(
             "Numerology analysis only supports Gregorian calendar solar dates".to_string(),
@@ -43,7 +56,7 @@ pub fn analyze(input: NumerologyAnalysisInput) -> Result<NumerologyAnalysisOutpu
         (Some(m), Some(d)) => {
             let y = input
                 .target_year
-                .unwrap_or_else(|| chrono::Utc::now().year() as u32);
+                .unwrap_or_else(|| evaluation_time.year() as u32);
             NaiveDate::from_ymd_opt(y as i32, m, d).ok_or_else(|| {
                 ServiceError::InvalidInput(format!("Invalid target date: {y:04}-{m:02}-{d:02}"))
             })?;
@@ -52,7 +65,7 @@ pub fn analyze(input: NumerologyAnalysisInput) -> Result<NumerologyAnalysisOutpu
         (None, None) => match input.target_year {
             Some(y) => eon_numerology::TargetDate::year_only(y),
             None => {
-                let today = chrono::Utc::now().date_naive();
+                let today = evaluation_time.date_naive();
                 eon_numerology::TargetDate::full(today.year() as u32, today.month(), today.day())
             }
         },
@@ -85,9 +98,23 @@ pub fn analyze(input: NumerologyAnalysisInput) -> Result<NumerologyAnalysisOutpu
 }
 
 /// Numerology compatibility of two people. Both must use the same letter system.
+/// Two-person numerology compatibility; each person's personal cycles default
+/// to today's UTC date from the system clock.
+///
+/// Use [`analyze_compatibility_at`] for a deterministic result.
 pub fn analyze_compatibility(
     a: NumerologyAnalysisInput,
     b: NumerologyAnalysisInput,
+) -> Result<NumerologyCompatibilityOutput, ServiceError> {
+    analyze_compatibility_at(a, b, chrono::Utc::now())
+}
+
+/// Two-person numerology compatibility; each person's personal cycles default
+/// to the UTC date of `evaluation_time`.
+pub fn analyze_compatibility_at(
+    a: NumerologyAnalysisInput,
+    b: NumerologyAnalysisInput,
+    evaluation_time: chrono::DateTime<chrono::Utc>,
 ) -> Result<NumerologyCompatibilityOutput, ServiceError> {
     if a.system != b.system {
         return Err(ServiceError::InvalidInput(format!(
@@ -95,8 +122,8 @@ pub fn analyze_compatibility(
             a.system, b.system
         )));
     }
-    let person_a = analyze(a)?;
-    let person_b = analyze(b)?;
+    let person_a = analyze_at(a, evaluation_time)?;
+    let person_b = analyze_at(b, evaluation_time)?;
     let compatibility = eon_numerology::compare_numerology(&person_a.result, &person_b.result);
     Ok(NumerologyCompatibilityOutput {
         person_a,

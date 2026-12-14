@@ -42,6 +42,17 @@ impl VimshottariDasha {
 
     const TOTAL_YEARS: f64 = 120.0;
 
+    /// The period of `periods` that is running at `instant`, where each period
+    /// covers `[start_time, end_time)`.
+    ///
+    /// Pass a Mahadasha timeline for the major period, or a period's
+    /// `sub_dashas` for the sub-period.
+    pub fn period_at(periods: &[DashaPeriod], instant: DateTime<Utc>) -> Option<&DashaPeriod> {
+        periods
+            .iter()
+            .find(|d| d.start_time <= instant && d.end_time > instant)
+    }
+
     /// Calculate the full list of Mahadashas for a given birth time and Moon's longitude
     pub fn calculate_timeline(
         birth_time: DateTime<Utc>,

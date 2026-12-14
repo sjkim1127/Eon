@@ -27,9 +27,10 @@ pub struct TransitCommand {
 pub fn execute(cmd: &TransitCommand) -> Result<Rendered> {
     let input = cmd.birth.to_analysis_input()?;
     let is_male = cmd.birth.is_male()?;
+    // Host boundary: without --at the luck cycles are evaluated now.
     let now = match &cmd.at {
-        Some(text) => Some(eon_service::birth::parse_instant(text, &input.timezone)?),
-        None => None,
+        Some(text) => eon_service::birth::parse_instant(text, &input.timezone)?,
+        None => chrono::Utc::now(),
     };
     let saju_in = SajuAnalysisInput::new(
         input.clone(),
@@ -37,7 +38,7 @@ pub fn execute(cmd: &TransitCommand) -> Result<Rendered> {
         cmd.night_rat,
         Some(input.unknown_time),
     );
-    let res = facade::analyze_transit(TransitAnalysisInput::new(saju_in, now))?;
+    let res = facade::analyze_transit(TransitAnalysisInput::new(saju_in, Some(now)))?;
 
     let mut t = String::new();
     writeln!(t, "== Saju Luck Cycles (運勢) ==")?;

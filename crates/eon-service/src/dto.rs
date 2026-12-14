@@ -102,6 +102,8 @@ pub struct TransitAnalysisInput {
 }
 
 impl TransitAnalysisInput {
+    /// `now_utc` is the instant the luck cycles are evaluated at. `None` reads
+    /// the system clock once, here; pass `Some` for a deterministic analysis.
     pub fn new(base: SajuAnalysisInput, now_utc: Option<DateTime<Utc>>) -> Self {
         let analysis_timezone = base.base.timezone.clone();
 
@@ -131,6 +133,9 @@ pub struct VedicAnalysisInput {
 }
 
 impl VedicAnalysisInput {
+    /// `now_utc` is the evaluation instant for the dasha focus, gochara and
+    /// default solar-return year. `None` reads the system clock once, here;
+    /// pass `Some` for a deterministic analysis.
     pub fn new(
         base: AnalysisInput,
         unknown_time: Option<bool>,

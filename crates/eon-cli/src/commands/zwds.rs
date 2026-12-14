@@ -24,7 +24,8 @@ pub fn execute(cmd: &ZwdsCommand) -> Result<Rendered> {
     let input = cmd.birth.to_analysis_input()?;
     let is_male = cmd.birth.is_male()?;
     let zwds_in = ZwdsAnalysisInput::new(input, is_male, cmd.target_year);
-    let res = facade::analyze_zwds(zwds_in)?;
+    // Host boundary: without --target-year the current year is used.
+    let res = facade::analyze_zwds_at(zwds_in, chrono::Utc::now())?;
 
     let mut t = String::new();
     let soul = &res.chart.palaces[res.chart.soul_idx];

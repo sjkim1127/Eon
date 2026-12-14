@@ -1341,7 +1341,8 @@ mod tests {
             month,
             day,
             hour: Some(hour),
-            birth_time: chrono::Utc::now(),
+            birth_time: chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2000, 1, 1, 12, 0, 0)
+                .unwrap(),
             gender: eon_core::Gender::Male,
             raw_input: SajuInput::new_solar(2000, 1, 1, 12, 0),
             supplementary_pillars: Default::default(),

@@ -48,15 +48,25 @@ fn build_natal(input: &ZwdsAnalysisInput) -> Result<(ZwdsChart, AnalysisMeta), S
     Ok((chart, meta))
 }
 
-/// Performs Zi Wei Dou Shu analysis.
+/// Performs Zi Wei Dou Shu analysis; a missing `target_year` defaults to the
+/// current year from the system clock.
+///
+/// Use [`analyze_at`] for a deterministic result.
 pub fn analyze(input: ZwdsAnalysisInput) -> Result<ZwdsAnalysisOutput, ServiceError> {
+    analyze_at(input, chrono::Utc::now())
+}
+
+/// Performs Zi Wei Dou Shu analysis; a missing `target_year` defaults to the
+/// UTC year of `evaluation_time`.
+pub fn analyze_at(
+    input: ZwdsAnalysisInput,
+    evaluation_time: chrono::DateTime<chrono::Utc>,
+) -> Result<ZwdsAnalysisOutput, ServiceError> {
     // 1. Build chart
     let (mut chart, meta) = build_natal(&input)?;
 
-    // 2. Determine target year (defaults to current year)
-    let target_year = input
-        .target_year
-        .unwrap_or_else(|| chrono::Utc::now().year());
+    // 2. Determine target year (defaults to the evaluation year)
+    let target_year = input.target_year.unwrap_or_else(|| evaluation_time.year());
 
     // 3. Compute Annual Luck (Liunian) for target year
     let current_liu_nian = calculate_liunian(target_year);

@@ -30,7 +30,12 @@ pub struct VedicCommand {
 
 pub fn execute(cmd: &VedicCommand) -> Result<Rendered> {
     let input = cmd.birth.to_analysis_input()?;
-    let mut vedic_in = VedicAnalysisInput::new(input.clone(), Some(input.unknown_time), None);
+    // Host boundary: the report, gochara and default solar-return year are evaluated now.
+    let mut vedic_in = VedicAnalysisInput::new(
+        input.clone(),
+        Some(input.unknown_time),
+        Some(chrono::Utc::now()),
+    );
     vedic_in.ayanamsa = cmd.ayanamsa.clone();
     vedic_in.target_year = cmd.target_year;
     vedic_in.year_type = cmd.year_type.clone();
