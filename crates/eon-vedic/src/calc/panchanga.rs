@@ -99,27 +99,35 @@ impl PanchangaEngine {
         let local_offset_mins = (longitude * 4.0) as i64;
         let local_time = time + chrono::Duration::minutes(local_offset_mins);
 
+        // `calculate_sunrise_sunset` takes a local-mean-time reference, not a
+        // UTC instant: it reads the calendar date from it. Keep the reference
+        // of the day whose sunrise we use, so the next sunrise can be asked
+        // for the following local date.
+        let mut day_ref = local_time;
         let (mut sunrise, mut sunset, mut polar_day) =
-            Self::calculate_sunrise_sunset(local_time, latitude, longitude);
+            Self::calculate_sunrise_sunset(day_ref, latitude, longitude);
 
         // If current time is before the sunrise of its local date,
         // the astrological day started at yesterday's sunrise
         if polar_day.is_none() && time < sunrise {
-            let (prev_rise, prev_set, prev_polar_day) = Self::calculate_sunrise_sunset(
-                local_time - chrono::Duration::days(1),
-                latitude,
-                longitude,
-            );
+            day_ref = local_time - chrono::Duration::days(1);
+            let (prev_rise, prev_set, prev_polar_day) =
+                Self::calculate_sunrise_sunset(day_ref, latitude, longitude);
             sunrise = prev_rise;
             sunset = prev_set;
             polar_day = prev_polar_day;
         }
 
-        let (mut next_sunrise, _, _) = Self::calculate_sunrise_sunset(
-            sunrise + chrono::Duration::days(1),
+        let (mut next_sunrise, _, next_polar_day) = Self::calculate_sunrise_sunset(
+            day_ref + chrono::Duration::days(1),
             latitude,
             longitude,
         );
+        // The next local date has no sunrise (polar night or day begins):
+        // end the night a day after this sunrise instead of at a clamped noon.
+        if next_polar_day.is_some() {
+            next_sunrise = sunrise + chrono::Duration::days(1);
+        }
 
         // No sunrise/sunset exists during polar night/day. Keep the legacy
         // DateTime fields usable, but use full-day boundaries rather than a
@@ -612,6 +620,102 @@ mod tests {
             panchanga.next_sunrise - panchanga.sunrise,
             chrono::Duration::days(1)
         );
+    }
+
+    /// Night births east of Greenwich once got the same morning's sunrise
+    /// back as `next_sunrise`, which made the night span negative.
+    #[test]
+    fn next_sunrise_is_the_following_morning_at_any_longitude() {
+        let places = [
+            ("Seoul", 37.5665, 126.9780),
+            ("Tokyo", 35.6762, 139.6503),
+            ("Sydney", -33.8688, 151.2093),
+            ("New Delhi", 28.6139, 77.2090),
+            ("London", 51.5074, -0.1278),
+            ("New York", 40.7128, -74.0060),
+            ("Sao Paulo", -23.5505, -46.6333),
+        ];
+        let start = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();
+        for (name, lat, lon) in places {
+            // Every 7 h 13 min over a year: all hours of the day and seasons.
+            for step in 0..1213 {
+                let time = start + chrono::Duration::minutes(433 * step);
+                let p = PanchangaEngine::calculate(0.0, 0.0, time, lat, lon);
+                let night = p.next_sunrise - p.sunrise;
+                assert!(
+                    night > chrono::Duration::hours(23) + chrono::Duration::minutes(50)
+                        && night < chrono::Duration::hours(24) + chrono::Duration::minutes(10),
+                    "{name} {time}: sunrise {} next {}",
+                    p.sunrise,
+                    p.next_sunrise
+                );
+                assert!(p.sunrise <= time && time < p.next_sunrise, "{name} {time}");
+            }
+        }
+    }
+
+    /// Night hora and tribhaga lords against Swiss Ephemeris 2.10.03 sunrise
+    /// and sunset (upper limb, refraction). Every case is at least eight
+    /// minutes from a hora boundary, well beyond this engine's sunrise error.
+    #[test]
+    fn night_lords_match_swiss_ephemeris_sunrise() {
+        let cases = [
+            (
+                "Seoul",
+                37.5665,
+                126.9780,
+                (2024, 6, 30, 17, 0),
+                VedicPlanet::Jupiter,
+                VedicPlanet::Venus,
+            ),
+            (
+                "Tokyo",
+                35.6762,
+                139.6503,
+                (2025, 3, 10, 12, 0),
+                VedicPlanet::Saturn,
+                VedicPlanet::Moon,
+            ),
+            (
+                "Sydney",
+                -33.8688,
+                151.2093,
+                (2024, 6, 20, 18, 0),
+                VedicPlanet::Jupiter,
+                VedicPlanet::Mars,
+            ),
+            (
+                "Busan",
+                35.1796,
+                129.0756,
+                (2023, 9, 1, 19, 40),
+                VedicPlanet::Mercury,
+                VedicPlanet::Mars,
+            ),
+            (
+                "New York",
+                40.7128,
+                -74.0060,
+                (2024, 11, 6, 4, 0),
+                VedicPlanet::Mercury,
+                VedicPlanet::Venus,
+            ),
+            (
+                "London",
+                51.5074,
+                -0.1278,
+                (2024, 2, 10, 1, 15),
+                VedicPlanet::Jupiter,
+                VedicPlanet::Venus,
+            ),
+        ];
+        for (name, lat, lon, (y, mo, d, h, mi), hora, tribhaga) in cases {
+            let time = Utc.with_ymd_and_hms(y, mo, d, h, mi, 0).unwrap();
+            let p = PanchangaEngine::calculate(0.0, 0.0, time, lat, lon);
+            assert!(p.is_night_birth, "{name}");
+            assert_eq!(p.hour_lord, hora, "{name} hora");
+            assert_eq!(p.tribhaga_lord, tribhaga, "{name} tribhaga");
+        }
     }
 
     #[test]
