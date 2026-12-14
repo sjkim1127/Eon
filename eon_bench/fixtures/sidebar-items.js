@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BOUNDARY_BAND","DEGREE_TOLERANCE","FIXTURE_SCHEMA","SECOND_TOLERANCE"],"enum":["Order","Outcome"],"fn":["changelog_path","classify","compare","compute","fixture_path","from_jsonl","header","to_jsonl"],"struct":["Record"]};
