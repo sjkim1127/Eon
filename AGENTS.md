@@ -133,6 +133,9 @@ scripts/bench_at_ref.sh main before.json
 ```
 See `crates/eon-bench/README.md`. Never add timing assertions to tests or CI; shared runners are too noisy.
 
+### 4-4. Cross-Platform Fixtures
+`cargo test --release -p eon-bench --test fixtures` compares every engine's results with `crates/eon-bench/fixtures/eon-fixtures.jsonl` (CI runs it on Linux, macOS and Windows). Never regenerate the fixtures to make a failure go away: a change in results must be intended, explained in a new `crates/eon-bench/fixtures/CHANGELOG.md` entry (including whether it can alter downstream replays), and blessed with `EON_BLESS_FIXTURES=<entry-id>`.
+
 ---
 
 ## 5. Strict Prohibitions for AI Agents

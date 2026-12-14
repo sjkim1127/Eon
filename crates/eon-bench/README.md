@@ -108,3 +108,63 @@ rustc, target, profile, CPU and logical CPU count, and (for older versions) a
 reports from the same machine; compare discrete checksums anywhere.
 
 ANANKE's own `AnankeBench` measures the game's workloads and is kept separate.
+
+## Cross-platform fixtures
+
+`fixtures/eon-fixtures.jsonl` holds the canonical result of every workload for
+every input of the `--quick` corpus (504 records): the discrete text, the raw
+floats (degrees, degrees/day), the derived instants (Unix seconds) and the
+boundary margin. The first line names the Eon version, the platform that
+generated it and the tolerances.
+
+```bash
+cargo test --locked --release -p eon-bench --test fixtures
+```
+
+recomputes everything, compares, and writes
+`target/tmp/eon-fixture-report.json`. Each record is classified:
+
+| outcome | meaning | fails |
+|---|---|---|
+| `exact` | discrete text equal, every float bit-identical | no |
+| `within_tolerance` | discrete equal, floats within 1e-9° and instants within 1 s | no |
+| `boundary_flip` | discrete differs, but a deciding value was within 1e-6 of its flip edge | no (listed in the report) |
+| `float_drift` | discrete equal, a float beyond tolerance | yes |
+| `discrete_mismatch` | discrete differs away from any edge | yes |
+| `missing` / `extra` | the corpus changed shape | yes |
+
+A second test evaluates the corpus in reverse order on three threads and
+requires bit-identical results.
+
+CI runs the comparison on Linux x86_64 and aarch64, macOS (Apple silicon) and
+Windows x86_64 and uploads each report. It also runs `cargo check` of the
+library crates for `aarch64-linux-android`, `aarch64-apple-ios`, `wasm32-wasip1`
+and `wasm32-unknown-unknown`. For `wasm32-unknown-unknown`, `eon-saju` must be
+built with `default-features = false`: its default `parallel` feature uses
+`rand`, whose `getrandom` backend does not support that target. The CLI is not
+checked for embedded targets.
+
+### What is and is not promised
+
+- **Discrete answers** (pillars, signs, houses, nakshatras, aspects, dasha
+  lords) are expected to be identical on every platform for the same Eon
+  version, except for values that sit within 1e-6 of an edge. Those are
+  reported as `boundary_flip` and are not promised.
+- **Floats are not promised to be bit-identical.** `f64` math goes through each
+  platform's libm, and the compiler's optimisation level changes rounding too:
+  on the machine that generated the fixtures, a debug build reproduces 485 of
+  504 records bit for bit and the other 19 within 1.9e-13°. Compare floats with
+  a tolerance, or quantise them before hashing (as ANANKE does).
+- Fixture floats are written in shortest round-trip form and parsed with
+  `serde_json`'s `float_roundtrip` feature; without it, about 1 in 9 values
+  comes back one ulp off and would look like a platform difference.
+- **Fixtures never change silently.** A result change fails CI with the list of
+  affected inputs. To accept a deliberate change, add a `## <entry-id>` section
+  to `fixtures/CHANGELOG.md` saying what changed and whether it can alter a
+  downstream replay, then regenerate:
+
+  ```bash
+  EON_BLESS_FIXTURES=<entry-id> cargo test --release -p eon-bench --test fixtures
+  ```
+
+  The test refuses to bless, or to pass, when the cited entry is missing.
