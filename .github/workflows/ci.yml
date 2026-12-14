@@ -107,3 +107,70 @@ jobs:
         with:
           name: eon-bench-quick-linux
           path: eon-bench-quick.json
+
+  test-native:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Linux runs the full suite in the coverage job above.
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+      - name: Run workspace tests
+        run: cargo test --locked --workspace
+
+  fixtures:
+    name: Cross-platform fixtures (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+      # Fails on discrete mismatches or float drift beyond the documented
+      # tolerance; bit differences within tolerance and flips at a boundary
+      # are reported in the uploaded JSON.
+      - name: Compare results with the committed fixtures
+        run: cargo test --locked --release -p eon-bench --test fixtures
+      - name: Upload fixture report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eon-fixture-report-${{ matrix.os }}
+          path: target/tmp/eon-fixture-report.json
+          if-no-files-found: ignore
+
+  embedded-targets:
+    name: Embedded target check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, aarch64-apple-ios, wasm32-wasip1, wasm32-unknown-unknown
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+      # Library crates an embedding application links; the CLI is not checked.
+      - name: Check library crates
+        run: |
+          for target in aarch64-linux-android aarch64-apple-ios wasm32-wasip1 wasm32-unknown-unknown; do
+            echo "::group::$target"
+            cargo check --locked --target "$target" \
+              -p eon-core -p eon-astro -p eon-data -p eon-vedic -p eon-western
+            # eon-saju's default `parallel` feature pulls rand/getrandom, which
+            # has no wasm32-unknown-unknown backend; embedders disable it.
+            cargo check --locked --target "$target" -p eon-saju --no-default-features
+            echo "::endgroup::"
+          done

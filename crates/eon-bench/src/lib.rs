@@ -9,6 +9,7 @@
 //! See `crates/eon-bench/README.md` for the commands and the result format.
 
 pub mod corpus;
+pub mod fixtures;
 pub mod workloads;
 
 use std::alloc::{GlobalAlloc, Layout, System};
