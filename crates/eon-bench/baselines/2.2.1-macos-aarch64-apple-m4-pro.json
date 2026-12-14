@@ -1,0 +1,2337 @@
+{
+  "cases": [
+    {
+      "allocations": {
+        "bytes_per_call": 727.0,
+        "per_call": 15.0
+      },
+      "checksum": {
+        "discrete": "9a3084934690883c",
+        "failures": 0,
+        "float": "7994e464075a4b7f",
+        "min_boundary_margin": null
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 13472.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 172.4,
+          "mean": 72.9,
+          "min": 25.1,
+          "p50": 74.9,
+          "p90": 81.1,
+          "p99": 109.6
+        },
+        "passes": 1,
+        "throughput_per_s": 13472.0,
+        "wall_ms": 28.5
+      },
+      "first_call_us": 243.9,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 39358.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 32.2,
+          "mean": 24.7,
+          "min": 22.3,
+          "p50": 24.7,
+          "p90": 25.3,
+          "p99": 26.3
+        },
+        "passes": 5,
+        "throughput_per_s": 38883.0,
+        "wall_ms": 49.4
+      },
+      "workload": "saju"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "9a3084934690883c",
+        "failures": 0,
+        "float": "7994e464075a4b7f",
+        "min_boundary_margin": null
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 94317.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 1486.0,
+          "mean": 90.7,
+          "min": 26.5,
+          "p50": 78.3,
+          "p90": 161.7,
+          "p99": 264.5
+        },
+        "passes": 1,
+        "throughput_per_s": 94317.0,
+        "wall_ms": 4.1
+      },
+      "first_call_us": 88.6,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 288939.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 793.0,
+          "mean": 29.8,
+          "min": 18.7,
+          "p50": 25.8,
+          "p90": 46.0,
+          "p99": 60.4
+        },
+        "passes": 5,
+        "throughput_per_s": 268004.0,
+        "wall_ms": 7.2
+      },
+      "workload": "saju"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 728.0,
+        "per_call": 15.0
+      },
+      "checksum": {
+        "discrete": "6e72225a7df37aa4",
+        "failures": 0,
+        "float": "fa568f6d03a88346",
+        "min_boundary_margin": null
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 12184.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 96.6,
+          "mean": 80.1,
+          "min": 20.0,
+          "p50": 77.3,
+          "p90": 93.5,
+          "p99": 96.6
+        },
+        "passes": 1,
+        "throughput_per_s": 12184.0,
+        "wall_ms": 5.3
+      },
+      "first_call_us": 97.3,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 42136.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 28.1,
+          "mean": 23.8,
+          "min": 21.7,
+          "p50": 23.4,
+          "p90": 25.9,
+          "p99": 27.0
+        },
+        "passes": 5,
+        "throughput_per_s": 39715.0,
+        "wall_ms": 8.1
+      },
+      "workload": "saju"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "6e72225a7df37aa4",
+        "failures": 0,
+        "float": "fa568f6d03a88346",
+        "min_boundary_margin": null
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 71632.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 300.0,
+          "mean": 105.7,
+          "min": 34.5,
+          "p50": 90.3,
+          "p90": 151.1,
+          "p99": 300.0
+        },
+        "passes": 1,
+        "throughput_per_s": 71632.0,
+        "wall_ms": 0.9
+      },
+      "first_call_us": 92.3,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 207540.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 72.4,
+          "mean": 29.6,
+          "min": 14.7,
+          "p50": 28.1,
+          "p90": 46.6,
+          "p99": 60.1
+        },
+        "passes": 5,
+        "throughput_per_s": 193622.0,
+        "wall_ms": 1.7
+      },
+      "workload": "saju"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 728.0,
+        "per_call": 15.0
+      },
+      "checksum": {
+        "discrete": "78cf7e0f1bb4fd52",
+        "failures": 0,
+        "float": "1ebdbb6c4716f792",
+        "min_boundary_margin": null
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 15391.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 89.7,
+          "mean": 61.5,
+          "min": 13.8,
+          "p50": 72.7,
+          "p90": 79.3,
+          "p99": 89.7
+        },
+        "passes": 1,
+        "throughput_per_s": 15391.0,
+        "wall_ms": 1.3
+      },
+      "first_call_us": 93.8,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 63208.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 25.6,
+          "mean": 16.3,
+          "min": 10.0,
+          "p50": 17.1,
+          "p90": 22.8,
+          "p99": 24.7
+        },
+        "passes": 5,
+        "throughput_per_s": 54147.0,
+        "wall_ms": 1.8
+      },
+      "workload": "saju"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "78cf7e0f1bb4fd52",
+        "failures": 0,
+        "float": "1ebdbb6c4716f792",
+        "min_boundary_margin": null
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 46616.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 145.6,
+          "mean": 100.7,
+          "min": 46.1,
+          "p50": 97.8,
+          "p90": 133.4,
+          "p99": 145.6
+        },
+        "passes": 1,
+        "throughput_per_s": 46616.0,
+        "wall_ms": 0.4
+      },
+      "first_call_us": 88.3,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 125327.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 65.7,
+          "mean": 26.3,
+          "min": 11.4,
+          "p50": 23.0,
+          "p90": 46.4,
+          "p99": 64.4
+        },
+        "passes": 5,
+        "throughput_per_s": 110676.0,
+        "wall_ms": 0.9
+      },
+      "workload": "saju"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 727.0,
+        "per_call": 15.0
+      },
+      "checksum": {
+        "discrete": "9ea4cfeda0cd1e6b",
+        "failures": 0,
+        "float": "9401ad4670d4d789",
+        "min_boundary_margin": null
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 180834.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 50.1,
+          "mean": 3.2,
+          "min": 0.6,
+          "p50": 0.9,
+          "p90": 1.9,
+          "p99": 50.1
+        },
+        "passes": 1,
+        "throughput_per_s": 180834.0,
+        "wall_ms": 0.2
+      },
+      "first_call_us": 93.8,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 423841.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 28.8,
+          "mean": 1.0,
+          "min": 0.4,
+          "p50": 0.5,
+          "p90": 0.7,
+          "p99": 16.8
+        },
+        "passes": 5,
+        "throughput_per_s": 360293.0,
+        "wall_ms": 0.4
+      },
+      "workload": "saju"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "9ea4cfeda0cd1e6b",
+        "failures": 0,
+        "float": "9401ad4670d4d789",
+        "min_boundary_margin": null
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 55912.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 211.8,
+          "mean": 95.7,
+          "min": 2.9,
+          "p50": 97.2,
+          "p90": 157.3,
+          "p99": 211.8
+        },
+        "passes": 1,
+        "throughput_per_s": 55912.0,
+        "wall_ms": 0.6
+      },
+      "first_call_us": 89.9,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 271762.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 26.5,
+          "mean": 6.6,
+          "min": 0.8,
+          "p50": 2.2,
+          "p90": 15.7,
+          "p99": 26.1
+        },
+        "passes": 5,
+        "throughput_per_s": 258325.0,
+        "wall_ms": 0.6
+      },
+      "workload": "saju"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 220.0,
+        "per_call": 10.0
+      },
+      "checksum": {
+        "discrete": "48e8b679579f5bff",
+        "failures": 0,
+        "float": "dc7191ac8a9c2152",
+        "min_boundary_margin": 3.908035125732567e-6
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 1784.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 658.5,
+          "mean": 558.9,
+          "min": 388.4,
+          "p50": 558.4,
+          "p90": 575.5,
+          "p99": 592.8
+        },
+        "passes": 1,
+        "throughput_per_s": 1784.0,
+        "wall_ms": 215.3
+      },
+      "first_call_us": 1099.9,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 1792.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 648.6,
+          "mean": 558.5,
+          "min": 521.8,
+          "p50": 557.9,
+          "p90": 574.3,
+          "p99": 591.6
+        },
+        "passes": 5,
+        "throughput_per_s": 1786.0,
+        "wall_ms": 1075.2
+      },
+      "workload": "ephem_longitude"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "48e8b679579f5bff",
+        "failures": 0,
+        "float": "dc7191ac8a9c2152",
+        "min_boundary_margin": 3.908035125732567e-6
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 12949.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 9076.2,
+          "mean": 704.9,
+          "min": 531.8,
+          "p50": 582.2,
+          "p90": 1276.0,
+          "p99": 1688.0
+        },
+        "passes": 1,
+        "throughput_per_s": 12949.0,
+        "wall_ms": 29.7
+      },
+      "first_call_us": 658.8,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 15189.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 6457.2,
+          "mean": 688.2,
+          "min": 534.8,
+          "p50": 585.8,
+          "p90": 1284.0,
+          "p99": 1481.4
+        },
+        "passes": 5,
+        "throughput_per_s": 14874.0,
+        "wall_ms": 129.1
+      },
+      "workload": "ephem_longitude"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 499.0,
+        "per_call": 15.2
+      },
+      "checksum": {
+        "discrete": "4027c817a866aab4",
+        "failures": 0,
+        "float": "0e9d9bcbf995a917",
+        "min_boundary_margin": 0.015893180499574555
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 1864.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 570.6,
+          "mean": 534.2,
+          "min": 372.3,
+          "p50": 536.4,
+          "p90": 546.1,
+          "p99": 570.6
+        },
+        "passes": 1,
+        "throughput_per_s": 1864.0,
+        "wall_ms": 34.3
+      },
+      "first_call_us": 655.3,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 1878.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 587.8,
+          "mean": 533.8,
+          "min": 509.7,
+          "p50": 533.5,
+          "p90": 544.4,
+          "p99": 561.2
+        },
+        "passes": 5,
+        "throughput_per_s": 1867.0,
+        "wall_ms": 171.4
+      },
+      "workload": "ephem_longitude"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "4027c817a866aab4",
+        "failures": 0,
+        "float": "0e9d9bcbf995a917",
+        "min_boundary_margin": 0.015893180499574555
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 13622.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 1551.7,
+          "mean": 660.9,
+          "min": 533.0,
+          "p50": 561.8,
+          "p90": 1176.3,
+          "p99": 1551.7
+        },
+        "passes": 1,
+        "throughput_per_s": 13622.0,
+        "wall_ms": 4.7
+      },
+      "first_call_us": 630.1,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 14471.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 2572.3,
+          "mean": 650.9,
+          "min": 521.5,
+          "p50": 552.3,
+          "p90": 1249.3,
+          "p99": 1481.8
+        },
+        "passes": 5,
+        "throughput_per_s": 13934.0,
+        "wall_ms": 23.0
+      },
+      "workload": "ephem_longitude"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 230.0,
+        "per_call": 10.8
+      },
+      "checksum": {
+        "discrete": "f3fee722677f9edc",
+        "failures": 0,
+        "float": "6072c3747f954df7",
+        "min_boundary_margin": 0.00008266438200621451
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 2041.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 586.1,
+          "mean": 486.1,
+          "min": 328.4,
+          "p50": 545.5,
+          "p90": 575.2,
+          "p99": 586.1
+        },
+        "passes": 1,
+        "throughput_per_s": 2041.0,
+        "wall_ms": 9.8
+      },
+      "first_call_us": 669.2,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 2029.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 604.5,
+          "mean": 494.9,
+          "min": 334.6,
+          "p50": 544.0,
+          "p90": 573.8,
+          "p99": 588.8
+        },
+        "passes": 5,
+        "throughput_per_s": 2009.0,
+        "wall_ms": 49.8
+      },
+      "workload": "ephem_longitude"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "f3fee722677f9edc",
+        "failures": 0,
+        "float": "6072c3747f954df7",
+        "min_boundary_margin": 0.00008266438200621451
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 10790.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 1161.5,
+          "mean": 592.8,
+          "min": 369.3,
+          "p50": 594.9,
+          "p90": 641.1,
+          "p99": 1161.5
+        },
+        "passes": 1,
+        "throughput_per_s": 10790.0,
+        "wall_ms": 1.9
+      },
+      "first_call_us": 660.1,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 13082.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 983.1,
+          "mean": 502.7,
+          "min": 326.3,
+          "p50": 506.5,
+          "p90": 603.3,
+          "p99": 961.2
+        },
+        "passes": 5,
+        "throughput_per_s": 12436.0,
+        "wall_ms": 8.0
+      },
+      "workload": "ephem_longitude"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 160.0,
+        "per_call": 10.0
+      },
+      "checksum": {
+        "discrete": "e9a458cbeaac3125",
+        "failures": 0,
+        "float": "3d850707fee8f2e5",
+        "min_boundary_margin": 4.743179557366204
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 3200.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 376.7,
+          "mean": 309.6,
+          "min": 306.0,
+          "p50": 306.5,
+          "p90": 311.5,
+          "p99": 376.7
+        },
+        "passes": 1,
+        "throughput_per_s": 3200.0,
+        "wall_ms": 10.0
+      },
+      "first_call_us": 645.7,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 3244.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 598.2,
+          "mean": 309.5,
+          "min": 305.5,
+          "p50": 306.1,
+          "p90": 310.5,
+          "p99": 372.4
+        },
+        "passes": 5,
+        "throughput_per_s": 3209.0,
+        "wall_ms": 49.9
+      },
+      "workload": "ephem_longitude"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "e9a458cbeaac3125",
+        "failures": 0,
+        "float": "3d850707fee8f2e5",
+        "min_boundary_margin": 4.743179557366204
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 15408.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 1265.1,
+          "mean": 459.7,
+          "min": 315.2,
+          "p50": 351.0,
+          "p90": 643.3,
+          "p99": 1265.1
+        },
+        "passes": 1,
+        "throughput_per_s": 15408.0,
+        "wall_ms": 2.1
+      },
+      "first_call_us": 630.5,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 18238.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 1037.1,
+          "mean": 366.5,
+          "min": 309.8,
+          "p50": 326.7,
+          "p90": 364.2,
+          "p99": 1023.5
+        },
+        "passes": 5,
+        "throughput_per_s": 18153.0,
+        "wall_ms": 8.8
+      },
+      "workload": "ephem_longitude"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 220.0,
+        "per_call": 10.0
+      },
+      "checksum": {
+        "discrete": "4938356c83d3caff",
+        "failures": 0,
+        "float": "2dbd3051f1a29342",
+        "min_boundary_margin": 3.908035125732567e-6
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 776.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 1349.4,
+          "mean": 1286.0,
+          "min": 1095.3,
+          "p50": 1282.1,
+          "p90": 1326.9,
+          "p99": 1339.9
+        },
+        "passes": 1,
+        "throughput_per_s": 776.0,
+        "wall_ms": 494.8
+      },
+      "first_call_us": 1436.1,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 776.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 1468.7,
+          "mean": 1289.1,
+          "min": 1192.4,
+          "p50": 1284.3,
+          "p90": 1332.5,
+          "p99": 1374.5
+        },
+        "passes": 5,
+        "throughput_per_s": 774.0,
+        "wall_ms": 2479.3
+      },
+      "workload": "ephem_full"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "4938356c83d3caff",
+        "failures": 0,
+        "float": "2dbd3051f1a29342",
+        "min_boundary_margin": 3.908035125732567e-6
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 6993.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 12527.0,
+          "mean": 1651.8,
+          "min": 1236.0,
+          "p50": 1344.3,
+          "p90": 3225.6,
+          "p99": 3975.2
+        },
+        "passes": 1,
+        "throughput_per_s": 6993.0,
+        "wall_ms": 54.9
+      },
+      "first_call_us": 1377.9,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 6750.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 13299.8,
+          "mean": 1760.0,
+          "min": 1222.4,
+          "p50": 1412.7,
+          "p90": 3258.3,
+          "p99": 5541.2
+        },
+        "passes": 5,
+        "throughput_per_s": 6454.0,
+        "wall_ms": 297.5
+      },
+      "workload": "ephem_full"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 499.0,
+        "per_call": 15.2
+      },
+      "checksum": {
+        "discrete": "a6302e77c2c0a54b",
+        "failures": 0,
+        "float": "316dd4778d3a522e",
+        "min_boundary_margin": 0.000010574198438347774
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 834.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 1255.5,
+          "mean": 1196.5,
+          "min": 1019.2,
+          "p50": 1197.3,
+          "p90": 1214.2,
+          "p99": 1255.5
+        },
+        "passes": 1,
+        "throughput_per_s": 834.0,
+        "wall_ms": 76.8
+      },
+      "first_call_us": 1349.8,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 834.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 1260.0,
+          "mean": 1197.5,
+          "min": 1177.7,
+          "p50": 1196.5,
+          "p90": 1209.8,
+          "p99": 1239.3
+        },
+        "passes": 5,
+        "throughput_per_s": 833.0,
+        "wall_ms": 384.0
+      },
+      "workload": "ephem_full"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "a6302e77c2c0a54b",
+        "failures": 0,
+        "float": "316dd4778d3a522e",
+        "min_boundary_margin": 0.000010574198438347774
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 5290.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 5305.7,
+          "mean": 1551.8,
+          "min": 1216.0,
+          "p50": 1254.3,
+          "p90": 2707.5,
+          "p99": 5305.7
+        },
+        "passes": 1,
+        "throughput_per_s": 5290.0,
+        "wall_ms": 12.1
+      },
+      "first_call_us": 1275.3,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 5633.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 6725.5,
+          "mean": 1533.2,
+          "min": 1190.6,
+          "p50": 1253.7,
+          "p90": 1575.4,
+          "p99": 6253.4
+        },
+        "passes": 5,
+        "throughput_per_s": 5457.0,
+        "wall_ms": 58.6
+      },
+      "workload": "ephem_full"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 230.0,
+        "per_call": 10.8
+      },
+      "checksum": {
+        "discrete": "c8eb79944658069b",
+        "failures": 0,
+        "float": "b10e9807756bd9d4",
+        "min_boundary_margin": 0.00008266438200621451
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 785.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 1483.9,
+          "mean": 1266.7,
+          "min": 1039.5,
+          "p50": 1290.6,
+          "p90": 1401.7,
+          "p99": 1483.9
+        },
+        "passes": 1,
+        "throughput_per_s": 785.0,
+        "wall_ms": 25.5
+      },
+      "first_call_us": 1487.7,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 832.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 1380.3,
+          "mean": 1221.9,
+          "min": 990.5,
+          "p50": 1257.8,
+          "p90": 1349.7,
+          "p99": 1371.5
+        },
+        "passes": 5,
+        "throughput_per_s": 816.0,
+        "wall_ms": 122.6
+      },
+      "workload": "ephem_full"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "c8eb79944658069b",
+        "failures": 0,
+        "float": "b10e9807756bd9d4",
+        "min_boundary_margin": 0.00008266438200621451
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 4697.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 2821.9,
+          "mean": 1379.8,
+          "min": 1031.7,
+          "p50": 1363.2,
+          "p90": 1413.4,
+          "p99": 2821.9
+        },
+        "passes": 1,
+        "throughput_per_s": 4697.0,
+        "wall_ms": 4.3
+      },
+      "first_call_us": 1385.8,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 5124.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 2822.5,
+          "mean": 1290.1,
+          "min": 992.8,
+          "p50": 1269.8,
+          "p90": 1363.5,
+          "p99": 2725.9
+        },
+        "passes": 5,
+        "throughput_per_s": 4970.0,
+        "wall_ms": 20.1
+      },
+      "workload": "ephem_full"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 160.0,
+        "per_call": 10.0
+      },
+      "checksum": {
+        "discrete": "8369cf6fec1e7465",
+        "failures": 0,
+        "float": "89e75002e55469e5",
+        "min_boundary_margin": 0.014525448773572248
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 1048.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 1052.0,
+          "mean": 950.7,
+          "min": 934.3,
+          "p50": 947.5,
+          "p90": 963.6,
+          "p99": 1052.0
+        },
+        "passes": 1,
+        "throughput_per_s": 1048.0,
+        "wall_ms": 30.5
+      },
+      "first_call_us": 1411.6,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 1064.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 1336.8,
+          "mean": 948.4,
+          "min": 933.6,
+          "p50": 937.2,
+          "p90": 966.7,
+          "p99": 1264.9
+        },
+        "passes": 5,
+        "throughput_per_s": 1051.0,
+        "wall_ms": 152.2
+      },
+      "workload": "ephem_full"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "8369cf6fec1e7465",
+        "failures": 0,
+        "float": "89e75002e55469e5",
+        "min_boundary_margin": 0.014525448773572248
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 5811.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 3443.8,
+          "mean": 1230.9,
+          "min": 942.1,
+          "p50": 1039.5,
+          "p90": 1401.7,
+          "p99": 3443.8
+        },
+        "passes": 1,
+        "throughput_per_s": 5811.0,
+        "wall_ms": 5.5
+      },
+      "first_call_us": 1387.1,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 6249.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 3132.1,
+          "mean": 1107.2,
+          "min": 939.6,
+          "p50": 993.8,
+          "p90": 1054.6,
+          "p99": 3116.6
+        },
+        "passes": 5,
+        "throughput_per_s": 6232.0,
+        "wall_ms": 25.7
+      },
+      "workload": "ephem_full"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 35346.0,
+        "per_call": 404.2
+      },
+      "checksum": {
+        "discrete": "0c7a775a068584c6",
+        "failures": 0,
+        "float": "0e2100c769b10237",
+        "min_boundary_margin": 3.908035125732567e-6
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 725.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 1493.0,
+          "mean": 1370.4,
+          "min": 1221.5,
+          "p50": 1364.6,
+          "p90": 1424.0,
+          "p99": 1457.6
+        },
+        "passes": 1,
+        "throughput_per_s": 725.0,
+        "wall_ms": 529.9
+      },
+      "first_call_us": 1529.0,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 727.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 1529.5,
+          "mean": 1369.6,
+          "min": 1234.4,
+          "p50": 1366.7,
+          "p90": 1422.6,
+          "p99": 1455.8
+        },
+        "passes": 5,
+        "throughput_per_s": 726.0,
+        "wall_ms": 2646.2
+      },
+      "workload": "western"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "0c7a775a068584c6",
+        "failures": 0,
+        "float": "0e2100c769b10237",
+        "min_boundary_margin": 3.908035125732567e-6
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 6146.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 12196.8,
+          "mean": 1841.4,
+          "min": 1296.8,
+          "p50": 1436.7,
+          "p90": 3332.8,
+          "p99": 11037.0
+        },
+        "passes": 1,
+        "throughput_per_s": 6146.0,
+        "wall_ms": 62.5
+      },
+      "first_call_us": 1502.7,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 6758.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 9453.2,
+          "mean": 1808.5,
+          "min": 1249.0,
+          "p50": 1492.0,
+          "p90": 3466.5,
+          "p99": 4555.5
+        },
+        "passes": 5,
+        "throughput_per_s": 6461.0,
+        "wall_ms": 297.2
+      },
+      "workload": "western"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 31118.0,
+        "per_call": 353.2
+      },
+      "checksum": {
+        "discrete": "e01c75951e3434fc",
+        "failures": 0,
+        "float": "6305b2cd816efffe",
+        "min_boundary_margin": 0.000010574198438347774
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 781.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 1332.2,
+          "mean": 1271.3,
+          "min": 1115.9,
+          "p50": 1264.2,
+          "p90": 1311.2,
+          "p99": 1332.2
+        },
+        "passes": 1,
+        "throughput_per_s": 781.0,
+        "wall_ms": 81.9
+      },
+      "first_call_us": 1421.2,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 791.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 1408.8,
+          "mean": 1260.3,
+          "min": 1227.3,
+          "p50": 1257.0,
+          "p90": 1279.5,
+          "p99": 1335.9
+        },
+        "passes": 5,
+        "throughput_per_s": 788.0,
+        "wall_ms": 406.2
+      },
+      "workload": "western"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "e01c75951e3434fc",
+        "failures": 0,
+        "float": "6305b2cd816efffe",
+        "min_boundary_margin": 0.000010574198438347774
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 5498.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 5058.2,
+          "mean": 1598.3,
+          "min": 1283.7,
+          "p50": 1333.3,
+          "p90": 2701.9,
+          "p99": 5058.2
+        },
+        "passes": 1,
+        "throughput_per_s": 5498.0,
+        "wall_ms": 11.6
+      },
+      "first_call_us": 1383.5,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 5636.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 12098.0,
+          "mean": 1887.1,
+          "min": 1246.8,
+          "p50": 1327.9,
+          "p90": 3312.7,
+          "p99": 10435.2
+        },
+        "passes": 5,
+        "throughput_per_s": 4725.0,
+        "wall_ms": 67.7
+      },
+      "workload": "western"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 34436.0,
+        "per_call": 409.5
+      },
+      "checksum": {
+        "discrete": "32c88d52f1217d16",
+        "failures": 0,
+        "float": "5893fae3cc726405",
+        "min_boundary_margin": 0.00008266438200621451
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 751.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 1486.6,
+          "mean": 1320.4,
+          "min": 1116.9,
+          "p50": 1349.8,
+          "p90": 1425.1,
+          "p99": 1486.6
+        },
+        "passes": 1,
+        "throughput_per_s": 751.0,
+        "wall_ms": 26.6
+      },
+      "first_call_us": 1571.8,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 780.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 1451.8,
+          "mean": 1288.2,
+          "min": 1079.7,
+          "p50": 1337.3,
+          "p90": 1398.8,
+          "p99": 1430.3
+        },
+        "passes": 5,
+        "throughput_per_s": 771.0,
+        "wall_ms": 129.8
+      },
+      "workload": "western"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "32c88d52f1217d16",
+        "failures": 0,
+        "float": "5893fae3cc726405",
+        "min_boundary_margin": 0.00008266438200621451
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 4348.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 3112.9,
+          "mean": 1521.2,
+          "min": 1171.1,
+          "p50": 1470.2,
+          "p90": 1592.5,
+          "p99": 3112.9
+        },
+        "passes": 1,
+        "throughput_per_s": 4348.0,
+        "wall_ms": 4.6
+      },
+      "first_call_us": 1518.3,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 4726.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 2989.0,
+          "mean": 1403.1,
+          "min": 1090.0,
+          "p50": 1376.3,
+          "p90": 1463.6,
+          "p99": 2893.1
+        },
+        "passes": 5,
+        "throughput_per_s": 4633.0,
+        "wall_ms": 21.6
+      },
+      "workload": "western"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 38705.0,
+        "per_call": 438.9
+      },
+      "checksum": {
+        "discrete": "e2fd27cb86b7ef91",
+        "failures": 0,
+        "float": "c64d30a4ff27acec",
+        "min_boundary_margin": 0.014525448773572248
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 942.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 1149.8,
+          "mean": 1051.3,
+          "min": 1028.5,
+          "p50": 1048.0,
+          "p90": 1070.8,
+          "p99": 1149.8
+        },
+        "passes": 1,
+        "throughput_per_s": 942.0,
+        "wall_ms": 34.0
+      },
+      "first_call_us": 1517.0,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 958.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 1414.8,
+          "mean": 1041.3,
+          "min": 1018.6,
+          "p50": 1037.3,
+          "p90": 1048.6,
+          "p99": 1137.1
+        },
+        "passes": 5,
+        "throughput_per_s": 953.0,
+        "wall_ms": 168.0
+      },
+      "workload": "western"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "e2fd27cb86b7ef91",
+        "failures": 0,
+        "float": "c64d30a4ff27acec",
+        "min_boundary_margin": 0.014525448773572248
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 5092.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 3884.0,
+          "mean": 1523.4,
+          "min": 1077.0,
+          "p50": 1163.5,
+          "p90": 2574.6,
+          "p99": 3884.0
+        },
+        "passes": 1,
+        "throughput_per_s": 5092.0,
+        "wall_ms": 6.3
+      },
+      "first_call_us": 1486.3,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 5603.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 3592.5,
+          "mean": 1240.6,
+          "min": 1043.8,
+          "p50": 1107.8,
+          "p90": 1183.7,
+          "p99": 3525.3
+        },
+        "passes": 5,
+        "throughput_per_s": 5521.0,
+        "wall_ms": 29.0
+      },
+      "workload": "western"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 508307.0,
+        "per_call": 1824.0
+      },
+      "checksum": {
+        "discrete": "b0f16651a2c03cf6",
+        "failures": 0,
+        "float": "382749678d08e34d",
+        "min_boundary_margin": 0.00006392963240814497
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 747.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 1417.1,
+          "mean": 1316.5,
+          "min": 1114.3,
+          "p50": 1314.7,
+          "p90": 1343.3,
+          "p99": 1376.6
+        },
+        "passes": 1,
+        "throughput_per_s": 747.0,
+        "wall_ms": 514.0
+      },
+      "first_call_us": 1484.7,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 757.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 1475.8,
+          "mean": 1312.7,
+          "min": 1249.6,
+          "p50": 1308.8,
+          "p90": 1343.1,
+          "p99": 1395.0
+        },
+        "passes": 5,
+        "throughput_per_s": 752.0,
+        "wall_ms": 2554.4
+      },
+      "workload": "vedic_chart"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "b0f16651a2c03cf6",
+        "failures": 0,
+        "float": "382749678d08e34d",
+        "min_boundary_margin": 0.00006392963240814497
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 6515.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 8999.6,
+          "mean": 1783.7,
+          "min": 1278.8,
+          "p50": 1405.4,
+          "p90": 3712.0,
+          "p99": 7001.6
+        },
+        "passes": 1,
+        "throughput_per_s": 6515.0,
+        "wall_ms": 58.9
+      },
+      "first_call_us": 1454.1,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 6622.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 15172.0,
+          "mean": 1790.8,
+          "min": 1269.0,
+          "p50": 1442.6,
+          "p90": 3422.5,
+          "p99": 5285.7
+        },
+        "passes": 5,
+        "throughput_per_s": 6015.0,
+        "wall_ms": 319.2
+      },
+      "workload": "vedic_chart"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 505699.0,
+        "per_call": 1805.5
+      },
+      "checksum": {
+        "discrete": "074e224adf1b8dfb",
+        "failures": 0,
+        "float": "fffa2f8eef01bd1b",
+        "min_boundary_margin": 0.0005512971687050986
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 746.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 1376.4,
+          "mean": 1327.5,
+          "min": 1077.8,
+          "p50": 1329.3,
+          "p90": 1357.6,
+          "p99": 1376.4
+        },
+        "passes": 1,
+        "throughput_per_s": 746.0,
+        "wall_ms": 85.8
+      },
+      "first_call_us": 1502.7,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 756.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 1465.5,
+          "mean": 1322.9,
+          "min": 1280.0,
+          "p50": 1316.9,
+          "p90": 1361.4,
+          "p99": 1431.1
+        },
+        "passes": 5,
+        "throughput_per_s": 748.0,
+        "wall_ms": 427.6
+      },
+      "workload": "vedic_chart"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "074e224adf1b8dfb",
+        "failures": 0,
+        "float": "fffa2f8eef01bd1b",
+        "min_boundary_margin": 0.0005512971687050986
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 4888.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 4936.4,
+          "mean": 1787.5,
+          "min": 1347.5,
+          "p50": 1465.6,
+          "p90": 3526.1,
+          "p99": 4936.4
+        },
+        "passes": 1,
+        "throughput_per_s": 4888.0,
+        "wall_ms": 13.1
+      },
+      "first_call_us": 1411.0,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 5451.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 6988.9,
+          "mean": 1706.6,
+          "min": 1288.8,
+          "p50": 1415.5,
+          "p90": 3282.7,
+          "p99": 4337.0
+        },
+        "passes": 5,
+        "throughput_per_s": 5346.0,
+        "wall_ms": 59.9
+      },
+      "workload": "vedic_chart"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 505241.0,
+        "per_call": 1816.4
+      },
+      "checksum": {
+        "discrete": "b3c697c45d3ef89e",
+        "failures": 0,
+        "float": "90aa965f117dce25",
+        "min_boundary_margin": 0.002655070258162351
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 804.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 1350.8,
+          "mean": 1230.2,
+          "min": 1038.0,
+          "p50": 1296.8,
+          "p90": 1332.3,
+          "p99": 1350.8
+        },
+        "passes": 1,
+        "throughput_per_s": 804.0,
+        "wall_ms": 24.9
+      },
+      "first_call_us": 1465.9,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 811.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 1345.8,
+          "mean": 1227.0,
+          "min": 1022.6,
+          "p50": 1283.0,
+          "p90": 1328.8,
+          "p99": 1344.0
+        },
+        "passes": 5,
+        "throughput_per_s": 807.0,
+        "wall_ms": 123.9
+      },
+      "workload": "vedic_chart"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "b3c697c45d3ef89e",
+        "failures": 0,
+        "float": "90aa965f117dce25",
+        "min_boundary_margin": 0.002655070258162351
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 4144.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 3282.2,
+          "mean": 1615.5,
+          "min": 1144.6,
+          "p50": 1511.3,
+          "p90": 1833.0,
+          "p99": 3282.2
+        },
+        "passes": 1,
+        "throughput_per_s": 4144.0,
+        "wall_ms": 4.8
+      },
+      "first_call_us": 1439.6,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 4708.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 2898.9,
+          "mean": 1371.2,
+          "min": 1060.5,
+          "p50": 1333.4,
+          "p90": 1469.3,
+          "p99": 2891.5
+        },
+        "passes": 5,
+        "throughput_per_s": 4638.0,
+        "wall_ms": 21.6
+      },
+      "workload": "vedic_chart"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 482505.0,
+        "per_call": 1638.5
+      },
+      "checksum": {
+        "discrete": "2d4b7a40dbcc6e93",
+        "failures": 0,
+        "float": "000b691dc87e9b98",
+        "min_boundary_margin": 0.01620582209270638
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 1024.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 1054.8,
+          "mean": 964.9,
+          "min": 952.0,
+          "p50": 960.3,
+          "p90": 976.8,
+          "p99": 1054.8
+        },
+        "passes": 1,
+        "throughput_per_s": 1024.0,
+        "wall_ms": 31.2
+      },
+      "first_call_us": 1397.8,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 1049.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 1314.9,
+          "mean": 947.3,
+          "min": 935.6,
+          "p50": 942.6,
+          "p90": 951.0,
+          "p99": 1029.4
+        },
+        "passes": 5,
+        "throughput_per_s": 1045.0,
+        "wall_ms": 153.1
+      },
+      "workload": "vedic_chart"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "2d4b7a40dbcc6e93",
+        "failures": 0,
+        "float": "000b691dc87e9b98",
+        "min_boundary_margin": 0.01620582209270638
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 5312.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 3883.1,
+          "mean": 1433.8,
+          "min": 973.9,
+          "p50": 1141.2,
+          "p90": 2569.3,
+          "p99": 3883.1
+        },
+        "passes": 1,
+        "throughput_per_s": 5312.0,
+        "wall_ms": 6.0
+      },
+      "first_call_us": 1403.0,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 5957.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 3481.5,
+          "mean": 1220.0,
+          "min": 949.8,
+          "p50": 1093.5,
+          "p90": 1225.5,
+          "p99": 3469.6
+        },
+        "passes": 5,
+        "throughput_per_s": 5857.0,
+        "wall_ms": 27.3
+      },
+      "workload": "vedic_chart"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 25684.0,
+        "per_call": 33.8
+      },
+      "checksum": {
+        "discrete": "6bb6a08782d2863a",
+        "failures": 0,
+        "float": "abcb7bd170953ca3",
+        "min_boundary_margin": 0.007009070049068811
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 101633.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 15.3,
+          "mean": 7.6,
+          "min": 6.2,
+          "p50": 7.4,
+          "p90": 8.0,
+          "p99": 10.6
+        },
+        "passes": 1,
+        "throughput_per_s": 101633.0,
+        "wall_ms": 3.8
+      },
+      "first_call_us": 20.4,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 119309.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 11.5,
+          "mean": 6.6,
+          "min": 5.7,
+          "p50": 6.5,
+          "p90": 6.9,
+          "p99": 7.3
+        },
+        "passes": 5,
+        "throughput_per_s": 117435.0,
+        "wall_ms": 16.3
+      },
+      "workload": "vedic_dasha"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "6bb6a08782d2863a",
+        "failures": 0,
+        "float": "abcb7bd170953ca3",
+        "min_boundary_margin": 0.007009070049068811
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 334495.0,
+        "calls": 384,
+        "latency_us": {
+          "max": 77.0,
+          "mean": 22.3,
+          "min": 7.0,
+          "p50": 19.0,
+          "p90": 33.5,
+          "p99": 73.7
+        },
+        "passes": 1,
+        "throughput_per_s": 334495.0,
+        "wall_ms": 1.1
+      },
+      "first_call_us": 20.7,
+      "inputs": 384,
+      "set": "modern",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 546263.0,
+        "calls": 1920,
+        "latency_us": {
+          "max": 68.6,
+          "mean": 12.5,
+          "min": 6.3,
+          "p50": 10.1,
+          "p90": 20.9,
+          "p99": 36.5
+        },
+        "passes": 5,
+        "throughput_per_s": 518866.0,
+        "wall_ms": 3.7
+      },
+      "workload": "vedic_dasha"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 25571.0,
+        "per_call": 34.2
+      },
+      "checksum": {
+        "discrete": "39c268e6e6bc1047",
+        "failures": 0,
+        "float": "27cecee79bbf4ee2",
+        "min_boundary_margin": 0.13223122839974266
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 88439.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 11.0,
+          "mean": 8.3,
+          "min": 7.0,
+          "p50": 8.2,
+          "p90": 9.0,
+          "p99": 11.0
+        },
+        "passes": 1,
+        "throughput_per_s": 88439.0,
+        "wall_ms": 0.7
+      },
+      "first_call_us": 19.9,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 134843.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 7.4,
+          "mean": 5.5,
+          "min": 4.8,
+          "p50": 5.4,
+          "p90": 6.2,
+          "p99": 6.9
+        },
+        "passes": 5,
+        "throughput_per_s": 127289.0,
+        "wall_ms": 2.5
+      },
+      "workload": "vedic_dasha"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "39c268e6e6bc1047",
+        "failures": 0,
+        "float": "27cecee79bbf4ee2",
+        "min_boundary_margin": 0.13223122839974266
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 153416.0,
+        "calls": 64,
+        "latency_us": {
+          "max": 73.4,
+          "mean": 29.3,
+          "min": 11.1,
+          "p50": 21.6,
+          "p90": 54.3,
+          "p99": 73.4
+        },
+        "passes": 1,
+        "throughput_per_s": 153416.0,
+        "wall_ms": 0.4
+      },
+      "first_call_us": 22.7,
+      "inputs": 64,
+      "set": "ancient",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 295271.0,
+        "calls": 320,
+        "latency_us": {
+          "max": 59.2,
+          "mean": 13.3,
+          "min": 6.1,
+          "p50": 11.8,
+          "p90": 17.6,
+          "p99": 40.8
+        },
+        "passes": 5,
+        "throughput_per_s": 277226.0,
+        "wall_ms": 1.2
+      },
+      "workload": "vedic_dasha"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 25521.0,
+        "per_call": 33.8
+      },
+      "checksum": {
+        "discrete": "278d6f5c54b0d0e5",
+        "failures": 0,
+        "float": "4f5245baa36dd146",
+        "min_boundary_margin": 1.1834007521024803
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 86238.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 9.1,
+          "mean": 7.1,
+          "min": 5.3,
+          "p50": 7.2,
+          "p90": 8.6,
+          "p99": 9.1
+        },
+        "passes": 1,
+        "throughput_per_s": 86238.0,
+        "wall_ms": 0.2
+      },
+      "first_call_us": 18.5,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 130222.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 10.8,
+          "mean": 5.1,
+          "min": 4.5,
+          "p50": 4.8,
+          "p90": 5.5,
+          "p99": 10.0
+        },
+        "passes": 5,
+        "throughput_per_s": 120882.0,
+        "wall_ms": 0.8
+      },
+      "workload": "vedic_dasha"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "278d6f5c54b0d0e5",
+        "failures": 0,
+        "float": "4f5245baa36dd146",
+        "min_boundary_margin": 1.1834007521024803
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 65404.0,
+        "calls": 20,
+        "latency_us": {
+          "max": 40.2,
+          "mean": 22.4,
+          "min": 9.8,
+          "p50": 17.8,
+          "p90": 34.9,
+          "p99": 40.2
+        },
+        "passes": 1,
+        "throughput_per_s": 65404.0,
+        "wall_ms": 0.3
+      },
+      "first_call_us": 18.9,
+      "inputs": 20,
+      "set": "boundary",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 179775.0,
+        "calls": 100,
+        "latency_us": {
+          "max": 29.1,
+          "mean": 10.8,
+          "min": 5.8,
+          "p50": 9.3,
+          "p90": 15.6,
+          "p99": 26.0
+        },
+        "passes": 5,
+        "throughput_per_s": 156199.0,
+        "wall_ms": 0.6
+      },
+      "workload": "vedic_dasha"
+    },
+    {
+      "allocations": {
+        "bytes_per_call": 25728.0,
+        "per_call": 34.0
+      },
+      "checksum": {
+        "discrete": "0c0ce34e4b2b9265",
+        "failures": 0,
+        "float": "3a54367d8947ae65",
+        "min_boundary_margin": 1.3866311799623148
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 109417.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 9.3,
+          "mean": 5.8,
+          "min": 5.3,
+          "p50": 5.4,
+          "p90": 6.6,
+          "p99": 9.3
+        },
+        "passes": 1,
+        "throughput_per_s": 109417.0,
+        "wall_ms": 0.3
+      },
+      "first_call_us": 19.0,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 1,
+      "warm": {
+        "best_pass_throughput_per_s": 144171.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 8.9,
+          "mean": 4.6,
+          "min": 4.4,
+          "p50": 4.5,
+          "p90": 4.7,
+          "p99": 6.2
+        },
+        "passes": 5,
+        "throughput_per_s": 139424.0,
+        "wall_ms": 1.1
+      },
+      "workload": "vedic_dasha"
+    },
+    {
+      "allocations": null,
+      "checksum": {
+        "discrete": "0c0ce34e4b2b9265",
+        "failures": 0,
+        "float": "3a54367d8947ae65",
+        "min_boundary_margin": 1.3866311799623148
+      },
+      "cold": {
+        "best_pass_throughput_per_s": 126984.0,
+        "calls": 32,
+        "latency_us": {
+          "max": 61.7,
+          "mean": 31.1,
+          "min": 8.9,
+          "p50": 26.7,
+          "p90": 53.0,
+          "p99": 61.7
+        },
+        "passes": 1,
+        "throughput_per_s": 126984.0,
+        "wall_ms": 0.3
+      },
+      "first_call_us": 21.9,
+      "inputs": 32,
+      "set": "same_instant",
+      "threads": 14,
+      "warm": {
+        "best_pass_throughput_per_s": 239252.0,
+        "calls": 160,
+        "latency_us": {
+          "max": 35.6,
+          "mean": 10.3,
+          "min": 5.4,
+          "p50": 9.5,
+          "p90": 13.2,
+          "p99": 28.6
+        },
+        "passes": 5,
+        "throughput_per_s": 222119.0,
+        "wall_ms": 0.7
+      },
+      "workload": "vedic_dasha"
+    }
+  ],
+  "consistency": [
+    {
+      "consistent_across_threads": true,
+      "set": "ancient",
+      "workload": "ephem_full"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "boundary",
+      "workload": "ephem_full"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "modern",
+      "workload": "ephem_full"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "same_instant",
+      "workload": "ephem_full"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "ancient",
+      "workload": "ephem_longitude"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "boundary",
+      "workload": "ephem_longitude"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "modern",
+      "workload": "ephem_longitude"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "same_instant",
+      "workload": "ephem_longitude"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "ancient",
+      "workload": "saju"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "boundary",
+      "workload": "saju"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "modern",
+      "workload": "saju"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "same_instant",
+      "workload": "saju"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "ancient",
+      "workload": "vedic_chart"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "boundary",
+      "workload": "vedic_chart"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "modern",
+      "workload": "vedic_chart"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "same_instant",
+      "workload": "vedic_chart"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "ancient",
+      "workload": "vedic_dasha"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "boundary",
+      "workload": "vedic_dasha"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "modern",
+      "workload": "vedic_dasha"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "same_instant",
+      "workload": "vedic_dasha"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "ancient",
+      "workload": "western"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "boundary",
+      "workload": "western"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "modern",
+      "workload": "western"
+    },
+    {
+      "consistent_across_threads": true,
+      "set": "same_instant",
+      "workload": "western"
+    }
+  ],
+  "environment": {
+    "arch": "aarch64",
+    "cpu": "Apple M4 Pro",
+    "debug_assertions": false,
+    "eon_version": "2.2.1",
+    "git_commit": "a8772f7f7940dca54947b8710a3a56846a0a7b1c",
+    "git_dirty": false,
+    "logical_cpus": 14,
+    "opt_level": "3",
+    "os": "macos",
+    "profile": "release",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "target": "aarch64-apple-darwin"
+  },
+  "generated_at": "2026-12-14T02:36:25Z",
+  "generated_by": "eon-bench",
+  "note": null,
+  "options": {
+    "isolated_processes": true,
+    "quick": false,
+    "threads": [
+      1,
+      14
+    ],
+    "warm_passes": 5
+  },
+  "schema": 1
+}
