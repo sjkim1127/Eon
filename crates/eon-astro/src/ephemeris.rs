@@ -179,9 +179,10 @@ fn ecliptic(jd_ut: f64, planet_id: i32, with_speed: bool) -> Result<[f64; 3], As
         VSOP87_START_JD_TT
     };
 
-    // Sun, Mercury-Neptune, Pluto (1885-2099), and Chiron (1950-2050) share
-    // per-epoch terms and use single-pass evaluation. Boundary epochs near a
-    // window edge take the provider path, which owns the exact coverage rules.
+    // All 15 frame bodies (Sun, Moon, Mercury–Neptune, Pluto, lunar nodes and
+    // apogees, and Chiron) share lazy per-epoch frames and SIMD/Chebyshev paths.
+    // Boundary epochs near a window edge take the provider path, which owns
+    // the exact coverage rules.
     if crate::frame::is_frame_body(planet_id) {
         let tt = jd_tt(jd_ut);
         let in_frame = match planet_id {
@@ -331,8 +332,8 @@ mod frame_tests {
     }
 
     /// The shared-frame path must match the upstream provider within `< 1e-9°`
-    /// across Sun, Mercury–Neptune (3100 BCE–6000 CE), Pluto (1886–2098), and
-    /// Chiron (1951–2049).
+    /// across Sun, Moon, Mercury–Neptune, lunar nodes and apogees
+    /// (3100 BCE–6000 CE), Pluto (1886–2098), and Chiron (1951–2049).
     #[test]
     fn shared_frame_matches_the_provider_within_tolerance() {
         let mut state = 0x9E37_79B9_7F4A_7C15_u64;
@@ -349,6 +350,7 @@ mod frame_tests {
         };
         let (lo, hi) = (EXTENDED_START_JD_TT + 2.0, VSOP87_END_JD_TT - 2.0);
         let mut checked = 0;
+        let vsop_ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13];
         for i in 0..vsop_epochs {
             // Spread over 3100 BCE-6000 CE, with extra weight on the modern era.
             let jd_ut = if i % 3 == 0 {
@@ -356,17 +358,22 @@ mod frame_tests {
             } else {
                 2_415_020.5 + 73_000.0 * next()
             };
-            for id in [0, 2, 3, 4, 5, 6, 7, 8] {
+            for id in vsop_ids {
                 for with_speed in [false, true] {
                     assert_close(jd_ut, id, with_speed);
                     checked += 1;
                 }
             }
         }
-        assert_eq!(checked, vsop_epochs * 16);
+        assert_eq!(checked, vsop_epochs * vsop_ids.len() * 2);
 
-        for _ in 0..extra_epochs {
-            let jd_ut = 2_410_000.5 + (2_487_500.5 - 2_410_000.5) * next();
+        // Pluto: cover both pre-1900 analytic fallback (1886-1899) and modern Chebyshev (1900-2098).
+        for i in 0..extra_epochs {
+            let jd_ut = if i % 4 == 0 {
+                2_410_000.5 + (2_414_990.5 - 2_410_000.5) * next()
+            } else {
+                2_415_020.5 + (2_487_500.5 - 2_415_020.5) * next()
+            };
             for with_speed in [false, true] {
                 assert_close(jd_ut, 9, with_speed);
             }
@@ -380,13 +387,37 @@ mod frame_tests {
     }
 
     /// Position outputs (`lon`, `lat`) must be bit-identical regardless of
-    /// whether `with_speed` is `false` or `true` (and regardless of call order).
+    /// whether `with_speed` is `false` or `true` (and regardless of call order),
+    /// across all 15 frame bodies (modern, boundary, and ancient epochs).
     #[test]
     fn positions_with_and_without_speed_are_bit_identical() {
+        let all_frame_ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15];
         for k in 0..24 {
             let jd_ut = 2_435_000.5 + k as f64 * 1234.56789;
-            for id in [0, 2, 3, 4, 5, 6, 7, 8, 9, 15] {
+            for id in all_frame_ids {
                 let (a, b) = if k % 2 == 0 {
+                    (
+                        ecliptic(jd_ut, id, false).unwrap(),
+                        ecliptic(jd_ut, id, true).unwrap(),
+                    )
+                } else {
+                    let s = ecliptic(jd_ut, id, true).unwrap();
+                    let p = ecliptic(jd_ut, id, false).unwrap();
+                    (p, s)
+                };
+                assert_eq!(
+                    [a[0].to_bits(), a[1].to_bits()],
+                    [b[0].to_bits(), b[1].to_bits()],
+                    "speed flag altered position bits at JD {jd_ut} id {id}: {a:?} vs {b:?}"
+                );
+            }
+        }
+
+        // Check modern-boundary (1899-12-03, 2101-01-30) and ancient epochs (with and without Chiron).
+        let boundary_and_ancient = [1_000_000.5, 2_414_991.5, 2_488_463.5, 3_500_000.5];
+        for (idx, &jd_ut) in boundary_and_ancient.iter().enumerate() {
+            for id in [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13] {
+                let (a, b) = if idx % 2 == 0 {
                     (
                         ecliptic(jd_ut, id, false).unwrap(),
                         ecliptic(jd_ut, id, true).unwrap(),

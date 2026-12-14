@@ -1,26 +1,24 @@
-//! Shared per-epoch frame for apparent geocentric positions (Sun,
-//! Mercury–Neptune, Pluto and Chiron).
+//! Shared per-epoch lazy frame for apparent geocentric positions (Sun, Moon,
+//! Mercury–Neptune, Pluto, Chiron, and lunar nodes/apogees).
 //!
-//! `xalen-ephem` recomputes everything that depends only on the epoch for each
-//! body: Earth's VSOP87 position (twice, once more inside the aberration step),
-//! the IAU 2006 precession matrix, IAU 2000B nutation, and per-body light-time
-//! re-evaluations.
-//!
-//! This module evaluates Earth once per epoch (or as a single-pass `[t-0.5, t,
-//! t+0.5]` triplet when speeds are requested) via `crate::vsop87a`, caches up
-//! to [`CACHED_FRAMES`] center epochs per thread, and drives the apparent-place
-//! pipeline using single-pass Taylor jets for VSOP87A planets plus shared-frame
-//! evaluation for Pluto and Chiron.
+//! Each epoch slot caches up to [`CACHED_FRAMES`] center epochs per thread and
+//! initializes each component (`nut`, `earth_prec`, `moon_center`, `moon_05`)
+//! lazily so lunar queries skip Earth/precession and planetary queries skip
+//! lunar evaluation. Inside the modern window (`cheb::is_modern_epoch`),
+//! Earth/planets/Pluto/Chiron use band-split Chebyshev + minimal residual
+//! VSOP87A jets; outside it they fall back seamlessly to full `vsop87a`.
 
 use std::cell::RefCell;
 
 use xalen_coords::{
-    cartesian_to_ecliptic, ecliptic_to_cartesian, general_precession_longitude, nutation_2000b,
+    cartesian_to_ecliptic, ecliptic_to_cartesian, general_precession_longitude,
     precess_ecliptic_to_of_date, precession_matrix_p03_nobias, CartesianPosition, EclipticPosition,
     ARCSEC_TO_RAD,
 };
-use xalen_time::{JdTT, JulianDay};
 
+use crate::cheb;
+use crate::lunar;
+use crate::nutation::nutation_2000b;
 use crate::vsop87a::{
     earth_pos, earth_pos_triplet, planet_jet, planet_jet_triplet, Planet, PlanetJet,
 };
@@ -33,7 +31,7 @@ pub(crate) const CACHED_FRAMES: usize = 3;
 
 /// Bodies served by the shared frame, by Swiss Ephemeris number.
 pub(crate) fn is_frame_body(planet_id: i32) -> bool {
-    matches!(planet_id, 0 | 2..=9 | 15)
+    matches!(planet_id, 0..=13 | 15)
 }
 
 /// True when Pluto's analytic Goffin/Meeus series stays comfortably inside its
@@ -51,82 +49,137 @@ pub(crate) fn is_chiron_frame_epoch(jd_tt: f64) -> bool {
 }
 
 #[derive(Clone, Copy)]
-struct EpochFrame {
-    jd_tt: f64,
+struct EarthPrec {
     earth: (f64, f64, f64),
-    t: f64,
     prec: [[f64; 3]; 3],
-    delta_psi: f64,
-    delta_epsilon: f64,
     /// Geometric solar longitude (scalar precession), the aberration reference.
     sun_lon: f64,
 }
 
-impl EpochFrame {
-    fn from_earth(jd_tt: f64, earth: (f64, f64, f64)) -> Self {
-        let t = JdTT(jd_tt).julian_centuries_from_j2000();
+impl EarthPrec {
+    fn from_earth(t: f64, earth: (f64, f64, f64)) -> Self {
         let sun_j2000 = cartesian_to_ecliptic(&CartesianPosition {
             x: -earth.0,
             y: -earth.1,
             z: -earth.2,
         });
-        let nut = nutation_2000b(t);
         Self {
-            jd_tt,
             earth,
-            t,
             prec: precession_matrix_p03_nobias(t),
-            delta_psi: nut.delta_psi,
-            delta_epsilon: nut.delta_epsilon,
             sun_lon: sun_j2000.longitude + general_precession_longitude(t),
         }
     }
+}
 
-    /// J2000 ecliptic geocentric → precess → nutate → aberrate → normalize.
-    fn apparent(&self, pos: EclipticPosition) -> EclipticPosition {
-        let mut pos = precess_ecliptic_to_of_date(pos, self.prec, self.t);
-        pos.longitude += self.delta_psi;
+#[derive(Clone, Copy)]
+struct EpochFrame {
+    jd_tt: f64,
+    t: f64,
+    nut: Option<(f64, f64)>,
+    earth_prec: Option<EarthPrec>,
+    moon_center: Option<EclipticPosition>,
+    moon_05: Option<(EclipticPosition, EclipticPosition)>,
+}
 
-        let kappa = 20.49552 * ARCSEC_TO_RAD;
-        let cos_beta = pos.latitude.cos();
-        if cos_beta.abs() >= 1e-12 {
-            let diff = self.sun_lon - pos.longitude;
-            let delta_lon = -kappa * diff.cos() / cos_beta;
-            let delta_lat = -kappa * pos.latitude.sin() * diff.sin();
-            pos = EclipticPosition {
-                longitude: pos.longitude + delta_lon,
-                latitude: pos.latitude + delta_lat,
-                distance: pos.distance,
-            };
+impl EpochFrame {
+    fn new(jd_tt: f64) -> Self {
+        Self {
+            jd_tt,
+            t: (jd_tt - 2_451_545.0) / 36_525.0,
+            nut: None,
+            earth_prec: None,
+            moon_center: None,
+            moon_05: None,
         }
-        pos.normalize()
     }
 
-    fn geocentric_sun(&self) -> EclipticPosition {
-        let (ex, ey, ez) = self.earth;
-        self.apparent(cartesian_to_ecliptic(&CartesianPosition {
+    fn ensure_nut(&mut self) -> (f64, f64) {
+        *self.nut.get_or_insert_with(|| nutation_2000b(self.t))
+    }
+
+    fn ensure_moon_center(&mut self) -> EclipticPosition {
+        *self
+            .moon_center
+            .get_or_insert_with(|| lunar::geocentric_moon(self.jd_tt))
+    }
+
+    fn ensure_moon_05(&mut self) -> (EclipticPosition, EclipticPosition) {
+        *self.moon_05.get_or_insert_with(|| {
+            (
+                lunar::geocentric_moon(self.jd_tt - 0.05),
+                lunar::geocentric_moon(self.jd_tt + 0.05),
+            )
+        })
+    }
+}
+
+/// J2000 ecliptic geocentric → precess → nutate → aberrate → normalize.
+fn apparent_from_j2000(
+    pos: EclipticPosition,
+    t: f64,
+    delta_psi: f64,
+    ep: &EarthPrec,
+) -> EclipticPosition {
+    let mut pos = precess_ecliptic_to_of_date(pos, ep.prec, t);
+    pos.longitude += delta_psi;
+
+    let kappa = 20.49552 * ARCSEC_TO_RAD;
+    let cos_beta = pos.latitude.cos();
+    if cos_beta.abs() >= 1e-12 {
+        let diff = ep.sun_lon - pos.longitude;
+        let delta_lon = -kappa * diff.cos() / cos_beta;
+        let delta_lat = -kappa * pos.latitude.sin() * diff.sin();
+        pos = EclipticPosition {
+            longitude: pos.longitude + delta_lon,
+            latitude: pos.latitude + delta_lat,
+            distance: pos.distance,
+        };
+    }
+    pos.normalize()
+}
+
+fn geocentric_sun(t: f64, delta_psi: f64, ep: &EarthPrec) -> EclipticPosition {
+    let (ex, ey, ez) = ep.earth;
+    apparent_from_j2000(
+        cartesian_to_ecliptic(&CartesianPosition {
             x: -ex,
             y: -ey,
             z: -ez,
-        }))
-    }
+        }),
+        t,
+        delta_psi,
+        ep,
+    )
+}
 
-    fn geocentric_from_jet(&self, jet: &PlanetJet) -> EclipticPosition {
-        let (ex, ey, ez) = self.earth;
-        let dist = |(px, py, pz): (f64, f64, f64)| {
-            let (dx, dy, dz) = (px - ex, py - ey, pz - ez);
-            (dx * dx + dy * dy + dz * dz).sqrt()
-        };
-        let tau_0 = dist(jet.pos()) / LIGHT_SPEED_AU_PER_DAY;
-        let p1 = jet.eval_at(self.jd_tt - tau_0);
-        let tau_1 = dist(p1) / LIGHT_SPEED_AU_PER_DAY;
-        let (px, py, pz) = jet.eval_at(self.jd_tt - tau_1);
-        self.apparent(cartesian_to_ecliptic(&CartesianPosition {
+#[inline(always)]
+fn geocentric_helio(
+    jd_tt: f64,
+    t: f64,
+    delta_psi: f64,
+    ep: &EarthPrec,
+    p0: (f64, f64, f64),
+    eval_at: impl Fn(f64) -> (f64, f64, f64),
+) -> EclipticPosition {
+    let (ex, ey, ez) = ep.earth;
+    let dist = |(px, py, pz): (f64, f64, f64)| {
+        let (dx, dy, dz) = (px - ex, py - ey, pz - ez);
+        (dx * dx + dy * dy + dz * dz).sqrt()
+    };
+    let tau_0 = dist(p0) / LIGHT_SPEED_AU_PER_DAY;
+    let p1 = eval_at(jd_tt - tau_0);
+    let tau_1 = dist(p1) / LIGHT_SPEED_AU_PER_DAY;
+    let (px, py, pz) = eval_at(jd_tt - tau_1);
+    apparent_from_j2000(
+        cartesian_to_ecliptic(&CartesianPosition {
             x: px - ex,
             y: py - ey,
             z: pz - ez,
-        }))
-    }
+        }),
+        t,
+        delta_psi,
+        ep,
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -140,45 +193,95 @@ thread_local! {
         const { RefCell::new(([None; CACHED_FRAMES], 0)) };
 }
 
-fn frame_entry(jd_tt: f64, with_speed: bool) -> FrameEntry {
+fn with_frame_mut<R>(jd_tt: f64, with_speed: bool, f: impl FnOnce(&mut FrameEntry) -> R) -> R {
     FRAMES.with(|cell| {
         let mut cache = cell.borrow_mut();
-        if let Some(entry) = cache
+        if let Some(pos) = cache
             .0
-            .iter_mut()
-            .flatten()
-            .find(|e| e.center.jd_tt == jd_tt)
+            .iter()
+            .position(|slot| slot.is_some_and(|e| e.center.jd_tt == jd_tt))
         {
+            let entry = cache.0[pos].as_mut().unwrap();
             if with_speed && entry.wings.is_none() {
-                let [em, _, ep] = earth_pos_triplet(jd_tt);
-                entry.wings = Some((
-                    EpochFrame::from_earth(jd_tt - 0.5, em),
-                    EpochFrame::from_earth(jd_tt + 0.5, ep),
-                ));
+                entry.wings = Some((EpochFrame::new(jd_tt - 0.5), EpochFrame::new(jd_tt + 0.5)));
             }
-            return *entry;
+            return f(entry);
         }
 
-        let entry = if with_speed {
-            let [em, e0, ep] = earth_pos_triplet(jd_tt);
-            FrameEntry {
-                center: EpochFrame::from_earth(jd_tt, e0),
-                wings: Some((
-                    EpochFrame::from_earth(jd_tt - 0.5, em),
-                    EpochFrame::from_earth(jd_tt + 0.5, ep),
-                )),
-            }
-        } else {
-            FrameEntry {
-                center: EpochFrame::from_earth(jd_tt, earth_pos(jd_tt)),
-                wings: None,
-            }
+        let mut new_entry = FrameEntry {
+            center: EpochFrame::new(jd_tt),
+            wings: if with_speed {
+                Some((EpochFrame::new(jd_tt - 0.5), EpochFrame::new(jd_tt + 0.5)))
+            } else {
+                None
+            },
         };
+        let out = f(&mut new_entry);
         let slot = cache.1;
-        cache.0[slot] = Some(entry);
+        cache.0[slot] = Some(new_entry);
         cache.1 = (slot + 1) % CACHED_FRAMES;
-        entry
+        out
     })
+}
+
+type EarthState = (f64, f64, EarthPrec);
+type EarthWithWings = (EarthState, Option<(EarthState, EarthState)>);
+
+fn ensure_earth_and_nut(
+    entry: &mut FrameEntry,
+    with_speed: bool,
+    use_cheb: bool,
+) -> EarthWithWings {
+    let eval_earth = |jde: f64| {
+        if use_cheb {
+            cheb::earth_pos(jde)
+        } else {
+            earth_pos(jde)
+        }
+    };
+    let eval_triplet = |jde: f64| {
+        if use_cheb {
+            cheb::earth_pos_triplet(jde)
+        } else {
+            earth_pos_triplet(jde)
+        }
+    };
+
+    let c_nut = entry.center.ensure_nut();
+    if with_speed {
+        let wings = entry.wings.as_mut().unwrap();
+        let m_nut = wings.0.ensure_nut();
+        let p_nut = wings.1.ensure_nut();
+
+        if entry.center.earth_prec.is_none() {
+            let [em, e0, ep] = eval_triplet(entry.center.jd_tt);
+            entry.center.earth_prec = Some(EarthPrec::from_earth(entry.center.t, e0));
+            wings.0.earth_prec = Some(EarthPrec::from_earth(wings.0.t, em));
+            wings.1.earth_prec = Some(EarthPrec::from_earth(wings.1.t, ep));
+        } else if wings.0.earth_prec.is_none() || wings.1.earth_prec.is_none() {
+            let [em, _, ep] = eval_triplet(entry.center.jd_tt);
+            wings
+                .0
+                .earth_prec
+                .get_or_insert_with(|| EarthPrec::from_earth(wings.0.t, em));
+            wings
+                .1
+                .earth_prec
+                .get_or_insert_with(|| EarthPrec::from_earth(wings.1.t, ep));
+        }
+        (
+            (entry.center.t, c_nut.0, entry.center.earth_prec.unwrap()),
+            Some((
+                (wings.0.t, m_nut.0, wings.0.earth_prec.unwrap()),
+                (wings.1.t, p_nut.0, wings.1.earth_prec.unwrap()),
+            )),
+        )
+    } else {
+        let ep = *entry.center.earth_prec.get_or_insert_with(|| {
+            EarthPrec::from_earth(entry.center.t, eval_earth(entry.center.jd_tt))
+        });
+        ((entry.center.t, c_nut.0, ep), None)
+    }
 }
 
 /// True obliquity of date (IAU 2006 mean + IAU 2000B nutation in obliquity)
@@ -191,10 +294,11 @@ pub(crate) fn true_obliquity(jd_tt: f64) -> f64 {
             .iter()
             .flatten()
             .find(|e| e.center.jd_tt == jd_tt)
-            .map(|e| e.center.delta_epsilon)
+            .and_then(|e| e.center.nut)
+            .map(|n| n.1)
     });
     let t = (jd_tt - 2_451_545.0) / 36_525.0;
-    let delta_eps = delta_eps.unwrap_or_else(|| nutation_2000b(t).delta_epsilon);
+    let delta_eps = delta_eps.unwrap_or_else(|| nutation_2000b(t).1);
     xalen_coords::obliquity::true_obliquity(t, delta_eps)
 }
 
@@ -279,25 +383,12 @@ fn pluto_helio_cart(jd_tt: f64) -> CartesianPosition {
     })
 }
 
-fn geocentric_pluto(frame: &EpochFrame) -> EclipticPosition {
-    let (ex, ey, ez) = frame.earth;
-    let dist = |c: &CartesianPosition| {
-        let (dx, dy, dz) = (c.x - ex, c.y - ey, c.z - ez);
-        (dx * dx + dy * dy + dz * dz).sqrt()
-    };
-    let cart_0 = pluto_helio_cart(frame.jd_tt);
-    let tau_0 = dist(&cart_0) / LIGHT_SPEED_AU_PER_DAY;
-    let cart_1 = pluto_helio_cart(frame.jd_tt - tau_0);
-    let tau_1 = dist(&cart_1) / LIGHT_SPEED_AU_PER_DAY;
-    let cart_f = pluto_helio_cart(frame.jd_tt - tau_1);
-
-    frame.apparent(cartesian_to_ecliptic(&CartesianPosition {
-        x: cart_f.x - ex,
-        y: cart_f.y - ey,
-        z: cart_f.z - ez,
-    }))
+#[cfg(test)]
+pub(crate) fn pluto_helio_cart_ref(jd_tt: f64) -> CartesianPosition {
+    pluto_helio_cart(jd_tt)
 }
 
+#[cfg(test)]
 #[derive(Clone, Copy)]
 struct ChironElements {
     jd: f64,
@@ -311,6 +402,7 @@ struct ChironElements {
 }
 
 /// 11-epoch JPL Horizons osculating elements for 2060 Chiron (1950–2050, J2000).
+#[cfg(test)]
 const CHIRON_OSCULATING: &[ChironElements] = &[
     ChironElements {
         jd: 2433282.5,
@@ -424,11 +516,18 @@ const CHIRON_OSCULATING: &[ChironElements] = &[
     },
 ];
 
+#[cfg(test)]
 fn lerp_angle(a_deg: f64, b_deg: f64, t: f64) -> f64 {
     let diff = ((b_deg - a_deg + 180.0).rem_euclid(360.0)) - 180.0;
     (a_deg + t * diff).rem_euclid(360.0)
 }
 
+#[cfg(test)]
+pub(crate) fn chiron_helio_rect_ref(jd: f64) -> (f64, f64, f64) {
+    chiron_helio_rect(jd).expect("chiron reference eval")
+}
+
+#[cfg(test)]
 fn chiron_helio_rect(jd: f64) -> Result<(f64, f64, f64), AstroError> {
     let n = CHIRON_OSCULATING.len();
     let (ea, eb, t) = if jd <= CHIRON_OSCULATING[0].jd {
@@ -506,27 +605,11 @@ fn chiron_helio_rect(jd: f64) -> Result<(f64, f64, f64), AstroError> {
     Ok((x_h, y_h, z_h))
 }
 
-fn geocentric_chiron(frame: &EpochFrame) -> Result<EclipticPosition, AstroError> {
-    let (ex, ey, ez) = frame.earth;
-    let dist = |(px, py, pz): (f64, f64, f64)| {
-        let (dx, dy, dz) = (px - ex, py - ey, pz - ez);
-        (dx * dx + dy * dy + dz * dz).sqrt()
-    };
-    let tau_0 = dist(chiron_helio_rect(frame.jd_tt)?) / LIGHT_SPEED_AU_PER_DAY;
-    let tau_1 = dist(chiron_helio_rect(frame.jd_tt - tau_0)?) / LIGHT_SPEED_AU_PER_DAY;
-    let (cxf, cyf, czf) = chiron_helio_rect(frame.jd_tt - tau_1)?;
-
-    Ok(frame.apparent(cartesian_to_ecliptic(&CartesianPosition {
-        x: cxf - ex,
-        y: cyf - ey,
-        z: czf - ez,
-    })))
-}
-
-fn central_diff_speed(before: &EclipticPosition, after: &EclipticPosition) -> f64 {
+#[inline]
+fn central_diff_lon_speed(before_lon: f64, after_lon: f64) -> f64 {
     use std::f64::consts::{PI, TAU};
     const DT: f64 = 0.5;
-    let mut dlon = after.longitude - before.longitude;
+    let mut dlon = after_lon - before_lon;
     if dlon > PI {
         dlon -= TAU;
     } else if dlon < -PI {
@@ -535,59 +618,233 @@ fn central_diff_speed(before: &EclipticPosition, after: &EclipticPosition) -> f6
     (dlon / (2.0 * DT)).to_degrees()
 }
 
+fn central_diff_speed(before: &EclipticPosition, after: &EclipticPosition) -> f64 {
+    central_diff_lon_speed(before.longitude, after.longitude)
+}
+
+#[inline(always)]
+fn add3(a: (f64, f64, f64), b: (f64, f64, f64)) -> (f64, f64, f64) {
+    (a.0 + b.0, a.1 + b.1, a.2 + b.2)
+}
+
+fn eval_planet_cheb_jet(
+    jd_tt: f64,
+    t: f64,
+    dpsi: f64,
+    ep: &EarthPrec,
+    planet: Planet,
+    res_jet: &PlanetJet,
+) -> EclipticPosition {
+    geocentric_helio(
+        jd_tt,
+        t,
+        dpsi,
+        ep,
+        add3(cheb::planet_eval_cheb(planet, jd_tt), res_jet.pos()),
+        |jde| add3(cheb::planet_eval_cheb(planet, jde), res_jet.eval_at(jde)),
+    )
+}
+
+fn eval_planet_full_jet(
+    jd_tt: f64,
+    t: f64,
+    dpsi: f64,
+    ep: &EarthPrec,
+    jet: &PlanetJet,
+) -> EclipticPosition {
+    geocentric_helio(jd_tt, t, dpsi, ep, jet.pos(), |jde| jet.eval_at(jde))
+}
+
+fn eval_pluto_helio(jd_tt: f64, use_cheb: bool) -> (f64, f64, f64) {
+    if use_cheb {
+        cheb::pluto_pos(jd_tt)
+    } else {
+        let c = pluto_helio_cart(jd_tt);
+        (c.x, c.y, c.z)
+    }
+}
+
 /// Apparent geocentric `(longitude°, latitude°, longitude speed °/day)` at a
-/// TT epoch using the shared frame and single-pass Taylor/triplet evaluation.
+/// TT epoch using the lazy shared frame, modern Chebyshev tables, and SIMD
+/// lunar/nutation evaluators.
 pub(crate) fn apparent(
     jd_tt: f64,
     planet_id: i32,
     with_speed: bool,
 ) -> Result<[f64; 3], AstroError> {
-    let entry = frame_entry(jd_tt, with_speed);
-    let center = &entry.center;
-    let wings = if with_speed {
-        entry.wings.as_ref()
-    } else {
-        None
-    };
+    // Mean Node / Mean Apogee require no shared frame state or trig loops.
+    if planet_id == 10 {
+        let lon = lunar::mean_lunar_node(jd_tt);
+        let speed = if with_speed {
+            central_diff_lon_speed(
+                lunar::mean_lunar_node(jd_tt - 0.5),
+                lunar::mean_lunar_node(jd_tt + 0.5),
+            )
+        } else {
+            0.0
+        };
+        return Ok([lon.to_degrees().rem_euclid(360.0), 0.0, speed]);
+    }
+    if planet_id == 12 {
+        let lon = lunar::mean_lilith(jd_tt);
+        let speed = if with_speed {
+            central_diff_lon_speed(
+                lunar::mean_lilith(jd_tt - 0.5),
+                lunar::mean_lilith(jd_tt + 0.5),
+            )
+        } else {
+            0.0
+        };
+        return Ok([lon.to_degrees().rem_euclid(360.0), 0.0, speed]);
+    }
+
+    if planet_id == 1 {
+        let ((c_pos, c_dpsi), wings) = with_frame_mut(jd_tt, with_speed, |entry| {
+            let c_pos = entry.center.ensure_moon_center();
+            let c_dpsi = entry.center.ensure_nut().0;
+            let w = if with_speed {
+                let wings = entry.wings.as_mut().unwrap();
+                Some((
+                    (wings.0.ensure_moon_center(), wings.0.ensure_nut().0),
+                    (wings.1.ensure_moon_center(), wings.1.ensure_nut().0),
+                ))
+            } else {
+                None
+            };
+            ((c_pos, c_dpsi), w)
+        });
+        let pos = lunar::apparent_moon(jd_tt, c_dpsi, c_pos);
+        let speed = match wings {
+            Some(((m_pos, m_dpsi), (p_pos, p_dpsi))) => central_diff_speed(
+                &lunar::apparent_moon(jd_tt - 0.5, m_dpsi, m_pos),
+                &lunar::apparent_moon(jd_tt + 0.5, p_dpsi, p_pos),
+            ),
+            None => 0.0,
+        };
+        return Ok([
+            pos.longitude.to_degrees().rem_euclid(360.0),
+            pos.latitude.to_degrees(),
+            speed,
+        ]);
+    }
+
+    if matches!(planet_id, 11 | 13) {
+        let (c_samples, wings) = with_frame_mut(jd_tt, with_speed, |entry| {
+            let c_now = entry.center.ensure_moon_center();
+            let (c_prev, c_next) = entry.center.ensure_moon_05();
+            let w = if with_speed {
+                let wings = entry.wings.as_mut().unwrap();
+                let m_now = wings.0.ensure_moon_center();
+                let (m_prev, m_next) = wings.0.ensure_moon_05();
+                let p_now = wings.1.ensure_moon_center();
+                let (p_prev, p_next) = wings.1.ensure_moon_05();
+                Some(((m_prev, m_now, m_next), (p_prev, p_now, p_next)))
+            } else {
+                None
+            };
+            ((c_prev, c_now, c_next), w)
+        });
+        let eval_fn = if planet_id == 11 {
+            lunar::true_node_from_samples
+        } else {
+            lunar::osculating_apogee_from_samples
+        };
+        let lon = eval_fn(c_samples.0, c_samples.1, c_samples.2);
+        let speed = match wings {
+            Some((m, p)) => central_diff_lon_speed(eval_fn(m.0, m.1, m.2), eval_fn(p.0, p.1, p.2)),
+            None => 0.0,
+        };
+        return Ok([lon.to_degrees().rem_euclid(360.0), 0.0, speed]);
+    }
+
+    // Heliocentric bodies: Sun (0), Mercury-Neptune (2..=8), Pluto (9), Chiron (15).
+    let use_cheb = cheb::is_modern_epoch(jd_tt);
+    let ((c_t, c_dpsi, c_ep), wings) = with_frame_mut(jd_tt, with_speed, |entry| {
+        ensure_earth_and_nut(entry, with_speed, use_cheb)
+    });
 
     let (pos, speed) = if planet_id == 0 {
-        let pos = center.geocentric_sun();
+        let pos = geocentric_sun(c_t, c_dpsi, &c_ep);
         let speed = match wings {
-            Some((before_f, after_f)) => {
-                central_diff_speed(&before_f.geocentric_sun(), &after_f.geocentric_sun())
-            }
+            Some(((m_t, m_dpsi, m_ep), (p_t, p_dpsi, p_ep))) => central_diff_speed(
+                &geocentric_sun(m_t, m_dpsi, &m_ep),
+                &geocentric_sun(p_t, p_dpsi, &p_ep),
+            ),
             None => 0.0,
         };
         (pos, speed)
     } else if let Some(planet) = Planet::from_se_id(planet_id) {
-        match wings {
-            Some((before_f, after_f)) => {
-                let [jm, j0, jp] = planet_jet_triplet(planet, jd_tt);
-                let pos = center.geocentric_from_jet(&j0);
-                let before = before_f.geocentric_from_jet(&jm);
-                let after = after_f.geocentric_from_jet(&jp);
-                (pos, central_diff_speed(&before, &after))
+        if use_cheb {
+            match wings {
+                Some(((m_t, m_dpsi, m_ep), (p_t, p_dpsi, p_ep))) => {
+                    let [jm, j0, jp] = cheb::planet_residual_jet_triplet(planet, jd_tt);
+                    let pos = eval_planet_cheb_jet(jd_tt, c_t, c_dpsi, &c_ep, planet, &j0);
+                    let before = eval_planet_cheb_jet(jd_tt - 0.5, m_t, m_dpsi, &m_ep, planet, &jm);
+                    let after = eval_planet_cheb_jet(jd_tt + 0.5, p_t, p_dpsi, &p_ep, planet, &jp);
+                    (pos, central_diff_speed(&before, &after))
+                }
+                None => {
+                    let j0 = cheb::planet_residual_jet(planet, jd_tt);
+                    (
+                        eval_planet_cheb_jet(jd_tt, c_t, c_dpsi, &c_ep, planet, &j0),
+                        0.0,
+                    )
+                }
             }
-            None => {
-                let j0 = planet_jet(planet, jd_tt);
-                (center.geocentric_from_jet(&j0), 0.0)
+        } else {
+            match wings {
+                Some(((m_t, m_dpsi, m_ep), (p_t, p_dpsi, p_ep))) => {
+                    let [jm, j0, jp] = planet_jet_triplet(planet, jd_tt);
+                    let pos = eval_planet_full_jet(jd_tt, c_t, c_dpsi, &c_ep, &j0);
+                    let before = eval_planet_full_jet(jd_tt - 0.5, m_t, m_dpsi, &m_ep, &jm);
+                    let after = eval_planet_full_jet(jd_tt + 0.5, p_t, p_dpsi, &p_ep, &jp);
+                    (pos, central_diff_speed(&before, &after))
+                }
+                None => {
+                    let j0 = planet_jet(planet, jd_tt);
+                    (eval_planet_full_jet(jd_tt, c_t, c_dpsi, &c_ep, &j0), 0.0)
+                }
             }
         }
     } else if planet_id == 9 {
-        let pos = geocentric_pluto(center);
+        let eval_p = |jde: f64| eval_pluto_helio(jde, use_cheb);
+        let pos = geocentric_helio(jd_tt, c_t, c_dpsi, &c_ep, eval_p(jd_tt), eval_p);
         let speed = match wings {
-            Some((before_f, after_f)) => {
-                central_diff_speed(&geocentric_pluto(before_f), &geocentric_pluto(after_f))
-            }
+            Some(((m_t, m_dpsi, m_ep), (p_t, p_dpsi, p_ep))) => central_diff_speed(
+                &geocentric_helio(jd_tt - 0.5, m_t, m_dpsi, &m_ep, eval_p(jd_tt - 0.5), eval_p),
+                &geocentric_helio(jd_tt + 0.5, p_t, p_dpsi, &p_ep, eval_p(jd_tt + 0.5), eval_p),
+            ),
             None => 0.0,
         };
         (pos, speed)
     } else if planet_id == 15 {
-        let pos = geocentric_chiron(center)?;
+        let pos = geocentric_helio(
+            jd_tt,
+            c_t,
+            c_dpsi,
+            &c_ep,
+            cheb::chiron_pos(jd_tt),
+            cheb::chiron_pos,
+        );
         let speed = match wings {
-            Some((before_f, after_f)) => {
-                central_diff_speed(&geocentric_chiron(before_f)?, &geocentric_chiron(after_f)?)
-            }
+            Some(((m_t, m_dpsi, m_ep), (p_t, p_dpsi, p_ep))) => central_diff_speed(
+                &geocentric_helio(
+                    jd_tt - 0.5,
+                    m_t,
+                    m_dpsi,
+                    &m_ep,
+                    cheb::chiron_pos(jd_tt - 0.5),
+                    cheb::chiron_pos,
+                ),
+                &geocentric_helio(
+                    jd_tt + 0.5,
+                    p_t,
+                    p_dpsi,
+                    &p_ep,
+                    cheb::chiron_pos(jd_tt + 0.5),
+                    cheb::chiron_pos,
+                ),
+            ),
             None => 0.0,
         };
         (pos, speed)
