@@ -79,7 +79,7 @@ impl VimshottariDasha {
         let remaining_in_nak = nak_duration - elapsed_in_nak;
         let portion_remaining = remaining_in_nak / nak_duration;
 
-        let mut timeline = Vec::new();
+        let mut timeline = Vec::with_capacity(10);
         let mut current_start = birth_time;
 
         // Initial Dasha balance
@@ -194,7 +194,7 @@ impl VimshottariDasha {
             total_duration
         };
 
-        let mut sub_periods = Vec::new();
+        let mut sub_periods = Vec::with_capacity(9);
         let mut current_start = start;
         let mut cumulative_fraction = 0.0;
 
@@ -254,7 +254,7 @@ impl VimshottariDasha {
             .position(|&(p, _)| p == lord)
             .unwrap_or(0);
 
-        let mut sub_periods = Vec::new();
+        let mut sub_periods = Vec::with_capacity(9);
         let mut current_start = start;
 
         // If it's the first dasha, we only show the remaining sub-dashas
@@ -545,7 +545,7 @@ impl YoginiDasha {
         let remaining_in_nak = nak_duration - elapsed_in_nak;
         let portion_remaining = remaining_in_nak / nak_duration;
 
-        let mut timeline = Vec::new();
+        let mut timeline = Vec::with_capacity(10);
         let mut current_start = birth_time;
         let years_to_secs = |y: f64| (y * 365.2425 * 24.0 * 60.0 * 60.0) as i64;
 
