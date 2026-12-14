@@ -241,11 +241,10 @@ cannot run, for example one that needs a birth time when only a date was given, 
 
 ### Common Flags & Options
 - `--birth <YYYY-MM-DD [HH:MM]>`: Birth date and optional time (default time: `12:00`).
-- `-c, --city <NAME>`: Birth city for 100% offline resolution of coordinates and timezone (e.g. `seoul`, `busan`, `tokyo`, `new york`, `london`, `paris`).
+- `-c, --city <NAME>`: Birth city, resolved offline to coordinates and timezone from 34,520 [GeoNames](https://www.geonames.org) places (every city over 15,000 people, and every South Korean place over 1,000 people plus every si/gun/gu). English or Korean names (`seoul`, `서울`, `목포`, `new york`, `뉴욕`); when names collide the most populous wins, and a country or region after a comma picks another (`'Gwangju, Gyeonggi'`, `'광주, 경기'`, `'Paris, US'`). An unknown name fails with suggestions.
 - `--gender <m|f>`: Gender (`m` for male, `f` for female; default: `m`).
-- `--lat <f64>`: Latitude (default: `37.5665` for Seoul).
-- `--lon <f64>`: Longitude (default: `126.9780` for Seoul).
-- `--tz <STRING>`: IANA timezone string (default: `Asia/Seoul`).
+- `--lat <f64>` / `--lon <f64>`: Coordinates, given together (default: Seoul, `37.5665`, `126.9780`). With `--city` they refine it and must lie within 100 km of it.
+- `--tz <STRING>`: IANA timezone. Default: the city's; for bare `--lat`/`--lon`, the nearest city's (or the nautical zone more than 300 km from any city), with a note on stderr; otherwise `Asia/Seoul`.
 - `--lunar`: Interpret birth date using the Lunar calendar.
 - `--leap`: Specify that the lunar month is a leap month.
 - `-f, --format`: Output format. `analyze` accepts `agent` (default; `text` is an alias), `json` and `markdown`. Single-engine commands (`saju`, `vedic`, ...) accept `json` (default) and `text` (compact summary; `agent` and `markdown` are aliases of `text`).

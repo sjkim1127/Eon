@@ -128,7 +128,7 @@ fn birth_props(prefix: &str, who: &str, with_name: bool) -> Map<String, Value> {
     );
     put(
         "city",
-        json!({ "type": "string", "description": "Birth city (resolves coordinates and timezone), e.g. 'Seoul', 'Tokyo', 'New York'" }),
+        json!({ "type": "string", "description": "Birth city in English or Korean (resolves coordinates and timezone from 34,520 GeoNames places), e.g. 'Seoul', '목포', 'New York'; add ', country' or ', region' when names collide, e.g. 'Gwangju, Gyeonggi', 'Paris, US'" }),
     );
     put(
         "lat",

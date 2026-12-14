@@ -13,13 +13,20 @@
 //! (e.g., Korean DST during the 1988 Seoul Olympics).
 
 pub mod birth;
+pub mod cities;
 pub mod error;
 pub mod location;
 pub mod timezone;
 
 pub use birth::{timezones, BirthInfo, CalendarType, Gender};
+pub use cities::{
+    cities, describe as describe_city, distance_km, nearest_city, resolve_city,
+    timezone_for_coordinates, CityLookupError, TimezoneSource,
+};
 pub use error::{CoreError, EonError};
-pub use location::{lookup_city, CityInfo, Location, BUILTIN_CITIES};
+#[allow(deprecated)]
+pub use location::BUILTIN_CITIES;
+pub use location::{lookup_city, CityInfo, Location};
 pub use timezone::{
     standard_meridian_from_tz, standard_meridian_from_tz_at, standard_meridian_from_tz_for,
 };

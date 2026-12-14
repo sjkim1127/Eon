@@ -81,9 +81,9 @@ fn aspect_lines(t: &mut String, aspects: &[WesternAspectData], limit: usize) -> 
 fn relocation(city: &Option<String>) -> Result<Option<(f64, f64)>> {
     match city {
         None => Ok(None),
-        Some(name) => eon_core::lookup_city(name)
+        Some(name) => eon_core::resolve_city(name)
             .map(|c| Some((c.latitude, c.longitude)))
-            .ok_or_else(|| anyhow!("Unknown return city '{name}'")),
+            .map_err(|e| anyhow!("Return city: {e}")),
     }
 }
 
