@@ -231,7 +231,7 @@
 <a href=#231 id=231 data-nosnippet>231</a>    <span class="kw">use </span><span class="kw">crate</span>::core::branch::EarthlyBranch::{<span class="self">self </span><span class="kw">as </span>B};
 <a href=#232 id=232 data-nosnippet>232</a>    <span class="kw">use </span><span class="kw">crate</span>::core::pillars::SajuInput;
 <a href=#233 id=233 data-nosnippet>233</a>    <span class="kw">use </span><span class="kw">crate</span>::core::stem::HeavenlyStem::{<span class="self">self </span><span class="kw">as </span>S};
-<a href=#234 id=234 data-nosnippet>234</a>    <span class="kw">use </span>chrono::Utc;
+<a href=#234 id=234 data-nosnippet>234</a>    <span class="kw">use </span>chrono::{TimeZone, Utc};
 <a href=#235 id=235 data-nosnippet>235</a>
 <a href=#236 id=236 data-nosnippet>236</a>    <span class="kw">fn </span>create_mock_pillars(y: (S, B), m: (S, B), d: (S, B), h: (S, B)) -&gt; FourPillars {
 <a href=#237 id=237 data-nosnippet>237</a>        <span class="kw">let </span>year_pillar = GanZi::new(y.<span class="number">0</span>, y.<span class="number">1</span>);
@@ -244,7 +244,7 @@
 <a href=#244 id=244 data-nosnippet>244</a>            month: month_pillar,
 <a href=#245 id=245 data-nosnippet>245</a>            day: day_pillar,
 <a href=#246 id=246 data-nosnippet>246</a>            hour: <span class="prelude-val">Some</span>(hour_pillar),
-<a href=#247 id=247 data-nosnippet>247</a>            birth_time: Utc::now(),
+<a href=#247 id=247 data-nosnippet>247</a>            birth_time: Utc.with_ymd_and_hms(<span class="number">2000</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">12</span>, <span class="number">0</span>, <span class="number">0</span>).unwrap(),
 <a href=#248 id=248 data-nosnippet>248</a>            gender: eon_core::Gender::Male,
 <a href=#249 id=249 data-nosnippet>249</a>            raw_input: SajuInput::new_solar(<span class="number">2000</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">12</span>, <span class="number">0</span>),
 <a href=#250 id=250 data-nosnippet>250</a>            supplementary_pillars: SupplementaryPillars::calculate_partial(

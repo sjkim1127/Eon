@@ -1341,70 +1341,71 @@
 <a href=#1341 id=1341 data-nosnippet>1341</a>            month,
 <a href=#1342 id=1342 data-nosnippet>1342</a>            day,
 <a href=#1343 id=1343 data-nosnippet>1343</a>            hour: <span class="prelude-val">Some</span>(hour),
-<a href=#1344 id=1344 data-nosnippet>1344</a>            birth_time: chrono::Utc::now(),
-<a href=#1345 id=1345 data-nosnippet>1345</a>            gender: eon_core::Gender::Male,
-<a href=#1346 id=1346 data-nosnippet>1346</a>            raw_input: SajuInput::new_solar(<span class="number">2000</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">12</span>, <span class="number">0</span>),
-<a href=#1347 id=1347 data-nosnippet>1347</a>            supplementary_pillars: Default::default(),
-<a href=#1348 id=1348 data-nosnippet>1348</a>        }
-<a href=#1349 id=1349 data-nosnippet>1349</a>    }
-<a href=#1350 id=1350 data-nosnippet>1350</a>
-<a href=#1351 id=1351 data-nosnippet>1351</a>    <span class="attr">#[test]
-<a href=#1352 id=1352 data-nosnippet>1352</a>    </span><span class="kw">fn </span>test_new_spirit_markers() {
-<a href=#1353 id=1353 data-nosnippet>1353</a>        <span class="comment">//  : 甲 -&gt; 卯
-<a href=#1354 id=1354 data-nosnippet>1354</a>        </span><span class="macro">assert_eq!</span>(
-<a href=#1355 id=1355 data-nosnippet>1355</a>            SpiritMarkerAnalysis::get_yangin_branch(HeavenlyStem::Jia),
-<a href=#1356 id=1356 data-nosnippet>1356</a>            EarthlyBranch::Mao
-<a href=#1357 id=1357 data-nosnippet>1357</a>        );
-<a href=#1358 id=1358 data-nosnippet>1358</a>
-<a href=#1359 id=1359 data-nosnippet>1359</a>        <span class="comment">//  : 庚戌 丁亥  (戌, 亥 )
-<a href=#1360 id=1360 data-nosnippet>1360</a>        </span><span class="kw">let </span>pillars = make_mock_pillars(
-<a href=#1361 id=1361 data-nosnippet>1361</a>            GanZi {
-<a href=#1362 id=1362 data-nosnippet>1362</a>                stem: HeavenlyStem::Jia,
-<a href=#1363 id=1363 data-nosnippet>1363</a>                branch: EarthlyBranch::Shen,
-<a href=#1364 id=1364 data-nosnippet>1364</a>            },
-<a href=#1365 id=1365 data-nosnippet>1365</a>            GanZi {
-<a href=#1366 id=1366 data-nosnippet>1366</a>                stem: HeavenlyStem::Yi,
-<a href=#1367 id=1367 data-nosnippet>1367</a>                branch: EarthlyBranch::Hai,
-<a href=#1368 id=1368 data-nosnippet>1368</a>            },
-<a href=#1369 id=1369 data-nosnippet>1369</a>            GanZi {
-<a href=#1370 id=1370 data-nosnippet>1370</a>                stem: HeavenlyStem::Geng,
-<a href=#1371 id=1371 data-nosnippet>1371</a>                branch: EarthlyBranch::Xu,
-<a href=#1372 id=1372 data-nosnippet>1372</a>            },
-<a href=#1373 id=1373 data-nosnippet>1373</a>            GanZi {
-<a href=#1374 id=1374 data-nosnippet>1374</a>                stem: HeavenlyStem::Ding,
-<a href=#1375 id=1375 data-nosnippet>1375</a>                branch: EarthlyBranch::Hai,
-<a href=#1376 id=1376 data-nosnippet>1376</a>            },
-<a href=#1377 id=1377 data-nosnippet>1377</a>        );
-<a href=#1378 id=1378 data-nosnippet>1378</a>        <span class="kw">let </span>analysis = SpiritMarkerAnalysis::from_pillars(<span class="kw-2">&amp;</span>pillars);
-<a href=#1379 id=1379 data-nosnippet>1379</a>        <span class="macro">assert!</span>(analysis
-<a href=#1380 id=1380 data-nosnippet>1380</a>            .markers
-<a href=#1381 id=1381 data-nosnippet>1381</a>            .iter()
-<a href=#1382 id=1382 data-nosnippet>1382</a>            .any(|m| m.marker == SpiritMarker::Tianluo));
-<a href=#1383 id=1383 data-nosnippet>1383</a>
-<a href=#1384 id=1384 data-nosnippet>1384</a>        <span class="comment">//  : 辰, 巳
-<a href=#1385 id=1385 data-nosnippet>1385</a>        </span><span class="kw">let </span>pillars_jimang = make_mock_pillars(
-<a href=#1386 id=1386 data-nosnippet>1386</a>            GanZi {
-<a href=#1387 id=1387 data-nosnippet>1387</a>                stem: HeavenlyStem::Jia,
-<a href=#1388 id=1388 data-nosnippet>1388</a>                branch: EarthlyBranch::Chen,
-<a href=#1389 id=1389 data-nosnippet>1389</a>            },
-<a href=#1390 id=1390 data-nosnippet>1390</a>            GanZi {
-<a href=#1391 id=1391 data-nosnippet>1391</a>                stem: HeavenlyStem::Yi,
-<a href=#1392 id=1392 data-nosnippet>1392</a>                branch: EarthlyBranch::Si,
-<a href=#1393 id=1393 data-nosnippet>1393</a>            },
-<a href=#1394 id=1394 data-nosnippet>1394</a>            GanZi {
-<a href=#1395 id=1395 data-nosnippet>1395</a>                stem: HeavenlyStem::Geng,
-<a href=#1396 id=1396 data-nosnippet>1396</a>                branch: EarthlyBranch::Wu,
-<a href=#1397 id=1397 data-nosnippet>1397</a>            },
-<a href=#1398 id=1398 data-nosnippet>1398</a>            GanZi {
-<a href=#1399 id=1399 data-nosnippet>1399</a>                stem: HeavenlyStem::Ding,
-<a href=#1400 id=1400 data-nosnippet>1400</a>                branch: EarthlyBranch::Hai,
-<a href=#1401 id=1401 data-nosnippet>1401</a>            },
-<a href=#1402 id=1402 data-nosnippet>1402</a>        );
-<a href=#1403 id=1403 data-nosnippet>1403</a>        <span class="kw">let </span>analysis_jimang = SpiritMarkerAnalysis::from_pillars(<span class="kw-2">&amp;</span>pillars_jimang);
-<a href=#1404 id=1404 data-nosnippet>1404</a>        <span class="macro">assert!</span>(analysis_jimang
-<a href=#1405 id=1405 data-nosnippet>1405</a>            .markers
-<a href=#1406 id=1406 data-nosnippet>1406</a>            .iter()
-<a href=#1407 id=1407 data-nosnippet>1407</a>            .any(|m| m.marker == SpiritMarker::Jimang));
-<a href=#1408 id=1408 data-nosnippet>1408</a>    }
-<a href=#1409 id=1409 data-nosnippet>1409</a>}
+<a href=#1344 id=1344 data-nosnippet>1344</a>            birth_time: chrono::TimeZone::with_ymd_and_hms(<span class="kw-2">&amp;</span>chrono::Utc, <span class="number">2000</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">12</span>, <span class="number">0</span>, <span class="number">0</span>)
+<a href=#1345 id=1345 data-nosnippet>1345</a>                .unwrap(),
+<a href=#1346 id=1346 data-nosnippet>1346</a>            gender: eon_core::Gender::Male,
+<a href=#1347 id=1347 data-nosnippet>1347</a>            raw_input: SajuInput::new_solar(<span class="number">2000</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">12</span>, <span class="number">0</span>),
+<a href=#1348 id=1348 data-nosnippet>1348</a>            supplementary_pillars: Default::default(),
+<a href=#1349 id=1349 data-nosnippet>1349</a>        }
+<a href=#1350 id=1350 data-nosnippet>1350</a>    }
+<a href=#1351 id=1351 data-nosnippet>1351</a>
+<a href=#1352 id=1352 data-nosnippet>1352</a>    <span class="attr">#[test]
+<a href=#1353 id=1353 data-nosnippet>1353</a>    </span><span class="kw">fn </span>test_new_spirit_markers() {
+<a href=#1354 id=1354 data-nosnippet>1354</a>        <span class="comment">//  : 甲 -&gt; 卯
+<a href=#1355 id=1355 data-nosnippet>1355</a>        </span><span class="macro">assert_eq!</span>(
+<a href=#1356 id=1356 data-nosnippet>1356</a>            SpiritMarkerAnalysis::get_yangin_branch(HeavenlyStem::Jia),
+<a href=#1357 id=1357 data-nosnippet>1357</a>            EarthlyBranch::Mao
+<a href=#1358 id=1358 data-nosnippet>1358</a>        );
+<a href=#1359 id=1359 data-nosnippet>1359</a>
+<a href=#1360 id=1360 data-nosnippet>1360</a>        <span class="comment">//  : 庚戌 丁亥  (戌, 亥 )
+<a href=#1361 id=1361 data-nosnippet>1361</a>        </span><span class="kw">let </span>pillars = make_mock_pillars(
+<a href=#1362 id=1362 data-nosnippet>1362</a>            GanZi {
+<a href=#1363 id=1363 data-nosnippet>1363</a>                stem: HeavenlyStem::Jia,
+<a href=#1364 id=1364 data-nosnippet>1364</a>                branch: EarthlyBranch::Shen,
+<a href=#1365 id=1365 data-nosnippet>1365</a>            },
+<a href=#1366 id=1366 data-nosnippet>1366</a>            GanZi {
+<a href=#1367 id=1367 data-nosnippet>1367</a>                stem: HeavenlyStem::Yi,
+<a href=#1368 id=1368 data-nosnippet>1368</a>                branch: EarthlyBranch::Hai,
+<a href=#1369 id=1369 data-nosnippet>1369</a>            },
+<a href=#1370 id=1370 data-nosnippet>1370</a>            GanZi {
+<a href=#1371 id=1371 data-nosnippet>1371</a>                stem: HeavenlyStem::Geng,
+<a href=#1372 id=1372 data-nosnippet>1372</a>                branch: EarthlyBranch::Xu,
+<a href=#1373 id=1373 data-nosnippet>1373</a>            },
+<a href=#1374 id=1374 data-nosnippet>1374</a>            GanZi {
+<a href=#1375 id=1375 data-nosnippet>1375</a>                stem: HeavenlyStem::Ding,
+<a href=#1376 id=1376 data-nosnippet>1376</a>                branch: EarthlyBranch::Hai,
+<a href=#1377 id=1377 data-nosnippet>1377</a>            },
+<a href=#1378 id=1378 data-nosnippet>1378</a>        );
+<a href=#1379 id=1379 data-nosnippet>1379</a>        <span class="kw">let </span>analysis = SpiritMarkerAnalysis::from_pillars(<span class="kw-2">&amp;</span>pillars);
+<a href=#1380 id=1380 data-nosnippet>1380</a>        <span class="macro">assert!</span>(analysis
+<a href=#1381 id=1381 data-nosnippet>1381</a>            .markers
+<a href=#1382 id=1382 data-nosnippet>1382</a>            .iter()
+<a href=#1383 id=1383 data-nosnippet>1383</a>            .any(|m| m.marker == SpiritMarker::Tianluo));
+<a href=#1384 id=1384 data-nosnippet>1384</a>
+<a href=#1385 id=1385 data-nosnippet>1385</a>        <span class="comment">//  : 辰, 巳
+<a href=#1386 id=1386 data-nosnippet>1386</a>        </span><span class="kw">let </span>pillars_jimang = make_mock_pillars(
+<a href=#1387 id=1387 data-nosnippet>1387</a>            GanZi {
+<a href=#1388 id=1388 data-nosnippet>1388</a>                stem: HeavenlyStem::Jia,
+<a href=#1389 id=1389 data-nosnippet>1389</a>                branch: EarthlyBranch::Chen,
+<a href=#1390 id=1390 data-nosnippet>1390</a>            },
+<a href=#1391 id=1391 data-nosnippet>1391</a>            GanZi {
+<a href=#1392 id=1392 data-nosnippet>1392</a>                stem: HeavenlyStem::Yi,
+<a href=#1393 id=1393 data-nosnippet>1393</a>                branch: EarthlyBranch::Si,
+<a href=#1394 id=1394 data-nosnippet>1394</a>            },
+<a href=#1395 id=1395 data-nosnippet>1395</a>            GanZi {
+<a href=#1396 id=1396 data-nosnippet>1396</a>                stem: HeavenlyStem::Geng,
+<a href=#1397 id=1397 data-nosnippet>1397</a>                branch: EarthlyBranch::Wu,
+<a href=#1398 id=1398 data-nosnippet>1398</a>            },
+<a href=#1399 id=1399 data-nosnippet>1399</a>            GanZi {
+<a href=#1400 id=1400 data-nosnippet>1400</a>                stem: HeavenlyStem::Ding,
+<a href=#1401 id=1401 data-nosnippet>1401</a>                branch: EarthlyBranch::Hai,
+<a href=#1402 id=1402 data-nosnippet>1402</a>            },
+<a href=#1403 id=1403 data-nosnippet>1403</a>        );
+<a href=#1404 id=1404 data-nosnippet>1404</a>        <span class="kw">let </span>analysis_jimang = SpiritMarkerAnalysis::from_pillars(<span class="kw-2">&amp;</span>pillars_jimang);
+<a href=#1405 id=1405 data-nosnippet>1405</a>        <span class="macro">assert!</span>(analysis_jimang
+<a href=#1406 id=1406 data-nosnippet>1406</a>            .markers
+<a href=#1407 id=1407 data-nosnippet>1407</a>            .iter()
+<a href=#1408 id=1408 data-nosnippet>1408</a>            .any(|m| m.marker == SpiritMarker::Jimang));
+<a href=#1409 id=1409 data-nosnippet>1409</a>    }
+<a href=#1410 id=1410 data-nosnippet>1410</a>}
 </code></pre></div></section></main></body></html>

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["analyze","analyze_compatibility"]};
+window.SIDEBAR_ITEMS = {"fn":["analyze","analyze_at","analyze_compatibility","analyze_compatibility_at"]};
