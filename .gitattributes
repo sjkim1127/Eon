@@ -1,0 +1,2 @@
+# city_index.tsv stores byte offsets into cities.tsv: never convert line endings.
+crates/eon-core/data/*.tsv -text
