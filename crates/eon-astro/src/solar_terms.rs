@@ -12,6 +12,7 @@ use std::sync::{Mutex, OnceLock};
 
 use chrono::{DateTime, Datelike, Utc};
 
+use crate::search::SUN_TOLERANCE_DEG;
 use crate::{julian_day_gregorian, AstroEngine, AstroError};
 
 /// Mean spacing between consecutive terms: tropical year / 24, in seconds.
@@ -86,19 +87,36 @@ fn solve_term(cycle: i32, term_idx: u8) -> Result<i64, AstroError> {
     };
     let (mut x0, mut f0) = (jd, gap(jd)?);
     let mut x1 = x0 + f0 / SUN_DEG_PER_DAY;
+    // Converged once a step falls under 0.05 s (or the secant goes flat) with
+    // the last residual inside the solar tolerance.
+    let mut converged = false;
     for _ in 0..10 {
         let f1 = gap(x1)?;
         if f1 == f0 {
+            converged = f1.abs() <= SUN_TOLERANCE_DEG;
             break;
         }
         let step = f1 * (x1 - x0) / (f0 - f1);
         (x0, f0) = (x1, f1);
         x1 += step;
         if step.abs() * 86400.0 < 0.05 {
+            converged = f1.abs() <= SUN_TOLERANCE_DEG;
             break;
         }
     }
-    Ok(((x1 - 2_440_587.5) * 86400.0).round() as i64)
+    if !converged || !x1.is_finite() {
+        return Err(AstroError::NoConvergence(format!(
+            "solar term {term_idx} of cycle {cycle} did not converge"
+        )));
+    }
+    let secs = ((x1 - 2_440_587.5) * 86400.0).round() as i64;
+    // The cycle search below assumes every instant lies within the seed slack.
+    if (secs - seed_secs(cycle, term_idx)).abs() > SEED_SLACK_SECS {
+        return Err(AstroError::NoConvergence(format!(
+            "solar term {term_idx} of cycle {cycle} landed outside its seed window"
+        )));
+    }
+    Ok(secs)
 }
 
 fn to_datetime(secs: i64) -> Result<DateTime<Utc>, AstroError> {
@@ -152,7 +170,7 @@ impl AstroEngine {
                 return if secs < ts { Ok(t) } else { to_datetime(secs) };
             }
         }
-        Err(AstroError::FfiError(format!(
+        Err(AstroError::NoConvergence(format!(
             "solar term {term_idx} not found after {t}"
         )))
     }
@@ -175,7 +193,7 @@ impl AstroEngine {
                 return if secs > ts { Ok(t) } else { to_datetime(secs) };
             }
         }
-        Err(AstroError::FfiError(format!(
+        Err(AstroError::NoConvergence(format!(
             "solar term {term_idx} not found before {t}"
         )))
     }
