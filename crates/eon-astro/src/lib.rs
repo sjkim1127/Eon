@@ -9,6 +9,7 @@
 
 mod ephemeris;
 mod frame;
+mod search;
 mod solar_terms;
 mod vsop87a;
 
@@ -34,6 +35,16 @@ pub enum AstroError {
 
     #[error("Invalid house system code: {0}")]
     InvalidHouseSystem(i32),
+
+    /// A search argument is unusable: a non-finite angle, or a time that
+    /// leaves the supported range.
+    #[error("Invalid search input: {0}")]
+    InvalidInput(String),
+
+    /// An event search found no instant meeting its documented tolerance
+    /// within its iteration and scan budget.
+    #[error("Search did not converge: {0}")]
+    NoConvergence(String),
 }
 
 /// Julian Day (UT) for a proleptic Gregorian calendar date and fractional hour.
@@ -95,102 +106,26 @@ impl AstroEngine {
         Ok(index % 24)
     }
 
-    /// Track exact time when the Sun reaches a target tropical longitude (Root Finding).
-    pub fn find_time_for_longitude(
-        &self,
-        start_time: DateTime<Utc>,
-        target_long: f64,
-    ) -> Result<DateTime<Utc>, AstroError> {
-        use chrono::Duration;
-
-        let mut current_time = start_time;
-
-        // Iterate up to 10 times for convergence
-        for _ in 0..10 {
-            let current_long = self.get_sun_longitude(current_time)?;
-
-            // Calculate angular difference (-180 to +180 deg)
-            let mut diff = target_long - current_long;
-            while diff > 180.0 {
-                diff -= 360.0;
-            }
-            while diff < -180.0 {
-                diff += 360.0;
-            }
-
-            if diff.abs() < 0.00001 {
-                // Precision within ~1 second
-                break;
-            }
-
-            // The Sun moves ~0.9856 deg/day
-            // Convert degree offset to seconds
-            let seconds_to_move = (diff / 0.9856) * 86400.0;
-            current_time += Duration::seconds(seconds_to_move as i64);
-        }
-
-        Ok(current_time)
-    }
-
-    /// Track exact time when a specific planet reaches a target tropical longitude.
-    /// Uses dynamic speed to handle retrograde motion and converges via Newton's method.
-    pub fn find_time_for_planet_longitude(
-        &self,
-        start_time: DateTime<Utc>,
-        target_long: f64,
-        planet_id: i32,
-    ) -> Result<DateTime<Utc>, AstroError> {
-        use chrono::Duration;
-
-        let mut current_time = start_time;
-
-        // Iterate up to 20 times
-        for _ in 0..20 {
-            let (current_long, speed) = self.get_planet_full(current_time, planet_id, 256)?;
-
-            // Angular difference (-180 to +180 deg)
-            let mut diff = target_long - current_long;
-            while diff > 180.0 {
-                diff -= 360.0;
-            }
-            while diff < -180.0 {
-                diff += 360.0;
-            }
-
-            if diff.abs() < 0.00001 {
-                // Converged to high precision
-                break;
-            }
-
-            // Guard against division by zero if planet speed is stationary
-            let mut safe_speed = speed;
-            if safe_speed.abs() < 0.001 {
-                safe_speed = if safe_speed >= 0.0 { 0.001 } else { -0.001 };
-            }
-
-            // Speed in deg/day converted to second adjustment
-            let seconds_to_move = (diff / safe_speed) * 86400.0;
-
-            // Clamp max single-step jump (e.g. max 30 days)
-            let max_jump = 30.0 * 86400.0;
-            let clamped_seconds = if seconds_to_move > max_jump {
-                max_jump
-            } else if seconds_to_move < -max_jump {
-                -max_jump
-            } else {
-                seconds_to_move
-            };
-
-            current_time += Duration::seconds(clamped_seconds as i64);
-        }
-
-        Ok(current_time)
-    }
-
-    /// Find the exact start time of a given 24 Solar Term occurring AT or AFTER birth_time.
+    /// First instant of solar term `term_idx` (0 Lichun, 1 Yushui … 23 Dahan;
+    /// reduced modulo 24) at or after `birth_time`.
     ///
-    /// Instants are memoized per (cycle year, term), so repeated queries for
-    /// the same term are lookups.
+    /// - **Tolerance:** term instants are solved with a secant method. The
+    ///   method must reach a step under 0.05 s with a solar residual of at
+    ///   most 2.2e-5°. The instant is then rounded to the nearest whole
+    ///   second, so it is within 1 s of the exact crossing.
+    /// - **Direction:** at or after `birth_time`, with one allowance. A term
+    ///   instant up to 2 s before `birth_time` counts as happening at
+    ///   `birth_time`, and `birth_time` is returned. A query on the instant
+    ///   therefore never skips a year.
+    /// - **Determinism:** instants are memoized per (cycle year, term) and
+    ///   solved from a fixed seed, so they do not depend on query order.
+    ///   Repeated queries for the same term are lookups.
+    /// - **Failure:**
+    ///   - A year outside the ephemeris gives its error.
+    ///   - [`AstroError::NoConvergence`] if the solver does not converge.
+    ///   - Also [`AstroError::NoConvergence`] if it lands more than 8 days
+    ///     from the calendar seed, since that would break the at-or-after
+    ///     guarantee.
     pub fn find_solar_term_time(
         &self,
         birth_time: DateTime<Utc>,
@@ -199,7 +134,11 @@ impl AstroEngine {
         self.next_term_instant(birth_time, term_idx % 24)
     }
 
-    /// Find the exact start time of a given 24 Solar Term occurring BEFORE or AT the reference time.
+    /// Last instant of solar term `term_idx` at or before `reference_time`.
+    ///
+    /// The tolerance, determinism and failure contract is that of
+    /// [`Self::find_solar_term_time`]. The allowance is mirrored: a term
+    /// instant up to 2 s after `reference_time` returns `reference_time`.
     pub fn find_previous_solar_term_time(
         &self,
         reference_time: DateTime<Utc>,
@@ -252,125 +191,6 @@ impl AstroEngine {
             .map(|(long, _)| long)
     }
 
-    /// Finds the next rasi (30-degree sign) boundary crossed by a planet.
-    /// The scan is direction-agnostic, so retrograde planets are handled too.
-    pub fn find_next_planet_sign_entry(
-        &self,
-        start_time: DateTime<Utc>,
-        planet_id: i32,
-    ) -> Result<DateTime<Utc>, AstroError> {
-        use chrono::Duration;
-
-        let sign = |longitude: f64| (longitude.rem_euclid(360.0) / 30.0).floor() as i32;
-        let mut before_time = start_time;
-        let mut before_sign = sign(self.get_planet_position(before_time, planet_id, 0)?);
-
-        for _ in 0..1100 {
-            let after_time = before_time + Duration::days(1);
-            let after_sign = sign(self.get_planet_position(after_time, planet_id, 0)?);
-            if after_sign != before_sign {
-                let mut low = before_time;
-                let mut high = after_time;
-                while (high - low).num_seconds() > 1 {
-                    let mid = low + (high - low) / 2;
-                    if sign(self.get_planet_position(mid, planet_id, 0)?) == before_sign {
-                        low = mid;
-                    } else {
-                        high = mid;
-                    }
-                }
-                return Ok(high);
-            }
-            before_time = after_time;
-            before_sign = after_sign;
-        }
-
-        Err(AstroError::FfiError(
-            "No planetary sign entry found within 1100 days".to_string(),
-        ))
-    }
-
-    /// Finds the most recent rasi boundary crossed by a planet before the
-    /// supplied time. This is useful for sign-entry-based transit readings.
-    pub fn find_previous_planet_sign_entry(
-        &self,
-        end_time: DateTime<Utc>,
-        planet_id: i32,
-    ) -> Result<DateTime<Utc>, AstroError> {
-        use chrono::Duration;
-
-        let sign = |longitude: f64| (longitude.rem_euclid(360.0) / 30.0).floor() as i32;
-        let mut after_time = end_time;
-        let mut after_sign = sign(self.get_planet_position(after_time, planet_id, 0)?);
-
-        for _ in 0..1100 {
-            let before_time = after_time - Duration::days(1);
-            let before_sign = sign(self.get_planet_position(before_time, planet_id, 0)?);
-            if before_sign != after_sign {
-                let mut low = before_time;
-                let mut high = after_time;
-                while (high - low).num_seconds() > 1 {
-                    let mid = low + (high - low) / 2;
-                    if sign(self.get_planet_position(mid, planet_id, 0)?) == after_sign {
-                        high = mid;
-                    } else {
-                        low = mid;
-                    }
-                }
-                return Ok(high);
-            }
-            after_time = before_time;
-            after_sign = before_sign;
-        }
-
-        Err(AstroError::FfiError(
-            "No planetary sign entry found within 1100 days".to_string(),
-        ))
-    }
-
-    /// Finds the most recent sidereal rasi boundary, using the supplied
-    /// ayanamsa. Vedic sign-entry calculations must use this method.
-    pub fn find_previous_planet_sidereal_sign_entry(
-        &self,
-        end_time: DateTime<Utc>,
-        planet_id: i32,
-        ayanamsa: f64,
-    ) -> Result<DateTime<Utc>, AstroError> {
-        use chrono::Duration;
-
-        if !ayanamsa.is_finite() {
-            return Err(AstroError::FfiError("Non-finite ayanamsa".to_string()));
-        }
-        let sign =
-            |longitude: f64| ((longitude - ayanamsa).rem_euclid(360.0) / 30.0).floor() as i32;
-        let mut after_time = end_time;
-        let mut after_sign = sign(self.get_planet_position(after_time, planet_id, 0)?);
-
-        for _ in 0..1100 {
-            let before_time = after_time - Duration::days(1);
-            let before_sign = sign(self.get_planet_position(before_time, planet_id, 0)?);
-            if before_sign != after_sign {
-                let mut low = before_time;
-                let mut high = after_time;
-                while (high - low).num_seconds() > 1 {
-                    let mid = low + (high - low) / 2;
-                    if sign(self.get_planet_position(mid, planet_id, 0)?) == after_sign {
-                        high = mid;
-                    } else {
-                        low = mid;
-                    }
-                }
-                return Ok(high);
-            }
-            after_time = before_time;
-            after_sign = before_sign;
-        }
-
-        Err(AstroError::FfiError(
-            "No sidereal planetary sign entry found within 1100 days".to_string(),
-        ))
-    }
-
     /// Calculate equatorial coordinates (RA, Declination).
     pub fn get_planet_equatorial(
         &self,
@@ -391,121 +211,6 @@ impl AstroEngine {
     ) -> Result<(f64, f64, f64, f64), AstroError> {
         let julian_day = self.to_julian_day(datetime);
         ephemeris::planet_full_and_equatorial(julian_day, planet_id, flag)
-    }
-
-    /// Find the nearest New Moon occurring before or at the given datetime.
-    pub fn find_new_moon_before(
-        &self,
-        datetime: DateTime<Utc>,
-    ) -> Result<DateTime<Utc>, AstroError> {
-        self.find_relative_conjunction_backward(datetime, 0.0)
-    }
-
-    /// Find the nearest Winter Solstice (Sun tropical longitude 270 deg) before the given datetime.
-    /// Used for aligning the lunar calendar year to the Winter Solstice.
-    pub fn find_winter_solstice_before(
-        &self,
-        datetime: DateTime<Utc>,
-    ) -> Result<DateTime<Utc>, AstroError> {
-        self.find_longitude_time_backward(datetime, 270.0)
-    }
-
-    /// Find the point in time backwards where the Moon-Sun angular separation equals target_diff.
-    fn find_relative_conjunction_backward(
-        &self,
-        start_time: DateTime<Utc>,
-        target_diff: f64,
-    ) -> Result<DateTime<Utc>, AstroError> {
-        use chrono::Duration;
-
-        let mut t = start_time;
-
-        // 1. Initial angular difference check (Newton-Raphson approximation seed)
-        let sun_l = self.get_sun_longitude(t)?;
-        let moon_l = self.get_planet_position(t, 1, 0)?;
-        let diff = (moon_l - sun_l + 360.0) % 360.0;
-
-        // Relative speed of Moon vs Sun is ~12.19 deg/day
-        let days_back = diff / 12.19;
-        t -= Duration::seconds((days_back * 86400.0) as i64);
-
-        // 2. Convergence loop
-        for _ in 0..10 {
-            let s = self.get_sun_longitude(t)?;
-            let m = self.get_planet_position(t, 1, 0)?;
-            let d = (m - s + 360.0) % 360.0;
-
-            let mut err = target_diff - d;
-            while err > 180.0 {
-                err -= 360.0;
-            }
-            while err < -180.0 {
-                err += 360.0;
-            }
-
-            if err.abs() < 0.000001 {
-                break;
-            }
-
-            let days_adj = err / 12.19;
-            t += Duration::seconds((days_adj * 86400.0) as i64);
-        }
-
-        // 3. If result is ahead of start_time, step back one month and re-evaluate
-        if t > start_time + Duration::seconds(1) {
-            t -= Duration::days(29);
-            return self.find_relative_conjunction_backward(t, target_diff);
-        }
-
-        Ok(t)
-    }
-
-    /// Find the point in time backwards where the Sun reaches a target tropical longitude.
-    fn find_longitude_time_backward(
-        &self,
-        start_time: DateTime<Utc>,
-        target_long: f64,
-    ) -> Result<DateTime<Utc>, AstroError> {
-        use chrono::Duration;
-        let mut t = start_time;
-
-        let current_long = self.get_sun_longitude(t)?;
-        let mut diff = current_long - target_long;
-        while diff < 0.0 {
-            diff += 360.0;
-        }
-
-        // Sun speed is ~0.9856 deg/day
-        let days_back = diff / 0.9856;
-        t -= Duration::seconds((days_back * 86400.0) as i64);
-
-        for _ in 0..10 {
-            let c = self.get_sun_longitude(t)?;
-            let mut d = target_long - c;
-            while d > 180.0 {
-                d -= 360.0;
-            }
-            while d < -180.0 {
-                d += 360.0;
-            }
-
-            if d.abs() < 0.000001 {
-                break;
-            }
-
-            let days_adj = d / 0.9856;
-            t += Duration::seconds((days_adj * 86400.0) as i64);
-        }
-
-        if t > start_time {
-            let sec_diff = (t - start_time).num_seconds();
-            if sec_diff <= 10 {
-                return Ok(start_time);
-            }
-            t -= Duration::days(360);
-            return self.find_longitude_time_backward(t, target_long);
-        }
-        Ok(t)
     }
 
     /// Calculate houses (1~12) and ASC/MC at a given datetime and coordinates.
