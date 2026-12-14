@@ -498,6 +498,9 @@ impl AstroEngine {
     }
 
     /// Calculate Ayanamsa value at a given datetime (default: Lahiri).
+    ///
+    /// Returns `0.0` if the calculation fails; use
+    /// [`Self::try_get_ayanamsa_ut_for_mode`] to tell failure from a value.
     pub fn get_ayanamsa_ut(&self, datetime: DateTime<Utc>) -> f64 {
         self.get_ayanamsa_ut_for_mode(datetime, 1, 0.0, 0.0)
     }
@@ -505,7 +508,22 @@ impl AstroEngine {
     /// Sidereal mode configuration (in stateless engine, get_ayanamsa_ut_for_mode is recommended).
     pub fn set_sidereal_mode(&self, _method_id: i32, _t0: f64, _ayan_t0: f64) {}
 
+    /// Ayanamsa in degrees for a Swiss Ephemeris sidereal mode (`SE_SIDM_*`),
+    /// or an error for an unsupported mode (including the user-defined mode
+    /// 255) or a non-finite result.
+    pub fn try_get_ayanamsa_ut_for_mode(
+        &self,
+        datetime: DateTime<Utc>,
+        method_id: i32,
+    ) -> Result<f64, AstroError> {
+        ephemeris::try_ayanamsa(self.to_julian_day(datetime), method_id)
+    }
+
     /// Set a sidereal mode and read its ayanamsa statelessly (thread-safe, zero locks).
+    ///
+    /// An unsupported mode yields `0.0` (Swiss Ephemeris compatibility), which
+    /// cannot be told apart from a real value; prefer
+    /// [`Self::try_get_ayanamsa_ut_for_mode`].
     pub fn get_ayanamsa_ut_for_mode(
         &self,
         datetime: DateTime<Utc>,
@@ -523,6 +541,28 @@ mod tests {
     use super::{AstroEngine, AstroError};
     use chrono::{TimeZone, Utc};
     use std::thread;
+
+    #[test]
+    fn strict_ayanamsa_reports_failures() {
+        let e = AstroEngine::new();
+        let t = Utc.with_ymd_and_hms(2000, 1, 1, 12, 0, 0).unwrap();
+        for mode in [0, 1, 3, 5] {
+            let strict = e.try_get_ayanamsa_ut_for_mode(t, mode).unwrap();
+            assert_eq!(
+                strict.to_bits(),
+                e.get_ayanamsa_ut_for_mode(t, mode, 0.0, 0.0).to_bits()
+            );
+            assert!((20.0..30.0).contains(&strict), "mode {mode}: {strict}");
+        }
+        // Unknown and user-defined modes: an error, where the lenient API says 0.0.
+        for mode in [-1, 255, 9999] {
+            assert!(e.try_get_ayanamsa_ut_for_mode(t, mode).is_err(), "{mode}");
+            assert_eq!(e.get_ayanamsa_ut_for_mode(t, mode, 0.0, 0.0), 0.0);
+        }
+        // Works across the whole ephemeris range.
+        let ancient = Utc.with_ymd_and_hms(-2999, 6, 15, 0, 0, 0).unwrap();
+        assert!(e.try_get_ayanamsa_ut_for_mode(ancient, 1).is_ok());
+    }
 
     /// Smallest absolute angular difference in arcminutes.
     fn arcmin(a: f64, b: f64) -> f64 {
