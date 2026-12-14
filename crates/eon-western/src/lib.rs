@@ -326,6 +326,15 @@ pub fn is_angle_between(target: f64, start: f64, end: f64) -> bool {
     t < e
 }
 
+/// Derives the South Node from the North Node: the antipodal longitude,
+/// wrapped into [0, 360), moving at the same longitudinal speed.
+///
+/// Adding a constant 180 degrees does not change the rate of change, so the
+/// South Node moves direct exactly when the North Node does.
+fn south_node_from_north(north_longitude: f64, north_speed: f64) -> (f64, f64) {
+    ((north_longitude + 180.0).rem_euclid(360.0), north_speed)
+}
+
 fn aspect_dynamics(
     angle: f64,
     target: f64,
@@ -851,7 +860,7 @@ pub fn calculate_western(
         .map(|p| p.speed)
         .unwrap_or(0.0);
 
-    let south_node_long = (node_long + 180.0) % 360.0;
+    let (south_node_long, south_node_speed) = south_node_from_north(node_long, node_speed);
     let sn_sign_index = (south_node_long / 30.0).floor() as usize;
     let sn_degree_in_sign = south_node_long % 30.0;
     let mut sn_house_number = 1;
@@ -868,8 +877,8 @@ pub fn calculate_western(
         id: -11,
         name: "South Node".to_string(),
         longitude: south_node_long,
-        speed: -node_speed,
-        is_retrograde: true,
+        speed: south_node_speed,
+        is_retrograde: south_node_speed < 0.0,
         sign_index: sn_sign_index,
         degree_in_sign: sn_degree_in_sign,
         house_number: sn_house_number,
@@ -1408,6 +1417,213 @@ mod tests {
             assert_ne!(chart.chart_ruler, "Pluto");
         }
         assert_eq!(available_ruler(7, &[]), "Mars");
+    }
+
+    // ---- South Node derivation (issue #70) ----
+
+    /// Seoul, used by every South Node regression case below.
+    const SN_LAT: f64 = 37.5665;
+    const SN_LON: f64 = 126.9780;
+
+    /// 2000-12-02 00:00 UTC: the true node moves direct (about +0.034 deg/day).
+    fn direct_node_instant() -> DateTime<Utc> {
+        "2000-12-02T00:00:00Z".parse().unwrap()
+    }
+
+    /// 2000-04-19 00:00 UTC: the true node moves retrograde (about -0.22 deg/day).
+    fn retrograde_node_instant() -> DateTime<Utc> {
+        "2000-04-19T00:00:00Z".parse().unwrap()
+    }
+
+    fn body<'a>(chart: &'a WesternResult, name: &str) -> &'a WesternPlanetData {
+        chart
+            .planets
+            .iter()
+            .find(|p| p.name == name)
+            .unwrap_or_else(|| panic!("missing {name}"))
+    }
+
+    /// Shortest signed longitude difference `to - from`, in (-180, 180].
+    fn wrapped_delta(from: f64, to: f64) -> f64 {
+        (to - from + 540.0).rem_euclid(360.0) - 180.0
+    }
+
+    #[test]
+    fn south_node_is_antipodal_and_wraps_at_zero() {
+        let cases = [
+            (0.0, 180.0),
+            (90.0, 270.0),
+            (179.5, 359.5),
+            (180.0, 0.0),
+            (180.25, 0.25),
+            (359.9, 179.9),
+        ];
+        for (north, south) in cases {
+            for speed in [-0.053, 0.021] {
+                let (long, sn_speed) = south_node_from_north(north, speed);
+                assert!((long - south).abs() < 1e-9, "{north} -> {long}");
+                assert!((0.0..360.0).contains(&long), "{north} -> {long}");
+                assert_eq!(sn_speed, speed);
+            }
+        }
+
+        for t in [direct_node_instant(), retrograde_node_instant()] {
+            let chart = calculate_western(t, SN_LAT, SN_LON, 'P').unwrap();
+            let north = body(&chart, "True Node");
+            let south = body(&chart, "South Node");
+            assert!((0.0..360.0).contains(&south.longitude));
+            assert!((wrapped_delta(north.longitude, south.longitude).abs() - 180.0).abs() < 1e-9);
+            assert_eq!(south.sign_index, (south.longitude / 30.0).floor() as usize);
+        }
+    }
+
+    #[test]
+    fn south_node_speed_matches_north_node_and_finite_difference() {
+        use chrono::Duration;
+        let h = Duration::hours(1);
+        let h_days = 1.0 / 24.0;
+        for t in [direct_node_instant(), retrograde_node_instant()] {
+            let chart = calculate_western(t, SN_LAT, SN_LON, 'P').unwrap();
+            let north = body(&chart, "True Node");
+            let south = body(&chart, "South Node");
+            assert_eq!(south.speed, north.speed, "{t}");
+
+            let before = calculate_western(t - h, SN_LAT, SN_LON, 'P').unwrap();
+            let after = calculate_western(t + h, SN_LAT, SN_LON, 'P').unwrap();
+            let fd_speed = wrapped_delta(
+                body(&before, "South Node").longitude,
+                body(&after, "South Node").longitude,
+            ) / (2.0 * h_days);
+            assert!(
+                (fd_speed - south.speed).abs() < 2e-3,
+                "{t}: finite difference {fd_speed} vs stored {}",
+                south.speed
+            );
+            assert_eq!(fd_speed.signum(), south.speed.signum(), "{t}");
+        }
+    }
+
+    #[test]
+    fn south_node_retrograde_flag_follows_true_node_motion() {
+        let engine = AstroEngine::new();
+        for (t, expect_retrograde) in [
+            (direct_node_instant(), false),
+            (retrograde_node_instant(), true),
+        ] {
+            let (_, node_speed) = engine.get_planet_full(t, 11, 256).unwrap();
+            assert_eq!(node_speed < 0.0, expect_retrograde, "{t}: {node_speed}");
+
+            let chart = calculate_western(t, SN_LAT, SN_LON, 'P').unwrap();
+            let north = body(&chart, "True Node");
+            let south = body(&chart, "South Node");
+            assert_eq!(north.is_retrograde, expect_retrograde, "{t}");
+            assert_eq!(south.is_retrograde, expect_retrograde, "{t}");
+            assert_eq!(south.is_retrograde, south.speed < 0.0, "{t}");
+        }
+    }
+
+    /// On 2000-12-02 the direct-moving South Node (+0.034 deg/day) is
+    /// overtaking Uranus (+0.030 deg/day) and closing on a semisextile. The
+    /// old negated speed made the pair look like it was separating.
+    #[test]
+    fn south_node_aspect_dynamics_follow_the_real_separation() {
+        use chrono::Duration;
+        let t = direct_node_instant();
+        let chart = calculate_western(t, SN_LAT, SN_LON, 'P').unwrap();
+        let aspect = chart
+            .aspects
+            .iter()
+            .find(|a| {
+                a.aspect_type == AspectType::Semisextile
+                    && [a.body_a_name.as_str(), a.body_b_name.as_str()]
+                        .iter()
+                        .all(|n| *n == "Uranus" || *n == "South Node")
+            })
+            .expect("Uranus semisextile South Node on 2000-12-02");
+        assert_eq!(aspect.dynamics, AspectDynamics::Applying);
+
+        // The orb really is shrinking.
+        let orb_at = |at: DateTime<Utc>| {
+            let c = calculate_western(at, SN_LAT, SN_LON, 'P').unwrap();
+            let sep = wrapped_delta(
+                body(&c, "Uranus").longitude,
+                body(&c, "South Node").longitude,
+            );
+            (sep.abs() - AspectType::Semisextile.angle()).abs()
+        };
+        let h = Duration::hours(1);
+        assert!(orb_at(t + h) < orb_at(t - h));
+
+        // The legacy derivation (speed = -north speed) reported the opposite.
+        let uranus = body(&chart, "Uranus");
+        let south = body(&chart, "South Node");
+        let (long_a, speed_a, long_b, speed_b) = if aspect.body_a_name == "Uranus" {
+            (uranus.longitude, uranus.speed, south.longitude, south.speed)
+        } else {
+            (south.longitude, south.speed, uranus.longitude, uranus.speed)
+        };
+        let signed_delta = (long_a - long_b + 540.0).rem_euclid(360.0) - 180.0;
+        let target = AspectType::Semisextile.angle();
+        let legacy_relative = if aspect.body_a_name == "Uranus" {
+            speed_a + speed_b
+        } else {
+            -speed_a - speed_b
+        };
+        assert_eq!(
+            aspect_dynamics(aspect.angle_diff, target, signed_delta, legacy_relative),
+            AspectDynamics::Separating
+        );
+        assert_eq!(
+            aspect_dynamics(aspect.angle_diff, target, signed_delta, speed_a - speed_b),
+            AspectDynamics::Applying
+        );
+    }
+
+    /// Every South Node aspect to a planet (angles have no stored speed) must
+    /// agree with the direction the orb actually moves, direct or retrograde.
+    #[test]
+    fn south_node_aspects_agree_with_finite_difference_orb_change() {
+        use chrono::Duration;
+        let h = Duration::hours(1);
+        for t in [direct_node_instant(), retrograde_node_instant()] {
+            let chart = calculate_western(t, SN_LAT, SN_LON, 'P').unwrap();
+            let before = calculate_western(t - h, SN_LAT, SN_LON, 'P').unwrap();
+            let after = calculate_western(t + h, SN_LAT, SN_LON, 'P').unwrap();
+            let orb = |c: &WesternResult, a: &str, b: &str, target: f64| {
+                let sep = wrapped_delta(body(c, b).longitude, body(c, a).longitude);
+                (sep.abs() - target).abs()
+            };
+            let mut checked = 0;
+            for aspect in &chart.aspects {
+                let (a, b) = (aspect.body_a_name.as_str(), aspect.body_b_name.as_str());
+                let other = match (a, b) {
+                    ("South Node", other) | (other, "South Node") => other,
+                    _ => continue,
+                };
+                if matches!(other, "ASC" | "MC" | "True Node")
+                    || aspect.dynamics == AspectDynamics::Exact
+                {
+                    continue;
+                }
+                let target = aspect.aspect_type.angle();
+                let shrinking = orb(&after, a, b, target) < orb(&before, a, b, target);
+                let expected = if shrinking {
+                    AspectDynamics::Applying
+                } else {
+                    AspectDynamics::Separating
+                };
+                assert_eq!(
+                    aspect.dynamics, expected,
+                    "{t}: {a} {:?} {b}",
+                    aspect.aspect_type
+                );
+                checked += 1;
+            }
+            assert!(
+                checked >= 3,
+                "{t}: only {checked} South Node aspects checked"
+            );
+        }
     }
 
     #[test]
