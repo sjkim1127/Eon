@@ -279,8 +279,26 @@ pub(crate) fn houses(
 ///
 /// `t0` / `ayan_t0` (Swiss user-defined mode 255) are not supported; an
 /// unknown mode yields `0.0`, as the previous Swiss Ephemeris engine did.
+/// [`try_ayanamsa`] reports those cases as errors instead.
 pub(crate) fn ayanamsa(jd_ut: f64, method_id: i32, _t0: f64, _ayan_t0: f64) -> f64 {
-    compat::swe_get_ayanamsa_ut_ex(jd_ut, method_id).unwrap_or(0.0)
+    try_ayanamsa(jd_ut, method_id).unwrap_or(0.0)
+}
+
+/// Ayanamsa in degrees, or an error for an unsupported mode or a
+/// non-finite result.
+pub(crate) fn try_ayanamsa(jd_ut: f64, method_id: i32) -> Result<f64, AstroError> {
+    if !jd_ut.is_finite() {
+        return Err(ffi(format!("non-finite Julian day {jd_ut}")));
+    }
+    let deg = compat::swe_get_ayanamsa_ut_ex(jd_ut, method_id)
+        .map_err(|e| ffi(format!("sidereal mode {method_id}: {e}")))?;
+    if deg.is_finite() {
+        Ok(deg)
+    } else {
+        Err(ffi(format!(
+            "sidereal mode {method_id} gave {deg} at JD {jd_ut}"
+        )))
+    }
 }
 
 #[cfg(test)]

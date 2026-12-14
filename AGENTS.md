@@ -97,6 +97,9 @@ The CLI natively supports high-density outputs tailored for LLM reasoning and ag
 ### 3-3. Model Context Protocol (MCP) Standard
 The `eon mcp` command runs an MCP server over stdio using JSON-RPC 2.0. Any MCP-compatible host (Claude Desktop, Cursor, Antigravity, etc.) can discover and call `eon_analyze` (all-engine synthesis) and the per-engine tools (`eon_saju`, `eon_vedic`, `eon_western`, `eon_zwds`, `eon_human_design`, `eon_qimen`, `eon_numerology`, `eon_iching`, `eon_saju_luck`, `eon_report`, `eon_human_design_penta`, `eon_compatibility`) directly as native agent tools. Each tool wraps the matching CLI command's `execute` function (`crates/eon-cli/src/commands/mcp_tools.rs`), so a new CLI option should be added to the MCP tool as well.
 
+### 3-4. Ephemeris Dependency Pins
+`xalen-ephem`, `xalen-coords`, `xalen-time` and `vsop87` are pinned to exact versions in the workspace `Cargo.toml`. `crates/eon-astro/src/frame.rs` re-runs xalen's VSOP87 apparent-place pipeline for speed, and `shared_frame_matches_the_provider_bit_for_bit` checks that it still agrees with xalen bit for bit. To bump these crates, update them together and run that test in release mode (`cargo test -p eon-astro --release frame_tests`). If it fails, fix `frame.rs` before you merge.
+
 ---
 
 ## 4. Build, Verification & Testing Guide
