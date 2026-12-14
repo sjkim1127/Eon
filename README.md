@@ -357,6 +357,30 @@ fn main() -> Result<()> {
 }
 ```
 
+### Embedding the engines in a simulation
+
+Simulations that compute charts for many people can call the engine crates
+directly and skip report construction. For Western natal geometry,
+`eon_western::calculate_natal_geometry` returns body longitudes, signs,
+houses, cusps, ASC/MC and day/night status, with no aspects, dignities or
+strings. It produces exactly the same values `calculate_western` reports,
+because the full chart is built on it. Pass `with_speed: false` to skip
+speeds, which cuts the cost to about a third.
+
+```rust
+use chrono::{TimeZone, Utc};
+use eon_western::{calculate_natal_geometry, NATAL_BODY_IDS};
+
+let t = Utc.with_ymd_and_hms(1990, 5, 17, 12, 30, 0).unwrap();
+let geo = calculate_natal_geometry(t, 40.7128, -74.0060, 'P', false)?;
+let sun_house = geo.body(0).map(|b| b.house_number);
+// Optional bodies outside their windows (Pluto 1885-2099, Chiron 1950-2050)
+// are listed in `geo.unavailable` instead of being reported at 0°.
+```
+
+The geometry path reads no clock, network or files: the same inputs always
+give the same output.
+
 ---
 
 ## Development & Verification
