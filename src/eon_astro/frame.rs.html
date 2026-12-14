@@ -22,7 +22,7 @@
 <a href=#22 id=22 data-nosnippet>22</a><span class="doccomment">/// Speed of light in AU per day, as `xalen-ephem`'s VSOP87 provider uses it.
 <a href=#23 id=23 data-nosnippet>23</a></span><span class="kw">const </span>LIGHT_SPEED_AU_PER_DAY: f64 = <span class="number">173.14463267</span>;
 <a href=#24 id=24 data-nosnippet>24</a><span class="doccomment">/// Frames kept per thread: the epoch and its ±0.5 day speed samples.
-<a href=#25 id=25 data-nosnippet>25</a></span><span class="kw">const </span>CACHED_FRAMES: usize = <span class="number">3</span>;
+<a href=#25 id=25 data-nosnippet>25</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">const </span>CACHED_FRAMES: usize = <span class="number">3</span>;
 <a href=#26 id=26 data-nosnippet>26</a>
 <a href=#27 id=27 data-nosnippet>27</a><span class="doccomment">/// Bodies served by the shared frame, by Swiss Ephemeris number.
 <a href=#28 id=28 data-nosnippet>28</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>is_frame_body(planet_id: i32) -&gt; bool {
@@ -163,4 +163,10 @@
 <a href=#163 id=163 data-nosnippet>163</a>        speed,
 <a href=#164 id=164 data-nosnippet>164</a>    ]
 <a href=#165 id=165 data-nosnippet>165</a>}
+<a href=#166 id=166 data-nosnippet>166</a>
+<a href=#167 id=167 data-nosnippet>167</a><span class="doccomment">/// Frames currently cached on this thread (never more than [`CACHED_FRAMES`]).
+<a href=#168 id=168 data-nosnippet>168</a></span><span class="attr">#[cfg(test)]
+<a href=#169 id=169 data-nosnippet>169</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>cached_frames() -&gt; usize {
+<a href=#170 id=170 data-nosnippet>170</a>    FRAMES.with(|cell| cell.borrow().<span class="number">0</span>.iter().flatten().count())
+<a href=#171 id=171 data-nosnippet>171</a>}
 </code></pre></div></section></main></body></html>
