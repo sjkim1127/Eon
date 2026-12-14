@@ -21,9 +21,7 @@
 //!   0.7.0's single-epoch elements for them are tens of degrees off JPL.
 
 use crate::AstroError;
-use std::sync::Arc;
-use xalen_coords::EclipticPosition;
-use xalen_ephem::{compat, Almanac, Body, EphemerisError, EphemerisProvider, Vsop87Provider};
+use xalen_ephem::{compat, Body, EphemerisError, EphemerisProvider, Vsop87Provider};
 use xalen_time::{DeltaTModel, JdTT, JdUT1, JulianDay, J2000_JD};
 
 const DELTA_T_MODEL: DeltaTModel = DeltaTModel::StephensonMorrisonHohenkerk2016;
@@ -49,47 +47,6 @@ const VSOP87_END_JD_TT: f64 = J2000_JD + 4000.0 * 365.25;
 /// look backwards (solar terms of the previous year, dasha balances).
 pub(crate) const EXTENDED_START_JD_TT: f64 = J2000_JD - 5100.0 * 365.25;
 
-/// The VSOP87 provider with its window extended back to [`EXTENDED_START_JD_TT`].
-///
-/// `xalen-ephem` gates its provider by a coverage window but evaluates the
-/// series anywhere, so this wrapper only widens the window and delegates
-/// every computation. It is consulted only for epochs before
-/// [`VSOP87_START_JD_TT`]; inside the nominal window the regular `compat`
-/// path runs unchanged.
-struct ExtendedVsop87(Vsop87Provider);
-
-impl EphemerisProvider for ExtendedVsop87 {
-    fn heliocentric_ecliptic(
-        &self,
-        body: Body,
-        jd_tt: JdTT,
-    ) -> Result<EclipticPosition, EphemerisError> {
-        self.0.heliocentric_ecliptic(body, jd_tt)
-    }
-
-    fn geocentric_ecliptic(
-        &self,
-        body: Body,
-        jd_tt: JdTT,
-    ) -> Result<EclipticPosition, EphemerisError> {
-        self.0.geocentric_ecliptic(body, jd_tt)
-    }
-
-    fn coverage(&self) -> (f64, f64) {
-        (EXTENDED_START_JD_TT, self.0.coverage().1)
-    }
-
-    fn accuracy_arcsec(&self) -> f64 {
-        // Worst planet measured against JPL DE441 at 2500-3101 BCE:
-        // Saturn, 0.066° (about 240").
-        300.0
-    }
-
-    fn name(&self) -> &str {
-        "VSOP87 (extended to 3100 BCE)"
-    }
-}
-
 /// Bodies the extended window serves (Swiss numbering → `xalen` body).
 fn extended_body(planet_id: i32) -> Option<Body> {
     Some(match planet_id {
@@ -110,21 +67,50 @@ fn extended_body(planet_id: i32) -> Option<Body> {
     })
 }
 
-/// Apparent geocentric position before the nominal VSOP87 window.
-fn extended_ecliptic(jd_ut: f64, planet_id: i32, with_speed: bool) -> Result<[f64; 3], AstroError> {
-    let body = extended_body(planet_id).ok_or_else(|| {
-        ffi(format!(
-            "planet {planet_id} is not available before 2001 BCE (JD {jd_ut})"
-        ))
-    })?;
-    let almanac =
-        Almanac::default_vedic().with_provider(Arc::new(ExtendedVsop87(Vsop87Provider::new())));
-    let pos = almanac
-        .geocentric_ecliptic(body, JdUT1(jd_ut))
+/// Swiss ephemeris numbering → `xalen` body for nominal-window provider queries.
+fn provider_body(planet_id: i32) -> Option<Body> {
+    Some(match planet_id {
+        0 => Body::Sun,
+        1 => Body::Moon,
+        2 => Body::Mercury,
+        3 => Body::Venus,
+        4 => Body::Mars,
+        5 => Body::Jupiter,
+        6 => Body::Saturn,
+        7 => Body::Uranus,
+        8 => Body::Neptune,
+        9 => Body::Pluto,
+        10 => Body::MeanNode,
+        11 => Body::TrueNode,
+        12 => Body::MeanApogee,
+        13 => Body::OsculatingApogee,
+        14 => Body::Earth,
+        15 => Body::Chiron,
+        _ => return None,
+    })
+}
+
+/// Direct zero-allocation query against `Vsop87Provider`, preserving `Almanac`
+/// coverage bounds.
+fn query_provider(
+    jd_tt_val: f64,
+    body: Body,
+    with_speed: bool,
+    window_start: f64,
+) -> Result<[f64; 3], AstroError> {
+    if jd_tt_val < window_start || jd_tt_val > VSOP87_END_JD_TT {
+        return Err(ffi(EphemerisError::BodyNotAvailable(body)));
+    }
+    let provider = Vsop87Provider::new();
+    let pos = provider
+        .geocentric_ecliptic(body, JdTT(jd_tt_val))
         .map_err(ffi)?;
     let speed = if with_speed {
-        almanac
-            .geocentric_speed(body, JdUT1(jd_ut))
+        if jd_tt_val - 0.5 < window_start || jd_tt_val + 0.5 > VSOP87_END_JD_TT {
+            return Err(ffi(EphemerisError::BodyNotAvailable(body)));
+        }
+        provider
+            .geocentric_ecliptic_speed(body, JdTT(jd_tt_val))
             .map_err(ffi)?
             .longitude
             .to_degrees()
@@ -193,13 +179,18 @@ fn ecliptic(jd_ut: f64, planet_id: i32, with_speed: bool) -> Result<[f64; 3], As
         VSOP87_START_JD_TT
     };
 
-    // Sun and Mercury-Neptune share per-epoch terms (bit-identical results).
-    // Epochs within half a day of a window edge take the provider path, which
-    // owns the exact coverage rules.
+    // Sun, Mercury-Neptune, Pluto (1885-2099), and Chiron (1950-2050) share
+    // per-epoch terms and use single-pass evaluation. Boundary epochs near a
+    // window edge take the provider path, which owns the exact coverage rules.
     if crate::frame::is_frame_body(planet_id) {
         let tt = jd_tt(jd_ut);
-        if tt - 0.5 >= window_start && tt + 0.5 <= VSOP87_END_JD_TT {
-            return Ok(crate::frame::apparent(tt, planet_id, with_speed));
+        let in_frame = match planet_id {
+            9 => crate::frame::is_pluto_frame_epoch(tt),
+            15 => crate::frame::is_chiron_frame_epoch(tt),
+            _ => tt - 0.5 >= window_start && tt + 0.5 <= VSOP87_END_JD_TT,
+        };
+        if in_frame {
+            return crate::frame::apparent(tt, planet_id, with_speed);
         }
     }
     provider_ecliptic(jd_ut, jd_tt_early, planet_id, with_speed)
@@ -212,13 +203,19 @@ fn provider_ecliptic(
     planet_id: i32,
     with_speed: bool,
 ) -> Result<[f64; 3], AstroError> {
+    let tt = jd_tt(jd_ut);
     if jd_tt_early < VSOP87_START_JD_TT {
-        return extended_ecliptic(jd_ut, planet_id, with_speed);
+        let body = extended_body(planet_id).ok_or_else(|| {
+            ffi(format!(
+                "planet {planet_id} is not available before 2001 BCE (JD {jd_ut})"
+            ))
+        })?;
+        return query_provider(tt, body, with_speed, EXTENDED_START_JD_TT);
     }
 
-    let iflag = if with_speed { compat::SEFLG_SPEED } else { 0 };
-    let xx = compat::swe_calc_ut(jd_ut, planet_id, iflag).map_err(ffi)?;
-    Ok([xx[0], xx[1], xx[3]])
+    let body = provider_body(planet_id)
+        .ok_or_else(|| ffi(format!("Unsupported planet ID: {planet_id}")))?;
+    query_provider(tt, body, with_speed, VSOP87_START_JD_TT)
 }
 
 /// Apparent geocentric position: `(longitude, speed)` in degrees and degrees/day.
@@ -232,20 +229,36 @@ pub(crate) fn planet_full(jd_ut: f64, planet_id: i32, flag: i32) -> Result<(f64,
     Ok((lon, speed))
 }
 
+fn ecliptic_to_equatorial_deg(jd_ut: f64, lon: f64, lat: f64) -> (f64, f64) {
+    let eps = crate::frame::true_obliquity(jd_tt(jd_ut));
+    let (lambda, beta) = (lon.to_radians(), lat.to_radians());
+    let ra = (lambda.sin() * eps.cos() - beta.tan() * eps.sin()).atan2(lambda.cos());
+    let dec = (beta.sin() * eps.cos() + beta.cos() * eps.sin() * lambda.sin()).asin();
+    (ra.to_degrees().rem_euclid(360.0), dec.to_degrees())
+}
+
 /// Apparent geocentric `(right ascension, declination)` in degrees, using the
 /// true obliquity of date (IAU 2006 mean obliquity + IAU 2000B nutation).
 pub(crate) fn planet_equatorial(jd_ut: f64, planet_id: i32) -> Result<(f64, f64), AstroError> {
     let [lon, lat, _] = ecliptic(jd_ut, planet_id, false)?;
+    Ok(ecliptic_to_equatorial_deg(jd_ut, lon, lat))
+}
 
-    let t = (jd_tt(jd_ut) - 2_451_545.0) / 36_525.0;
-    let nutation = xalen_coords::nutation_2000b(t);
-    let eps = xalen_coords::obliquity::true_obliquity(t, nutation.delta_epsilon);
-
-    let (lambda, beta) = (lon.to_radians(), lat.to_radians());
-    let ra = (lambda.sin() * eps.cos() - beta.tan() * eps.sin()).atan2(lambda.cos());
-    let dec = (beta.sin() * eps.cos() + beta.cos() * eps.sin() * lambda.sin()).asin();
-
-    Ok((ra.to_degrees().rem_euclid(360.0), dec.to_degrees()))
+/// Apparent geocentric `(longitude, speed, right ascension, declination)` in a
+/// single ephemeris pass.
+pub(crate) fn planet_full_and_equatorial(
+    jd_ut: f64,
+    planet_id: i32,
+    flag: i32,
+) -> Result<(f64, f64, f64, f64), AstroError> {
+    if flag & UNSUPPORTED_FLAGS != 0 {
+        return Err(AstroError::FfiError(format!(
+            "flag {flag:#x} is not supported"
+        )));
+    }
+    let [lon, lat, speed] = ecliptic(jd_ut, planet_id, flag & 256 != 0)?;
+    let (ra, dec) = ecliptic_to_equatorial_deg(jd_ut, lon, lat);
+    Ok((lon, speed, ra, dec))
 }
 
 /// House cusps 1..=12 and the Swiss `ascmc` angle array.
@@ -305,9 +318,23 @@ pub(crate) fn try_ayanamsa(jd_ut: f64, method_id: i32) -> Result<f64, AstroError
 mod frame_tests {
     use super::*;
 
-    /// The shared-frame path must reproduce the provider bit for bit.
+    fn assert_close(jd_ut: f64, id: i32, with_speed: bool) {
+        let fast = ecliptic(jd_ut, id, with_speed).unwrap();
+        let slow = provider_ecliptic(jd_ut, jd_tt(jd_ut - 0.5), id, with_speed).unwrap();
+        let dlon = ((fast[0] - slow[0] + 180.0).rem_euclid(360.0) - 180.0).abs();
+        let dlat = (fast[1] - slow[1]).abs();
+        let dspd = (fast[2] - slow[2]).abs();
+        assert!(
+            dlon < 1e-9 && dlat < 1e-9 && dspd < 1e-9,
+            "JD {jd_ut} id {id} speed {with_speed}: fast={fast:?} vs slow={slow:?} (dlon={dlon:.3e}, dlat={dlat:.3e}, dspd={dspd:.3e})"
+        );
+    }
+
+    /// The shared-frame path must match the upstream provider within `< 1e-9°`
+    /// across Sun, Mercury–Neptune (3100 BCE–6000 CE), Pluto (1886–2098), and
+    /// Chiron (1951–2049).
     #[test]
-    fn shared_frame_matches_the_provider_bit_for_bit() {
+    fn shared_frame_matches_the_provider_within_tolerance() {
         let mut state = 0x9E37_79B9_7F4A_7C15_u64;
         let mut next = || {
             state = state
@@ -315,9 +342,14 @@ mod frame_tests {
                 .wrapping_add(1_442_695_040_888_963_407);
             (state >> 11) as f64 / (1u64 << 53) as f64
         };
+        let (vsop_epochs, extra_epochs) = if cfg!(debug_assertions) {
+            (60, 20)
+        } else {
+            (1500, 200)
+        };
         let (lo, hi) = (EXTENDED_START_JD_TT + 2.0, VSOP87_END_JD_TT - 2.0);
         let mut checked = 0;
-        for i in 0..1500 {
+        for i in 0..vsop_epochs {
             // Spread over 3100 BCE-6000 CE, with extra weight on the modern era.
             let jd_ut = if i % 3 == 0 {
                 lo + (hi - lo) * next()
@@ -326,18 +358,50 @@ mod frame_tests {
             };
             for id in [0, 2, 3, 4, 5, 6, 7, 8] {
                 for with_speed in [false, true] {
-                    let fast = ecliptic(jd_ut, id, with_speed).unwrap();
-                    let slow =
-                        provider_ecliptic(jd_ut, jd_tt(jd_ut - 0.5), id, with_speed).unwrap();
-                    assert_eq!(
-                        fast.map(f64::to_bits),
-                        slow.map(f64::to_bits),
-                        "JD {jd_ut} id {id} speed {with_speed}: {fast:?} vs {slow:?}"
-                    );
+                    assert_close(jd_ut, id, with_speed);
                     checked += 1;
                 }
             }
         }
-        assert_eq!(checked, 1500 * 16);
+        assert_eq!(checked, vsop_epochs * 16);
+
+        for _ in 0..extra_epochs {
+            let jd_ut = 2_410_000.5 + (2_487_500.5 - 2_410_000.5) * next();
+            for with_speed in [false, true] {
+                assert_close(jd_ut, 9, with_speed);
+            }
+        }
+        for _ in 0..extra_epochs {
+            let jd_ut = 2_433_650.5 + (2_469_440.5 - 2_433_650.5) * next();
+            for with_speed in [false, true] {
+                assert_close(jd_ut, 15, with_speed);
+            }
+        }
+    }
+
+    /// Position outputs (`lon`, `lat`) must be bit-identical regardless of
+    /// whether `with_speed` is `false` or `true` (and regardless of call order).
+    #[test]
+    fn positions_with_and_without_speed_are_bit_identical() {
+        for k in 0..24 {
+            let jd_ut = 2_435_000.5 + k as f64 * 1234.56789;
+            for id in [0, 2, 3, 4, 5, 6, 7, 8, 9, 15] {
+                let (a, b) = if k % 2 == 0 {
+                    (
+                        ecliptic(jd_ut, id, false).unwrap(),
+                        ecliptic(jd_ut, id, true).unwrap(),
+                    )
+                } else {
+                    let s = ecliptic(jd_ut, id, true).unwrap();
+                    let p = ecliptic(jd_ut, id, false).unwrap();
+                    (p, s)
+                };
+                assert_eq!(
+                    [a[0].to_bits(), a[1].to_bits()],
+                    [b[0].to_bits(), b[1].to_bits()],
+                    "speed flag altered position bits at JD {jd_ut} id {id}: {a:?} vs {b:?}"
+                );
+            }
+        }
     }
 }

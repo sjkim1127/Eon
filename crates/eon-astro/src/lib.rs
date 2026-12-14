@@ -10,6 +10,7 @@
 mod ephemeris;
 mod frame;
 mod solar_terms;
+mod vsop87a;
 
 use chrono::{DateTime, Datelike, Timelike, Utc};
 
@@ -378,6 +379,18 @@ impl AstroEngine {
     ) -> Result<(f64, f64), AstroError> {
         let julian_day = self.to_julian_day(datetime);
         ephemeris::planet_equatorial(julian_day, planet_id)
+    }
+
+    /// Calculate both ecliptic `(longitude, speed)` and equatorial `(RA, Declination)`
+    /// in a single ephemeris pass.
+    pub fn get_planet_full_and_equatorial(
+        &self,
+        datetime: DateTime<Utc>,
+        planet_id: i32,
+        flag: i32,
+    ) -> Result<(f64, f64, f64, f64), AstroError> {
+        let julian_day = self.to_julian_day(datetime);
+        ephemeris::planet_full_and_equatorial(julian_day, planet_id, flag)
     }
 
     /// Find the nearest New Moon occurring before or at the given datetime.
