@@ -244,7 +244,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "eon-astro"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "serde",
@@ -256,7 +256,7 @@ dependencies = [
 
 [[package]]
 name = "eon-cli"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -273,7 +273,7 @@ dependencies = [
 
 [[package]]
 name = "eon-core"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -283,7 +283,7 @@ dependencies = [
 
 [[package]]
 name = "eon-data"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "bincode",
  "chrono",
@@ -294,7 +294,7 @@ dependencies = [
 
 [[package]]
 name = "eon-human-design"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -305,14 +305,14 @@ dependencies = [
 
 [[package]]
 name = "eon-numerology"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "eon-qimen"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -322,7 +322,7 @@ dependencies = [
 
 [[package]]
 name = "eon-saju"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "eon-service"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -357,7 +357,7 @@ dependencies = [
 
 [[package]]
 name = "eon-vedic"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -369,7 +369,7 @@ dependencies = [
 
 [[package]]
 name = "eon-western"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -379,7 +379,7 @@ dependencies = [
 
 [[package]]
 name = "eon-zwds"
-version = "2.1.0"
+version = "2.2.0"
 dependencies = [
  "chrono",
  "eon-core",
