@@ -35,7 +35,9 @@ impl BhavaEngine {
         let lord = VedicPlanet::get_ruler_of(rasi_idx);
 
         let lord_pos = chart.planets.iter().find(|p| p.planet == lord);
-        let lord_score = if let Some(pos) = lord_pos {
+        let lord_score = if let Some(s) = chart.shadbalas.iter().find(|s| s.planet == lord) {
+            s.total_score
+        } else if let Some(pos) = lord_pos {
             StrengthEngine::calculate(pos, chart).total_score
         } else {
             0.0 // Rahu/Ketu don't own signs in standard PARASHARA

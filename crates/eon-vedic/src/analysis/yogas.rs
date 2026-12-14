@@ -149,6 +149,25 @@ pub struct YogaRule {
 pub struct YogaEngine;
 
 impl YogaEngine {
+    fn shadbala_score(chart: &VedicChart, pos: &crate::chart::VedicPosition) -> f64 {
+        chart
+            .shadbalas
+            .iter()
+            .find(|s| s.planet == pos.planet)
+            .map_or_else(
+                || StrengthEngine::calculate(pos, chart).total_score,
+                |s| s.total_score,
+            )
+    }
+
+    fn avastha_score(chart: &VedicChart, pos: &crate::chart::VedicPosition) -> f64 {
+        chart
+            .avasthas
+            .iter()
+            .find(|a| a.planet == pos.planet)
+            .map_or_else(|| AvasthaEngine::calculate(pos, chart).score, |a| a.score)
+    }
+
     pub fn check_yogas(chart: &VedicChart) -> Vec<YogaResult> {
         let rules = Self::get_rules();
         let mut results = Vec::new();
@@ -174,7 +193,7 @@ impl YogaEngine {
                                 .planets
                                 .iter()
                                 .find(|p| p.planet == pl)
-                                .map(|pos| StrengthEngine::calculate(pos, chart).total_score)
+                                .map(|pos| Self::shadbala_score(chart, pos))
                         })
                         .sum::<f64>()
                         / planets.len().max(1) as f64;
@@ -195,7 +214,7 @@ impl YogaEngine {
                                 .planets
                                 .iter()
                                 .find(|p| p.planet == pl)
-                                .map(|pos| StrengthEngine::calculate(pos, chart).total_score)
+                                .map(|pos| Self::shadbala_score(chart, pos))
                         })
                         .sum::<f64>()
                         / planets.len().max(1) as f64;
@@ -235,8 +254,7 @@ impl YogaEngine {
                 let mut valid_planets_count = 0;
                 for pl in &planets {
                     if let Some(pos) = chart.planets.iter().find(|p| p.planet == *pl) {
-                        let avastha = AvasthaEngine::calculate(pos, chart);
-                        total_avastha += avastha.score;
+                        total_avastha += Self::avastha_score(chart, pos);
                         valid_planets_count += 1;
                     }
                 }
@@ -253,9 +271,9 @@ impl YogaEngine {
                 }
 
                 results.push(YogaResult {
-                    name: rule.name,
-                    yoga_type: rule.yoga_type,
-                    description: rule.description,
+                    name: rule.name.clone(),
+                    yoga_type: rule.yoga_type.clone(),
+                    description: rule.description.clone(),
                     planets_involved: planets,
                     quality,
                     strength_percentage,
@@ -279,7 +297,6 @@ impl YogaEngine {
         yogas: &mut [YogaResult],
         birth_time: chrono::DateTime<chrono::Utc>,
     ) {
-        use chrono::Datelike;
         let moon_pos = chart.planets.iter().find(|p| p.planet == VedicPlanet::Moon);
         if let Some(m) = moon_pos {
             let timeline = crate::analysis::dasha::VimshottariDasha::calculate_timeline(
@@ -287,251 +304,271 @@ impl YogaEngine {
                 m.sidereal_deg,
                 2, // Maha + Antar
             );
-
-            for yoga in yogas.iter_mut() {
-                if yoga.planets_involved.is_empty() {
-                    continue;
-                }
-                let mut activations = Vec::new();
-                for maha in &timeline {
-                    let maha_involved = yoga.planets_involved.contains(&maha.lord);
-                    for antar in &maha.sub_dashas {
-                        let antar_involved = yoga.planets_involved.contains(&antar.lord);
-                        if maha_involved || antar_involved {
-                            let summary = format!(
-                                "{:?} Mahadasha / {:?} Antardasha ({:04}~{:04})",
-                                maha.lord,
-                                antar.lord,
-                                antar.start_time.year(),
-                                antar.end_time.year()
-                            );
-                            activations.push(YogaActivationPeriod {
-                                mahadasha_lord: maha.lord,
-                                antardasha_lord: Some(antar.lord),
-                                start_year: antar.start_time.year(),
-                                end_year: antar.end_time.year(),
-                                period_summary: summary,
-                            });
-                        }
-                    }
-                }
-                activations.truncate(6);
-                yoga.activation_periods = activations;
-            }
+            Self::attach_dasha_activations_with_timeline(&timeline, yogas);
         }
     }
 
-    fn get_rules() -> Vec<YogaRule> {
-        let mut rules = Vec::new();
+    /// Reuse a precomputed Vimshottari Dasha timeline (with at least 2 levels)
+    /// to attach up to 6 activation periods per Yoga.
+    pub(crate) fn attach_dasha_activations_with_timeline(
+        timeline: &[crate::analysis::dasha::DashaPeriod],
+        yogas: &mut [YogaResult],
+    ) {
+        use chrono::Datelike;
+        for yoga in yogas.iter_mut() {
+            if yoga.planets_involved.is_empty() {
+                continue;
+            }
+            let mut activations = Vec::with_capacity(6);
+            'periods: for maha in timeline {
+                let maha_involved = yoga.planets_involved.contains(&maha.lord);
+                for antar in &maha.sub_dashas {
+                    let antar_involved = yoga.planets_involved.contains(&antar.lord);
+                    if maha_involved || antar_involved {
+                        let summary = format!(
+                            "{:?} Mahadasha / {:?} Antardasha ({:04}~{:04})",
+                            maha.lord,
+                            antar.lord,
+                            antar.start_time.year(),
+                            antar.end_time.year()
+                        );
+                        activations.push(YogaActivationPeriod {
+                            mahadasha_lord: maha.lord,
+                            antardasha_lord: Some(antar.lord),
+                            start_year: antar.start_time.year(),
+                            end_year: antar.end_time.year(),
+                            period_summary: summary,
+                        });
+                        if activations.len() == 6 {
+                            break 'periods;
+                        }
+                    }
+                }
+            }
+            yoga.activation_periods = activations;
+        }
+    }
 
-        // 1. Gaja Kesari
-        rules.push(YogaRule {
-            name: "Gaja Kesari Yoga".to_string(),
-            yoga_type: YogaType::GajaKesari,
-            description: "Jupiter in Kendra from Moon. Wisdom, virtue, reputation.".to_string(),
-            condition: YogaCondition::KendraRelationship(VedicPlanet::Jupiter, VedicPlanet::Moon),
-        });
+    fn get_rules() -> &'static [YogaRule] {
+        static RULES: std::sync::OnceLock<Vec<YogaRule>> = std::sync::OnceLock::new();
+        RULES.get_or_init(|| {
+            let mut rules = Vec::new();
 
-        // 2. Budhaditya
-        rules.push(YogaRule {
-            name: "Budhaditya Yoga".to_string(),
-            yoga_type: YogaType::Budhaditya,
-            description: "Sun and Mercury conjunction. Intelligence and communication skills."
-                .to_string(),
-            condition: YogaCondition::Conjunction(VedicPlanet::Sun, VedicPlanet::Mercury),
-        });
+            // 1. Gaja Kesari
+            rules.push(YogaRule {
+                name: "Gaja Kesari Yoga".to_string(),
+                yoga_type: YogaType::GajaKesari,
+                description: "Jupiter in Kendra from Moon. Wisdom, virtue, reputation.".to_string(),
+                condition: YogaCondition::KendraRelationship(
+                    VedicPlanet::Jupiter,
+                    VedicPlanet::Moon,
+                ),
+            });
 
-        // 3. Dharma-Karma Adhipati (9th and 10th Lords)
-        rules.push(YogaRule {
-            name: "Dharma-Karma Adhipati Yoga".to_string(),
-            yoga_type: YogaType::DharmaKarmaAdhipati,
-            description: "Connection of 9th and 10th Lords. Success.".to_string(),
-            condition: YogaCondition::LordConnection(9, 10),
-        });
+            // 2. Budhaditya
+            rules.push(YogaRule {
+                name: "Budhaditya Yoga".to_string(),
+                yoga_type: YogaType::Budhaditya,
+                description: "Sun and Mercury conjunction. Intelligence and communication skills."
+                    .to_string(),
+                condition: YogaCondition::Conjunction(VedicPlanet::Sun, VedicPlanet::Mercury),
+            });
 
-        // 4. Dhana Yogas
-        rules.push(YogaRule {
-            name: "Dhana Yoga (2 in 11)".to_string(),
-            yoga_type: YogaType::DhanaYoga,
-            description: "2nd Lord in 11th House. Wealth.".to_string(),
-            condition: YogaCondition::LordPlacement(2, 11),
-        });
+            // 3. Dharma-Karma Adhipati (9th and 10th Lords)
+            rules.push(YogaRule {
+                name: "Dharma-Karma Adhipati Yoga".to_string(),
+                yoga_type: YogaType::DharmaKarmaAdhipati,
+                description: "Connection of 9th and 10th Lords. Success.".to_string(),
+                condition: YogaCondition::LordConnection(9, 10),
+            });
 
-        rules.push(YogaRule {
-            name: "Dhana Yoga (11 in 2)".to_string(),
-            yoga_type: YogaType::DhanaYoga,
-            description: "11th Lord in 2nd House. Wealth.".to_string(),
-            condition: YogaCondition::LordPlacement(11, 2),
-        });
+            // 4. Dhana Yogas
+            rules.push(YogaRule {
+                name: "Dhana Yoga (2 in 11)".to_string(),
+                yoga_type: YogaType::DhanaYoga,
+                description: "2nd Lord in 11th House. Wealth.".to_string(),
+                condition: YogaCondition::LordPlacement(2, 11),
+            });
 
-        // 5. Raja Yogas (Kendra + Trikona Lords)
-        let kendras = [1, 4, 7, 10];
-        let trikonas = [1, 5, 9];
-        for &k in &kendras {
-            for &t in &trikonas {
-                if k == t {
-                    continue;
-                } // Skip 1-1
+            rules.push(YogaRule {
+                name: "Dhana Yoga (11 in 2)".to_string(),
+                yoga_type: YogaType::DhanaYoga,
+                description: "11th Lord in 2nd House. Wealth.".to_string(),
+                condition: YogaCondition::LordPlacement(11, 2),
+            });
+
+            // 5. Raja Yogas (Kendra + Trikona Lords)
+            let kendras = [1, 4, 7, 10];
+            let trikonas = [1, 5, 9];
+            for &k in &kendras {
+                for &t in &trikonas {
+                    if k == t {
+                        continue;
+                    } // Skip 1-1
+                    rules.push(YogaRule {
+                        name: format!("Raja Yoga (L{} & L{})", k, t),
+                        yoga_type: YogaType::RajaYoga,
+                        description: format!(
+                            "Connection of Kendra Lord ({}) and Trikona Lord ({}).",
+                            k, t
+                        ),
+                        condition: YogaCondition::LordConnection(k, t),
+                    });
+                }
+            }
+
+            // 6. Sunapha / Anapha
+            rules.push(YogaRule {
+                name: "Sunapha Yoga".to_string(),
+                yoga_type: YogaType::Sunapha,
+                description: "Planets in 2nd from Moon (excluding Sun/Nodes).".to_string(),
+                condition: YogaCondition::SunaphaLogic {
+                    from: VedicPlanet::Moon,
+                    exclude: vec![VedicPlanet::Sun, VedicPlanet::Rahu, VedicPlanet::Ketu],
+                },
+            });
+
+            rules.push(YogaRule {
+                name: "Anapha Yoga".to_string(),
+                yoga_type: YogaType::Anapha,
+                description: "Planets in 12th from Moon (excluding Sun/Nodes).".to_string(),
+                condition: YogaCondition::AnaphaLogic {
+                    from: VedicPlanet::Moon,
+                    exclude: vec![VedicPlanet::Sun, VedicPlanet::Rahu, VedicPlanet::Ketu],
+                },
+            });
+
+            // 7. Pancha Mahapurusha Yogas
+            let mahapurusha_planets = [
+                (VedicPlanet::Mars, "Ruchaka Yoga", "Courage and strength"),
+                (VedicPlanet::Mercury, "Bhadra Yoga", "Intelligence"),
+                (VedicPlanet::Jupiter, "Hamsa Yoga", "Wisdom"),
+                (VedicPlanet::Venus, "Malavya Yoga", "Comforts"),
+                (VedicPlanet::Saturn, "Sasa Yoga", "Authority"),
+            ];
+            for (p, name, desc) in mahapurusha_planets {
                 rules.push(YogaRule {
-                    name: format!("Raja Yoga (L{} & L{})", k, t),
-                    yoga_type: YogaType::RajaYoga,
-                    description: format!(
-                        "Connection of Kendra Lord ({}) and Trikona Lord ({}).",
-                        k, t
-                    ),
-                    condition: YogaCondition::LordConnection(k, t),
+                    name: name.to_string(),
+                    yoga_type: YogaType::PanchaMahapurusha,
+                    description: desc.to_string(),
+                    condition: YogaCondition::PanchaMahapurushaCheck(p),
                 });
             }
-        }
 
-        // 6. Sunapha / Anapha
-        rules.push(YogaRule {
-            name: "Sunapha Yoga".to_string(),
-            yoga_type: YogaType::Sunapha,
-            description: "Planets in 2nd from Moon (excluding Sun/Nodes).".to_string(),
-            condition: YogaCondition::SunaphaLogic {
-                from: VedicPlanet::Moon,
-                exclude: vec![VedicPlanet::Sun, VedicPlanet::Rahu, VedicPlanet::Ketu],
-            },
-        });
+            // 8. Neecha Bhanga
+            // We add rules for each planet potentially
+            let planets = [
+                VedicPlanet::Sun,
+                VedicPlanet::Moon,
+                VedicPlanet::Mars,
+                VedicPlanet::Mercury,
+                VedicPlanet::Jupiter,
+                VedicPlanet::Venus,
+                VedicPlanet::Saturn,
+            ];
+            for p in planets {
+                rules.push(YogaRule {
+                    name: format!("Neecha Bhanga ({:?})", p),
+                    yoga_type: YogaType::NeechaBhanga,
+                    description: "Cancellation of debilitation.".to_string(),
+                    condition: YogaCondition::NeechaBhangaCheck(p),
+                });
+            }
 
-        rules.push(YogaRule {
-            name: "Anapha Yoga".to_string(),
-            yoga_type: YogaType::Anapha,
-            description: "Planets in 12th from Moon (excluding Sun/Nodes).".to_string(),
-            condition: YogaCondition::AnaphaLogic {
-                from: VedicPlanet::Moon,
-                exclude: vec![VedicPlanet::Sun, VedicPlanet::Rahu, VedicPlanet::Ketu],
-            },
-        });
-
-        // 7. Pancha Mahapurusha Yogas
-        let mahapurusha_planets = [
-            (VedicPlanet::Mars, "Ruchaka Yoga", "Courage and strength"),
-            (VedicPlanet::Mercury, "Bhadra Yoga", "Intelligence"),
-            (VedicPlanet::Jupiter, "Hamsa Yoga", "Wisdom"),
-            (VedicPlanet::Venus, "Malavya Yoga", "Comforts"),
-            (VedicPlanet::Saturn, "Sasa Yoga", "Authority"),
-        ];
-        for (p, name, desc) in mahapurusha_planets {
+            // 9. Parivartana (with classification)
+            // This will be handled specially in check_yogas
             rules.push(YogaRule {
-                name: name.to_string(),
-                yoga_type: YogaType::PanchaMahapurusha,
-                description: desc.to_string(),
-                condition: YogaCondition::PanchaMahapurushaCheck(p),
+                name: "Parivartana Yoga".to_string(),
+                yoga_type: YogaType::Parivartana,
+                description: "Exchange of House Lords.".to_string(),
+                condition: YogaCondition::ParivartanaCheck,
             });
-        }
 
-        // 8. Neecha Bhanga
-        // We add rules for each planet potentially
-        let planets = [
-            VedicPlanet::Sun,
-            VedicPlanet::Moon,
-            VedicPlanet::Mars,
-            VedicPlanet::Mercury,
-            VedicPlanet::Jupiter,
-            VedicPlanet::Venus,
-            VedicPlanet::Saturn,
-        ];
-        for p in planets {
+            // 10. Kemadruma Yoga (No planets flanking Moon)
             rules.push(YogaRule {
-                name: format!("Neecha Bhanga ({:?})", p),
-                yoga_type: YogaType::NeechaBhanga,
-                description: "Cancellation of debilitation.".to_string(),
-                condition: YogaCondition::NeechaBhangaCheck(p),
+                name: "Kemadruma Yoga".to_string(),
+                yoga_type: YogaType::Kemadruma,
+                description:
+                    "Moon isolated with no planets in 2nd or 12th houses. Poverty, hardship."
+                        .to_string(),
+                condition: YogaCondition::KemadrumaCheck,
             });
-        }
 
-        // 9. Parivartana (with classification)
-        // This will be handled specially in check_yogas
-        rules.push(YogaRule {
-            name: "Parivartana Yoga".to_string(),
-            yoga_type: YogaType::Parivartana,
-            description: "Exchange of House Lords.".to_string(),
-            condition: YogaCondition::ParivartanaCheck,
-        });
+            // 11. Vipareeta Raja Yoga (Lord of dusthana in another dusthana)
+            rules.push(YogaRule {
+                name: "Vipareeta Raja Yoga".to_string(),
+                yoga_type: YogaType::VipareetaRajaYoga,
+                description:
+                    "Lord of 6th, 8th, or 12th house in another dusthana. Vice becomes virtue."
+                        .to_string(),
+                condition: YogaCondition::VipareetaRajaYogaCheck,
+            });
 
-        // 10. Kemadruma Yoga (No planets flanking Moon)
-        rules.push(YogaRule {
-            name: "Kemadruma Yoga".to_string(),
-            yoga_type: YogaType::Kemadruma,
-            description: "Moon isolated with no planets in 2nd or 12th houses. Poverty, hardship."
-                .to_string(),
-            condition: YogaCondition::KemadrumaCheck,
-        });
-
-        // 11. Vipareeta Raja Yoga (Lord of dusthana in another dusthana)
-        rules.push(YogaRule {
-            name: "Vipareeta Raja Yoga".to_string(),
-            yoga_type: YogaType::VipareetaRajaYoga,
-            description:
-                "Lord of 6th, 8th, or 12th house in another dusthana. Vice becomes virtue."
+            // 12. Harsha Yoga (6th lord in 6th house)
+            rules.push(YogaRule {
+                name: "Harsha Yoga".to_string(),
+                yoga_type: YogaType::Harsha,
+                description: "Lord of 6th house in 6th house. Victory over enemies, good health."
                     .to_string(),
-            condition: YogaCondition::VipareetaRajaYogaCheck,
-        });
+                condition: YogaCondition::HarshaYogaCheck,
+            });
 
-        // 12. Harsha Yoga (6th lord in 6th house)
-        rules.push(YogaRule {
-            name: "Harsha Yoga".to_string(),
-            yoga_type: YogaType::Harsha,
-            description: "Lord of 6th house in 6th house. Victory over enemies, good health."
-                .to_string(),
-            condition: YogaCondition::HarshaYogaCheck,
-        });
-
-        // 13. Sarala Yoga (8th lord in 8th house)
-        rules.push(YogaRule {
-            name: "Sarala Yoga".to_string(),
-            yoga_type: YogaType::Sarala,
-            description: "Lord of 8th house in 8th house. Long life, fearlessness, prosperity."
-                .to_string(),
-            condition: YogaCondition::SaralaYogaCheck,
-        });
-
-        // 14. Vimala Yoga (12th lord in 12th house)
-        rules.push(YogaRule {
-            name: "Vimala Yoga".to_string(),
-            yoga_type: YogaType::Vimala,
-            description:
-                "Lord of 12th house in 12th house. Spiritual liberation, charitable nature."
+            // 13. Sarala Yoga (8th lord in 8th house)
+            rules.push(YogaRule {
+                name: "Sarala Yoga".to_string(),
+                yoga_type: YogaType::Sarala,
+                description: "Lord of 8th house in 8th house. Long life, fearlessness, prosperity."
                     .to_string(),
-            condition: YogaCondition::VimalaYogaCheck,
-        });
+                condition: YogaCondition::SaralaYogaCheck,
+            });
 
-        // 15. Kala Sarpa Yoga
-        rules.push(YogaRule {
-            name: "Kala Sarpa Yoga".to_string(),
-            yoga_type: YogaType::KalaSarpa,
-            description: "All planets hemmed between Rahu and Ketu. Intense destiny.".to_string(),
-            condition: YogaCondition::KalaSarpaCheck,
-        });
+            // 14. Vimala Yoga (12th lord in 12th house)
+            rules.push(YogaRule {
+                name: "Vimala Yoga".to_string(),
+                yoga_type: YogaType::Vimala,
+                description:
+                    "Lord of 12th house in 12th house. Spiritual liberation, charitable nature."
+                        .to_string(),
+                condition: YogaCondition::VimalaYogaCheck,
+            });
 
-        // 16. Adhi Yoga
-        rules.push(YogaRule {
-            name: "Chandra Adhi Yoga".to_string(),
-            yoga_type: YogaType::Adhi,
-            description: "Benefics in 6th, 7th, 8th from Moon. Leadership and fame.".to_string(),
-            condition: YogaCondition::AdhiYogaCheck,
-        });
+            // 15. Kala Sarpa Yoga
+            rules.push(YogaRule {
+                name: "Kala Sarpa Yoga".to_string(),
+                yoga_type: YogaType::KalaSarpa,
+                description: "All planets hemmed between Rahu and Ketu. Intense destiny."
+                    .to_string(),
+                condition: YogaCondition::KalaSarpaCheck,
+            });
 
-        // 17. Vasumathi Yoga
-        rules.push(YogaRule {
-            name: "Vasumathi Yoga".to_string(),
-            yoga_type: YogaType::Vasumathi,
-            description: "Benefics in Upachaya houses (3, 6, 10, 11). Prosperity.".to_string(),
-            condition: YogaCondition::VasumathiYogaCheck,
-        });
+            // 16. Adhi Yoga
+            rules.push(YogaRule {
+                name: "Chandra Adhi Yoga".to_string(),
+                yoga_type: YogaType::Adhi,
+                description: "Benefics in 6th, 7th, 8th from Moon. Leadership and fame."
+                    .to_string(),
+                condition: YogaCondition::AdhiYogaCheck,
+            });
 
-        // 18. Sakata Yoga
-        rules.push(YogaRule {
-            name: "Sakata Yoga".to_string(),
-            yoga_type: YogaType::Sakata,
-            description: "Moon in 6th, 8th, or 12th from Jupiter. Financial ups and downs."
-                .to_string(),
-            condition: YogaCondition::SakataYogaCheck,
-        });
+            // 17. Vasumathi Yoga
+            rules.push(YogaRule {
+                name: "Vasumathi Yoga".to_string(),
+                yoga_type: YogaType::Vasumathi,
+                description: "Benefics in Upachaya houses (3, 6, 10, 11). Prosperity.".to_string(),
+                condition: YogaCondition::VasumathiYogaCheck,
+            });
 
-        rules
+            // 18. Sakata Yoga
+            rules.push(YogaRule {
+                name: "Sakata Yoga".to_string(),
+                yoga_type: YogaType::Sakata,
+                description: "Moon in 6th, 8th, or 12th from Jupiter. Financial ups and downs."
+                    .to_string(),
+                condition: YogaCondition::SakataYogaCheck,
+            });
+
+            rules
+        })
     }
 
     /// Find and classify all Parivartana Yoga exchanges
@@ -564,8 +601,7 @@ impl YogaEngine {
                             let mut valid_planets_count = 0;
                             for pl in &planets {
                                 if let Some(pos) = chart.planets.iter().find(|p| p.planet == *pl) {
-                                    let avastha = AvasthaEngine::calculate(pos, chart);
-                                    total_avastha += avastha.score;
+                                    total_avastha += Self::avastha_score(chart, pos);
                                     valid_planets_count += 1;
                                 }
                             }
@@ -990,8 +1026,7 @@ impl YogaEngine {
                             });
 
                             // 4. Shadbala strength calculation
-                            let shadbala = StrengthEngine::calculate(lord_pos, chart);
-                            let strength_score = shadbala.total_score;
+                            let strength_score = Self::shadbala_score(chart, lord_pos);
 
                             // Too weak planet cannot reverse evil into good
                             if strength_score < 80.0 {
@@ -1299,8 +1334,7 @@ impl YogaEngine {
         let mut valid_planets_count = 0;
         for pl in &all_planets {
             if let Some(pos) = chart.planets.iter().find(|p| p.planet == *pl) {
-                let avastha = AvasthaEngine::calculate(pos, chart);
-                total_avastha += avastha.score;
+                total_avastha += Self::avastha_score(chart, pos);
                 valid_planets_count += 1;
             }
         }

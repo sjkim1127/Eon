@@ -53,7 +53,9 @@ impl AshtakavargaEngine {
         let mut points = [0u8; 12];
         let mut pav = [[false; 8]; 12];
 
-        let refs: Vec<_> = [
+        let mut refs = [(VedicPlanet::Sun, 0u8); 8];
+        let mut ref_len = 0usize;
+        for planet in [
             VedicPlanet::Sun,
             VedicPlanet::Moon,
             VedicPlanet::Mars,
@@ -61,23 +63,22 @@ impl AshtakavargaEngine {
             VedicPlanet::Jupiter,
             VedicPlanet::Venus,
             VedicPlanet::Saturn,
-        ]
-        .into_iter()
-        .filter_map(|planet| {
-            chart
+        ] {
+            if let Some(p) = chart
                 .planets
                 .iter()
                 .find(|p| p.planet == planet && (1..=12).contains(&p.rasi))
-                .map(|p| (planet, p.rasi))
-        })
-        .chain(
-            (1..=12)
-                .contains(&chart.ascendant.rasi)
-                .then_some((VedicPlanet::Ascendant, chart.ascendant.rasi)),
-        )
-        .collect();
+            {
+                refs[ref_len] = (planet, p.rasi);
+                ref_len += 1;
+            }
+        }
+        if (1..=12).contains(&chart.ascendant.rasi) {
+            refs[ref_len] = (VedicPlanet::Ascendant, chart.ascendant.rasi);
+            ref_len += 1;
+        }
 
-        for (ref_planet, ref_rasi) in refs {
+        for &(ref_planet, ref_rasi) in &refs[..ref_len] {
             let kakshya_idx = match ref_planet {
                 VedicPlanet::Saturn => 0,
                 VedicPlanet::Jupiter => 1,

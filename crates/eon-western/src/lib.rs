@@ -375,7 +375,7 @@ pub fn calculate_essential_dignities(planets: &[WesternPlanetData]) -> Vec<Essen
     // Neptune: Domicile Pisces(11), Exaltation Cancer(3), Detriment Virgo(5), Fall Capricorn(9)
     // Pluto: Domicile Scorpio(7), Exaltation Aries(0), Detriment Taurus(1), Fall Libra(6)
 
-    let mut result = Vec::new();
+    let mut result = Vec::with_capacity(planets.len());
 
     for p in planets {
         if matches!(
@@ -500,7 +500,7 @@ pub fn calculate_house_rulerships(
     houses: &[WesternHouseData],
     planets: &[WesternPlanetData],
 ) -> Vec<HouseRulershipInfo> {
-    let mut result = Vec::new();
+    let mut result = Vec::with_capacity(houses.len());
 
     for h in houses {
         let ruler = available_ruler(h.sign_index, planets);
@@ -629,38 +629,220 @@ pub fn calculate_arabian_parts(
     ]
 }
 
-/// Geometric Aspect Pattern Detection Engine
-pub fn detect_aspect_patterns(
+fn has_aspect_between(
+    aspects: &[WesternAspectData],
+    aspect_type: AspectType,
+    a: &str,
+    b: &str,
+) -> bool {
+    aspects.iter().any(|asp| {
+        asp.aspect_type == aspect_type
+            && ((asp.body_a_name == a && asp.body_b_name == b)
+                || (asp.body_a_name == b && asp.body_b_name == a))
+    })
+}
+
+fn build_apex_pattern(kind: AspectPatternType, p1: &str, p2: &str, p3: &str) -> AspectPatternData {
+    match kind {
+        AspectPatternType::TSquare => AspectPatternData {
+            pattern_type: AspectPatternType::TSquare,
+            name: "T-Square".to_string(),
+            name_kr: "T-Square (Dynamic Tension)".to_string(),
+            planets: vec![p1.to_string(), p2.to_string(), p3.to_string()],
+            interpretation: format!(
+                "In opposition between {} and {}, Apex planet {} introduces square tension driving intense ambition and dynamic breakthrough.",
+                p1, p2, p3
+            ),
+        },
+        AspectPatternType::Yod => AspectPatternData {
+            pattern_type: AspectPatternType::Yod,
+            name: "Yod".to_string(),
+            name_kr: "Yod (Finger of Fate)".to_string(),
+            planets: vec![p1.to_string(), p2.to_string(), p3.to_string()],
+            interpretation: format!(
+                "With {} and {} forming a 60-degree sextile base, Apex planet {} directs 150-degree quincunx adjustments toward a distinct destined calling.",
+                p1, p2, p3
+            ),
+        },
+        _ => unreachable!(),
+    }
+}
+
+fn push_apex_patterns(
+    patterns: &mut Vec<AspectPatternData>,
+    aspects: &[WesternAspectData],
+    planets: &[WesternPlanetData],
+    names: &[&str],
+    adj: &[u64; 64],
+    base_type: AspectType,
+    kind: AspectPatternType,
+) {
+    let name_index = |s: &str| names.iter().position(|&n| n == s);
+    for a in aspects {
+        if a.aspect_type != base_type {
+            continue;
+        }
+        let p1 = &a.body_a_name;
+        let p2 = &a.body_b_name;
+        let (Some(ia), Some(ib)) = (name_index(p1), name_index(p2)) else {
+            continue;
+        };
+        let common = adj[ia] & adj[ib];
+        if common == 0 {
+            continue;
+        }
+        for (ic, p3_data) in planets.iter().enumerate() {
+            if (common & (1u64 << ic)) == 0 {
+                continue;
+            }
+            let p3 = &p3_data.name;
+            if p3 == p1 || p3 == p2 {
+                continue;
+            }
+            patterns.push(build_apex_pattern(kind, p1, p2, p3));
+        }
+    }
+}
+
+fn detect_aspect_patterns_slice(
     planets: &[WesternPlanetData],
     aspects: &[WesternAspectData],
 ) -> Vec<AspectPatternData> {
     let mut patterns = Vec::new();
 
-    // 1. Grand Trine (3 planets forming 3 Trines with each other)
     for i in 0..planets.len() {
         for j in (i + 1)..planets.len() {
             for k in (j + 1)..planets.len() {
                 let p1 = &planets[i].name;
                 let p2 = &planets[j].name;
                 let p3 = &planets[k].name;
+                if has_aspect_between(aspects, AspectType::Trine, p1, p2)
+                    && has_aspect_between(aspects, AspectType::Trine, p2, p3)
+                    && has_aspect_between(aspects, AspectType::Trine, p3, p1)
+                {
+                    patterns.push(AspectPatternData {
+                        pattern_type: AspectPatternType::GrandTrine,
+                        name: "Grand Trine".to_string(),
+                        name_kr: "Grand Trine (Harmonious Flow)".to_string(),
+                        planets: vec![p1.clone(), p2.clone(), p3.clone()],
+                        interpretation: format!(
+                            "{} - {} - {} form a 120-degree grand trine, promoting harmonious creative flow and natural talents.",
+                            p1, p2, p3
+                        ),
+                    });
+                }
+            }
+        }
+    }
 
-                let has_trine_12 = aspects.iter().any(|a| {
-                    a.aspect_type == AspectType::Trine
-                        && ((&a.body_a_name == p1 && &a.body_b_name == p2)
-                            || (&a.body_a_name == p2 && &a.body_b_name == p1))
-                });
-                let has_trine_23 = aspects.iter().any(|a| {
-                    a.aspect_type == AspectType::Trine
-                        && ((&a.body_a_name == p2 && &a.body_b_name == p3)
-                            || (&a.body_a_name == p3 && &a.body_b_name == p2))
-                });
-                let has_trine_31 = aspects.iter().any(|a| {
-                    a.aspect_type == AspectType::Trine
-                        && ((&a.body_a_name == p3 && &a.body_b_name == p1)
-                            || (&a.body_a_name == p1 && &a.body_b_name == p3))
-                });
+    for (base_type, apex_type, kind) in [
+        (
+            AspectType::Opposition,
+            AspectType::Square,
+            AspectPatternType::TSquare,
+        ),
+        (
+            AspectType::Sextile,
+            AspectType::Quincunx,
+            AspectPatternType::Yod,
+        ),
+    ] {
+        for a in aspects {
+            if a.aspect_type != base_type {
+                continue;
+            }
+            let p1 = &a.body_a_name;
+            let p2 = &a.body_b_name;
+            for p3_data in planets {
+                let p3 = &p3_data.name;
+                if p3 == p1 || p3 == p2 {
+                    continue;
+                }
+                if has_aspect_between(aspects, apex_type, p1, p3)
+                    && has_aspect_between(aspects, apex_type, p2, p3)
+                {
+                    patterns.push(build_apex_pattern(kind, p1, p2, p3));
+                }
+            }
+        }
+    }
 
-                if has_trine_12 && has_trine_23 && has_trine_31 {
+    patterns
+}
+
+/// Geometric Aspect Pattern Detection Engine
+pub fn detect_aspect_patterns(
+    planets: &[WesternPlanetData],
+    aspects: &[WesternAspectData],
+) -> Vec<AspectPatternData> {
+    const MAX_BODIES: usize = 64;
+    let mut names = [""; MAX_BODIES];
+    let mut name_len = 0usize;
+
+    for p in planets {
+        if name_len >= MAX_BODIES || names[..name_len].contains(&p.name.as_str()) {
+            return detect_aspect_patterns_slice(planets, aspects);
+        }
+        names[name_len] = p.name.as_str();
+        name_len += 1;
+    }
+
+    let mut trine = [0u64; MAX_BODIES];
+    let mut square = [0u64; MAX_BODIES];
+    let mut quincunx = [0u64; MAX_BODIES];
+
+    fn intern_name<'a, const N: usize>(
+        names: &mut [&'a str; N],
+        name_len: &mut usize,
+        s: &'a str,
+    ) -> Option<usize> {
+        if let Some(pos) = names[..*name_len].iter().position(|&n| n == s) {
+            return Some(pos);
+        }
+        if *name_len >= N {
+            return None;
+        }
+        let idx = *name_len;
+        names[idx] = s;
+        *name_len += 1;
+        Some(idx)
+    }
+
+    for a in aspects {
+        let mask = match a.aspect_type {
+            AspectType::Trine => &mut trine,
+            AspectType::Square => &mut square,
+            AspectType::Quincunx => &mut quincunx,
+            _ => continue,
+        };
+        let (Some(ia), Some(ib)) = (
+            intern_name(&mut names, &mut name_len, &a.body_a_name),
+            intern_name(&mut names, &mut name_len, &a.body_b_name),
+        ) else {
+            return detect_aspect_patterns_slice(planets, aspects);
+        };
+        mask[ia] |= 1u64 << ib;
+        mask[ib] |= 1u64 << ia;
+    }
+
+    let mut patterns = Vec::new();
+
+    // 1. Grand Trine (3 planets forming 3 Trines with each other)
+    for i in 0..planets.len() {
+        let ti = trine[i];
+        if ti == 0 {
+            continue;
+        }
+        for j in (i + 1)..planets.len() {
+            if (ti & (1u64 << j)) == 0 {
+                continue;
+            }
+            let pair_trine = ti & trine[j];
+            for k in (j + 1)..planets.len() {
+                if (pair_trine & (1u64 << k)) != 0 {
+                    let p1 = &planets[i].name;
+                    let p2 = &planets[j].name;
+                    let p3 = &planets[k].name;
                     patterns.push(AspectPatternData {
                         pattern_type: AspectPatternType::GrandTrine,
                         name: "Grand Trine".to_string(),
@@ -677,82 +859,26 @@ pub fn detect_aspect_patterns(
     }
 
     // 2. T-Square (2 planets in Opposition, both forming Square to a 3rd Apex planet)
-    for a in aspects {
-        if a.aspect_type == AspectType::Opposition {
-            let p1 = &a.body_a_name;
-            let p2 = &a.body_b_name;
-
-            for p3_data in planets {
-                let p3 = &p3_data.name;
-                if p3 == p1 || p3 == p2 {
-                    continue;
-                }
-
-                let sq1 = aspects.iter().any(|asp| {
-                    asp.aspect_type == AspectType::Square
-                        && ((&asp.body_a_name == p1 && &asp.body_b_name == p3)
-                            || (&asp.body_a_name == p3 && &asp.body_b_name == p1))
-                });
-                let sq2 = aspects.iter().any(|asp| {
-                    asp.aspect_type == AspectType::Square
-                        && ((&asp.body_a_name == p2 && &asp.body_b_name == p3)
-                            || (&asp.body_a_name == p3 && &asp.body_b_name == p2))
-                });
-
-                if sq1 && sq2 {
-                    patterns.push(AspectPatternData {
-                        pattern_type: AspectPatternType::TSquare,
-                        name: "T-Square".to_string(),
-                        name_kr: "T-Square (Dynamic Tension)".to_string(),
-                        planets: vec![p1.clone(), p2.clone(), p3.clone()],
-                        interpretation: format!(
-                            "In opposition between {} and {}, Apex planet {} introduces square tension driving intense ambition and dynamic breakthrough.",
-                            p1, p2, p3
-                        ),
-                    });
-                }
-            }
-        }
-    }
+    push_apex_patterns(
+        &mut patterns,
+        aspects,
+        planets,
+        &names[..name_len],
+        &square,
+        AspectType::Opposition,
+        AspectPatternType::TSquare,
+    );
 
     // 3. Yod (Finger of God: 2 planets in Sextile, both forming Quincunx to a 3rd Apex planet)
-    for a in aspects {
-        if a.aspect_type == AspectType::Sextile {
-            let p1 = &a.body_a_name;
-            let p2 = &a.body_b_name;
-
-            for p3_data in planets {
-                let p3 = &p3_data.name;
-                if p3 == p1 || p3 == p2 {
-                    continue;
-                }
-
-                let q1 = aspects.iter().any(|asp| {
-                    asp.aspect_type == AspectType::Quincunx
-                        && ((&asp.body_a_name == p1 && &asp.body_b_name == p3)
-                            || (&asp.body_a_name == p3 && &asp.body_b_name == p1))
-                });
-                let q2 = aspects.iter().any(|asp| {
-                    asp.aspect_type == AspectType::Quincunx
-                        && ((&asp.body_a_name == p2 && &asp.body_b_name == p3)
-                            || (&asp.body_a_name == p3 && &asp.body_b_name == p2))
-                });
-
-                if q1 && q2 {
-                    patterns.push(AspectPatternData {
-                        pattern_type: AspectPatternType::Yod,
-                        name: "Yod".to_string(),
-                        name_kr: "Yod (Finger of Fate)".to_string(),
-                        planets: vec![p1.clone(), p2.clone(), p3.clone()],
-                        interpretation: format!(
-                            "With {} and {} forming a 60-degree sextile base, Apex planet {} directs 150-degree quincunx adjustments toward a distinct destined calling.",
-                            p1, p2, p3
-                        ),
-                    });
-                }
-            }
-        }
-    }
+    push_apex_patterns(
+        &mut patterns,
+        aspects,
+        planets,
+        &names[..name_len],
+        &quincunx,
+        AspectType::Sextile,
+        AspectPatternType::Yod,
+    );
 
     patterns
 }
@@ -965,7 +1091,7 @@ pub fn calculate_western(
         .collect();
 
     // 3. Assemble 12 House data list
-    let mut houses = Vec::new();
+    let mut houses = Vec::with_capacity(12);
     for i in 0..12 {
         let cusp = cusps[i];
         let sign_index = (cusp / 30.0).floor() as usize;
@@ -979,8 +1105,7 @@ pub fn calculate_western(
     }
 
     // 4. Calculate Major/Minor Aspects and Applying/Separating dynamics
-    let mut aspects = Vec::new();
-    let aspect_types = vec![
+    const ASPECT_TYPES: [AspectType; 11] = [
         AspectType::Conjunction,
         AspectType::Sextile,
         AspectType::Square,
@@ -994,22 +1119,23 @@ pub fn calculate_western(
         AspectType::Biquintile,
     ];
 
-    let mut aspect_bodies = planets
-        .iter()
-        .map(|p| (p.name.clone(), p.longitude, p.speed))
-        .collect::<Vec<_>>();
-    aspect_bodies.push(("ASC".to_string(), asc, 0.0));
-    aspect_bodies.push(("MC".to_string(), mc, 0.0));
+    let mut aspects = Vec::with_capacity(64);
+    let mut aspect_bodies = Vec::with_capacity(planets.len() + 2);
+    for p in &planets {
+        aspect_bodies.push((p.name.as_str(), p.longitude, p.speed));
+    }
+    aspect_bodies.push(("ASC", asc, 0.0));
+    aspect_bodies.push(("MC", mc, 0.0));
 
     for i in 0..aspect_bodies.len() {
         for j in (i + 1)..aspect_bodies.len() {
-            let (ref name_a, long_a, speed_a) = aspect_bodies[i];
-            let (ref name_b, long_b, speed_b) = aspect_bodies[j];
+            let (name_a, long_a, speed_a) = aspect_bodies[i];
+            let (name_b, long_b, speed_b) = aspect_bodies[j];
 
             let signed_delta = (long_a - long_b + 540.0).rem_euclid(360.0) - 180.0;
             let angle = signed_delta.abs();
 
-            for &asp in &aspect_types {
+            for &asp in &ASPECT_TYPES {
                 let target = asp.angle();
                 let orb = (angle - target).abs();
                 if orb <= asp.standard_orb() {
@@ -1018,8 +1144,8 @@ pub fn calculate_western(
                     let dynamics = aspect_dynamics(angle, target, signed_delta, rel_speed);
 
                     aspects.push(WesternAspectData {
-                        body_a_name: name_a.clone(),
-                        body_b_name: name_b.clone(),
+                        body_a_name: name_a.to_string(),
+                        body_b_name: name_b.to_string(),
                         aspect_type: asp,
                         angle_diff: angle,
                         orb,
