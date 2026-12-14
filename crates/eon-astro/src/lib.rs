@@ -7,8 +7,11 @@
 //! Public APIs keep Swiss Ephemeris numbering (planet IDs, flag bits,
 //! house-system letters, sidereal modes) so callers are unaffected.
 
+mod cheb;
 mod ephemeris;
 mod frame;
+mod lunar;
+mod nutation;
 mod search;
 mod solar_terms;
 mod vsop87a;

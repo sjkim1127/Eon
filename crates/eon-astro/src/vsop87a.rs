@@ -15,9 +15,9 @@ static DATA: &[u8] = include_bytes!("../data/vsop87a.bin");
 const MAGIC: &[u8; 8] = b"VSOP87A\0";
 
 /// Days per Julian millennium in VSOP87.
-const DAYS_PER_MILLENNIUM: f64 = 365_250.0;
+pub(crate) const DAYS_PER_MILLENNIUM: f64 = 365_250.0;
 /// J2000.0 epoch (JD).
-const J2000_JD: f64 = 2_451_545.0;
+pub(crate) const J2000_JD: f64 = 2_451_545.0;
 /// ±0.5 day offset in Julian millennia, used by speed triplet evaluation.
 const DH: f64 = 0.5 / DAYS_PER_MILLENNIUM;
 
@@ -49,23 +49,23 @@ impl Planet {
     }
 }
 
-struct Series {
-    a: Vec<f64>,
-    b: Vec<f64>,
-    c: Vec<f64>,
+pub(crate) struct Series {
+    pub(crate) a: Vec<f64>,
+    pub(crate) b: Vec<f64>,
+    pub(crate) c: Vec<f64>,
 }
 
-struct PlanetTable {
-    axes: [[Series; 6]; 3],
+pub(crate) struct PlanetTable {
+    pub(crate) axes: [[Series; 6]; 3],
 }
 
-struct ShiftSeries {
-    cos_dh: Vec<f64>,
-    sin_dh: Vec<f64>,
+pub(crate) struct ShiftSeries {
+    pub(crate) cos_dh: Vec<f64>,
+    pub(crate) sin_dh: Vec<f64>,
 }
 
-struct ShiftTable {
-    axes: [[ShiftSeries; 6]; 3],
+pub(crate) struct ShiftTable {
+    pub(crate) axes: [[ShiftSeries; 6]; 3],
 }
 
 static EARTH_TABLE: OnceLock<PlanetTable> = OnceLock::new();
@@ -134,18 +134,11 @@ fn read_f64_vec(bytes: &[u8], cursor: &mut usize, count: usize, padded: usize) -
     out
 }
 
-fn decode_planet(planet: Planet) -> PlanetTable {
-    assert!(&DATA[..8] == MAGIC, "invalid vsop87a magic");
-    let offset_pos = 8 + (planet as usize) * 4;
-    let mut cursor = u32::from_le_bytes(
-        DATA[offset_pos..offset_pos + 4]
-            .try_into()
-            .expect("missing vsop87a offset"),
-    ) as usize;
-
+/// Decodes one planet's `3 x 6` VSOP87A `(a, b, c)` series block starting at `cursor`.
+pub(crate) fn decode_planet_block(bytes: &[u8], mut cursor: usize) -> PlanetTable {
     let axes = std::array::from_fn(|_| {
         std::array::from_fn(|_| {
-            let count = read_u32(DATA, &mut cursor) as usize;
+            let count = read_u32(bytes, &mut cursor) as usize;
             if count == 0 {
                 return Series {
                     a: Vec::new(),
@@ -154,9 +147,9 @@ fn decode_planet(planet: Planet) -> PlanetTable {
                 };
             }
             let padded = count.next_multiple_of(4);
-            let a = read_f64_vec(DATA, &mut cursor, count, padded);
-            let b = read_f64_vec(DATA, &mut cursor, count, padded);
-            let c = read_f64_vec(DATA, &mut cursor, count, padded);
+            let a = read_f64_vec(bytes, &mut cursor, count, padded);
+            let b = read_f64_vec(bytes, &mut cursor, count, padded);
+            let c = read_f64_vec(bytes, &mut cursor, count, padded);
             Series { a, b, c }
         })
     });
@@ -164,7 +157,18 @@ fn decode_planet(planet: Planet) -> PlanetTable {
     PlanetTable { axes }
 }
 
-fn build_shift_table(table: &PlanetTable) -> ShiftTable {
+fn decode_planet(planet: Planet) -> PlanetTable {
+    assert!(&DATA[..8] == MAGIC, "invalid vsop87a magic");
+    let offset_pos = 8 + (planet as usize) * 4;
+    let cursor = u32::from_le_bytes(
+        DATA[offset_pos..offset_pos + 4]
+            .try_into()
+            .expect("missing vsop87a offset"),
+    ) as usize;
+    decode_planet_block(DATA, cursor)
+}
+
+pub(crate) fn build_shift_table(table: &PlanetTable) -> ShiftTable {
     let axes = std::array::from_fn(|ax| {
         std::array::from_fn(|deg| {
             let c = &table.axes[ax][deg].c;
@@ -327,9 +331,8 @@ fn sum_cos_series_triplet(s: &Series, sh: &ShiftSeries, t: f64) -> [f64; 3] {
     ]
 }
 
-/// Heliocentric J2000 rectangular Earth position `(x, y, z)` in AU at `jde` (TT).
-pub(crate) fn earth_pos(jde: f64) -> (f64, f64, f64) {
-    let table = planet_table(Planet::Earth);
+#[inline(always)]
+pub(crate) fn eval_table_pos(table: &PlanetTable, jde: f64) -> (f64, f64, f64) {
     let t = t_millennia(jde);
     let tp = t_powers(t);
     let mut xyz = [0.0_f64; 3];
@@ -346,11 +349,12 @@ pub(crate) fn earth_pos(jde: f64) -> (f64, f64, f64) {
     (xyz[0], xyz[1], xyz[2])
 }
 
-/// Heliocentric J2000 Earth positions at `[jde - 0.5, jde, jde + 0.5]` in a
-/// single trigonometric pass. `result[1]` is bit-identical to [`earth_pos(jde)`].
-pub(crate) fn earth_pos_triplet(jde: f64) -> [(f64, f64, f64); 3] {
-    let table = planet_table(Planet::Earth);
-    let shift = shift_table(Planet::Earth);
+#[inline(always)]
+pub(crate) fn eval_table_pos_triplet(
+    table: &PlanetTable,
+    shift: &ShiftTable,
+    jde: f64,
+) -> [(f64, f64, f64); 3] {
     let t0 = t_millennia(jde);
     let tm = t_millennia(jde - 0.5);
     let tp = t_millennia(jde + 0.5);
@@ -381,6 +385,17 @@ pub(crate) fn earth_pos_triplet(jde: f64) -> [(f64, f64, f64); 3] {
     [(m[0], m[1], m[2]), (z[0], z[1], z[2]), (p[0], p[1], p[2])]
 }
 
+/// Heliocentric J2000 rectangular Earth position `(x, y, z)` in AU at `jde` (TT).
+pub(crate) fn earth_pos(jde: f64) -> (f64, f64, f64) {
+    eval_table_pos(planet_table(Planet::Earth), jde)
+}
+
+/// Heliocentric J2000 Earth positions at `[jde - 0.5, jde, jde + 0.5]` in a
+/// single trigonometric pass. `result[1]` is bit-identical to [`earth_pos(jde)`].
+pub(crate) fn earth_pos_triplet(jde: f64) -> [(f64, f64, f64); 3] {
+    eval_table_pos_triplet(planet_table(Planet::Earth), shift_table(Planet::Earth), jde)
+}
+
 /// Heliocentric J2000 Taylor jet (values and 1st–3rd derivatives with respect
 /// to Julian millennia `t`) at an epoch `t_epoch`.
 #[derive(Clone, Copy, Debug)]
@@ -407,6 +422,17 @@ impl PlanetJet {
     #[inline(always)]
     pub(crate) fn pos(&self) -> (f64, f64, f64) {
         (self.r[0], self.r[1], self.r[2])
+    }
+
+    #[cfg(test)]
+    pub(crate) fn bits(&self) -> ([u64; 3], [u64; 3], [u64; 3], [u64; 3], u64) {
+        (
+            self.r.map(f64::to_bits),
+            self.v1.map(f64::to_bits),
+            self.v2.map(f64::to_bits),
+            self.v3.map(f64::to_bits),
+            self.t_epoch.to_bits(),
+        )
     }
 }
 
@@ -578,9 +604,8 @@ fn sum_jet_series_triplet(s: &Series, sh: &ShiftSeries, t: f64) -> ([f64; 4], [f
     (jm, j0, jp)
 }
 
-/// Computes `planet`'s heliocentric J2000 Taylor jet at `jde` (TT) in one pass.
-pub(crate) fn planet_jet(planet: Planet, jde: f64) -> PlanetJet {
-    let table = planet_table(planet);
+#[inline(always)]
+pub(crate) fn eval_table_jet(table: &PlanetTable, jde: f64) -> PlanetJet {
     let t = t_millennia(jde);
     let tp = t_powers(t);
     let mut jet = PlanetJet {
@@ -610,11 +635,12 @@ pub(crate) fn planet_jet(planet: Planet, jde: f64) -> PlanetJet {
     jet
 }
 
-/// Computes `planet`'s heliocentric J2000 Taylor jets at `[jde - 0.5, jde, jde + 0.5]`
-/// in a single trigonometric pass. `result[1]` is bit-identical to [`planet_jet(planet, jde)`].
-pub(crate) fn planet_jet_triplet(planet: Planet, jde: f64) -> [PlanetJet; 3] {
-    let table = planet_table(planet);
-    let shift = shift_table(planet);
+#[inline(always)]
+pub(crate) fn eval_table_jet_triplet(
+    table: &PlanetTable,
+    shift: &ShiftTable,
+    jde: f64,
+) -> [PlanetJet; 3] {
     let tm = t_millennia(jde - 0.5);
     let t0 = t_millennia(jde);
     let tp = t_millennia(jde + 0.5);
@@ -681,6 +707,17 @@ pub(crate) fn planet_jet_triplet(planet: Planet, jde: f64) -> [PlanetJet; 3] {
     }
 
     [jm, j0, jp]
+}
+
+/// Computes `planet`'s heliocentric J2000 Taylor jet at `jde` (TT) in one pass.
+pub(crate) fn planet_jet(planet: Planet, jde: f64) -> PlanetJet {
+    eval_table_jet(planet_table(planet), jde)
+}
+
+/// Computes `planet`'s heliocentric J2000 Taylor jets at `[jde - 0.5, jde, jde + 0.5]`
+/// in a single trigonometric pass. `result[1]` is bit-identical to [`planet_jet(planet, jde)`].
+pub(crate) fn planet_jet_triplet(planet: Planet, jde: f64) -> [PlanetJet; 3] {
+    eval_table_jet_triplet(planet_table(planet), shift_table(planet), jde)
 }
 
 /// Ensures `PI` stays referenced cleanly if constants change.
