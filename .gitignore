@@ -26,5 +26,7 @@ Thumbs.db
 # AI local storage and state
 .gemini/
 .agent/
+.agents/
+.claude/worktrees/
+.claude/settings.local.json
 __pycache__/
-.vercel

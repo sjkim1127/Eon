@@ -2,6 +2,7 @@
 name = "eon-cli"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 description = "Eon: High-Performance CLI & AI Agent Interface for the 8-Engine Destiny Platform"
@@ -25,3 +26,6 @@ eon-numerology = { workspace = true }
 eon-western = { workspace = true }
 eon-qimen = { workspace = true }
 eon-saju = { workspace = true }
+
+[lints]
+workspace = true

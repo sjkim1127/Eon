@@ -2,6 +2,7 @@
 name = "eon-zwds"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 description = "Eon: Zi Wei Dou Shu (紫微斗數) Engine — Purple Star Astrology Engine"
