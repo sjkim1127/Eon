@@ -1,0 +1,105 @@
+# Changelog
+
+All notable changes to Eon are listed here. Versions follow
+[Semantic Versioning](https://semver.org); every crate in the workspace is
+released in lockstep with the same version. Engine result changes are also
+recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures/CHANGELOG.md).
+
+## [Unreleased]
+
+### Changed
+
+- Minimum supported Rust version is now declared: 1.88 (`rust-version` in
+  every crate). The development toolchain is pinned in `rust-toolchain.toml`.
+- The published crates no longer ship debug examples. `eon-service` has two
+  usage examples, `basic` and `destiny_tier`.
+
+### Build and CI
+
+- cargo-deny enforces the dependency policy: permissive licenses only,
+  crates.io sources only, and RustSec advisories. It replaces cargo-audit.
+- A CI job builds every target with the MSRV.
+- Integration tests in eon-saju and eon-vedic are grouped by kind
+  (`boundary`, `regression`, `differential`, `integration`, `determinism`).
+
+## [2.3.0] - 2026-12-14
+
+### Added
+
+- Offline GeoNames city database (34,520 places) with Korean names and
+  coordinate-to-time-zone inference (#84).
+- Reproducible in-process benchmark suite with correctness checksums
+  (`eon-bench`) (#79).
+
+### Fixed
+
+- Event searches verify convergence; their contracts are documented (#81).
+- Vedic: the next sunrise is requested on the next local date (#82).
+- Vedic: reports are evaluated at an explicit instant instead of the wall
+  clock (#78).
+- Astro: strict ayanamsa API and exact ephemeris pins (#76).
+- Western: the South Node gets the North Node's speed and motion flag (#74).
+
+### Performance
+
+- Modern Chebyshev ephemeris, SIMD lunar and nutation series, and lazy shared
+  frames (#86).
+- Faster VSOP87A ephemeris, shared frames, and Vedic and Western chart paths
+  (#83).
+- Per-instant batch API over the shared frame (#77).
+- Compact natal geometry API for Western charts (#75).
+
+## [2.2.1] - 2026-12-14
+
+### Performance
+
+- Per-epoch VSOP87 terms are shared across bodies (#72).
+
+## [2.2.0] - 2026-12-14
+
+### Fixed
+
+- Solar terms outside the ephemeris range return an error (#63).
+
+### Performance
+
+- Solar-term instants and the last Sun longitude are memoized (#62).
+
+## [2.1.0] - 2026-12-13
+
+### Added
+
+- The ephemeris reaches back to 3100 BCE (#61).
+
+## [2.0.1] - 2026-12-13
+
+### Fixed
+
+- Each crate ships an MIT `LICENSE` file (#60).
+
+## [2.0.0] - 2026-12-13
+
+### Changed
+
+- **Breaking:** swisseph-rs is replaced with the MIT-compatible xalen-ephem
+  ephemeris (#58).
+
+### Fixed
+
+- CI no longer uses the legacy WASM nightly toolchain configuration (#57).
+
+## [1.0.0] - 2026-11-21
+
+First stable release: eight engines (Saju, Vedic, Western, Zi Wei Dou Shu,
+Human Design, QiMen DunJia, numerology and the Destiny Tier synthesis), the
+`eon` CLI and the MCP server. See the
+[release notes](https://github.com/sjkim1127/Eon/releases/tag/v1.0.0).
+
+[Unreleased]: https://github.com/sjkim1127/Eon/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/sjkim1127/Eon/compare/v2.2.1...v2.3.0
+[2.2.1]: https://github.com/sjkim1127/Eon/compare/v2.2.0...v2.2.1
+[2.2.0]: https://github.com/sjkim1127/Eon/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/sjkim1127/Eon/compare/v2.0.1...v2.1.0
+[2.0.1]: https://github.com/sjkim1127/Eon/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/sjkim1127/Eon/compare/v1.0.0...v2.0.0
+[1.0.0]: https://github.com/sjkim1127/Eon/releases/tag/v1.0.0

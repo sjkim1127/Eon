@@ -101,7 +101,7 @@ eon-core (Shared Primitives, Birth Info, Locations)
 
 ### Installation
 
-Install the native `eon` binary locally via Cargo:
+Install the native `eon` binary locally via Cargo (Rust 1.88 or newer):
 
 ```bash
 cargo install --path crates/eon-cli
@@ -391,14 +391,19 @@ Verify the entire workspace with formatting, clippy linter, and full test suite:
 cargo fmt --all -- --check
 
 # Run Clippy with zero tolerance for warnings
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --locked --workspace --all-targets -- -D warnings
 
 # Execute all workspace tests
-cargo test --workspace
+cargo test --locked --workspace
+
+# Check dependency licenses, sources and advisories (deny.toml)
+cargo deny --locked check
 
 # Validate version synchronization
 python3 scripts/sync_release_version.py --check
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ---
 

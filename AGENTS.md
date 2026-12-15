@@ -40,6 +40,11 @@ Eon/
 ├── Cargo.lock
 ├── README.md                    # Primary repository documentation
 ├── AGENTS.md                    # AI agent instructions (this document)
+├── CHANGELOG.md                 # Release history; add user-visible changes under [Unreleased]
+├── CONTRIBUTING.md              # Workflow, quality gates, test layout, commit style
+├── SECURITY.md                  # Vulnerability reporting
+├── rust-toolchain.toml          # Pinned development/CI toolchain (MSRV is `rust-version` in Cargo.toml)
+├── deny.toml                    # cargo-deny policy: permissive licenses, crates.io only, advisories
 ├── crates/
 │   ├── eon-cli/                 # Native CLI, LLM Prompt Generator, and JSON-RPC 2.0 MCP server
 │   │   ├── src/
@@ -62,7 +67,7 @@ Eon/
 │   │   └── src/facade.rs        # analyze_saju, analyze_all_synthesized, etc.
 │   └── eon-bench/               # Unpublished in-process benchmark suite with correctness checksums
 │
-├── .github/workflows/           # CI/CD (formatting, clippy, test suite, binary release)
+├── .github/workflows/           # CI/CD (formatting, clippy, tests, MSRV, fixtures, cargo-deny, release)
 ├── scripts/                     # Release packaging and version synchronization scripts
 └── docs/                        # Domain analysis and architectural documentation
 ```
@@ -120,10 +125,12 @@ cargo run --bin eon -- prompt --birth "1990-05-15 10:30" --system
 Before submitting any changes, verify all quality gates:
 ```bash
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+cargo deny --locked check
 python3 scripts/sync_release_version.py --check
 ```
+Do not use Rust features newer than the MSRV (`rust-version` in the root `Cargo.toml`, checked by the `msrv` CI job). Integration tests are grouped by kind as `tests/<kind>/main.rs` binaries with one module per topic; add a module to an existing group instead of a new top-level test file. Everything in the repository is written in English (see CONTRIBUTING.md); localized API output such as the `*_ko` fields is data.
 
 ### 4-3. Performance Changes
 A change made for speed must come with before/after numbers from the benchmark suite, run on the same machine, and its discrete checksums must not change unless the change is meant to alter results (say so in the PR):
