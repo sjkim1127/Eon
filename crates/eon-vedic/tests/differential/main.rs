@@ -10,6 +10,7 @@ mod nodes;
 mod panchanga_external;
 mod panchanga_oracle;
 mod position_oracle;
+mod position_oracle_grid;
 mod shadbala_oracle;
 mod sripati_oracle;
 mod varga_oracle;

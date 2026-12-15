@@ -1,0 +1,1442 @@
+[
+  {
+    "year": 1901,
+    "term_index": 0,
+    "target_longitude": 315.0,
+    "utc": "1901-02-04T11:39:50Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 1,
+    "target_longitude": 330.0,
+    "utc": "1901-02-19T07:44:52Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 2,
+    "target_longitude": 345.0,
+    "utc": "1901-03-06T06:10:50Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 3,
+    "target_longitude": 0.0,
+    "utc": "1901-03-21T07:23:33Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 4,
+    "target_longitude": 15.0,
+    "utc": "1901-04-05T11:44:19Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 5,
+    "target_longitude": 30.0,
+    "utc": "1901-04-20T19:13:24Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 6,
+    "target_longitude": 45.0,
+    "utc": "1901-05-06T05:50:22Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 7,
+    "target_longitude": 60.0,
+    "utc": "1901-05-21T19:04:38Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 8,
+    "target_longitude": 75.0,
+    "utc": "1901-06-06T10:36:27Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 9,
+    "target_longitude": 90.0,
+    "utc": "1901-06-22T03:27:47Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 10,
+    "target_longitude": 105.0,
+    "utc": "1901-07-07T21:07:34Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 11,
+    "target_longitude": 120.0,
+    "utc": "1901-07-23T14:23:46Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 12,
+    "target_longitude": 135.0,
+    "utc": "1901-08-08T06:46:06Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 13,
+    "target_longitude": 150.0,
+    "utc": "1901-08-23T21:07:28Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 14,
+    "target_longitude": 165.0,
+    "utc": "1901-09-08T09:10:14Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 15,
+    "target_longitude": 180.0,
+    "utc": "1901-09-23T18:08:55Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 16,
+    "target_longitude": 195.0,
+    "utc": "1901-10-09T00:06:27Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 17,
+    "target_longitude": 210.0,
+    "utc": "1901-10-24T02:46:12Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 18,
+    "target_longitude": 225.0,
+    "utc": "1901-11-08T02:34:29Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 19,
+    "target_longitude": 240.0,
+    "utc": "1901-11-22T23:41:11Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 20,
+    "target_longitude": 255.0,
+    "utc": "1901-12-07T18:52:36Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 21,
+    "target_longitude": 270.0,
+    "utc": "1901-12-22T12:36:34Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 22,
+    "target_longitude": 285.0,
+    "utc": "1902-01-06T05:51:31Z"
+  },
+  {
+    "year": 1901,
+    "term_index": 23,
+    "target_longitude": 300.0,
+    "utc": "1902-01-20T23:11:54Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 0,
+    "target_longitude": 315.0,
+    "utc": "1925-02-04T07:36:44Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 1,
+    "target_longitude": 330.0,
+    "utc": "1925-02-19T03:42:59Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 2,
+    "target_longitude": 345.0,
+    "utc": "1925-03-06T01:59:48Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 3,
+    "target_longitude": 0.0,
+    "utc": "1925-03-21T03:12:06Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 4,
+    "target_longitude": 15.0,
+    "utc": "1925-04-05T07:22:26Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 5,
+    "target_longitude": 30.0,
+    "utc": "1925-04-20T14:51:05Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 6,
+    "target_longitude": 45.0,
+    "utc": "1925-05-06T01:17:50Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 7,
+    "target_longitude": 60.0,
+    "utc": "1925-05-21T14:32:55Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 8,
+    "target_longitude": 75.0,
+    "utc": "1925-06-06T05:56:23Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 9,
+    "target_longitude": 90.0,
+    "utc": "1925-06-21T22:49:55Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 10,
+    "target_longitude": 105.0,
+    "utc": "1925-07-07T16:24:54Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 11,
+    "target_longitude": 120.0,
+    "utc": "1925-07-23T09:44:47Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 12,
+    "target_longitude": 135.0,
+    "utc": "1925-08-08T02:07:04Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 13,
+    "target_longitude": 150.0,
+    "utc": "1925-08-23T16:33:04Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 14,
+    "target_longitude": 165.0,
+    "utc": "1925-09-08T04:40:01Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 15,
+    "target_longitude": 180.0,
+    "utc": "1925-09-23T13:43:19Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 16,
+    "target_longitude": 195.0,
+    "utc": "1925-10-08T19:47:22Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 17,
+    "target_longitude": 210.0,
+    "utc": "1925-10-23T22:31:03Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 18,
+    "target_longitude": 225.0,
+    "utc": "1925-11-07T22:26:13Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 19,
+    "target_longitude": 240.0,
+    "utc": "1925-11-22T19:35:25Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 20,
+    "target_longitude": 255.0,
+    "utc": "1925-12-07T14:52:17Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 21,
+    "target_longitude": 270.0,
+    "utc": "1925-12-22T08:36:35Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 22,
+    "target_longitude": 285.0,
+    "utc": "1926-01-06T01:54:17Z"
+  },
+  {
+    "year": 1925,
+    "term_index": 23,
+    "target_longitude": 300.0,
+    "utc": "1926-01-20T19:12:24Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 0,
+    "target_longitude": 315.0,
+    "utc": "1950-02-04T09:20:45Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 1,
+    "target_longitude": 330.0,
+    "utc": "1950-02-19T05:17:29Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 2,
+    "target_longitude": 345.0,
+    "utc": "1950-03-06T03:35:26Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 3,
+    "target_longitude": 0.0,
+    "utc": "1950-03-21T04:35:07Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 4,
+    "target_longitude": 15.0,
+    "utc": "1950-04-05T08:44:27Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 5,
+    "target_longitude": 30.0,
+    "utc": "1950-04-20T15:59:06Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 6,
+    "target_longitude": 45.0,
+    "utc": "1950-05-06T02:24:39Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 7,
+    "target_longitude": 60.0,
+    "utc": "1950-05-21T15:27:07Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 8,
+    "target_longitude": 75.0,
+    "utc": "1950-06-06T06:50:58Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 9,
+    "target_longitude": 90.0,
+    "utc": "1950-06-21T23:35:59Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 10,
+    "target_longitude": 105.0,
+    "utc": "1950-07-07T17:13:17Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 11,
+    "target_longitude": 120.0,
+    "utc": "1950-07-23T10:29:53Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 12,
+    "target_longitude": 135.0,
+    "utc": "1950-08-08T02:55:12Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 13,
+    "target_longitude": 150.0,
+    "utc": "1950-08-23T17:23:10Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 14,
+    "target_longitude": 165.0,
+    "utc": "1950-09-08T05:33:40Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 15,
+    "target_longitude": 180.0,
+    "utc": "1950-09-23T14:43:32Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 16,
+    "target_longitude": 195.0,
+    "utc": "1950-10-08T20:51:39Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 17,
+    "target_longitude": 210.0,
+    "utc": "1950-10-23T23:44:42Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 18,
+    "target_longitude": 225.0,
+    "utc": "1950-11-07T23:43:43Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 19,
+    "target_longitude": 240.0,
+    "utc": "1950-11-22T21:02:28Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 20,
+    "target_longitude": 255.0,
+    "utc": "1950-12-07T16:21:40Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 21,
+    "target_longitude": 270.0,
+    "utc": "1950-12-22T10:13:18Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 22,
+    "target_longitude": 285.0,
+    "utc": "1951-01-06T03:30:23Z"
+  },
+  {
+    "year": 1950,
+    "term_index": 23,
+    "target_longitude": 300.0,
+    "utc": "1951-01-20T20:52:02Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 0,
+    "target_longitude": 315.0,
+    "utc": "1975-02-04T10:59:11Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 1,
+    "target_longitude": 330.0,
+    "utc": "1975-02-19T06:49:42Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 2,
+    "target_longitude": 345.0,
+    "utc": "1975-03-06T05:05:46Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 3,
+    "target_longitude": 0.0,
+    "utc": "1975-03-21T05:56:39Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 4,
+    "target_longitude": 15.0,
+    "utc": "1975-04-05T10:01:29Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 5,
+    "target_longitude": 30.0,
+    "utc": "1975-04-20T17:07:13Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 6,
+    "target_longitude": 45.0,
+    "utc": "1975-05-06T03:27:11Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 7,
+    "target_longitude": 60.0,
+    "utc": "1975-05-21T16:23:40Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 8,
+    "target_longitude": 75.0,
+    "utc": "1975-06-06T07:42:01Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 9,
+    "target_longitude": 90.0,
+    "utc": "1975-06-22T00:26:26Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 10,
+    "target_longitude": 105.0,
+    "utc": "1975-07-07T17:59:24Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 11,
+    "target_longitude": 120.0,
+    "utc": "1975-07-23T11:21:44Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 12,
+    "target_longitude": 135.0,
+    "utc": "1975-08-08T03:44:53Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 13,
+    "target_longitude": 150.0,
+    "utc": "1975-08-23T18:23:36Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 14,
+    "target_longitude": 165.0,
+    "utc": "1975-09-08T06:33:17Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 15,
+    "target_longitude": 180.0,
+    "utc": "1975-09-23T15:55:11Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 16,
+    "target_longitude": 195.0,
+    "utc": "1975-10-08T22:02:04Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 17,
+    "target_longitude": 210.0,
+    "utc": "1975-10-24T01:06:01Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 18,
+    "target_longitude": 225.0,
+    "utc": "1975-11-08T01:02:36Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 19,
+    "target_longitude": 240.0,
+    "utc": "1975-11-22T22:30:42Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 20,
+    "target_longitude": 255.0,
+    "utc": "1975-12-07T17:46:09Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 21,
+    "target_longitude": 270.0,
+    "utc": "1975-12-22T11:45:32Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 22,
+    "target_longitude": 285.0,
+    "utc": "1976-01-06T04:57:22Z"
+  },
+  {
+    "year": 1975,
+    "term_index": 23,
+    "target_longitude": 300.0,
+    "utc": "1976-01-20T22:25:05Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 0,
+    "target_longitude": 315.0,
+    "utc": "1988-02-04T14:42:49Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 1,
+    "target_longitude": 330.0,
+    "utc": "1988-02-19T10:35:07Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 2,
+    "target_longitude": 345.0,
+    "utc": "1988-03-05T08:46:32Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 3,
+    "target_longitude": 0.0,
+    "utc": "1988-03-20T09:38:36Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 4,
+    "target_longitude": 15.0,
+    "utc": "1988-04-04T13:39:04Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 5,
+    "target_longitude": 30.0,
+    "utc": "1988-04-19T20:44:47Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 6,
+    "target_longitude": 45.0,
+    "utc": "1988-05-05T07:01:43Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 7,
+    "target_longitude": 60.0,
+    "utc": "1988-05-20T19:56:40Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 8,
+    "target_longitude": 75.0,
+    "utc": "1988-06-05T11:14:54Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 9,
+    "target_longitude": 90.0,
+    "utc": "1988-06-21T03:56:32Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 10,
+    "target_longitude": 105.0,
+    "utc": "1988-07-06T21:32:55Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 11,
+    "target_longitude": 120.0,
+    "utc": "1988-07-22T14:51:06Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 12,
+    "target_longitude": 135.0,
+    "utc": "1988-08-07T07:20:15Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 13,
+    "target_longitude": 150.0,
+    "utc": "1988-08-22T21:54:02Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 14,
+    "target_longitude": 165.0,
+    "utc": "1988-09-07T10:11:31Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 15,
+    "target_longitude": 180.0,
+    "utc": "1988-09-22T19:28:51Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 16,
+    "target_longitude": 195.0,
+    "utc": "1988-10-08T01:44:30Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 17,
+    "target_longitude": 210.0,
+    "utc": "1988-10-23T04:44:06Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 18,
+    "target_longitude": 225.0,
+    "utc": "1988-11-07T04:48:55Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 19,
+    "target_longitude": 240.0,
+    "utc": "1988-11-22T02:11:59Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 20,
+    "target_longitude": 255.0,
+    "utc": "1988-12-06T21:34:29Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 21,
+    "target_longitude": 270.0,
+    "utc": "1988-12-21T15:27:53Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 22,
+    "target_longitude": 285.0,
+    "utc": "1989-01-05T08:45:57Z"
+  },
+  {
+    "year": 1988,
+    "term_index": 23,
+    "target_longitude": 300.0,
+    "utc": "1989-01-20T02:06:59Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 0,
+    "target_longitude": 315.0,
+    "utc": "2000-02-04T12:40:23Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 1,
+    "target_longitude": 330.0,
+    "utc": "2000-02-19T08:33:18Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 2,
+    "target_longitude": 345.0,
+    "utc": "2000-03-05T06:42:40Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 3,
+    "target_longitude": 0.0,
+    "utc": "2000-03-20T07:35:16Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 4,
+    "target_longitude": 15.0,
+    "utc": "2000-04-04T11:31:59Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 5,
+    "target_longitude": 30.0,
+    "utc": "2000-04-19T18:39:31Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 6,
+    "target_longitude": 45.0,
+    "utc": "2000-05-05T04:50:10Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 7,
+    "target_longitude": 60.0,
+    "utc": "2000-05-20T17:49:25Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 8,
+    "target_longitude": 75.0,
+    "utc": "2000-06-05T08:58:34Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 9,
+    "target_longitude": 90.0,
+    "utc": "2000-06-21T01:47:42Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 10,
+    "target_longitude": 105.0,
+    "utc": "2000-07-06T19:13:56Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 11,
+    "target_longitude": 120.0,
+    "utc": "2000-07-22T12:42:40Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 12,
+    "target_longitude": 135.0,
+    "utc": "2000-08-07T05:02:58Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 13,
+    "target_longitude": 150.0,
+    "utc": "2000-08-22T19:48:30Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 14,
+    "target_longitude": 165.0,
+    "utc": "2000-09-07T07:59:09Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 15,
+    "target_longitude": 180.0,
+    "utc": "2000-09-22T17:27:35Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 16,
+    "target_longitude": 195.0,
+    "utc": "2000-10-07T23:38:12Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 17,
+    "target_longitude": 210.0,
+    "utc": "2000-10-23T02:47:28Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 18,
+    "target_longitude": 225.0,
+    "utc": "2000-11-07T02:48:03Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 19,
+    "target_longitude": 240.0,
+    "utc": "2000-11-22T00:19:21Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 20,
+    "target_longitude": 255.0,
+    "utc": "2000-12-06T19:37:02Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 21,
+    "target_longitude": 270.0,
+    "utc": "2000-12-21T13:37:26Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 22,
+    "target_longitude": 285.0,
+    "utc": "2001-01-05T06:49:16Z"
+  },
+  {
+    "year": 2000,
+    "term_index": 23,
+    "target_longitude": 300.0,
+    "utc": "2001-01-20T00:16:18Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 0,
+    "target_longitude": 315.0,
+    "utc": "2024-02-04T08:27:08Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 1,
+    "target_longitude": 330.0,
+    "utc": "2024-02-19T04:13:11Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 2,
+    "target_longitude": 345.0,
+    "utc": "2024-03-05T02:22:46Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 3,
+    "target_longitude": 0.0,
+    "utc": "2024-03-20T03:06:24Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 4,
+    "target_longitude": 15.0,
+    "utc": "2024-04-04T07:02:17Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 5,
+    "target_longitude": 30.0,
+    "utc": "2024-04-19T13:59:45Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 6,
+    "target_longitude": 45.0,
+    "utc": "2024-05-05T00:10:04Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 7,
+    "target_longitude": 60.0,
+    "utc": "2024-05-20T12:59:30Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 8,
+    "target_longitude": 75.0,
+    "utc": "2024-06-05T04:09:54Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 9,
+    "target_longitude": 90.0,
+    "utc": "2024-06-20T20:51:00Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 10,
+    "target_longitude": 105.0,
+    "utc": "2024-07-06T14:20:04Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 11,
+    "target_longitude": 120.0,
+    "utc": "2024-07-22T07:44:26Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 12,
+    "target_longitude": 135.0,
+    "utc": "2024-08-07T00:09:16Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 13,
+    "target_longitude": 150.0,
+    "utc": "2024-08-22T14:55:02Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 14,
+    "target_longitude": 165.0,
+    "utc": "2024-09-07T03:11:20Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 15,
+    "target_longitude": 180.0,
+    "utc": "2024-09-22T12:43:39Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 16,
+    "target_longitude": 195.0,
+    "utc": "2024-10-07T18:59:57Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 17,
+    "target_longitude": 210.0,
+    "utc": "2024-10-22T22:14:44Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 18,
+    "target_longitude": 225.0,
+    "utc": "2024-11-06T22:20:04Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 19,
+    "target_longitude": 240.0,
+    "utc": "2024-11-21T19:56:29Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 20,
+    "target_longitude": 255.0,
+    "utc": "2024-12-06T15:17:02Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 21,
+    "target_longitude": 270.0,
+    "utc": "2024-12-21T09:20:34Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 22,
+    "target_longitude": 285.0,
+    "utc": "2025-01-05T02:32:47Z"
+  },
+  {
+    "year": 2024,
+    "term_index": 23,
+    "target_longitude": 300.0,
+    "utc": "2025-01-19T20:00:08Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 0,
+    "target_longitude": 315.0,
+    "utc": "2050-02-03T15:43:50Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 1,
+    "target_longitude": 330.0,
+    "utc": "2050-02-18T11:35:09Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 2,
+    "target_longitude": 345.0,
+    "utc": "2050-03-05T09:32:45Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 3,
+    "target_longitude": 0.0,
+    "utc": "2050-03-20T10:19:39Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 4,
+    "target_longitude": 15.0,
+    "utc": "2050-04-04T14:03:17Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 5,
+    "target_longitude": 30.0,
+    "utc": "2050-04-19T21:02:16Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 6,
+    "target_longitude": 45.0,
+    "utc": "2050-05-05T07:02:02Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 7,
+    "target_longitude": 60.0,
+    "utc": "2050-05-20T19:50:55Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 8,
+    "target_longitude": 75.0,
+    "utc": "2050-06-05T10:54:54Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 9,
+    "target_longitude": 90.0,
+    "utc": "2050-06-21T03:33:06Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 10,
+    "target_longitude": 105.0,
+    "utc": "2050-07-06T21:01:57Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 11,
+    "target_longitude": 120.0,
+    "utc": "2050-07-22T14:21:28Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 12,
+    "target_longitude": 135.0,
+    "utc": "2050-08-07T06:52:33Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 13,
+    "target_longitude": 150.0,
+    "utc": "2050-08-22T21:32:45Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 14,
+    "target_longitude": 165.0,
+    "utc": "2050-09-07T10:00:43Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 15,
+    "target_longitude": 180.0,
+    "utc": "2050-09-22T19:28:36Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 16,
+    "target_longitude": 195.0,
+    "utc": "2050-10-08T02:00:14Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 17,
+    "target_longitude": 210.0,
+    "utc": "2050-10-23T05:11:55Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 18,
+    "target_longitude": 225.0,
+    "utc": "2050-11-07T05:33:44Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 19,
+    "target_longitude": 240.0,
+    "utc": "2050-11-22T03:06:24Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 20,
+    "target_longitude": 255.0,
+    "utc": "2050-12-06T22:41:51Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 21,
+    "target_longitude": 270.0,
+    "utc": "2050-12-21T16:38:46Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 22,
+    "target_longitude": 285.0,
+    "utc": "2051-01-05T10:02:16Z"
+  },
+  {
+    "year": 2050,
+    "term_index": 23,
+    "target_longitude": 300.0,
+    "utc": "2051-01-20T03:18:51Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 0,
+    "target_longitude": 315.0,
+    "utc": "2080-02-03T22:28:51Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 1,
+    "target_longitude": 330.0,
+    "utc": "2080-02-18T18:13:17Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 2,
+    "target_longitude": 345.0,
+    "utc": "2080-03-04T16:06:03Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 3,
+    "target_longitude": 0.0,
+    "utc": "2080-03-19T16:45:01Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 4,
+    "target_longitude": 15.0,
+    "utc": "2080-04-03T20:23:37Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 5,
+    "target_longitude": 30.0,
+    "utc": "2080-04-19T03:15:15Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 6,
+    "target_longitude": 45.0,
+    "utc": "2080-05-04T13:11:34Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 7,
+    "target_longitude": 60.0,
+    "utc": "2080-05-20T01:55:20Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 8,
+    "target_longitude": 75.0,
+    "utc": "2080-06-04T16:58:42Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 9,
+    "target_longitude": 90.0,
+    "utc": "2080-06-20T09:35:01Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 10,
+    "target_longitude": 105.0,
+    "utc": "2080-07-06T03:06:34Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 11,
+    "target_longitude": 120.0,
+    "utc": "2080-07-21T20:27:47Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 12,
+    "target_longitude": 135.0,
+    "utc": "2080-08-06T13:04:02Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 13,
+    "target_longitude": 150.0,
+    "utc": "2080-08-22T03:48:53Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 14,
+    "target_longitude": 165.0,
+    "utc": "2080-09-06T16:23:22Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 15,
+    "target_longitude": 180.0,
+    "utc": "2080-09-22T01:57:19Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 16,
+    "target_longitude": 195.0,
+    "utc": "2080-10-07T08:35:15Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 17,
+    "target_longitude": 210.0,
+    "utc": "2080-10-22T11:52:55Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 18,
+    "target_longitude": 225.0,
+    "utc": "2080-11-06T12:19:34Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 19,
+    "target_longitude": 240.0,
+    "utc": "2080-11-21T09:56:46Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 20,
+    "target_longitude": 255.0,
+    "utc": "2080-12-06T05:34:46Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 21,
+    "target_longitude": 270.0,
+    "utc": "2080-12-20T23:33:44Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 22,
+    "target_longitude": 285.0,
+    "utc": "2081-01-04T16:56:56Z"
+  },
+  {
+    "year": 2080,
+    "term_index": 23,
+    "target_longitude": 300.0,
+    "utc": "2081-01-19T10:12:40Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 0,
+    "target_longitude": 315.0,
+    "utc": "2099-02-03T13:11:02Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 1,
+    "target_longitude": 330.0,
+    "utc": "2099-02-18T08:54:10Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 2,
+    "target_longitude": 345.0,
+    "utc": "2099-03-05T06:44:09Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 3,
+    "target_longitude": 0.0,
+    "utc": "2099-03-20T07:19:14Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 4,
+    "target_longitude": 15.0,
+    "utc": "2099-04-04T10:52:58Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 5,
+    "target_longitude": 30.0,
+    "utc": "2099-04-19T17:39:29Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 6,
+    "target_longitude": 45.0,
+    "utc": "2099-05-05T03:30:36Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 7,
+    "target_longitude": 60.0,
+    "utc": "2099-05-20T16:09:51Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 8,
+    "target_longitude": 75.0,
+    "utc": "2099-06-05T07:09:18Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 9,
+    "target_longitude": 90.0,
+    "utc": "2099-06-20T23:43:11Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 10,
+    "target_longitude": 105.0,
+    "utc": "2099-07-06T17:13:14Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 11,
+    "target_longitude": 120.0,
+    "utc": "2099-07-22T10:34:29Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 12,
+    "target_longitude": 135.0,
+    "utc": "2099-08-07T03:11:46Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 13,
+    "target_longitude": 150.0,
+    "utc": "2099-08-22T17:58:38Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 14,
+    "target_longitude": 165.0,
+    "utc": "2099-09-07T06:35:43Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 15,
+    "target_longitude": 180.0,
+    "utc": "2099-09-22T16:12:36Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 16,
+    "target_longitude": 195.0,
+    "utc": "2099-10-07T22:53:43Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 17,
+    "target_longitude": 210.0,
+    "utc": "2099-10-23T02:14:26Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 18,
+    "target_longitude": 225.0,
+    "utc": "2099-11-07T02:44:10Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 19,
+    "target_longitude": 240.0,
+    "utc": "2099-11-22T00:24:09Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 20,
+    "target_longitude": 255.0,
+    "utc": "2099-12-06T20:04:48Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 21,
+    "target_longitude": 270.0,
+    "utc": "2099-12-21T14:05:52Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 22,
+    "target_longitude": 285.0,
+    "utc": "2100-01-05T07:30:49Z"
+  },
+  {
+    "year": 2099,
+    "term_index": 23,
+    "target_longitude": 300.0,
+    "utc": "2100-01-20T00:47:26Z"
+  }
+]

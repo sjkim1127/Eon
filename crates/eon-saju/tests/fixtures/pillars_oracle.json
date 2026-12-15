@@ -1,0 +1,2198 @@
+[
+  {
+    "input": {
+      "year": 1901,
+      "month": 1,
+      "day": 20,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚子",
+      "month": "己丑",
+      "day": "戊戌",
+      "hour": "壬子"
+    }
+  },
+  {
+    "input": {
+      "year": 1901,
+      "month": 2,
+      "day": 20,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "辛丑",
+      "month": "庚寅",
+      "day": "己巳",
+      "hour": "丙寅"
+    }
+  },
+  {
+    "input": {
+      "year": 1901,
+      "month": 4,
+      "day": 15,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "辛丑",
+      "month": "壬辰",
+      "day": "癸亥",
+      "hour": "丁巳"
+    }
+  },
+  {
+    "input": {
+      "year": 1901,
+      "month": 7,
+      "day": 20,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "辛丑",
+      "month": "乙未",
+      "day": "己亥",
+      "hour": "庚午"
+    }
+  },
+  {
+    "input": {
+      "year": 1901,
+      "month": 10,
+      "day": 15,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "辛丑",
+      "month": "戊戌",
+      "day": "丙寅",
+      "hour": "丙申"
+    }
+  },
+  {
+    "input": {
+      "year": 1901,
+      "month": 12,
+      "day": 1,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "辛丑",
+      "month": "己亥",
+      "day": "癸丑",
+      "hour": "辛酉"
+    }
+  },
+  {
+    "input": {
+      "year": 1925,
+      "month": 1,
+      "day": 20,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲子",
+      "month": "丁丑",
+      "day": "甲辰",
+      "hour": "丙寅"
+    }
+  },
+  {
+    "input": {
+      "year": 1925,
+      "month": 2,
+      "day": 20,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙丑",
+      "month": "戊寅",
+      "day": "乙亥",
+      "hour": "辛巳"
+    }
+  },
+  {
+    "input": {
+      "year": 1925,
+      "month": 4,
+      "day": 15,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙丑",
+      "month": "庚辰",
+      "day": "己巳",
+      "hour": "庚午"
+    }
+  },
+  {
+    "input": {
+      "year": 1925,
+      "month": 7,
+      "day": 20,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙丑",
+      "month": "癸未",
+      "day": "乙巳",
+      "hour": "甲申"
+    }
+  },
+  {
+    "input": {
+      "year": 1925,
+      "month": 10,
+      "day": 15,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙丑",
+      "month": "丙戌",
+      "day": "壬申",
+      "hour": "己酉"
+    }
+  },
+  {
+    "input": {
+      "year": 1925,
+      "month": 12,
+      "day": 1,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙丑",
+      "month": "丁亥",
+      "day": "己未",
+      "hour": "乙亥"
+    }
+  },
+  {
+    "input": {
+      "year": 1950,
+      "month": 1,
+      "day": 20,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己丑",
+      "month": "丁丑",
+      "day": "乙卯",
+      "hour": "辛巳"
+    }
+  },
+  {
+    "input": {
+      "year": 1950,
+      "month": 2,
+      "day": 20,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚寅",
+      "month": "戊寅",
+      "day": "丙戌",
+      "hour": "甲午"
+    }
+  },
+  {
+    "input": {
+      "year": 1950,
+      "month": 4,
+      "day": 15,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚寅",
+      "month": "庚辰",
+      "day": "庚辰",
+      "hour": "甲申"
+    }
+  },
+  {
+    "input": {
+      "year": 1950,
+      "month": 7,
+      "day": 20,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚寅",
+      "month": "癸未",
+      "day": "丙辰",
+      "hour": "丁酉"
+    }
+  },
+  {
+    "input": {
+      "year": 1950,
+      "month": 10,
+      "day": 15,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚寅",
+      "month": "丙戌",
+      "day": "癸未",
+      "hour": "癸亥"
+    }
+  },
+  {
+    "input": {
+      "year": 1950,
+      "month": 12,
+      "day": 1,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚寅",
+      "month": "丁亥",
+      "day": "庚午",
+      "hour": "丙子"
+    }
+  },
+  {
+    "input": {
+      "year": 1965,
+      "month": 1,
+      "day": 20,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲辰",
+      "month": "丁丑",
+      "day": "甲戌",
+      "hour": "庚午"
+    }
+  },
+  {
+    "input": {
+      "year": 1965,
+      "month": 2,
+      "day": 20,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙巳",
+      "month": "戊寅",
+      "day": "乙巳",
+      "hour": "甲申"
+    }
+  },
+  {
+    "input": {
+      "year": 1965,
+      "month": 4,
+      "day": 15,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙巳",
+      "month": "庚辰",
+      "day": "己亥",
+      "hour": "癸酉"
+    }
+  },
+  {
+    "input": {
+      "year": 1965,
+      "month": 7,
+      "day": 20,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙巳",
+      "month": "癸未",
+      "day": "乙亥",
+      "hour": "丁亥"
+    }
+  },
+  {
+    "input": {
+      "year": 1965,
+      "month": 10,
+      "day": 15,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙巳",
+      "month": "丙戌",
+      "day": "壬寅",
+      "hour": "庚子"
+    }
+  },
+  {
+    "input": {
+      "year": 1965,
+      "month": 12,
+      "day": 1,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙巳",
+      "month": "丁亥",
+      "day": "己丑",
+      "hour": "丙寅"
+    }
+  },
+  {
+    "input": {
+      "year": 1975,
+      "month": 1,
+      "day": 20,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲寅",
+      "month": "丁丑",
+      "day": "丙寅",
+      "hour": "丙申"
+    }
+  },
+  {
+    "input": {
+      "year": 1975,
+      "month": 2,
+      "day": 20,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "戊寅",
+      "day": "丁酉",
+      "hour": "己酉"
+    }
+  },
+  {
+    "input": {
+      "year": 1975,
+      "month": 4,
+      "day": 15,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "庚辰",
+      "day": "辛卯",
+      "hour": "己亥"
+    }
+  },
+  {
+    "input": {
+      "year": 1975,
+      "month": 7,
+      "day": 20,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "癸未",
+      "day": "丁卯",
+      "hour": "庚子"
+    }
+  },
+  {
+    "input": {
+      "year": 1975,
+      "month": 10,
+      "day": 15,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "丙戌",
+      "day": "甲午",
+      "hour": "丙寅"
+    }
+  },
+  {
+    "input": {
+      "year": 1975,
+      "month": 12,
+      "day": 1,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "丁亥",
+      "day": "辛巳",
+      "hour": "癸巳"
+    }
+  },
+  {
+    "input": {
+      "year": 1988,
+      "month": 1,
+      "day": 20,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "丁卯",
+      "month": "癸丑",
+      "day": "甲戌",
+      "hour": "癸酉"
+    }
+  },
+  {
+    "input": {
+      "year": 1988,
+      "month": 2,
+      "day": 20,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "戊辰",
+      "month": "甲寅",
+      "day": "乙巳",
+      "hour": "丁亥"
+    }
+  },
+  {
+    "input": {
+      "year": 1988,
+      "month": 4,
+      "day": 15,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "戊辰",
+      "month": "丙辰",
+      "day": "庚子",
+      "hour": "丙子"
+    }
+  },
+  {
+    "input": {
+      "year": 1988,
+      "month": 7,
+      "day": 20,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "戊辰",
+      "month": "己未",
+      "day": "丙子",
+      "hour": "庚寅"
+    }
+  },
+  {
+    "input": {
+      "year": 1988,
+      "month": 10,
+      "day": 15,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "戊辰",
+      "month": "壬戌",
+      "day": "癸卯",
+      "hour": "丁巳"
+    }
+  },
+  {
+    "input": {
+      "year": 1988,
+      "month": 12,
+      "day": 1,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "戊辰",
+      "month": "癸亥",
+      "day": "庚寅",
+      "hour": "壬午"
+    }
+  },
+  {
+    "input": {
+      "year": 1995,
+      "month": 1,
+      "day": 20,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲戌",
+      "month": "丁丑",
+      "day": "辛亥",
+      "hour": "己亥"
+    }
+  },
+  {
+    "input": {
+      "year": 1995,
+      "month": 2,
+      "day": 20,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙亥",
+      "month": "戊寅",
+      "day": "壬午",
+      "hour": "庚子"
+    }
+  },
+  {
+    "input": {
+      "year": 1995,
+      "month": 4,
+      "day": 15,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙亥",
+      "month": "庚辰",
+      "day": "丙子",
+      "hour": "庚寅"
+    }
+  },
+  {
+    "input": {
+      "year": 1995,
+      "month": 7,
+      "day": 20,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙亥",
+      "month": "癸未",
+      "day": "壬子",
+      "hour": "乙巳"
+    }
+  },
+  {
+    "input": {
+      "year": 1995,
+      "month": 10,
+      "day": 15,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙亥",
+      "month": "丙戌",
+      "day": "己卯",
+      "hour": "庚午"
+    }
+  },
+  {
+    "input": {
+      "year": 1995,
+      "month": 12,
+      "day": 1,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙亥",
+      "month": "丁亥",
+      "day": "丙寅",
+      "hour": "丙申"
+    }
+  },
+  {
+    "input": {
+      "year": 2000,
+      "month": 1,
+      "day": 20,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己卯",
+      "month": "丁丑",
+      "day": "丁丑",
+      "hour": "庚子"
+    }
+  },
+  {
+    "input": {
+      "year": 2000,
+      "month": 2,
+      "day": 20,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚辰",
+      "month": "戊寅",
+      "day": "戊申",
+      "hour": "甲寅"
+    }
+  },
+  {
+    "input": {
+      "year": 2000,
+      "month": 4,
+      "day": 15,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚辰",
+      "month": "庚辰",
+      "day": "癸卯",
+      "hour": "丁巳"
+    }
+  },
+  {
+    "input": {
+      "year": 2000,
+      "month": 7,
+      "day": 20,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚辰",
+      "month": "癸未",
+      "day": "己卯",
+      "hour": "庚午"
+    }
+  },
+  {
+    "input": {
+      "year": 2000,
+      "month": 10,
+      "day": 15,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚辰",
+      "month": "丙戌",
+      "day": "丙午",
+      "hour": "丙申"
+    }
+  },
+  {
+    "input": {
+      "year": 2000,
+      "month": 12,
+      "day": 1,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚辰",
+      "month": "丁亥",
+      "day": "癸巳",
+      "hour": "辛酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2010,
+      "month": 1,
+      "day": 20,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己丑",
+      "month": "丁丑",
+      "day": "庚午",
+      "hour": "戊寅"
+    }
+  },
+  {
+    "input": {
+      "year": 2010,
+      "month": 2,
+      "day": 20,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚寅",
+      "month": "戊寅",
+      "day": "辛丑",
+      "hour": "癸巳"
+    }
+  },
+  {
+    "input": {
+      "year": 2010,
+      "month": 4,
+      "day": 15,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚寅",
+      "month": "庚辰",
+      "day": "乙未",
+      "hour": "壬午"
+    }
+  },
+  {
+    "input": {
+      "year": 2010,
+      "month": 7,
+      "day": 20,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚寅",
+      "month": "癸未",
+      "day": "辛未",
+      "hour": "丙申"
+    }
+  },
+  {
+    "input": {
+      "year": 2010,
+      "month": 10,
+      "day": 15,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚寅",
+      "month": "丙戌",
+      "day": "戊戌",
+      "hour": "辛酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2010,
+      "month": 12,
+      "day": 1,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚寅",
+      "month": "丁亥",
+      "day": "乙酉",
+      "hour": "丁亥"
+    }
+  },
+  {
+    "input": {
+      "year": 2015,
+      "month": 1,
+      "day": 20,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲午",
+      "month": "丁丑",
+      "day": "丙申",
+      "hour": "癸巳"
+    }
+  },
+  {
+    "input": {
+      "year": 2015,
+      "month": 2,
+      "day": 20,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙未",
+      "month": "戊寅",
+      "day": "丁卯",
+      "hour": "丙午"
+    }
+  },
+  {
+    "input": {
+      "year": 2015,
+      "month": 4,
+      "day": 15,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙未",
+      "month": "庚辰",
+      "day": "辛酉",
+      "hour": "丙申"
+    }
+  },
+  {
+    "input": {
+      "year": 2015,
+      "month": 7,
+      "day": 20,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙未",
+      "month": "癸未",
+      "day": "丁酉",
+      "hour": "己酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2015,
+      "month": 10,
+      "day": 15,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙未",
+      "month": "丙戌",
+      "day": "甲子",
+      "hour": "乙亥"
+    }
+  },
+  {
+    "input": {
+      "year": 2015,
+      "month": 12,
+      "day": 1,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙未",
+      "month": "丁亥",
+      "day": "辛亥",
+      "hour": "戊子"
+    }
+  },
+  {
+    "input": {
+      "year": 2020,
+      "month": 1,
+      "day": 20,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己亥",
+      "month": "丁丑",
+      "day": "壬戌",
+      "hour": "丙午"
+    }
+  },
+  {
+    "input": {
+      "year": 2020,
+      "month": 2,
+      "day": 20,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚子",
+      "month": "戊寅",
+      "day": "癸巳",
+      "hour": "庚申"
+    }
+  },
+  {
+    "input": {
+      "year": 2020,
+      "month": 4,
+      "day": 15,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚子",
+      "month": "庚辰",
+      "day": "戊子",
+      "hour": "辛酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2020,
+      "month": 7,
+      "day": 20,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚子",
+      "month": "癸未",
+      "day": "甲子",
+      "hour": "乙亥"
+    }
+  },
+  {
+    "input": {
+      "year": 2020,
+      "month": 10,
+      "day": 15,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚子",
+      "month": "丙戌",
+      "day": "辛卯",
+      "hour": "戊子"
+    }
+  },
+  {
+    "input": {
+      "year": 2020,
+      "month": 12,
+      "day": 1,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚子",
+      "month": "丁亥",
+      "day": "戊寅",
+      "hour": "甲寅"
+    }
+  },
+  {
+    "input": {
+      "year": 2024,
+      "month": 1,
+      "day": 20,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "癸卯",
+      "month": "乙丑",
+      "day": "癸未",
+      "hour": "庚申"
+    }
+  },
+  {
+    "input": {
+      "year": 2024,
+      "month": 2,
+      "day": 20,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲辰",
+      "month": "丙寅",
+      "day": "甲寅",
+      "hour": "癸酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2024,
+      "month": 4,
+      "day": 15,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲辰",
+      "month": "戊辰",
+      "day": "己酉",
+      "hour": "乙亥"
+    }
+  },
+  {
+    "input": {
+      "year": 2024,
+      "month": 7,
+      "day": 20,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲辰",
+      "month": "辛未",
+      "day": "乙酉",
+      "hour": "丙子"
+    }
+  },
+  {
+    "input": {
+      "year": 2024,
+      "month": 10,
+      "day": 15,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲辰",
+      "month": "甲戌",
+      "day": "壬子",
+      "hour": "壬寅"
+    }
+  },
+  {
+    "input": {
+      "year": 2024,
+      "month": 12,
+      "day": 1,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲辰",
+      "month": "乙亥",
+      "day": "己亥",
+      "hour": "己巳"
+    }
+  },
+  {
+    "input": {
+      "year": 2030,
+      "month": 1,
+      "day": 20,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己酉",
+      "month": "丁丑",
+      "day": "乙卯",
+      "hour": "乙酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2030,
+      "month": 2,
+      "day": 20,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚戌",
+      "month": "戊寅",
+      "day": "丙戌",
+      "hour": "己亥"
+    }
+  },
+  {
+    "input": {
+      "year": 2030,
+      "month": 4,
+      "day": 15,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚戌",
+      "month": "庚辰",
+      "day": "庚辰",
+      "hour": "丙子"
+    }
+  },
+  {
+    "input": {
+      "year": 2030,
+      "month": 7,
+      "day": 20,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚戌",
+      "month": "癸未",
+      "day": "丙辰",
+      "hour": "庚寅"
+    }
+  },
+  {
+    "input": {
+      "year": 2030,
+      "month": 10,
+      "day": 15,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚戌",
+      "month": "丙戌",
+      "day": "癸未",
+      "hour": "丁巳"
+    }
+  },
+  {
+    "input": {
+      "year": 2030,
+      "month": 12,
+      "day": 1,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚戌",
+      "month": "丁亥",
+      "day": "庚午",
+      "hour": "壬午"
+    }
+  },
+  {
+    "input": {
+      "year": 2035,
+      "month": 1,
+      "day": 20,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲寅",
+      "month": "丁丑",
+      "day": "辛巳",
+      "hour": "己亥"
+    }
+  },
+  {
+    "input": {
+      "year": 2035,
+      "month": 2,
+      "day": 20,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "戊寅",
+      "day": "壬子",
+      "hour": "庚子"
+    }
+  },
+  {
+    "input": {
+      "year": 2035,
+      "month": 4,
+      "day": 15,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "庚辰",
+      "day": "丙午",
+      "hour": "庚寅"
+    }
+  },
+  {
+    "input": {
+      "year": 2035,
+      "month": 7,
+      "day": 20,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "癸未",
+      "day": "壬午",
+      "hour": "乙巳"
+    }
+  },
+  {
+    "input": {
+      "year": 2035,
+      "month": 10,
+      "day": 15,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "丙戌",
+      "day": "己酉",
+      "hour": "庚午"
+    }
+  },
+  {
+    "input": {
+      "year": 2035,
+      "month": 12,
+      "day": 1,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "丁亥",
+      "day": "丙申",
+      "hour": "丙申"
+    }
+  },
+  {
+    "input": {
+      "year": 2050,
+      "month": 1,
+      "day": 20,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己巳",
+      "month": "丁丑",
+      "day": "庚子",
+      "hour": "丙子"
+    }
+  },
+  {
+    "input": {
+      "year": 2050,
+      "month": 2,
+      "day": 20,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚午",
+      "month": "戊寅",
+      "day": "辛未",
+      "hour": "庚寅"
+    }
+  },
+  {
+    "input": {
+      "year": 2050,
+      "month": 4,
+      "day": 15,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚午",
+      "month": "庚辰",
+      "day": "乙丑",
+      "hour": "辛巳"
+    }
+  },
+  {
+    "input": {
+      "year": 2050,
+      "month": 7,
+      "day": 20,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚午",
+      "month": "癸未",
+      "day": "辛丑",
+      "hour": "甲午"
+    }
+  },
+  {
+    "input": {
+      "year": 2050,
+      "month": 10,
+      "day": 15,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚午",
+      "month": "丙戌",
+      "day": "戊辰",
+      "hour": "庚申"
+    }
+  },
+  {
+    "input": {
+      "year": 2050,
+      "month": 12,
+      "day": 1,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚午",
+      "month": "丁亥",
+      "day": "乙卯",
+      "hour": "乙酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2075,
+      "month": 1,
+      "day": 20,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲午",
+      "month": "丁丑",
+      "day": "辛亥",
+      "hour": "庚寅"
+    }
+  },
+  {
+    "input": {
+      "year": 2075,
+      "month": 2,
+      "day": 20,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙未",
+      "month": "戊寅",
+      "day": "壬午",
+      "hour": "乙巳"
+    }
+  },
+  {
+    "input": {
+      "year": 2075,
+      "month": 4,
+      "day": 15,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙未",
+      "month": "庚辰",
+      "day": "丙子",
+      "hour": "甲午"
+    }
+  },
+  {
+    "input": {
+      "year": 2075,
+      "month": 7,
+      "day": 20,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙未",
+      "month": "癸未",
+      "day": "壬子",
+      "hour": "戊申"
+    }
+  },
+  {
+    "input": {
+      "year": 2075,
+      "month": 10,
+      "day": 15,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙未",
+      "month": "丙戌",
+      "day": "己卯",
+      "hour": "癸酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2075,
+      "month": 12,
+      "day": 1,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙未",
+      "month": "丁亥",
+      "day": "丙寅",
+      "hour": "己亥"
+    }
+  },
+  {
+    "input": {
+      "year": 2099,
+      "month": 1,
+      "day": 20,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "戊午",
+      "month": "乙丑",
+      "day": "丁巳",
+      "hour": "乙巳"
+    }
+  },
+  {
+    "input": {
+      "year": 2099,
+      "month": 2,
+      "day": 20,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己未",
+      "month": "丙寅",
+      "day": "戊子",
+      "hour": "戊午"
+    }
+  },
+  {
+    "input": {
+      "year": 2099,
+      "month": 4,
+      "day": 15,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己未",
+      "month": "戊辰",
+      "day": "壬午",
+      "hour": "戊申"
+    }
+  },
+  {
+    "input": {
+      "year": 2099,
+      "month": 7,
+      "day": 20,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己未",
+      "month": "辛未",
+      "day": "戊午",
+      "hour": "辛酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2099,
+      "month": 10,
+      "day": 15,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己未",
+      "month": "甲戌",
+      "day": "乙酉",
+      "hour": "丁亥"
+    }
+  },
+  {
+    "input": {
+      "year": 2099,
+      "month": 12,
+      "day": 1,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": false,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己未",
+      "month": "乙亥",
+      "day": "壬申",
+      "hour": "庚子"
+    }
+  },
+  {
+    "input": {
+      "year": 2024,
+      "month": 1,
+      "day": 15,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": true,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲辰",
+      "month": "丙寅",
+      "day": "戊午",
+      "hour": "壬子"
+    }
+  },
+  {
+    "input": {
+      "year": 2024,
+      "month": 11,
+      "day": 20,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": true,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲辰",
+      "month": "丙子",
+      "day": "戊午",
+      "hour": "戊午"
+    }
+  },
+  {
+    "input": {
+      "year": 2023,
+      "month": 2,
+      "day": 1,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "癸卯",
+      "month": "乙卯",
+      "day": "己卯",
+      "hour": "乙亥"
+    }
+  },
+  {
+    "input": {
+      "year": 2023,
+      "month": 2,
+      "day": 15,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "癸卯",
+      "month": "丙辰",
+      "day": "癸巳",
+      "hour": "丁巳"
+    }
+  },
+  {
+    "input": {
+      "year": 2020,
+      "month": 4,
+      "day": 10,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚子",
+      "month": "辛巳",
+      "day": "乙亥",
+      "hour": "乙酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2014,
+      "month": 9,
+      "day": 5,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲午",
+      "month": "甲戌",
+      "day": "壬申",
+      "hour": "壬寅"
+    }
+  },
+  {
+    "input": {
+      "year": 2009,
+      "month": 5,
+      "day": 15,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "己丑",
+      "month": "辛未",
+      "day": "癸丑",
+      "hour": "庚申"
+    }
+  },
+  {
+    "input": {
+      "year": 2004,
+      "month": 2,
+      "day": 20,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲申",
+      "month": "戊辰",
+      "day": "戊午",
+      "hour": "壬子"
+    }
+  },
+  {
+    "input": {
+      "year": 2001,
+      "month": 4,
+      "day": 8,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "辛巳",
+      "month": "癸巳",
+      "day": "癸巳",
+      "hour": "戊午"
+    }
+  },
+  {
+    "input": {
+      "year": 1998,
+      "month": 5,
+      "day": 12,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "戊寅",
+      "month": "戊午",
+      "day": "癸丑",
+      "hour": "癸亥"
+    }
+  },
+  {
+    "input": {
+      "year": 1995,
+      "month": 8,
+      "day": 1,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙亥",
+      "month": "乙酉",
+      "day": "己未",
+      "hour": "己巳"
+    }
+  },
+  {
+    "input": {
+      "year": 1990,
+      "month": 5,
+      "day": 15,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚午",
+      "month": "癸未",
+      "day": "癸酉",
+      "hour": "辛酉"
+    }
+  },
+  {
+    "input": {
+      "year": 1988,
+      "month": 7,
+      "day": 15,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": true,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "戊辰",
+      "month": "庚申",
+      "day": "癸丑",
+      "hour": "甲寅"
+    }
+  },
+  {
+    "input": {
+      "year": 1987,
+      "month": 6,
+      "day": 10,
+      "hour": 15,
+      "minute": 15,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "丁卯",
+      "month": "丁未",
+      "day": "乙酉",
+      "hour": "甲申"
+    }
+  },
+  {
+    "input": {
+      "year": 1984,
+      "month": 10,
+      "day": 1,
+      "hour": 0,
+      "minute": 30,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "甲子",
+      "month": "乙亥",
+      "day": "辛酉",
+      "hour": "戊子"
+    }
+  },
+  {
+    "input": {
+      "year": 1976,
+      "month": 8,
+      "day": 15,
+      "hour": 12,
+      "minute": 45,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "丙辰",
+      "month": "戊戌",
+      "day": "癸巳",
+      "hour": "戊午"
+    }
+  },
+  {
+    "input": {
+      "year": 1975,
+      "month": 3,
+      "day": 20,
+      "hour": 21,
+      "minute": 40,
+      "is_lunar": true,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "乙卯",
+      "month": "庚辰",
+      "day": "丁未",
+      "hour": "辛亥"
+    }
+  },
+  {
+    "input": {
+      "year": 1968,
+      "month": 7,
+      "day": 1,
+      "hour": 9,
+      "minute": 25,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "戊申",
+      "month": "庚申",
+      "day": "丙寅",
+      "hour": "癸巳"
+    }
+  },
+  {
+    "input": {
+      "year": 1960,
+      "month": 6,
+      "day": 1,
+      "hour": 18,
+      "minute": 20,
+      "is_lunar": true,
+      "is_leap_month": true,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚子",
+      "month": "癸未",
+      "day": "癸丑",
+      "hour": "辛酉"
+    }
+  },
+  {
+    "input": {
+      "year": 2000,
+      "month": 1,
+      "day": 1,
+      "hour": 4,
+      "minute": 10,
+      "is_lunar": true,
+      "is_leap_month": false,
+      "timezone_offset_h": 8.0
+    },
+    "expected": {
+      "year": "庚辰",
+      "month": "戊寅",
+      "day": "癸巳",
+      "hour": "甲寅"
+    }
+  }
+]

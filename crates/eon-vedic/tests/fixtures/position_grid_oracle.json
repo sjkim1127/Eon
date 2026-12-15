@@ -1,0 +1,795 @@
+[
+  {
+    "case_id": "reykjavik_1905",
+    "description": "1905-01-15 06:30 UTC, lat 64.1466, lon -21.9426; lahiri ayanamsa, mean node",
+    "ayanamsa": "lahiri",
+    "node_calculation": "mean",
+    "input": {
+      "year": 1905,
+      "month": 1,
+      "day": 15,
+      "hour": 6,
+      "minute": 30,
+      "lat": 64.1466,
+      "lon": -21.9426
+    },
+    "expected": {
+      "ayanamsa": 22.53088105,
+      "planets": {
+        "Sun": {
+          "tropical": 294.47153865,
+          "sidereal": 271.9406576
+        },
+        "Moon": {
+          "tropical": 40.27179724,
+          "sidereal": 17.74091619
+        },
+        "Mars": {
+          "tropical": 210.73007419,
+          "sidereal": 188.19919314
+        },
+        "Mercury": {
+          "tropical": 271.83073977,
+          "sidereal": 249.29985872
+        },
+        "Jupiter": {
+          "tropical": 21.79898924,
+          "sidereal": 359.26810819
+        },
+        "Venus": {
+          "tropical": 338.87494069,
+          "sidereal": 316.34405964
+        },
+        "Saturn": {
+          "tropical": 320.09420435,
+          "sidereal": 297.5633233
+        },
+        "Rahu": {
+          "tropical": 161.70568297,
+          "sidereal": 139.17480192
+        },
+        "Ketu": {
+          "tropical": 341.70568297,
+          "sidereal": 319.17480192
+        }
+      },
+      "ascendant": {
+        "tropical": 235.87321961,
+        "sidereal": 213.34233856
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "cairo_1925",
+    "description": "1925-07-04 18:45 UTC, lat 30.0444, lon 31.2357; lahiri ayanamsa, mean node",
+    "ayanamsa": "lahiri",
+    "node_calculation": "mean",
+    "input": {
+      "year": 1925,
+      "month": 7,
+      "day": 4,
+      "hour": 18,
+      "minute": 45,
+      "lat": 30.0444,
+      "lon": 31.2357
+    },
+    "expected": {
+      "ayanamsa": 22.81667326,
+      "planets": {
+        "Sun": {
+          "tropical": 102.23381512,
+          "sidereal": 79.41714186
+        },
+        "Moon": {
+          "tropical": 262.0587258,
+          "sidereal": 239.24205254
+        },
+        "Mars": {
+          "tropical": 125.29740078,
+          "sidereal": 102.48072752
+        },
+        "Mercury": {
+          "tropical": 118.24531408,
+          "sidereal": 95.42864081
+        },
+        "Jupiter": {
+          "tropical": 288.34389789,
+          "sidereal": 265.52722462
+        },
+        "Venus": {
+          "tropical": 121.43695269,
+          "sidereal": 98.62027943
+        },
+        "Saturn": {
+          "tropical": 217.66618103,
+          "sidereal": 194.84950777
+        },
+        "Rahu": {
+          "tropical": 125.84601439,
+          "sidereal": 103.02934113
+        },
+        "Ketu": {
+          "tropical": 305.84601439,
+          "sidereal": 283.02934113
+        }
+      },
+      "ascendant": {
+        "tropical": 311.95647298,
+        "sidereal": 289.13979972
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "new_york_1950",
+    "description": "1950-11-22 03:15 UTC, lat 40.7128, lon -74.006; lahiri ayanamsa, mean node",
+    "ayanamsa": "lahiri",
+    "node_calculation": "mean",
+    "input": {
+      "year": 1950,
+      "month": 11,
+      "day": 22,
+      "hour": 3,
+      "minute": 15,
+      "lat": 40.7128,
+      "lon": -74.006
+    },
+    "expected": {
+      "ayanamsa": 23.17115714,
+      "planets": {
+        "Sun": {
+          "tropical": 239.25118836,
+          "sidereal": 216.08003122
+        },
+        "Moon": {
+          "tropical": 32.05401562,
+          "sidereal": 8.88285848
+        },
+        "Mars": {
+          "tropical": 282.02097688,
+          "sidereal": 258.84981974
+        },
+        "Mercury": {
+          "tropical": 250.75551526,
+          "sidereal": 227.58435812
+        },
+        "Jupiter": {
+          "tropical": 328.9643613,
+          "sidereal": 305.79320416
+        },
+        "Venus": {
+          "tropical": 241.26688587,
+          "sidereal": 218.09572873
+        },
+        "Saturn": {
+          "tropical": 180.12371465,
+          "sidereal": 156.95255751
+        },
+        "Rahu": {
+          "tropical": 354.89606617,
+          "sidereal": 331.72490903
+        },
+        "Ketu": {
+          "tropical": 174.89606617,
+          "sidereal": 151.72490903
+        }
+      },
+      "ascendant": {
+        "tropical": 136.90465397,
+        "sidereal": 113.73349683
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "sydney_1968",
+    "description": "1968-06-15 22:40 UTC, lat -33.8688, lon 151.2093; lahiri ayanamsa, mean node",
+    "ayanamsa": "lahiri",
+    "node_calculation": "mean",
+    "input": {
+      "year": 1968,
+      "month": 6,
+      "day": 15,
+      "hour": 22,
+      "minute": 40,
+      "lat": -33.8688,
+      "lon": 151.2093
+    },
+    "expected": {
+      "ayanamsa": 23.41648438,
+      "planets": {
+        "Sun": {
+          "tropical": 84.84778669,
+          "sidereal": 61.43130231
+        },
+        "Moon": {
+          "tropical": 333.30155874,
+          "sidereal": 309.88507436
+        },
+        "Mars": {
+          "tropical": 86.44939071,
+          "sidereal": 63.03290633
+        },
+        "Mercury": {
+          "tropical": 88.96804647,
+          "sidereal": 65.55156209
+        },
+        "Jupiter": {
+          "tropical": 150.04672841,
+          "sidereal": 126.63024403
+        },
+        "Venus": {
+          "tropical": 83.61890729,
+          "sidereal": 60.20242291
+        },
+        "Saturn": {
+          "tropical": 23.32484379,
+          "sidereal": 359.90835941
+        },
+        "Rahu": {
+          "tropical": 15.15331943,
+          "sidereal": 351.73683505
+        },
+        "Ketu": {
+          "tropical": 195.15331943,
+          "sidereal": 171.73683505
+        }
+      },
+      "ascendant": {
+        "tropical": 108.05267036,
+        "sidereal": 84.63618599
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "mumbai_1975_true_node",
+    "description": "1975-09-30 11:05 UTC, lat 19.076, lon 72.8777; lahiri ayanamsa, true node",
+    "ayanamsa": "lahiri",
+    "node_calculation": "true",
+    "input": {
+      "year": 1975,
+      "month": 9,
+      "day": 30,
+      "hour": 11,
+      "minute": 5,
+      "lat": 19.076,
+      "lon": 72.8777
+    },
+    "expected": {
+      "ayanamsa": 23.51829909,
+      "planets": {
+        "Sun": {
+          "tropical": 186.66728121,
+          "sidereal": 163.14898212
+        },
+        "Moon": {
+          "tropical": 121.60696512,
+          "sidereal": 98.08866603
+        },
+        "Mars": {
+          "tropical": 84.44898267,
+          "sidereal": 60.93068358
+        },
+        "Mercury": {
+          "tropical": 203.71166609,
+          "sidereal": 180.193367
+        },
+        "Jupiter": {
+          "tropical": 21.39472697,
+          "sidereal": 357.87642788
+        },
+        "Venus": {
+          "tropical": 148.20932457,
+          "sidereal": 124.69102548
+        },
+        "Saturn": {
+          "tropical": 121.1370941,
+          "sidereal": 97.61879501
+        },
+        "Rahu": {
+          "tropical": 232.84208297,
+          "sidereal": 209.32378388
+        },
+        "Ketu": {
+          "tropical": 52.84208297,
+          "sidereal": 29.32378388
+        }
+      },
+      "ascendant": {
+        "tropical": 331.92613782,
+        "sidereal": 308.40783873
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "seoul_1988",
+    "description": "1988-03-14 15:00 UTC, lat 37.5665, lon 126.978; lahiri ayanamsa, mean node",
+    "ayanamsa": "lahiri",
+    "node_calculation": "mean",
+    "input": {
+      "year": 1988,
+      "month": 3,
+      "day": 14,
+      "hour": 15,
+      "minute": 0,
+      "lat": 37.5665,
+      "lon": 126.978
+    },
+    "expected": {
+      "ayanamsa": 23.69226672,
+      "planets": {
+        "Sun": {
+          "tropical": 354.25010031,
+          "sidereal": 330.5578336
+        },
+        "Moon": {
+          "tropical": 306.02193591,
+          "sidereal": 282.32966919
+        },
+        "Mars": {
+          "tropical": 284.30099568,
+          "sidereal": 260.60872896
+        },
+        "Mercury": {
+          "tropical": 327.72151911,
+          "sidereal": 304.0292524
+        },
+        "Jupiter": {
+          "tropical": 31.26392724,
+          "sidereal": 7.57166052
+        },
+        "Venus": {
+          "tropical": 39.07907305,
+          "sidereal": 15.38680633
+        },
+        "Saturn": {
+          "tropical": 271.93649079,
+          "sidereal": 248.24422407
+        },
+        "Rahu": {
+          "tropical": 353.26939095,
+          "sidereal": 329.57712423
+        },
+        "Ketu": {
+          "tropical": 173.26939095,
+          "sidereal": 149.57712423
+        }
+      },
+      "ascendant": {
+        "tropical": 240.16781598,
+        "sidereal": 216.47554926
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "london_2000",
+    "description": "2000-01-01 00:00 UTC, lat 51.5074, lon -0.1278; lahiri ayanamsa, mean node",
+    "ayanamsa": "lahiri",
+    "node_calculation": "mean",
+    "input": {
+      "year": 2000,
+      "month": 1,
+      "day": 1,
+      "hour": 0,
+      "minute": 0,
+      "lat": 51.5074,
+      "lon": -0.1278
+    },
+    "expected": {
+      "ayanamsa": 23.85707323,
+      "planets": {
+        "Sun": {
+          "tropical": 279.85921563,
+          "sidereal": 256.0021424
+        },
+        "Moon": {
+          "tropical": 217.29336655,
+          "sidereal": 193.43629332
+        },
+        "Mars": {
+          "tropical": 327.57548026,
+          "sidereal": 303.71840703
+        },
+        "Mercury": {
+          "tropical": 271.11180485,
+          "sidereal": 247.25473162
+        },
+        "Jupiter": {
+          "tropical": 25.23307224,
+          "sidereal": 1.37599901
+        },
+        "Venus": {
+          "tropical": 240.96142091,
+          "sidereal": 217.10434768
+        },
+        "Saturn": {
+          "tropical": 40.40583959,
+          "sidereal": 16.54876635
+        },
+        "Rahu": {
+          "tropical": 125.06712307,
+          "sidereal": 101.21004984
+        },
+        "Ketu": {
+          "tropical": 305.06712307,
+          "sidereal": 281.21004984
+        }
+      },
+      "ascendant": {
+        "tropical": 186.93666775,
+        "sidereal": 163.07959452
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "tokyo_2010_raman",
+    "description": "2010-08-08 08:08 UTC, lat 35.6762, lon 139.6503; raman ayanamsa, mean node",
+    "ayanamsa": "raman",
+    "node_calculation": "mean",
+    "input": {
+      "year": 2010,
+      "month": 8,
+      "day": 8,
+      "hour": 8,
+      "minute": 8,
+      "lat": 35.6762,
+      "lon": 139.6503
+    },
+    "expected": {
+      "ayanamsa": 22.55887185,
+      "planets": {
+        "Sun": {
+          "tropical": 135.69169465,
+          "sidereal": 113.1328228
+        },
+        "Moon": {
+          "tropical": 110.59134212,
+          "sidereal": 88.03247027
+        },
+        "Mars": {
+          "tropical": 185.75209703,
+          "sidereal": 163.19322518
+        },
+        "Mercury": {
+          "tropical": 162.96271357,
+          "sidereal": 140.40384172
+        },
+        "Jupiter": {
+          "tropical": 2.99280167,
+          "sidereal": 340.43392982
+        },
+        "Venus": {
+          "tropical": 181.2170498,
+          "sidereal": 158.65817795
+        },
+        "Saturn": {
+          "tropical": 181.57539035,
+          "sidereal": 159.0165185
+        },
+        "Rahu": {
+          "tropical": 280.02114985,
+          "sidereal": 257.462278
+        },
+        "Ketu": {
+          "tropical": 100.02114985,
+          "sidereal": 77.462278
+        }
+      },
+      "ascendant": {
+        "tropical": 289.92315205,
+        "sidereal": 267.3642802
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "seoul_2024",
+    "description": "2024-04-15 12:00 UTC, lat 37.5665, lon 126.978; lahiri ayanamsa, mean node",
+    "ayanamsa": "lahiri",
+    "node_calculation": "mean",
+    "input": {
+      "year": 2024,
+      "month": 4,
+      "day": 15,
+      "hour": 12,
+      "minute": 0,
+      "lat": 37.5665,
+      "lon": 126.978
+    },
+    "expected": {
+      "ayanamsa": 24.19637927,
+      "planets": {
+        "Sun": {
+          "tropical": 26.00807303,
+          "sidereal": 1.81169376
+        },
+        "Moon": {
+          "tropical": 112.55825798,
+          "sidereal": 88.36187871
+        },
+        "Mars": {
+          "tropical": 348.28323294,
+          "sidereal": 324.08685367
+        },
+        "Mercury": {
+          "tropical": 19.91076935,
+          "sidereal": 355.71439008
+        },
+        "Jupiter": {
+          "tropical": 50.55388931,
+          "sidereal": 26.35751004
+        },
+        "Venus": {
+          "tropical": 12.761981,
+          "sidereal": 348.56560172
+        },
+        "Saturn": {
+          "tropical": 345.16287578,
+          "sidereal": 320.96649651
+        },
+        "Rahu": {
+          "tropical": 15.2903716,
+          "sidereal": 351.09399233
+        },
+        "Ketu": {
+          "tropical": 195.2903716,
+          "sidereal": 171.09399233
+        }
+      },
+      "ascendant": {
+        "tropical": 229.45016829,
+        "sidereal": 205.25378902
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "ushuaia_2035_fagan_true",
+    "description": "2035-12-21 23:30 UTC, lat -54.8019, lon -68.303; fagan_bradley ayanamsa, true node",
+    "ayanamsa": "fagan_bradley",
+    "node_calculation": "true",
+    "input": {
+      "year": 2035,
+      "month": 12,
+      "day": 21,
+      "hour": 23,
+      "minute": 30,
+      "lat": -54.8019,
+      "lon": -68.303
+    },
+    "expected": {
+      "ayanamsa": 25.24281703,
+      "planets": {
+        "Sun": {
+          "tropical": 269.9145275,
+          "sidereal": 244.67171047
+        },
+        "Moon": {
+          "tropical": 183.49744832,
+          "sidereal": 158.25463129
+        },
+        "Mars": {
+          "tropical": 9.91293451,
+          "sidereal": 344.67011748
+        },
+        "Mercury": {
+          "tropical": 289.57684831,
+          "sidereal": 264.33403127
+        },
+        "Jupiter": {
+          "tropical": 41.05544538,
+          "sidereal": 15.81262835
+        },
+        "Venus": {
+          "tropical": 303.30330289,
+          "sidereal": 278.06048586
+        },
+        "Saturn": {
+          "tropical": 138.82258865,
+          "sidereal": 113.57977162
+        },
+        "Rahu": {
+          "tropical": 148.13922089,
+          "sidereal": 122.89640385
+        },
+        "Ketu": {
+          "tropical": 328.13922089,
+          "sidereal": 302.89640385
+        }
+      },
+      "ascendant": {
+        "tropical": 71.01083454,
+        "sidereal": 45.76801751
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "sydney_2050",
+    "description": "2050-06-21 00:00 UTC, lat -33.8688, lon 151.2093; lahiri ayanamsa, mean node",
+    "ayanamsa": "lahiri",
+    "node_calculation": "mean",
+    "input": {
+      "year": 2050,
+      "month": 6,
+      "day": 21,
+      "hour": 0,
+      "minute": 0,
+      "lat": -33.8688,
+      "lon": 151.2093
+    },
+    "expected": {
+      "ayanamsa": 24.56215439,
+      "planets": {
+        "Sun": {
+          "tropical": 89.85870616,
+          "sidereal": 65.29655177
+        },
+        "Moon": {
+          "tropical": 109.14695112,
+          "sidereal": 84.58479673
+        },
+        "Mars": {
+          "tropical": 323.16434184,
+          "sidereal": 298.60218745
+        },
+        "Mercury": {
+          "tropical": 90.99000929,
+          "sidereal": 66.42785489
+        },
+        "Jupiter": {
+          "tropical": 125.28745601,
+          "sidereal": 100.72530161
+        },
+        "Venus": {
+          "tropical": 130.23165528,
+          "sidereal": 105.66950089
+        },
+        "Saturn": {
+          "tropical": 308.05614664,
+          "sidereal": 283.49399224
+        },
+        "Rahu": {
+          "tropical": 228.92550038,
+          "sidereal": 204.36334599
+        },
+        "Ketu": {
+          "tropical": 48.92550038,
+          "sidereal": 24.36334599
+        }
+      },
+      "ascendant": {
+        "tropical": 137.33131997,
+        "sidereal": 112.76916558
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "singapore_2085_kp_true",
+    "description": "2085-05-05 14:20 UTC, lat 1.3521, lon 103.8198; krishnamurti ayanamsa, true node",
+    "ayanamsa": "krishnamurti",
+    "node_calculation": "true",
+    "input": {
+      "year": 2085,
+      "month": 5,
+      "day": 5,
+      "hour": 14,
+      "minute": 20,
+      "lat": 1.3521,
+      "lon": 103.8198
+    },
+    "expected": {
+      "ayanamsa": 24.95259329,
+      "planets": {
+        "Sun": {
+          "tropical": 45.81139787,
+          "sidereal": 20.85880458
+        },
+        "Moon": {
+          "tropical": 176.9787103,
+          "sidereal": 152.02611702
+        },
+        "Mars": {
+          "tropical": 104.26814768,
+          "sidereal": 79.31555439
+        },
+        "Mercury": {
+          "tropical": 32.60249275,
+          "sidereal": 7.64989946
+        },
+        "Jupiter": {
+          "tropical": 101.78045158,
+          "sidereal": 76.82785829
+        },
+        "Venus": {
+          "tropical": 61.08087976,
+          "sidereal": 36.12828647
+        },
+        "Saturn": {
+          "tropical": 11.73596275,
+          "sidereal": 346.78336946
+        },
+        "Rahu": {
+          "tropical": 273.04435827,
+          "sidereal": 248.09176498
+        },
+        "Ketu": {
+          "tropical": 93.04435827,
+          "sidereal": 68.09176498
+        }
+      },
+      "ascendant": {
+        "tropical": 272.21019268,
+        "sidereal": 247.25759939
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  },
+  {
+    "case_id": "quito_2098_true_node",
+    "description": "2098-10-10 09:10 UTC, lat -0.1807, lon -78.4678; lahiri ayanamsa, true node",
+    "ayanamsa": "lahiri",
+    "node_calculation": "true",
+    "input": {
+      "year": 2098,
+      "month": 10,
+      "day": 10,
+      "hour": 9,
+      "minute": 10,
+      "lat": -0.1807,
+      "lon": -78.4678
+    },
+    "expected": {
+      "ayanamsa": 25.23714177,
+      "planets": {
+        "Sun": {
+          "tropical": 197.63823366,
+          "sidereal": 172.40109189
+        },
+        "Moon": {
+          "tropical": 17.54578104,
+          "sidereal": 352.30863927
+        },
+        "Mars": {
+          "tropical": 185.55530313,
+          "sidereal": 160.31816136
+        },
+        "Mercury": {
+          "tropical": 221.02941761,
+          "sidereal": 195.79227584
+        },
+        "Jupiter": {
+          "tropical": 162.89542049,
+          "sidereal": 137.65827872
+        },
+        "Venus": {
+          "tropical": 185.04355847,
+          "sidereal": 159.8064167
+        },
+        "Saturn": {
+          "tropical": 186.32953346,
+          "sidereal": 161.09239169
+        },
+        "Rahu": {
+          "tropical": 14.88260339,
+          "sidereal": 349.64546162
+        },
+        "Ketu": {
+          "tropical": 194.88260339,
+          "sidereal": 169.64546162
+        }
+      },
+      "ascendant": {
+        "tropical": 167.56213433,
+        "sidereal": 142.32499256
+      }
+    },
+    "notes": "Generated with Swiss Ephemeris (pyswisseph) 2.10.03, SEFLG_MOSEPH; sidereal = tropical - ayanamsa."
+  }
+]
