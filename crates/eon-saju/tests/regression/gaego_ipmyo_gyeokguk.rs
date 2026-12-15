@@ -1,4 +1,4 @@
-//! Challenger Verification Suite for Milestone 2 (R2)
+//! GaeGo unsealing, IpMyo and dynamic Gyeokguk in SajuVM.
 //! Empirical stress testing of GaeGo, IpMyo, and Dynamic Gyeokguk in SajuVM.
 
 use eon_saju::analysis::dynamic_luck::{DynamicLuckAnalysis, GyeokStatus};

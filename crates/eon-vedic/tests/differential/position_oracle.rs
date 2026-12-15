@@ -1,4 +1,4 @@
-mod common;
+use crate::common;
 
 use eon_vedic::planets::VedicPlanet;
 use serde::Deserialize;

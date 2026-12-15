@@ -1,4 +1,4 @@
-//! Milestone 1 (R1) Yongsin & Gyeokguk Stress Tests
+//! Yongsin and Gyeokguk selection on extreme charts.
 //!
 //! Empirical adversarial test suite verifying:
 //! 1. Weak DM with heavy Caisheng (Wealth-Heavy Weak) -> Yongsin is BiGeop.

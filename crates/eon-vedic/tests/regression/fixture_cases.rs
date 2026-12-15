@@ -1,5 +1,4 @@
-mod common;
-mod fixtures;
+use crate::fixtures;
 
 use eon_vedic::chart::VedicChartCalculator;
 use eon_vedic::config::VedicConfig;

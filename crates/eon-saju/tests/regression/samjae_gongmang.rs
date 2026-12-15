@@ -1,4 +1,4 @@
-//! Milestone 1 (R1) Part 2 Empirical Adversarial Stress Tests
+//! Samjae, Gongmang dissolution, voided noble spirits and the 12-Unseong Yin-stem option.
 //!
 //! Empirical adversarial test suite verifying:
 //! 1. Samjae calculation across 12 birth year branches for Enter, Stay, Exit Samjae.

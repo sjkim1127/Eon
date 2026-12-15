@@ -1,5 +1,5 @@
 #![allow(unused_imports)]
-mod common;
+use crate::common;
 
 use chrono::{TimeZone, Timelike, Utc};
 use eon_vedic::core::chart::VedicChartCalculator;

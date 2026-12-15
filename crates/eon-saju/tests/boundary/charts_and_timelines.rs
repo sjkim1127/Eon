@@ -1,4 +1,4 @@
-//! Milestone 3 (R3): Comprehensive Edge-Case Verification Suite for `crates/eon-saju`
+//! Edge cases: solar-term boundaries, rare charts, long timelines, SajuVM bounds and boundary inputs.
 //!
 //! Mandatory Verification Areas:
 //! 1. Solar term boundary transitions (LiChun, DongZhi, XiaoHan, DaHan, etc. at minute resolution).

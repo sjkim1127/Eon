@@ -1,4 +1,4 @@
-mod common;
+use crate::common;
 
 use common::create_test_chart;
 use eon_vedic::analysis::report::TajikaReport;
