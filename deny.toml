@@ -1,0 +1,45 @@
+# cargo-deny policy: `cargo deny check` (run in CI by audit.yml).
+# AGENTS.md keeps the workspace MIT-licensed: no GPL/AGPL dependencies.
+
+[graph]
+all-features = true
+
+[advisories]
+# Unmaintained crates are reported only when they are direct dependencies.
+unmaintained = "workspace"
+# Known unmaintained direct dependencies with no maintained drop-in
+# replacement yet. cargo-audit reported these as warnings before cargo-deny
+# replaced it; replacing them is tracked separately.
+ignore = [
+    { id = "RUSTSEC-2025-0141", reason = "bincode 2 is unmaintained; used only for the embedded manseryuk cache format" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained; it is the date type of the public API" },
+    { id = "RUSTSEC-2026-0555", reason = "chrono-tz is unmaintained; it supplies the IANA time zone database" },
+]
+
+[licenses]
+# Permissive licenses only. A dual-licensed crate passes when any of its
+# options is listed (r-efi is MIT OR Apache-2.0 OR LGPL-2.1-or-later).
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "MIT",
+    "Unicode-3.0",
+    "Unlicense",
+]
+confidence-threshold = 0.93
+
+[licenses.private]
+# eon-bench is `publish = false`.
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+# Path dependencies inside the workspace carry exact versions, so they are
+# not wildcards; this keeps the check meaningful for registry crates.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

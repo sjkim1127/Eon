@@ -1,8 +1,8 @@
-name: Dependency Security Audit
+name: Dependency Audit
 
 on:
   schedule:
-    # Run weekly on Sunday midnight (UTC)
+    # Weekly on Sunday at 00:00 UTC, to catch new advisories.
     - cron: '0 0 * * 0'
   push:
     branches: [ "main" ]
@@ -11,16 +11,18 @@ on:
   workflow_dispatch:
 
 jobs:
-  security_audit:
-    name: Security Audit
+  cargo-deny:
+    name: cargo-deny (advisories, licenses, bans, sources)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install cargo-audit
+      - name: Install cargo-deny
         uses: taiki-e/install-action@v2
         with:
-          tool: cargo-audit
+          tool: cargo-deny
 
-      - name: Run Vulnerability Audit
-        run: cargo audit
+      # Policy in deny.toml: permissive licenses only (no GPL/AGPL),
+      # crates.io sources only, RustSec advisories.
+      - name: Run cargo-deny
+        run: cargo deny --locked check
