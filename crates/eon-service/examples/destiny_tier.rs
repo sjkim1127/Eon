@@ -1,3 +1,8 @@
+//! Runs the Saju, Vedic and transit engines for one birth and combines them
+//! into a Destiny Tier report, printed as JSON.
+//!
+//! Run with `cargo run -p eon-service --example destiny_tier`.
+
 use chrono::{TimeZone, Utc};
 use eon_service::dto::*;
 use eon_service::facade;
