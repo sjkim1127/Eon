@@ -14,14 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
 
       - name: Build API Documentation
-        run: cargo doc --workspace --no-deps
+        run: cargo doc --locked --workspace --no-deps
 
       - name: Add Redirect Index Page
         run: |

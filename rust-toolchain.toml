@@ -1,3 +1,5 @@
+# Pinned so local builds and CI lint and test with the same compiler.
+# Bump deliberately; the MSRV (workspace `rust-version`) is checked separately.
 [toolchain]
-channel = "stable"
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]

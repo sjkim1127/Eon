@@ -19,6 +19,9 @@ members = [
 [workspace.package]
 version = "2.3.0"
 edition = "2021"
+# Minimum supported Rust version: xalen-ephem needs let chains (1.88).
+# CI builds the workspace with this toolchain (msrv job).
+rust-version = "1.88"
 authors = ["SJKim <sjkim1127@github.com>"]
 license = "MIT"
 repository = "https://github.com/sjkim1127/Eon"
@@ -41,6 +44,8 @@ xalen-time = { version = "=0.7.0", default-features = false }
 vsop87 = { version = "=3.0.0", default-features = false }
 bincode = { version = "2", features = ["serde"] }
 clap = { version = "4.5", features = ["derive", "env"] }
+rand = "0.10"
+rayon = "1.10"
 
 eon-core = { path = "crates/eon-core", version = "=2.3.0" }
 eon-data = { path = "crates/eon-data", version = "=2.3.0" }

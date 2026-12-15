@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
       - name: Run all tests
@@ -32,8 +32,8 @@ jobs:
     environment: crates-io
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
 
@@ -70,12 +70,12 @@ jobs:
     needs: test
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
       - name: Build Eon CLI (Release)
-        run: cargo build --release --bin eon
+        run: cargo build --locked --release --bin eon
       - name: Upload CLI artifact
         uses: actions/upload-artifact@v4
         with:

@@ -15,30 +15,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Run Clippy Linter
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
   test:
     name: Test & Coverage
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@cargo-llvm-cov
       - name: Run Tests & Generate Coverage
-        run: cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
+        run: cargo llvm-cov --locked --all-features --workspace --lcov --output-path lcov.info
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
@@ -51,8 +49,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
       - name: Validate release helper syntax
@@ -78,12 +76,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
       - name: Build Eon CLI (Release)
-        run: cargo build --release --bin eon
+        run: cargo build --locked --release --bin eon
       - name: Smoke Test Eon CLI
         run: |
           ./target/release/eon --version
@@ -96,8 +94,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
       # Timings on shared runners are noise and are never compared; the run
@@ -120,8 +118,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
       - name: Run workspace tests
@@ -136,8 +134,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
       # Fails on discrete mismatches or float drift beyond the documented
@@ -158,10 +156,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install Rust (stable)
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android, aarch64-apple-ios, wasm32-wasip1, wasm32-unknown-unknown
+      - name: Install Rust (rust-toolchain.toml)
+        run: rustup toolchain install && rustup target add aarch64-linux-android aarch64-apple-ios wasm32-wasip1 wasm32-unknown-unknown
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
       # Library crates an embedding application links; the CLI is not checked.
@@ -176,3 +172,20 @@ jobs:
             cargo check --locked --target "$target" -p eon-saju --no-default-features
             echo "::endgroup::"
           done
+
+  msrv:
+    name: MSRV
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The MSRV is the workspace `rust-version` in Cargo.toml.
+      - name: Install the MSRV toolchain
+        run: |
+          msrv="$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)"
+          test -n "$msrv"
+          rustup toolchain install "$msrv" --profile minimal
+          echo "MSRV=$msrv" >> "$GITHUB_ENV"
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+      - name: Check every target with the MSRV
+        run: cargo "+$MSRV" check --locked --workspace --all-targets

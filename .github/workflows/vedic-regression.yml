@@ -16,11 +16,11 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     
-    - name: Install Rust
-      uses: dtolnay/rust-toolchain@stable
+    - name: Install Rust (rust-toolchain.toml)
+      run: rustup toolchain install
 
     - name: Rust Cache
       uses: Swatinem/rust-cache@v2
 
     - name: Run Vedic Regression Suite
-      run: cargo test --test regression -p eon-vedic -- --nocapture
+      run: cargo test --locked --test regression -p eon-vedic -- --nocapture
