@@ -87,7 +87,7 @@ impl YongshinAnalysis {
         let structure_analysis = pillars.structure();
 
         // 1. Visible five-element distribution (one unit per chart character)
-        let element_power = crate::analysis::balance::element_percentages(pillars);
+        let element_power = crate::analysis::balance::element_percentages(pillars, config);
 
         let get_elem_power = |el: Element| -> f32 { element_power[el.index() as usize] };
 
@@ -529,9 +529,9 @@ fn get_johu_analysis(
 ///      ( 20% )  .
 fn get_tonggwan_analysis(
     pillars: &FourPillars,
-    _config: &AnalysisConfig,
+    config: &AnalysisConfig,
 ) -> Option<RecommendedYongshin> {
-    let scores = crate::analysis::balance::element_percentages(pillars);
+    let scores = crate::analysis::balance::element_percentages(pillars, config);
 
     // (1, 2,  , )
     let conflicts: [(Element, Element, Element, &str); 5] = [
@@ -601,10 +601,10 @@ fn get_tonggwan_analysis(
 fn get_byeongyak_analysis(
     pillars: &FourPillars,
     _strength: &crate::analysis::strength::StrengthAnalysis,
-    _config: &AnalysisConfig,
+    config: &AnalysisConfig,
     eokbu_element: Element,
 ) -> Option<(RecommendedYongshin, ByeongyakAnalysis)> {
-    let element_power = crate::analysis::balance::element_percentages(pillars);
+    let element_power = crate::analysis::balance::element_percentages(pillars, config);
     let dm_el = pillars.day_master_element();
 
     // 1. Any element at 40% or more is treated as the chart disease.

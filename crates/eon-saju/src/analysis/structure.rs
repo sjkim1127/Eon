@@ -348,7 +348,8 @@ impl StructureAnalysis {
                     ],
                 };
             } else {
-                let ten_god_percentages = crate::analysis::balance::ten_god_percentages(pillars);
+                let ten_god_percentages =
+                    crate::analysis::balance::ten_god_percentages(pillars, config);
 
                 let mut shishang_power = 0.0f32;
                 let mut cai_power = 0.0f32;
@@ -573,5 +574,65 @@ impl Analyzable for StructureAnalysis {
     type Output = StructureAnalysis;
     fn analyze(pillars: &FourPillars, config: &AnalysisConfig) -> Self::Output {
         StructureAnalysis::from_pillars_with_config(pillars, config)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::branch::EarthlyBranch as B;
+    use crate::core::ganzi::GanZi;
+    use crate::core::pillars::SajuInput;
+    use crate::core::stem::HeavenlyStem as S;
+    use chrono::{TimeZone, Utc};
+
+    fn pillars(year: (S, B), month: (S, B), day: (S, B), hour: (S, B)) -> FourPillars {
+        FourPillars {
+            year: GanZi::new(year.0, year.1),
+            month: GanZi::new(month.0, month.1),
+            day: GanZi::new(day.0, day.1),
+            hour: Some(GanZi::new(hour.0, hour.1)),
+            birth_time: Utc.with_ymd_and_hms(1990, 1, 1, 12, 0, 0).unwrap(),
+            gender: eon_core::Gender::Male,
+            raw_input: SajuInput::new_solar(1990, 1, 1, 12, 0),
+            supplementary_pillars: Default::default(),
+        }
+    }
+
+    #[test]
+    fn projected_month_hidden_stem_selects_structure() {
+        // Month branch Shen hides Wu, Ren, Geng with Geng as main qi. Month stem Geng
+        // projects first (PianCai / Indirect Wealth for the Bing Fire day master),
+        // taking precedence over the middle-qi Ren projection in the year stem.
+        let chart = pillars(
+            (S::Ren, B::Zi),
+            (S::Geng, B::Shen),
+            (S::Bing, B::Yin),
+            (S::Wu, B::Wu),
+        );
+        let analysis =
+            StructureAnalysis::from_pillars_with_config(&chart, &AnalysisConfig::default());
+        assert_eq!(analysis.structure, StructureType::PianCai);
+        assert_eq!(analysis.projected_stem, Some(S::Geng));
+        assert_eq!(analysis.projection_path.as_deref(), Some("month_stem"));
+    }
+
+    #[test]
+    fn month_primary_hidden_stem_is_the_default_structure() {
+        // Month branch Zi has hidden stems [Ren, Gui]; primary stem Gui maps to the
+        // ten-god structure for a Geng Metal day master when no stem projects.
+        let chart = pillars(
+            (S::Wu, B::Wu),
+            (S::Jia, B::Zi),
+            (S::Geng, B::Shen),
+            (S::Bing, B::Si),
+        );
+        let analysis =
+            StructureAnalysis::from_pillars_with_config(&chart, &AnalysisConfig::default());
+        assert!(analysis.projected_stem.is_none());
+        let expected =
+            StructureType::from_ten_god(TenGod::from_stems(S::Geng, B::Zi.primary_stem()))
+                .unwrap_or(StructureType::Special);
+        assert_eq!(analysis.structure, expected);
     }
 }

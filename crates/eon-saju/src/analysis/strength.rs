@@ -397,9 +397,9 @@ impl DeukSe {
     pub fn check_with_options(
         pillars: &FourPillars,
         _apply_transform: bool,
-        _config: &AnalysisConfig,
+        config: &AnalysisConfig,
     ) -> Self {
-        let ten_god_percentages = crate::analysis::balance::ten_god_percentages(pillars);
+        let ten_god_percentages = crate::analysis::balance::ten_god_percentages(pillars, config);
 
         let mut bijie_count = 0;
         let mut yinxing_count = 0;
@@ -509,12 +509,6 @@ impl StrengthAnalysis {
             + (deuk_si.is_some_and(|d| d.acquired) as u8)
             + (deuk_se.acquired as u8);
 
-        let strength_type = match acquired_count {
-            2..=4 => StrengthType::Strong,
-            1 | 0 => StrengthType::Weak,
-            _ => StrengthType::Balanced,
-        };
-
         let score_ryeong = if deuk_ryeong.acquired {
             config.strength.criteria_score
         } else {
@@ -543,6 +537,19 @@ impl StrengthAnalysis {
                 strength_score *= full / available;
             }
         }
+
+        // Criteria count gives the primary verdict (3+ strong, 0-1 weak). A chart that
+        // obtains exactly two criteria is resolved by the continuous score, which allows
+        // the Balanced category between the two poles.
+        let balanced_low = config.strength.criteria_score * 2.0 - 15.0;
+        let balanced_high = config.strength.criteria_score * 2.0 + 15.0;
+        let strength_type = match acquired_count {
+            3..=4 => StrengthType::Strong,
+            0..=1 => StrengthType::Weak,
+            _ if strength_score >= balanced_high => StrengthType::Strong,
+            _ if strength_score <= balanced_low => StrengthType::Weak,
+            _ => StrengthType::Balanced,
+        };
 
         Self {
             day_master,
@@ -757,5 +764,15 @@ mod tests {
         println!("Obtain Time: {:?}", analysis.deuk_si.map(|d| d.acquired));
         println!("Obtain Power: {}", analysis.deuk_se.acquired);
         println!("Total Acquired: {}/4", analysis.acquired_count);
+    }
+
+    #[test]
+    fn balanced_category_is_reachable_for_two_criteria_chart() {
+        // 1950-03-10 12:00 obtains two criteria with a mid-range support ratio.
+        let pillars = FourPillars::calculate(&SajuInput::new_solar(1950, 3, 10, 12, 0)).unwrap();
+        let analysis = pillars.strength();
+        assert_eq!(analysis.acquired_count, 2);
+        assert_eq!(analysis.strength_type, StrengthType::Balanced);
+        assert!((40.0..60.0).contains(&analysis.strength_score));
     }
 }

@@ -196,7 +196,8 @@ fn test_m3_exotic_all_stems_same_element_cheon_gan_il_saek() {
         EarthlyBranch::Chen,
     );
 
-    let wood_score = element_percentages(&wood_stems_pillars)[Element::Wood.index() as usize];
+    let wood_score = element_percentages(&wood_stems_pillars, &Default::default())
+        [Element::Wood.index() as usize];
 
     assert!(
         wood_score > 40.0,

@@ -45,8 +45,8 @@ impl Default for StrengthConfig {
             criteria_score: 25.0,
             deuk_se_threshold: 5.5,
             deuk_se_weight: 0.25,
-            polarized_high: 80.0,
-            polarized_low: 20.0,
+            polarized_high: 60.0,
+            polarized_low: 30.0,
         }
     }
 }

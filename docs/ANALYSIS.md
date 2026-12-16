@@ -4,18 +4,19 @@ Describes the Saju analysis layer built on the Four Pillars (`eon-saju`).
 
 ## 1. Five-Element and Ten-God Distribution
 
-The engine uses an unweighted count of the **visible** chart characters (the four stems
-and four branches; six characters when the birth hour is unknown):
+The engine counts the visible Heavenly Stems together with the hidden stems (支藏干) of
+the Earthly Branches (six characters plus hidden stems when the birth hour is unknown):
 
-- Every Heavenly Stem contributes one unit of its element.
-- Every Earthly Branch contributes one unit of its own element for the five-element
-  breakdown, and one unit of its primary hidden stem's ten god for the ten-god breakdown.
-- Percentages are each element's / ten god's share of the visible character total.
-- No positional palace weights, seasonal correction bonuses or transformation bonuses
-  are applied to this distribution.
+- Every Heavenly Stem contributes one unit of its element/ten god.
+- Every Earthly Branch contributes its hidden stems weighted by `RootConfig`:
+  main qi `main_root` (1.0), middle qi `middle_root` (0.6), remnant qi `remain_root` (0.3).
+- The month branch hidden stems receive an additional `saryeong_bonus` multiplier (1.2)
+  for the classical month-command emphasis (月令).
+- Percentages are each element's / ten god's share of the weighted total.
+- No 110-point palace weighting, transformation bonuses or other opaque adjustments are applied.
 
-The same simple distribution feeds strength (`DeukSe`), structure detection and the
-Yongshin candidate analysis (Eokbu, Johu, Tonggwan and Byeongyak).
+The same distribution feeds strength (`DeukSe`), structure detection and the Yongshin
+candidate analysis (Eokbu, Johu, Tonggwan and Byeongyak).
 
 ## 2. Strength Criteria (四柱 强弱)
 
@@ -26,8 +27,10 @@ Strength is evaluated from four classical criteria:
   stems, with clash damage applied.
 - **得時 (DeukSi)**: Day Master receives support from the birth hour (omitted when the
   hour is unknown).
-- **得勢 (DeukSe)**: Support ratio from the visible ten-god distribution (Parallel +
-  Resource share), with polarized structures recognised at the configured thresholds.
+- **得勢 (DeukSe)**: Support ratio from the hidden-stem ten-god distribution (Parallel +
+  Resource share). 3+ criteria give Strong, 0–1 give Weak; exactly two criteria are
+  resolved by the strength score and may yield Balanced. Polarized structures are
+  recognised at the configured support thresholds (default 60% / 30%).
 
 ## 3. Climate Balance (調候, JoHu)
 

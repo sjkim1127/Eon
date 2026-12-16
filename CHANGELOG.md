@@ -27,8 +27,11 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   weighting module (`analysis::power`), `analysis::themes` and
   `analysis::remedies`, their `SajuReport` fields (`power`, `themes`,
   `remedies`), and the configurable palace weights (`AnalysisConfig::weights`).
-  Strength, structure and Yongshin now use a simple unweighted count of the
-  visible chart characters for five-element and ten-god distribution.
+- Saju strength, structure and Yongshin now build their five-element and
+  ten-god distribution from both visible stems and hidden stems (main/middle/
+  remnant qi), with a month-command multiplier on the month branch hidden
+  stems. Polarized thresholds were recalibrated to 60% / 30%, and two-criteria
+  charts can now resolve to Balanced from the continuous strength score.
 - Destiny Tier model version is now `7.1.0`: the four components tied to the
   removed Saju engine (`element_flow`, `luck_cycle`, `stability`, `golden_time`)
   were removed and the remaining 11 components are renormalised.
