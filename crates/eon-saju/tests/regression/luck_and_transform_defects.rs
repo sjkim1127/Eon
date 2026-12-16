@@ -76,7 +76,7 @@ fn test_stress_wolwun_january_dates_multi_year() {
                 .unwrap()
                 .and_utc();
 
-            let wolwun = MonthlyLuck::month_ganzi_at(dt);
+            let wolwun = MonthlyLuck::try_month_ganzi_at(dt).unwrap();
 
             // Saju year for any day in January MUST be year - 1
             let expected_saju_year = year - 1;
@@ -149,8 +149,8 @@ fn test_stress_wolwun_all_24_solar_terms_continuity_2026() {
         let dt_before = t - Duration::minutes(1);
         let dt_after = t + Duration::minutes(1);
 
-        let g_before = MonthlyLuck::month_ganzi_at(dt_before);
-        let g_after = MonthlyLuck::month_ganzi_at(dt_after);
+        let g_before = MonthlyLuck::try_month_ganzi_at(dt_before).unwrap();
+        let g_after = MonthlyLuck::try_month_ganzi_at(dt_after).unwrap();
 
         let is_major_term = term_idx % 2 == 0;
         if is_major_term {

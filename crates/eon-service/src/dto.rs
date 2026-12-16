@@ -489,6 +489,7 @@ pub struct TransitAnalysisOutput {
     pub daily_luck: eon_saju::analysis::periodic_luck::DailyLuck,
     pub hourly_luck: eon_saju::analysis::periodic_luck::HourlyLuck,
     pub current_age: u32,
+    pub current_major_luck: Option<eon_saju::analysis::major_luck::MajorLuck>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -842,30 +843,4 @@ impl TryFrom<VedicAnalysisRequest> for VedicAnalysisInput {
             ayanamsa: req.ayanamsa,
         })
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ReportTheme {
-    WealthAndCareer,   // Wealth and career theme
-    LoveAndMarriage,   // Relationship and marriage theme
-    HealthAndVitality, // Health and wellness theme
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ThemedReportInput {
-    pub base: SajuAnalysisInput,
-    pub theme: ReportTheme,
-    pub user_name: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ThemedReportOutput {
-    pub meta: AnalysisMeta,
-    pub theme: ReportTheme,
-    pub user_name: String,
-    pub title: String,
-    pub content: String,
 }

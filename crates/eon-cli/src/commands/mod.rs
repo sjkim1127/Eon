@@ -12,7 +12,6 @@ pub mod numerology;
 pub mod penta;
 pub mod prompt;
 pub mod qimen;
-pub mod report;
 pub mod saju;
 pub mod tier;
 pub mod transit;

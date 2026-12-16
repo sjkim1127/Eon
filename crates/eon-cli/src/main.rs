@@ -60,17 +60,14 @@ enum Commands {
     /// Pythagorean Numerology (5 Core Numbers, Pinnacles, Personal Year) analysis
     Numerology(numerology::NumerologyCommand),
 
-    /// Destiny Tier 7.0 (15 weighted components & 8D Quantum Synergies)
+    /// Destiny Tier 7.0 (11 weighted components & 8D Quantum Synergies)
     Tier(tier::TierCommand),
 
     /// Two-person compatibility: Saju, Vedic (Ashtakoota), Western (synastry/composite), Human Design
     Compat(compat::CompatCommand),
 
-    /// Saju luck cycles (yearly, monthly, daily, hourly) at a given moment
+    /// Saju luck cycles (major, yearly, monthly, daily, hourly) at a given moment
     Transit(transit::TransitCommand),
-
-    /// Themed Saju report: wealth & career, love & marriage, or health & vitality
-    Report(report::ReportCommand),
 
     /// Human Design Penta for a group of 3 to 5 people
     Penta(penta::PentaCommand),
@@ -96,7 +93,6 @@ fn main() -> Result<()> {
         Commands::Tier(cmd) => tier::run(cmd),
         Commands::Compat(cmd) => compat::run(cmd),
         Commands::Transit(cmd) => transit::run(cmd),
-        Commands::Report(cmd) => report::run(cmd),
         Commands::Penta(cmd) => penta::run(cmd),
         Commands::Mcp(cmd) => mcp::run(cmd),
     }

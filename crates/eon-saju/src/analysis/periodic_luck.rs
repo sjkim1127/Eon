@@ -238,19 +238,19 @@ impl MonthlyLuck {
         ))
     }
 
-    /// Legacy infallible wrapper. New callers should prefer `try_month_ganzi_at`.
-    pub fn month_ganzi_at(dt: chrono::DateTime<chrono::Utc>) -> GanZi {
-        Self::try_month_ganzi_at(dt).unwrap_or_else(|_| GanZi::from_year(dt.year()))
-    }
-
-    /// Monthly GanZi based on solar terms
+    /// Monthly GanZi based on solar terms (evaluated at midday on the 15th).
+    ///
+    /// Panics when the requested year cannot be evaluated by the ephemeris;
+    /// use [`Self::try_month_ganzi_at`] when the timestamp is user-provided.
     pub fn month_ganzi(year: i32, month: u32) -> GanZi {
-        let dt = chrono::NaiveDate::from_ymd_opt(year, month, 15)
-            .unwrap_or_else(|| chrono::NaiveDate::from_ymd_opt(year, month, 1).unwrap())
-            .and_hms_opt(12, 0, 0)
-            .unwrap()
-            .and_utc();
-        Self::month_ganzi_at(dt)
+        let day = if (1..=12).contains(&month) {
+            chrono::NaiveDate::from_ymd_opt(year, month, 15)
+                .unwrap_or_else(|| chrono::NaiveDate::from_ymd_opt(year, month, 1).unwrap())
+        } else {
+            panic!("invalid month {month}");
+        };
+        let dt = day.and_hms_opt(12, 0, 0).unwrap().and_utc();
+        Self::try_month_ganzi_at(dt).expect("month Ganzi requires an ephemeris-supported year")
     }
 }
 

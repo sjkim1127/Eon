@@ -111,22 +111,6 @@ fn tier_age_is_taken_at_the_evaluation_instant() {
 }
 
 #[test]
-fn love_report_year_window_starts_at_the_evaluation_year() {
-    let report = facade::generate_themed_report_at(
-        ThemedReportInput {
-            base: SajuAnalysisInput::new(birth(), true, false, None),
-            theme: ReportTheme::LoveAndMarriage,
-            user_name: "You".to_string(),
-        },
-        utc(2030, 9, 28),
-    )
-    .unwrap();
-    assert!(report.content.contains("| Year 2030 |"));
-    assert!(report.content.contains("| Year 2034 |"));
-    assert!(!report.content.contains("| Year 2035 |"));
-}
-
-#[test]
 fn synthesized_analysis_threads_the_evaluation_instant_everywhere() {
     let evaluation = utc(2030, 9, 28);
     let first = facade::analyze_all_synthesized_at(birth(), true, None, evaluation).unwrap();

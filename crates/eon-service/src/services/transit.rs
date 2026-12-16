@@ -3,6 +3,7 @@ use crate::context::{calculate_current_age, resolve_analysis_local_datetime};
 use crate::dto::{AnalysisMeta, TransitAnalysisInput, TransitAnalysisOutput};
 use crate::error::ServiceError;
 use eon_core::Gender;
+use eon_saju::analysis::major_luck::MajorLuckAnalysis;
 use eon_saju::analysis::periodic_luck::{MonthlyLuck, YearlyLuck};
 use eon_saju::core::pillars::{FourPillars, SajuInput};
 
@@ -56,6 +57,19 @@ pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, Ser
         &input.current,
     )?;
 
+    // Current 10-year major luck cycle at the evaluation instant (None before the first cycle)
+    let current_major_luck = MajorLuckAnalysis::calculate_astro(
+        &pillars,
+        gender,
+        birth_ctx.corrected_year,
+        birth_ctx.corrected_month,
+        birth_ctx.corrected_day,
+        birth_ctx.corrected_hour,
+        birth_ctx.corrected_minute,
+    )
+    .ok()
+    .and_then(|analysis| analysis.cycle_at(input.current.now_utc).cloned());
+
     Ok(TransitAnalysisOutput {
         meta: AnalysisMeta {
             precision: input.base.precision,
@@ -71,5 +85,65 @@ pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, Ser
         daily_luck,
         hourly_luck,
         current_age,
+        current_major_luck,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dto::{AnalysisInput, SajuAnalysisInput};
+    use chrono::{TimeZone, Utc};
+    use eon_saju::analysis::major_luck::MajorLuck;
+    use eon_saju::core::branch::EarthlyBranch;
+    use eon_saju::core::ganzi::GanZi;
+    use eon_saju::core::stem::HeavenlyStem;
+
+    fn saju_input(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> SajuAnalysisInput {
+        SajuAnalysisInput::new(
+            AnalysisInput::new(
+                year,
+                month,
+                day,
+                hour,
+                minute,
+                "Asia/Seoul",
+                37.5665,
+                126.9780,
+            ),
+            true,
+            false,
+            None,
+        )
+    }
+
+    #[test]
+    fn transit_reports_current_major_luck_cycle() {
+        // Male 2004-11-27 22:00 KST: Ding-Chou runs 2017-12-27 .. 2027-12-27.
+        let at = Utc.with_ymd_and_hms(2020, 1, 1, 0, 0, 0).unwrap();
+        let out = analyze(TransitAnalysisInput::new(
+            saju_input(2004, 11, 27, 22, 0),
+            Some(at),
+        ))
+        .expect("transit");
+
+        let luck: &MajorLuck = out.current_major_luck.as_ref().expect("current major luck");
+        assert_eq!(
+            luck.ganzi,
+            GanZi::new(HeavenlyStem::Ding, EarthlyBranch::Chou)
+        );
+        assert_eq!(out.current_age, 15);
+    }
+
+    #[test]
+    fn transit_has_no_current_major_luck_before_first_cycle() {
+        // Born 2024-01-01, evaluated immediately: before the first major luck starts.
+        let at = Utc.with_ymd_and_hms(2024, 2, 1, 0, 0, 0).unwrap();
+        let out = analyze(TransitAnalysisInput::new(
+            saju_input(2024, 1, 1, 12, 0),
+            Some(at),
+        ))
+        .expect("transit");
+        assert!(out.current_major_luck.is_none());
+    }
 }

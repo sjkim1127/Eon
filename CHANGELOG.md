@@ -37,11 +37,23 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   were removed and the remaining 11 components are renormalised.
 - The unused `rand` and `rayon` dependencies were removed from `eon-saju` (and
   the workspace where no longer used).
+- Removed the synthetic themed report feature (`eon report` command,
+  `eon_report` MCP tool, `ThemedReportInput`/`Output`, `ReportTheme` and
+  `generate_themed_report*`). Use `eon analyze --format markdown` or
+  `eon saju` structured output instead.
+- Removed the approximate month-GanZi helpers (`calculate_month_ganzi`,
+  `calculate_all_ganzi_from_datetime`, `calculate_day_ganzi_jdn`) and the
+  `MonthlyLuck::month_ganzi_at` year-GanZi fallback. Callers use the precise
+  solar-term `try_month_ganzi_at` / `try_day_ganzi` APIs instead.
 
 ### Added
 
 - Saju compatibility now also reports cross-chart three-branch alliances (三合 / 三會),
   three-branch punishments (寅巳申 / 丑戌未) and hidden-stem combinations (暗合).
+- Saju transit analysis now includes the current major luck cycle
+  (`currentMajorLuck`) at the evaluation instant, and `eon transit` text output
+  displays it.
+
 
 ### Build and CI
 

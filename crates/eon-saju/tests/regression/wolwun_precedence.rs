@@ -59,8 +59,8 @@ fn test_wolwun_lichun_boundary_2026() {
     let dt_before = lichun_2026 - Duration::minutes(1);
     let dt_after = lichun_2026 + Duration::minutes(1);
 
-    let ganzi_before = MonthlyLuck::month_ganzi_at(dt_before);
-    let ganzi_after = MonthlyLuck::month_ganzi_at(dt_after);
+    let ganzi_before = MonthlyLuck::try_month_ganzi_at(dt_before).unwrap();
+    let ganzi_after = MonthlyLuck::try_month_ganzi_at(dt_after).unwrap();
 
     println!("1 min before LiChun 2026: {}", ganzi_before);
     println!("1 min after LiChun 2026: {}", ganzi_after);
@@ -105,7 +105,7 @@ fn test_wolwun_early_january_saju_year() {
         .unwrap()
         .and_utc();
 
-    let ganzi_jan2 = MonthlyLuck::month_ganzi_at(dt_jan2);
+    let ganzi_jan2 = MonthlyLuck::try_month_ganzi_at(dt_jan2).unwrap();
     println!("Jan 2, 2026 Wolwun GanZi: {}", ganzi_jan2);
 
     // Saju year 2025 (Yi-Si year) -> 11th Saju month (Zi month).
@@ -139,8 +139,8 @@ fn test_wolwun_jingzhi_boundary_2026() {
     let dt_before = jingzhi_2026 - Duration::minutes(1);
     let dt_after = jingzhi_2026 + Duration::minutes(1);
 
-    let ganzi_before = MonthlyLuck::month_ganzi_at(dt_before);
-    let ganzi_after = MonthlyLuck::month_ganzi_at(dt_after);
+    let ganzi_before = MonthlyLuck::try_month_ganzi_at(dt_before).unwrap();
+    let ganzi_after = MonthlyLuck::try_month_ganzi_at(dt_after).unwrap();
 
     println!("1 min before JingZhi 2026: {}", ganzi_before);
     println!("1 min after JingZhi 2026: {}", ganzi_after);
@@ -185,8 +185,8 @@ fn test_wolwun_yushu_minor_term_boundary_2026() {
     let dt_before = yushu_2026 - Duration::minutes(1);
     let dt_after = yushu_2026 + Duration::minutes(1);
 
-    let ganzi_before = MonthlyLuck::month_ganzi_at(dt_before);
-    let ganzi_after = MonthlyLuck::month_ganzi_at(dt_after);
+    let ganzi_before = MonthlyLuck::try_month_ganzi_at(dt_before).unwrap();
+    let ganzi_after = MonthlyLuck::try_month_ganzi_at(dt_after).unwrap();
 
     println!("1 min before YuShu 2026: {}", ganzi_before);
     println!("1 min after YuShu 2026: {}", ganzi_after);

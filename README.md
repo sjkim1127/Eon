@@ -203,9 +203,6 @@ eon hd --birth "1990-05-15 10:30" --return saturn -f text
 # Saju luck cycles (yearly / monthly / daily / hourly) at a moment (default: now)
 eon transit --birth "1990-05-15 10:30" --gender m --at "2027-03-01 10:00" -f text
 
-# Themed Saju report: wealth | love | health
-eon report --birth "1990-05-15 10:30" --gender m --theme wealth -f text
-
 # Human Design Penta for 3 to 5 people ('@city' is optional per member)
 eon penta --member "1990-05-15 10:30" --member "1988-01-02 08:00@Busan" --member "1995-09-30 21:15" -f text
 ```
@@ -314,8 +311,7 @@ Single-engine and relationship tools. All take `birth` (plus the optional `gende
 | Tool | What it returns | Extra parameters |
 |---|---|---|
 | `eon_saju` | Four Pillars, strength, structure, yongshin, major luck | `night_rat` |
-| `eon_saju_luck` | Yearly/monthly/daily/hourly luck at a moment | `at`, `night_rat` |
-| `eon_report` | Themed markdown report | `theme`: `wealth`, `love`, `health` |
+| `eon_saju_luck` | Current major luck plus yearly/monthly/daily/hourly luck at a moment | `at`, `night_rat` |
 | `eon_vedic` | Chart, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, annual chart | `ayanamsa`, `target_year`, `year_type` |
 | `eon_western` | Planets, houses, aspects, patterns, dignities, antiscia, mutual receptions, midpoints; optionally one timing technique | `house_system`, and at most one of `progress_to`, `transit_at`, `solar_arc_to`, `profection_at`, `solar_return` (+ `return_city`), `lunar_return_after` |
 | `eon_zwds` | Palaces, stars, twelve gods, four transformations, current decade 四化, annual palace, 小限, 斗君 | `target_year` |

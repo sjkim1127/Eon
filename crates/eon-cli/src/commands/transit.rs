@@ -43,6 +43,20 @@ pub fn execute(cmd: &TransitCommand) -> Result<Rendered> {
     let mut t = String::new();
     writeln!(t, "== Saju Luck Cycles (運勢) ==")?;
     writeln!(t, "Age: {}", res.current_age)?;
+    if let Some(luck) = &res.current_major_luck {
+        writeln!(
+            t,
+            "Major Luck: {} (ages {}~{} | start {} | {}/{})",
+            luck.ganzi,
+            luck.start_age,
+            luck.end_age,
+            luck.start_date.format("%Y-%m-%d"),
+            luck.stem_god.hangul(),
+            luck.branch_god.hangul()
+        )?;
+    } else {
+        writeln!(t, "Major Luck: before first major luck cycle")?;
+    }
     let y = &res.yearly_luck;
     writeln!(
         t,

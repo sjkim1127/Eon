@@ -124,7 +124,6 @@ fn tools_list_exposes_every_engine_and_the_two_person_tools() {
         "eon_analyze",
         "eon_saju",
         "eon_saju_luck",
-        "eon_report",
         "eon_vedic",
         "eon_western",
         "eon_zwds",
@@ -283,10 +282,6 @@ fn engine_tool_argument_errors_are_tool_errors() {
         ),
         &tool_call("eon_compatibility", r#"{"birth":"2004-11-27 22:00"}"#),
         &tool_call(
-            "eon_report",
-            r#"{"birth":"2004-11-27 22:00","theme":"fame"}"#,
-        ),
-        &tool_call(
             "eon_human_design_penta",
             r#"{"members":["1990-05-15 10:30"]}"#,
         ),
@@ -296,14 +291,14 @@ fn engine_tool_argument_errors_are_tool_errors() {
         ),
         &tool_call("eon_saju", r#"{"birth":"2004-11-27 22:00","format":"xml"}"#),
     ]);
-    assert_eq!(r.len(), 6);
+    assert_eq!(r.len(), 5);
     for resp in &r {
         assert!(resp.get("error").is_none(), "protocol error: {resp}");
         assert_eq!(resp["result"]["isError"], true, "{resp}");
     }
     assert!(text_of(&r[0]).contains("house system"));
     assert!(text_of(&r[1]).contains("partner_birth"));
-    assert!(text_of(&r[4]).contains("--year"), "{}", text_of(&r[4]));
+    assert!(text_of(&r[3]).contains("--year"), "{}", text_of(&r[3]));
 }
 
 #[test]

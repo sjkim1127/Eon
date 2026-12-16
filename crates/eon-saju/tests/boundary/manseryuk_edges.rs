@@ -594,8 +594,8 @@ fn test_milestone2_r2_wolwun_astronomical_alignment() {
     let dt_before = Utc.with_ymd_and_hms(2026, 2, 2, 10, 0, 0).unwrap();
     let dt_after = Utc.with_ymd_and_hms(2026, 2, 10, 10, 0, 0).unwrap();
 
-    let ganzi_before = MonthlyLuck::month_ganzi_at(dt_before);
-    let ganzi_after = MonthlyLuck::month_ganzi_at(dt_after);
+    let ganzi_before = MonthlyLuck::try_month_ganzi_at(dt_before).unwrap();
+    let ganzi_after = MonthlyLuck::try_month_ganzi_at(dt_after).unwrap();
 
     // Feb 2 2026 is still Chou (丑) month of 2025
     assert_eq!(ganzi_before.branch, EarthlyBranch::Chou);

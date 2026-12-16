@@ -13,7 +13,6 @@ use super::iching::IchingCommand;
 use super::numerology::{NumerologyCommand, NumerologySystemArg};
 use super::penta::PentaCommand;
 use super::qimen::QimenCommand;
-use super::report::{ReportCommand, ThemeArg};
 use super::saju::SajuCommand;
 use super::transit::TransitCommand;
 use super::vedic::VedicCommand;
@@ -145,7 +144,7 @@ fn birth_props(prefix: &str, who: &str, with_name: bool) -> Map<String, Value> {
     if with_name {
         m.insert(
             "name".to_string(),
-            json!({ "type": "string", "description": "Latin-letter name (Numerology Expression/Soul Urge, report title)" }),
+            json!({ "type": "string", "description": "Latin-letter name (Numerology Expression/Soul Urge)" }),
         );
     }
     m
@@ -195,18 +194,12 @@ pub fn definitions() -> Vec<Value> {
         ),
         tool(
             "eon_saju_luck",
-            "Saju luck cycles (yearly, monthly, daily, hourly) at a moment, with ten gods, special events and load diagnostics around the current age.",
+            "Saju luck cycles (current major luck, yearly, monthly, daily, hourly) at a moment, with ten gods and special events.",
             with(single(), vec![
                 ("at", json!({ "type": "string", "description": "Moment to evaluate: 'YYYY-MM-DD[ HH:MM]' in the birth timezone, or RFC 3339 (default: now)" })),
                 ("night_rat", json!({ "type": "boolean" })),
             ]),
             &["birth"],
-        ),
-        tool(
-            "eon_report",
-            "Themed Saju report in markdown: wealth & career, love & marriage, or health & vitality.",
-            with(single(), vec![("theme", json!({ "type": "string", "enum": ["wealth", "love", "health"] }))]),
-            &["birth", "theme"],
         ),
         tool(
             "eon_vedic",
@@ -327,25 +320,6 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
                 format,
             };
             render(super::transit::execute(&cmd)?, format)
-        })(),
-        "eon_report" => (|| {
-            let format = a.format()?;
-            let theme = match a.require("theme")?.as_str() {
-                "wealth" => ThemeArg::Wealth,
-                "love" => ThemeArg::Love,
-                "health" => ThemeArg::Health,
-                other => {
-                    return Err(anyhow!(
-                        "Invalid theme '{other}'. Expected wealth, love or health"
-                    ))
-                }
-            };
-            let cmd = ReportCommand {
-                birth: a.birth("", "m")?,
-                theme,
-                format,
-            };
-            render(super::report::execute(&cmd)?, format)
         })(),
         "eon_vedic" => (|| {
             let format = a.format()?;

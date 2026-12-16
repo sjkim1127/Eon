@@ -300,23 +300,6 @@ pub fn analyze_hd_penta(
     crate::services::human_design::analyze_penta(inputs)
 }
 
-/// Themed report; the love report's year window reads the system clock.
-/// Use [`generate_themed_report_at`] for a deterministic result.
-pub fn generate_themed_report(
-    input: ThemedReportInput,
-) -> Result<ThemedReportOutput, ServiceError> {
-    generate_themed_report_at(input, Utc::now())
-}
-
-/// Themed report; the love report's year window starts at the UTC year of
-/// `evaluation_time`.
-pub fn generate_themed_report_at(
-    input: ThemedReportInput,
-    evaluation_time: DateTime<Utc>,
-) -> Result<ThemedReportOutput, ServiceError> {
-    crate::services::report::generate_at(input, evaluation_time)
-}
-
 /// Numerology; a missing target date reads the system clock.
 /// Use [`analyze_numerology_at`] for a deterministic result.
 pub fn analyze_numerology(
