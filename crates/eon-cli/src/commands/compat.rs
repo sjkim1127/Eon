@@ -70,6 +70,9 @@ fn saju_part(a: &BirthArgs, b: &BirthArgs) -> Result<Part> {
         ("Branch punishments", &c.branch_punishments),
         ("Branch harms", &c.branch_harms),
         ("Branch destructions", &c.branch_destructions),
+        ("Triple combinations", &c.triple_combinations),
+        ("Seasonal combinations", &c.seasonal_combinations),
+        ("Hidden-stem combinations", &c.am_combinations),
     ] {
         if !items.is_empty() {
             writeln!(t, "{label}:")?;
@@ -85,6 +88,9 @@ fn saju_part(a: &BirthArgs, b: &BirthArgs) -> Result<Part> {
         && c.branch_punishments.is_empty()
         && c.branch_harms.is_empty()
         && c.branch_destructions.is_empty()
+        && c.triple_combinations.is_empty()
+        && c.seasonal_combinations.is_empty()
+        && c.am_combinations.is_empty()
     {
         writeln!(t, "No cross-chart stem or branch interactions found.")?;
     }

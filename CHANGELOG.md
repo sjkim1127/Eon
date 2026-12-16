@@ -38,6 +38,11 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 - The unused `rand` and `rayon` dependencies were removed from `eon-saju` (and
   the workspace where no longer used).
 
+### Added
+
+- Saju compatibility now also reports cross-chart three-branch alliances (三合 / 三會),
+  three-branch punishments (寅巳申 / 丑戌未) and hidden-stem combinations (暗合).
+
 ### Build and CI
 
 - cargo-deny enforces the dependency policy: permissive licenses only,

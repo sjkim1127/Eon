@@ -166,9 +166,11 @@ details, so the scores rank the palaces of one plate against each other and are 
   `50 + 50 × (supportive − tense) / (supportive + tense)` (50 when nothing lands). Stars shared by the
   two 命宮/夫妻宮 pairs are listed but not scored.
 - **Saju compatibility (`SajuCompatibilityAnalysis`)**: lists the classical stem and branch
-  relations found between the two charts (stem/six combinations, stem/branch clashes, self
-  punishments, harms and destructions). It reports the interactions without inventing a numeric
-  score.
+  relations found between the two charts: stem/six combinations, stem/branch clashes, self and
+  three-branch punishments (cross-chart 寅巳申 / 丑戌未), harms, destructions, cross-chart
+  three-branch alliances (三合 / 三會, reported only when both charts contribute a required
+  branch), and hidden-stem combinations (暗合). It reports the interactions without inventing a
+  numeric score.
 - **House systems**: names are matched exactly (Placidus, Koch, WholeSign, Equal, Porphyry,
   Regiomontanus, Campanus, Alcabitius, Morinus, Topocentric, or the Swiss Ephemeris letter). Unknown
   names are rejected rather than mapped to another system.
