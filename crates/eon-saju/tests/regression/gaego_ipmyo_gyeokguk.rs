@@ -1,12 +1,10 @@
-//! GaeGo unsealing, IpMyo and dynamic Gyeokguk in SajuVM.
-//! Empirical stress testing of GaeGo, IpMyo, and Dynamic Gyeokguk in SajuVM.
+//! GaeGo unsealing, IpMyo and dynamic Gyeokguk empirical stress tests.
 
 use eon_saju::analysis::dynamic_luck::{DynamicLuckAnalysis, GyeokStatus};
 use eon_saju::core::branch::EarthlyBranch;
 use eon_saju::core::ganzi::GanZi;
 use eon_saju::core::pillars::{FourPillars, SajuInput};
 use eon_saju::core::stem::HeavenlyStem;
-use eon_saju::engine::vm::SajuVM;
 
 #[test]
 fn test_empirical_gaego_unsealing_and_double_scoring() {
@@ -39,18 +37,9 @@ fn test_empirical_gaego_unsealing_and_double_scoring() {
         );
     }
 
-    let vm = SajuVM::new(pillars);
-    let frame = vm.step(30, major_xu, yearly_chen, None, None, None);
-
-    println!("=== ESIL Trace ===");
-    println!("{}", frame.esil_trace);
-
-    let mem_dump_count = frame.esil_trace.matches("mem_dump:").count();
-    let gaego_count = frame.esil_trace.matches("gaego:").count();
-
-    println!(
-        "mem_dump count: {}, gaego count: {}",
-        mem_dump_count, gaego_count
+    assert!(
+        !dyn_analysis.gaego_events.is_empty(),
+        "Chen-Xu clash on storage branch must trigger a GaeGo event"
     );
 }
 

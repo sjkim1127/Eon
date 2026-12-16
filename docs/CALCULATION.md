@@ -53,28 +53,20 @@ When only a date is supplied (`AnalysisInput.unknown_time`, set by the CLI/MCP f
   `skippedEngines`.
 - Tier 7.0 renormalises over the evaluated engines (see `docs/TIER.md`).
 
-## 6a. Major Luck (大運) in the Yearly Timeline
+## 6a. Major Luck (大運) in Yearly Lookups
 
 Major luck cycles begin on an exact instant (`MajorLuck.start_date`: 3 days = 1 year from birth to
 the next/previous solar term, then every 10 × 365.2425 days). That instant usually falls in the
-middle of a calendar year, so the yearly timeline (`LifePathEmulator`) and the high-resolution
-fuzz audit assign each saju year the cycle that governs **the majority of that year**: the cycle in
-force at ~Aug 4, the midpoint between two Ipchun (`MajorLuckAnalysis::cycle_for_year`).
+middle of a calendar year, so `MajorLuckAnalysis::cycle_for_year` assigns each saju year the cycle
+that governs **the majority of that year**: the cycle in force at ~Aug 4, the midpoint between two
+Ipchun.
 
 Example: a cycle starting 2027-12-27 first governs 2028; 2027 still belongs to the previous cycle.
-Years before the first cycle use the natal month pillar. The transition-period (交運期) flag and the
-volatility term still use the integer start age of the cycle.
+Years before the first cycle use the natal month pillar.
 
-The batch simulators (`BatchSimulator`) use the same year-based lookup. `SajuVM::simulate_life`
-(used by the transit analysis) works on completed (international) age, like `MajorLuck::start_age`
-and the service's `current_age`: frame age N spans birthday N to N+1, and both the major luck
-(`MajorLuckAnalysis::cycle_at`) and the saju year (Ipchun taken as ~Feb 4) are looked up at the
-midpoint of that span. Example: a Nov 27 birth in 2004 has age 21 = Nov 2025..Nov 2026, which is
-the year 2026 (earlier versions used 2024 for it).
-
-Not changed: `at_age` (integer-age lookup) remains for callers that really have an age, such as
-`LuckAnalysis::current_major_luck`; `LuckAnalysis::major_luck_for_year` is the year-based
-counterpart.
+`MajorLuckAnalysis::cycle_at` answers the exact-instant question, and `at_age` remains for callers
+that really have an integer age, such as `LuckAnalysis::current_major_luck`;
+`LuckAnalysis::major_luck_for_year` is the year-based counterpart.
 
 ## 7. QiMen DunJia Conventions (轉盤 時家奇門, 拆補)
 
@@ -173,8 +165,10 @@ details, so the scores rank the palaces of one plate against each other and are 
   化忌 −1.5 (tense); landing in 命宮/夫妻宮 ×3, 福德宮 ×2, any other palace ×1. The score is
   `50 + 50 × (supportive − tense) / (supportive + tense)` (50 when nothing lands). Stars shared by the
   two 命宮/夫妻宮 pairs are listed but not scored.
-- **Saju compatibility**: `CompatibilityAuditor` compares stems and branches of the two charts
-  (combinations, clashes, resource contention); the sync score is a heuristic.
+- **Saju compatibility (`SajuCompatibilityAnalysis`)**: lists the classical stem and branch
+  relations found between the two charts (stem/six combinations, stem/branch clashes, self
+  punishments, harms and destructions). It reports the interactions without inventing a numeric
+  score.
 - **House systems**: names are matched exactly (Placidus, Koch, WholeSign, Equal, Porphyry,
   Regiomontanus, Campanus, Alcabitius, Morinus, Topocentric, or the Swiss Ephemeris letter). Unknown
   names are rejected rather than mapped to another system.

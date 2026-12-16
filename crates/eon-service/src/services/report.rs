@@ -75,48 +75,22 @@ fn generate_wealth_report(saju: &SajuAnalysisOutput, name: &str) -> (String, Str
     s.push_str(temperament_desc);
     s.push_str("\n\n");
 
-    // Section 2: Career Architecture & Bottlenecks
-    s.push_str("### 2. Career Architecture & Bottlenecks (Qi Network Bottlenecks)\n\n");
-    s.push_str("Based on Eon's Qi Topological Network analysis, your systemic career stability and structural bottlenecks are:\n\n");
-
-    if let Some(comp) = &saju.complexity {
+    // Section 2: Career Architecture & Structural Tendencies
+    s.push_str("### 2. Career Architecture & Structural Tendencies\n\n");
+    s.push_str(&format!(
+        "Your chart's structure is **{:?}**, with **{:?}** as the primary Yongshin (Useful God) and **{:?}** as the secondary element.\n\n",
+        saju.report.structure.structure, yong_sin_el, saju.report.yongshin.assistant
+    ));
+    if let Some(rel) = saju.relationships.mapped_relationships.first() {
         s.push_str(&format!(
-            "- **Cyclomatic Complexity**: {:.1} / **Stability Grade**: {:?}\n",
-            comp.cyclomatic_complexity, comp.stability_grade
+            "A notable natal interaction is **{}** ({}).\n\n",
+            rel.name,
+            rel.positions.join(", ")
         ));
     }
-
-    let bottleneck_str = if let Some(bn) = &saju.qi_topology.bottleneck {
-        format!("{:?}", bn)
-    } else {
-        "None".to_string()
-    };
-
-    s.push_str(&format!(
-        "- **Qi Network Bottleneck**: {}\n\n",
-        bottleneck_str
-    ));
-
-    let bottleneck_advice = if let Some(bn) = &saju.qi_topology.bottleneck {
-        format!(
-            "Your career pathway encounters friction at the **{:?}** element node. To mitigate decision latency or professional friction, cultivate collaborative partnerships or credentials aligning with this element.",
-            bn
-        )
-    } else {
-        "Your internal Qi circulation demonstrates optimal equilibrium, allowing your core competencies to translate smoothly into professional recognition and sustained achievements.".to_string()
-    };
-    s.push_str(&bottleneck_advice);
-    s.push_str("\n\n");
 
     // Section 3: Lifetime Wealth Luck Cycles & Turning Points
     s.push_str("### 3. Lifetime Wealth Luck Cycles & Turning Points\n\n");
-    if let Some(gt) = &saju.report.golden_time {
-        s.push_str(&format!(
-            "Your peak energetic window (Golden Time) is identified as **ages {}-{}**.\n\n",
-            gt.start_age, gt.end_age
-        ));
-    }
-
     s.push_str("Major luck cycle transitions favorable for establishing financial stability and strategic momentum:\n\n");
     s.push_str("| Decadal Cycle | Pillar | Ten Gods | Wealth & Career Guidance |\n");
     s.push_str("| --- | --- | --- | --- |\n");
@@ -307,15 +281,13 @@ fn generate_health_report(saju: &SajuAnalysisOutput, name: &str) -> (String, Str
     s.push_str(health_desc);
     s.push_str("\n\n");
 
-    // Section 2: Vulnerabilities & Lints
-    s.push_str("### 2. Physical Vulnerabilities & Warning Signals (Destiny Lints)\n\n");
-    s.push_str("Eon linter diagnostics on potential constitutional vulnerabilities:\n\n");
-
-    if saju.lints.is_empty() {
-        s.push_str("- **Detected Warnings**: None (Systemic equilibrium is well-maintained)\n\n");
+    // Section 2: Natal Branch & Stem Interactions
+    s.push_str("### 2. Natal Chart Interactions\n\n");
+    if saju.relationships.mapped_relationships.is_empty() {
+        s.push_str("- No major natal combinations or clashes recorded.\n\n");
     } else {
-        for lint in saju.lints.iter().take(2) {
-            s.push_str(&format!("- **[{:?}]**: {}\n", lint.severity, lint.message));
+        for rel in saju.relationships.mapped_relationships.iter().take(3) {
+            s.push_str(&format!("- **{}**: {}\n", rel.name, rel.summary));
         }
         s.push('\n');
     }

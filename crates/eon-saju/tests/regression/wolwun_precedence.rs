@@ -4,17 +4,13 @@
 //! 1. Wolwun GanZi alignment at exact 1-minute before/after solar term entry boundaries.
 //! 2. Precedence hierarchy: completed Triple Alliance  or Seasonal Alliance
 //!    correctly suppresses lower-priority Branch Clash  and Six Combination  in combined_relations.
-//! 3. Expanded transformations: 5/6 pillar transformation scores update elemental power in power.rs.
 
 use chrono::{Duration, NaiveDate, TimeZone, Utc};
 use eon_astro::AstroEngine;
 use eon_core::Gender;
 use eon_saju::analysis::dynamic_luck::DynamicLuckAnalysis;
 use eon_saju::analysis::periodic_luck::MonthlyLuck;
-use eon_saju::analysis::power::{AnalysisOptions, IntegratedAnalysis};
 use eon_saju::core::branch::EarthlyBranch;
-use eon_saju::core::config::AnalysisConfig;
-use eon_saju::core::element::Element;
 use eon_saju::core::ganzi::GanZi;
 use eon_saju::core::pillars::FourPillars;
 use eon_saju::core::stem::HeavenlyStem;
@@ -343,121 +339,6 @@ fn test_seasonal_alliance_suppresses_clash_and_six_combination() {
     );
 }
 
-// ============================================================================
-// 3. Expanded Transformations in power.rs
-// ============================================================================
-
-#[test]
-fn test_expanded_transformations_elemental_power() {
-    // Natal: 申, 子, 辰, 寅. (申-子-辰 Triple Alliance -> Water)
-    // Major Luck: 辰.
-    // Yearly Luck: 申.
-    let pillars = make_pillars(
-        HeavenlyStem::Jia,
-        EarthlyBranch::Shen,
-        HeavenlyStem::Bing,
-        EarthlyBranch::Zi,
-        HeavenlyStem::Wu,
-        EarthlyBranch::Chen,
-        HeavenlyStem::Geng,
-        EarthlyBranch::Yin,
-    );
-    let major = Some(GanZi::new(HeavenlyStem::Ren, EarthlyBranch::Chen));
-    let yearly = Some(GanZi::new(HeavenlyStem::Gui, EarthlyBranch::Shen));
-
-    let config = AnalysisConfig::default();
-
-    // Test with apply_transform: true, apply_correction: false
-    let opts_no_corr = AnalysisOptions {
-        apply_transform: true,
-        apply_correction: false,
-    };
-    let analysis_no_corr =
-        IntegratedAnalysis::calculate_expanded(&pillars, major, yearly, opts_no_corr, &config);
-
-    println!("=== Expanded Power Analysis (no correction) ===");
-    for (el, percent, score) in &analysis_no_corr.element_scores {
-        println!("{}: {:.1}% ({:.1} pts)", el.hangul(), percent, score);
-    }
-
-    let water_score_no_corr = analysis_no_corr
-        .element_scores
-        .iter()
-        .find(|(el, _, _)| *el == Element::Water)
-        .map(|(_, p, _)| *p)
-        .unwrap_or(0.0);
-
-    // Water score should be high because 申, 子, 辰 transformed into Water in natal + major + yearly
-    assert!(
-        water_score_no_corr > 40.0,
-        "Water power percentage should be high when transformed"
-    );
-
-    // Test with apply_transform: true, apply_correction: true (Default options)
-    let opts_default = AnalysisOptions {
-        apply_transform: true,
-        apply_correction: true,
-    };
-    let analysis_default =
-        IntegratedAnalysis::calculate_expanded(&pillars, major, yearly, opts_default, &config);
-
-    println!("=== Expanded Power Analysis (default correction=true) ===");
-    for (el, percent, score) in &analysis_default.element_scores {
-        println!("{}: {:.1}% ({:.1} pts)", el.hangul(), percent, score);
-    }
-}
-
-#[test]
-fn test_expanded_power_correction_branch_integrity() {
-    // Test chart with NO water branches:
-    // Year: 丙寅 (Wood branch)
-    // Month: 丁卯 (Wood branch)
-    // Day: 甲午 (Fire branch)
-    // Hour: 辛酉 (Metal branch)
-    // Major Luck: 戊戌 (Earth branch)
-    // Yearly Luck: 庚申 (Metal branch)
-    let pillars = make_pillars(
-        HeavenlyStem::Bing,
-        EarthlyBranch::Yin,
-        HeavenlyStem::Ding,
-        EarthlyBranch::Mao,
-        HeavenlyStem::Jia,
-        EarthlyBranch::Wu,
-        HeavenlyStem::Xin,
-        EarthlyBranch::You,
-    );
-    let major = Some(GanZi::new(HeavenlyStem::Wu, EarthlyBranch::Xu));
-    let yearly = Some(GanZi::new(HeavenlyStem::Geng, EarthlyBranch::Shen));
-
-    let config = AnalysisConfig::default();
-    let opts_default = AnalysisOptions {
-        apply_transform: true,
-        apply_correction: true,
-    };
-
-    let analysis =
-        IntegratedAnalysis::calculate_expanded(&pillars, major, yearly, opts_default, &config);
-
-    println!("=== Test Branch Integrity under Correction ===");
-    for (el, percent, score) in &analysis.element_scores {
-        println!("{}: {:.1}% ({:.1} pts)", el.hangul(), percent, score);
-    }
-
-    let water_score = analysis
-        .element_scores
-        .iter()
-        .find(|(el, _, _)| *el == Element::Water)
-        .map(|(_, p, _)| *p)
-        .unwrap_or(0.0);
-
-    // There are NO water stems or water branches in this chart! Water score MUST NOT be high.
-    assert!(
-        water_score < 10.0,
-        "Chart without water stems/branches had Water percentage {:.1}%! (Corruption bug in power.rs)",
-        water_score
-    );
-}
-
 #[test]
 fn test_natal_only_triple_alliance_no_gaego_events() {
     // Natal pillars with 申-子-辰 Triple Alliance
@@ -478,33 +359,5 @@ fn test_natal_only_triple_alliance_no_gaego_events() {
     assert!(
         analysis_static.gaego_events.is_empty(),
         "Static natal-only triple alliance MUST NOT emit GaeGo events during luck-free analysis"
-    );
-}
-
-#[test]
-fn test_gaego_no_double_scoring_in_vm() {
-    let pillars = make_pillars(
-        HeavenlyStem::Jia,
-        EarthlyBranch::Chen,
-        HeavenlyStem::Bing,
-        EarthlyBranch::Yin,
-        HeavenlyStem::Wu,
-        EarthlyBranch::Shen,
-        HeavenlyStem::Geng,
-        EarthlyBranch::Wu,
-    );
-
-    let major_xu = GanZi::new(HeavenlyStem::Jia, EarthlyBranch::Xu);
-    let vm = eon_saju::engine::vm::SajuVM::new(pillars);
-    let frame = vm.step(30, major_xu, major_xu, None, None, None);
-
-    // Trace tags for GaeGo unsealed stems
-    let gaego_count = frame.esil_trace.matches("gaego:").count();
-    let mem_dump_count = frame.esil_trace.matches("mem_dump:").count();
-
-    // Verify that mem_dump trace does not duplicate unsealed GaeGo stems
-    println!(
-        "GaeGo count: {}, MemDump count: {}",
-        gaego_count, mem_dump_count
     );
 }

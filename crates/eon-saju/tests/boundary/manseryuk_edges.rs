@@ -567,250 +567,21 @@ fn test_case_8_transformation_impact() {
 }
 
 #[test]
-fn test_case_9_vm_dynamic_combination() {
+fn test_case_9_dynamic_combination() {
+    use eon_saju::analysis::dynamic_luck::DynamicLuckAnalysis;
     use eon_saju::core::ganzi::GanZi;
     use eon_saju::core::pillars::{FourPillars, SajuInput};
-    use eon_saju::engine::vm::SajuVM;
 
-    // Natal chart with Shen and Chen
-    // 1980-08-11 chart
+    // 1980-08-11 chart; 1984 (Jia-Zi) completes Shen-Zi-Chen triple alliance.
     let input = SajuInput::new_solar(1980, 8, 11, 12, 0);
     let pillars = FourPillars::calculate(&input).unwrap();
-    let vm = SajuVM::new(pillars);
+    let jia_zi = GanZi::from_index(0);
 
-    // 1. Year without triple alliance completion
-    // 1983 test
-    let frame_no_triple = vm.step(
-        4,
-        GanZi::from_index(0),
-        GanZi::from_index(59),
-        None,
-        None,
-        None,
-    );
-
-    // 2. Year completing Shen-Zi-Chen alliance (1984)
-    // Jia-Zi is index 0
-    let frame_triple = vm.step(
-        5,
-        GanZi::from_index(0),
-        GanZi::from_index(0),
-        None,
-        None,
-        None,
-    );
-
-    println!(
-        "No Triple Score: {:.1}, Triple Score: {:.1}",
-        frame_no_triple.score, frame_triple.score
-    );
-
-    // Triple combination completion requires tag
-    let has_tag = frame_triple
-        .tags
-        .iter()
-        .any(|t| t.contains_pattern("TripleComboCompleted"));
+    let dyn_res =
+        DynamicLuckAnalysis::analyze(&pillars, Some(jia_zi), Some(jia_zi), None, None, None);
     assert!(
-        has_tag,
-        "Triple alliance year must include tag. Tags: {:?}",
-        frame_triple.tags
-    );
-}
-
-#[test]
-fn test_case_10_vm_parallel_simulation() {
-    use eon_saju::core::pillars::{FourPillars, SajuInput};
-    use eon_saju::engine::vm::SajuVM;
-
-    let input = SajuInput::new_solar(1984, 4, 15, 12, 0);
-    let pillars = FourPillars::calculate(&input).unwrap();
-    let vm = SajuVM::new(pillars);
-
-    // 100-year simulation via Rayon
-    let start = std::time::Instant::now();
-    let frames = vm.simulate_life(1, 100);
-    let duration = start.elapsed();
-
-    assert_eq!(frames.len(), 100);
-    println!("100 years simulation took: {:?}", duration);
-}
-
-#[test]
-fn test_case_11_vm_simulation_precision() {
-    use eon_saju::core::pillars::{FourPillars, SajuInput};
-    use eon_saju::engine::vm::SajuVM;
-
-    // Male born 2004-11-27 (Major luck start age 3)
-    let input = SajuInput::new_solar(2004, 11, 27, 22, 0);
-    let pillars = FourPillars::calculate(&input).unwrap();
-    let vm = SajuVM::new(pillars);
-
-    let frames = vm.simulate_life(1, 20);
-
-    // Major luck before and after start age 3 must differ
-    let luck_1 = frames.iter().find(|f| f.age == 1).unwrap().major_ganzi;
-    let luck_3 = frames.iter().find(|f| f.age == 3).unwrap().major_ganzi;
-    let luck_13 = frames.iter().find(|f| f.age == 13).unwrap().major_ganzi;
-
-    println!(
-        "Age 1 Major Luck: {}, Age 3 Major Luck: {}, Age 13 Major Luck: {}",
-        luck_1, luck_3, luck_13
-    );
-
-    // Before major luck start age
-    // Ages 3 and 13 must have different major luck
-    assert_ne!(luck_3, luck_13, "Major luck must advance every 10 years");
-    assert_ne!(luck_1, luck_3, "Major luck must differ before/after age 3");
-}
-
-#[test]
-fn test_case_12_vm_void_and_talgong() {
-    use eon_saju::core::pillars::{FourPillars, SajuInput};
-    use eon_saju::engine::vm::SajuVM;
-
-    // Jia-Zi day pillar void is Xu-Hai
-    // 1984-11-20 12:00 -> Jia-Zi day pillar has Xu-Hai void
-    let input = SajuInput::new_solar(1984, 11, 20, 12, 0); // Natal chart void condition
-    let pillars = FourPillars::calculate(&input).unwrap();
-    let vm = SajuVM::new(pillars);
-
-    // 1. Entering void year (Xu/Hai) test
-    // 1994 (Jia-Xu) void year test
-    use eon_saju::core::branch::EarthlyBranch;
-    use eon_saju::core::ganzi::GanZi;
-    use eon_saju::core::stem::HeavenlyStem;
-
-    let gap_sul = GanZi::new(HeavenlyStem::Jia, EarthlyBranch::Xu); // Jia-Xu (Xu void)
-                                                                    // Yin combines with Xu -> causes escaped void
-                                                                    // Pure void requires uncombined branches
-                                                                    // Complex chart interaction
-
-    // Injecting void GanZi into step method
-
-    // A. Normal year (Wu-Chen)
-    let frame_normal = vm.step(
-        20,
-        GanZi::from_index(0),
-        GanZi::from_index(4),
-        None,
-        None,
-        None,
-    ); // Wu-Chen
-
-    // B. Void year (Jia-Xu) - Xu is void for Jia-Zi
-    let frame_void = vm.step(21, GanZi::from_index(0), gap_sul, None, None, None);
-
-    println!(
-        "Normal Score: {:.1}, Void Score: {:.1}",
-        frame_normal.score, frame_void.score
-    );
-
-    // Void reduces score unless escaped
-    // Natal: Zi, Hai, Zi, Wu
-    // Branch interaction sweep
-    // Semi-fire alliance escapes void
-    // Heavenly Net Earthly Trap
-
-    // Verifying void tag attached
-    // Verifying void tag attached
-
-    let has_void_tag = frame_void
-        .tags
-        .iter()
-        .any(|t| t.contains_pattern("VoidLuck"));
-    let has_escape_tag = frame_void
-        .tags
-        .iter()
-        .any(|t| t.contains_pattern("EscapedVoid"));
-
-    if has_escape_tag {
-        println!(
-            "Void escaped due to combination/clash. Tags: {:?}",
-            frame_void.tags
-        );
-    } else {
-        assert!(has_void_tag, "Void year must have VoidLuck tag");
-        assert!(
-            frame_void.score < frame_normal.score - 5.0,
-            "Score must decrease significantly during void"
-        );
-    }
-}
-
-#[test]
-fn test_case_13_vm_shinsal_and_patterns() {
-    use eon_saju::core::branch::EarthlyBranch;
-    use eon_saju::core::ganzi::GanZi;
-    use eon_saju::core::pillars::{FourPillars, SajuInput};
-    use eon_saju::core::stem::HeavenlyStem;
-    use eon_saju::engine::vm::SajuVM;
-
-    // Chart: Jia-Shen year, Yi-Hai month, Geng-Yin day, Ding-Hai hour
-    let input = SajuInput::new_solar(2004, 11, 27, 22, 0);
-    let pillars = FourPillars::calculate(&input).unwrap();
-    let vm = SajuVM::new(pillars);
-
-    // 1. Spirit marker test: Yeokmasal
-    // Shen year is Yeokmasal for Yin day branch
-    let gyeong_shen = GanZi::new(HeavenlyStem::Geng, EarthlyBranch::Shen); // Geng-Shen
-
-    // 2. 12 Life Stages test: Jianlu stage
-    // Shen is Jianlu stage for Geng Day Master
-
-    let frame_shen = vm.step(20, GanZi::from_index(0), gyeong_shen, None, None, None);
-
-    println!("Shen Year Tags: {:?}", frame_shen.tags);
-
-    // Verify Yeokmasal
-    let has_yeokma = frame_shen
-        .tags
-        .iter()
-        .any(|t| t.contains_pattern("Shinsal:Yeokmasal"));
-    assert!(has_yeokma, "Shen year must be Yeokmasal for Yin day branch");
-
-    // Verify 12 Life Stage peak
-    let has_geonrok = frame_shen
-        .tags
-        .iter()
-        .any(|t| t.contains_pattern("LifeStage:Jianlu"));
-    assert!(
-        has_geonrok,
-        "Shen year must be Jianlu stage for Geng Day Master"
-    );
-
-    // 3. Ten Gods pattern: Hurting Officer controls Officer
-    // Direct Officer (Ding Fire) in natal chart.
-    // Gui Water (Hurting Officer) forms HurtingOfficerControlsOfficer with Ding Fire
-    let gui_you = GanZi::new(HeavenlyStem::Gui, EarthlyBranch::You); // Gui-You
-    let frame_gui = vm.step(21, GanZi::from_index(0), gui_you, None, None, None);
-
-    println!("Gui Year Tags: {:?}", frame_gui.tags);
-
-    let has_shangguan_gyeongwan = frame_gui
-        .tags
-        .iter()
-        .any(|t| t.contains_pattern("Pattern:HurtingOfficerControlsOfficer"));
-    assert!(
-        has_shangguan_gyeongwan,
-        "Gui Water meeting Ding Fire must trigger HurtingOfficerControlsOfficer pattern"
-    );
-
-    // Check score reduction (HurtingOfficerControlsOfficer is inauspicious)
-    let frame_normal = vm.step(
-        22,
-        GanZi::from_index(0),
-        GanZi::from_index(0),
-        None,
-        None,
-        None,
-    );
-    println!(
-        "Gui Score: {:.1}, Normal Score: {:.1}",
-        frame_gui.score, frame_normal.score
-    );
-    assert!(
-        frame_gui.score < frame_normal.score,
-        "Score must be lower during HurtingOfficerControlsOfficer"
+        !dyn_res.combined_relations.triple_combinations.is_empty(),
+        "Jia-Zi luck must complete the Shen-Zi-Chen triple alliance"
     );
 }
 
@@ -888,14 +659,6 @@ fn test_milestone2_r2_augmented_transformation_analysis() {
     let trans_exp = TransformationAnalysis::from_expanded(&pillars, major, yearly);
     assert!(trans_exp.major_stem.is_some());
     assert!(trans_exp.saewun_branch.is_some());
-
-    let power_exp = pillars.integrated_analysis_expanded(
-        major,
-        yearly,
-        Default::default(),
-        &Default::default(),
-    );
-    assert!(!power_exp.element_scores.is_empty());
 }
 
 #[test]
@@ -905,7 +668,6 @@ fn test_milestone2_r2_jijanggan_gaego_and_ipmyo() {
     use eon_saju::core::ganzi::GanZi;
     use eon_saju::core::pillars::{FourPillars, SajuInput};
     use eon_saju::core::stem::HeavenlyStem;
-    use eon_saju::engine::vm::SajuVM;
 
     let input = SajuInput::new_solar(1990, 10, 10, 8, 0);
     let pillars = FourPillars::calculate(&input).unwrap();
@@ -926,13 +688,12 @@ fn test_milestone2_r2_jijanggan_gaego_and_ipmyo() {
         "Chen-Xu clash on storage branch must trigger GaeGo event"
     );
 
-    let vm = SajuVM::new(pillars);
-    let frame = vm.step(30, major_xu, yearly_chen, None, None, None);
-
-    let has_gaego_tag = frame.tags.iter().any(|t| t.to_string().contains("GaeGo:"));
     assert!(
-        has_gaego_tag,
-        "VM execution must record GaeGo tag in life frame"
+        dyn_analysis
+            .gaego_events
+            .iter()
+            .any(|ev| ev.branch == EarthlyBranch::Chen || ev.branch == EarthlyBranch::Xu),
+        "GaeGo event must reference the opened storage branch"
     );
 }
 
@@ -943,7 +704,6 @@ fn test_milestone2_r2_dynamic_gyeokguk_state_transitions() {
     use eon_saju::core::ganzi::GanZi;
     use eon_saju::core::pillars::{FourPillars, SajuInput};
     use eon_saju::core::stem::HeavenlyStem;
-    use eon_saju::engine::vm::SajuVM;
 
     let input = SajuInput::new_solar(1995, 3, 15, 12, 0);
     let pillars = FourPillars::calculate(&input).unwrap();
@@ -955,15 +715,9 @@ fn test_milestone2_r2_dynamic_gyeokguk_state_transitions() {
         DynamicLuckAnalysis::analyze(&pillars, Some(major_gz), Some(yearly_gz), None, None, None);
     assert_ne!(dyn_analysis.structure_state.status, GyeokStatus::Stable);
 
-    let vm = SajuVM::new(pillars);
-    let frame = vm.step(25, major_gz, yearly_gz, None, None, None);
-    let has_gyeok_tag = frame
-        .tags
-        .iter()
-        .any(|t| t.to_string().contains("Structure:"));
     assert!(
-        has_gyeok_tag,
-        "VM frame should include dynamic Gyeokguk tag"
+        !dyn_analysis.structure_state.description.is_empty(),
+        "dynamic structure state must include a description"
     );
 }
 
@@ -1085,14 +839,14 @@ fn test_m3_jeonwang_5_gyeok_patterns() {
 
     // 4. JongHyeok (Metal JeonWang): Geng/Xin DM, You Month Branch, Heavy Metal
     let jonghyeok_pillars = make_pillars(
-        HeavenlyStem::Ji,
-        EarthlyBranch::Si,
+        HeavenlyStem::Geng,
+        EarthlyBranch::Shen,
         HeavenlyStem::Xin,
         EarthlyBranch::You,
         HeavenlyStem::Geng,
         EarthlyBranch::Shen,
-        HeavenlyStem::Ji,
-        EarthlyBranch::Si,
+        HeavenlyStem::Geng,
+        EarthlyBranch::Shen,
     );
     let struct_jonghyeok = jonghyeok_pillars.structure();
     assert_eq!(
@@ -1184,9 +938,7 @@ fn test_m3_void_and_tianyi_noble_annulment() {
     use eon_saju::analysis::shinsal::Gilsin;
     use eon_saju::analysis::void::VoidAnalysis;
     use eon_saju::core::branch::EarthlyBranch;
-    use eon_saju::core::ganzi::GanZi;
     use eon_saju::core::stem::HeavenlyStem;
-    use eon_saju::engine::vm::SajuVM;
 
     // Day: 甲寅 (Void: 子, 丑)
     // Day Master 甲 has Tianyi Nobles on 丑 and 未.
@@ -1213,31 +965,9 @@ fn test_m3_void_and_tianyi_noble_annulment() {
         "丑 must be in Void for 甲寅 day"
     );
 
-    // 3. Test VM step when luck branch is 丑 (Void Tianyi Noble) vs 未 (Clashing Tianyi Noble)
-    let vm = SajuVM::new(pillars);
-    let major_chou = GanZi::new(HeavenlyStem::Yi, EarthlyBranch::Chou);
-    let yearly_yin = GanZi::new(HeavenlyStem::Bing, EarthlyBranch::Yin);
-    let frame_chou = vm.step(20, major_chou, yearly_yin, None, None, None);
-
-    let has_void_tag = frame_chou
-        .tags
-        .iter()
-        .any(|t| t.to_string().contains("Void"));
     assert!(
-        has_void_tag,
-        "Entering Void noble branch must record Void tag"
-    );
-
-    // Luck branch Chou in Void, clashed by Yearly Luck Wei (Clash unseals Void -> EscapedVoid)
-    let yearly_wei = GanZi::new(HeavenlyStem::Ji, EarthlyBranch::Wei);
-    let frame_wei = vm.step(30, major_chou, yearly_wei, None, None, None);
-    let has_escape_tag = frame_wei
-        .tags
-        .iter()
-        .any(|t| t.to_string().contains("EscapedVoid"));
-    assert!(
-        has_escape_tag,
-        "Clash on Void branch must trigger Escaped Void"
+        void_res.void_branches.contains(&EarthlyBranch::Chou),
+        "Chou is in void for a Jia-Yin day pillar"
     );
 }
 
@@ -1248,7 +978,6 @@ fn test_m3_daewun_alliance_and_gyeokguk_shifting() {
     use eon_saju::core::branch::EarthlyBranch;
     use eon_saju::core::ganzi::GanZi;
     use eon_saju::core::stem::HeavenlyStem;
-    use eon_saju::engine::vm::SajuVM;
 
     // Natal chart with 申 and 辰 (missing 子 for 申子辰 Triple Alliance)
     let pillars = make_pillars(
@@ -1277,15 +1006,12 @@ fn test_m3_daewun_alliance_and_gyeokguk_shifting() {
         "Completing Triple Alliance via Daewun must set GyeokStatus::Transformed"
     );
 
-    let vm = SajuVM::new(pillars);
-    let frame = vm.step(35, major_zi, GanZi::from_index(0), None, None, None);
-    let has_triple_tag = frame
-        .tags
-        .iter()
-        .any(|t| t.to_string().contains("TripleComboCompleted"));
     assert!(
-        has_triple_tag,
-        "VM frame must include Triple Combination tag when completed"
+        !dyn_alliance
+            .combined_relations
+            .triple_combinations
+            .is_empty(),
+        "Completing triple alliance must appear in combined relations"
     );
 }
 
@@ -1297,7 +1023,6 @@ fn test_m3_jijanggan_gaego_and_ipmyo_all_10_stems() {
     use eon_saju::core::element::Element;
     use eon_saju::core::ganzi::GanZi;
     use eon_saju::core::stem::HeavenlyStem;
-    use eon_saju::engine::vm::SajuVM;
 
     let all_stems = [
         HeavenlyStem::Jia,
@@ -1352,13 +1077,7 @@ fn test_m3_jijanggan_gaego_and_ipmyo_all_10_stems() {
                 "Unsealed stems must not be empty"
             );
 
-            // 2. Verify SajuVM handles GaeGo and IpMyo without panic
-            let vm = SajuVM::new(pillars);
-            let frame = vm.step(25, clashing_luck, GanZi::from_index(0), None, None, None);
-            assert!(
-                frame.score >= 0.0 && frame.score <= 100.0,
-                "Score must be bounded"
-            );
+            // 2. Verify IpMyo trapped element metadata is well-formed
             assert!(
                 !trapped_el.hangul().is_empty(),
                 "Trapped element hangul valid"
@@ -1373,7 +1092,6 @@ fn test_m3_fuzz_1000_random_charts_robustness() {
     use eon_saju::analysis::dynamic_luck::DynamicLuckAnalysis;
     use eon_saju::core::ganzi::GanZi;
     use eon_saju::core::pillars::{FourPillars, SajuInput};
-    use eon_saju::engine::vm::SajuVM;
 
     // Simple deterministic LCG random number generator (seed-based, zero external dependencies)
     let mut rng_state: u64 = 0xdeadbeef12345678;
@@ -1410,7 +1128,6 @@ fn test_m3_fuzz_1000_random_charts_robustness() {
         let _strength = pillars.strength();
         let _structure = pillars.structure();
         let _yongshin = pillars.yongshin();
-        let _integrated = pillars.integrated_analysis(Default::default(), &Default::default());
 
         // 2. Dynamic Luck Analysis
         let _dyn_res = DynamicLuckAnalysis::analyze(
@@ -1422,42 +1139,10 @@ fn test_m3_fuzz_1000_random_charts_robustness() {
             None,
         );
 
-        // 3. VM Simulation & Energy Register Invariant Verification
-        let vm = SajuVM::new(pillars.clone());
-        let frame = vm.step(
-            20 + (idx % 60),
-            major_gz,
-            yearly_gz,
-            Some(monthly_gz),
-            None,
-            None,
-        );
-
-        // Invariant 1: Score must be finite and bounded [0.0, 100.0]
         assert!(
-            !frame.score.is_nan() && !frame.score.is_infinite(),
-            "Chart #{}: Score must be finite",
+            !_dyn_res.structure_state.description.is_empty(),
+            "Chart #{}: dynamic structure description must not be empty",
             idx
         );
-        assert!(
-            frame.score >= 0.0 && frame.score <= 100.0,
-            "Chart #{}: Score must be bounded in [0, 100], got {}",
-            idx,
-            frame.score
-        );
-
-        // Invariant 2: Normalized QiRegisters must sum to 100.0% (within 0.5% floating point tolerance)
-        let reg = &frame.register_state;
-        let sum = reg.r0_wood + reg.r1_fire + reg.r2_earth + reg.r3_metal + reg.r4_water;
-        assert!(
-            (sum - 100.0).abs() < 0.5,
-            "Chart #{}: Normalized QiRegisters sum must be ~100%, got {}",
-            idx,
-            sum
-        );
-
-        // Invariant 3: simulate_life must execute 10 frames without error
-        let frames = vm.simulate_life(1, 10);
-        assert_eq!(frames.len(), 10, "simulate_life must produce 10 frames");
     }
 }

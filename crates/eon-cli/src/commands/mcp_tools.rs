@@ -189,7 +189,7 @@ pub fn definitions() -> Vec<Value> {
     vec![
         tool(
             "eon_saju",
-            "Four Pillars of Destiny (Saju/BaZi): pillars, day master strength, structure, yongshin, major luck, golden period.",
+            "Four Pillars of Destiny (Saju/BaZi): pillars, day master strength, structure, yongshin and major luck cycles.",
             with(single(), vec![("night_rat", json!({ "type": "boolean", "description": "Split the Zi hour at midnight (night rat hour)" }))]),
             &["birth"],
         ),

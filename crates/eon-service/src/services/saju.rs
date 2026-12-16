@@ -5,18 +5,9 @@ use crate::dto::{
 };
 use crate::error::ServiceError;
 use eon_core::Gender;
-use eon_saju::analysis::analytics::Analyzer;
+use eon_saju::analysis::compatibility::SajuCompatibilityAnalysis;
 use eon_saju::analysis::major_luck::MajorLuckAnalysis;
 use eon_saju::core::pillars::{FourPillars, SajuInput};
-use eon_saju::engine::complexity::DestinyComplexity;
-use eon_saju::engine::emulator::LifePathEmulator;
-use eon_saju::engine::entropy::DestinyEntropy;
-use eon_saju::engine::fuzzer::DestinyFuzzer;
-use eon_saju::engine::interprocess::CompatibilityAuditor;
-use eon_saju::engine::linter::DestinyLinter;
-use eon_saju::engine::load_balancer::KarmaLoadBalancer;
-use eon_saju::engine::topology::QiTopology;
-use eon_saju::engine::vm::SajuVM;
 use eon_saju::report::SajuReport;
 
 /// Birth context and Four Pillars of one person, shared by the single and two-person analyses.
@@ -64,7 +55,7 @@ fn build_natal(input: &SajuAnalysisInput) -> Result<NatalSaju, ServiceError> {
     })
 }
 
-/// Two-person compatibility audit: stem/branch combinations, clashes and resource contention.
+/// Two-person compatibility from classical stem and branch relations.
 pub fn analyze_compatibility(
     a: SajuAnalysisInput,
     b: SajuAnalysisInput,
@@ -72,10 +63,7 @@ pub fn analyze_compatibility(
     let natal_a = build_natal(&a)?;
     let natal_b = build_natal(&b)?;
 
-    let audit = CompatibilityAuditor::audit(
-        &SajuVM::new(natal_a.pillars.clone()),
-        &SajuVM::new(natal_b.pillars.clone()),
-    );
+    let compatibility = SajuCompatibilityAnalysis::analyze(&natal_a.pillars, &natal_b.pillars);
 
     let meta = |ctx: PreparedBirthContext, input: &SajuAnalysisInput| AnalysisMeta {
         precision: input.precision,
@@ -89,7 +77,7 @@ pub fn analyze_compatibility(
     Ok(SajuCompatibilityOutput {
         meta_a: meta(natal_a.birth_ctx, &a),
         meta_b: meta(natal_b.birth_ctx, &b),
-        audit,
+        compatibility,
     })
 }
 
@@ -100,19 +88,10 @@ pub fn analyze(input: SajuAnalysisInput) -> Result<SajuAnalysisOutput, ServiceEr
         pillars,
     } = build_natal(&input)?;
 
-    // Static engine calculations
-    let lints = DestinyLinter::lint(&pillars);
-    let entropy = DestinyEntropy::analyze(&pillars);
-    let qi_topology = QiTopology::analyze(&pillars);
     let relationships = pillars.relationships();
     let void_analysis = pillars.void_analysis();
 
     let mut report = SajuReport::new(pillars.clone());
-    let mut load_diagnostics = Vec::new();
-    let mut crash_count = 0;
-    let mut vulnerability_report = None;
-    let mut complexity = None;
-
     if let Ok(major_luck) = MajorLuckAnalysis::calculate_astro(
         &pillars,
         gender,
@@ -122,28 +101,7 @@ pub fn analyze(input: SajuAnalysisInput) -> Result<SajuAnalysisOutput, ServiceEr
         birth_ctx.corrected_hour,
         birth_ctx.corrected_minute,
     ) {
-        let emulator = LifePathEmulator::new(pillars.clone(), gender, birth_ctx.corrected_year);
-        if let Ok(life_report) = emulator.emulate() {
-            let golden_time = Analyzer::find_golden_time(&life_report.timeline, 10);
-
-            load_diagnostics = KarmaLoadBalancer::diagnose(&life_report.frames);
-            complexity = Some(DestinyComplexity::analyze(&life_report.frames));
-
-            let vm_fuzz = SajuVM::new(pillars.clone());
-            let fuzzer = DestinyFuzzer::new(vm_fuzz);
-            let fuzzer_report = fuzzer.audit(pillars.month);
-            crash_count = fuzzer_report.total_crashes as u32;
-            vulnerability_report = Some(fuzzer_report);
-
-            report = report
-                .with_major_luck(major_luck)
-                .with_timeline(life_report.timeline)
-                .with_vm_simulation(life_report.frames);
-
-            if let Some(gt) = golden_time {
-                report = report.with_golden_time(gt);
-            }
-        }
+        report = report.with_major_luck(major_luck);
     }
 
     Ok(SajuAnalysisOutput {
@@ -156,15 +114,8 @@ pub fn analyze(input: SajuAnalysisInput) -> Result<SajuAnalysisOutput, ServiceEr
             analysis_timezone: input.base.timezone,
         },
         report,
-        lints,
-        entropy,
-        qi_topology,
-        load_diagnostics,
-        crash_count,
-        vulnerability_report,
         relationships,
         void_analysis,
-        complexity,
     })
 }
 

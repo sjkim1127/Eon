@@ -125,18 +125,22 @@ fn vedic_ayanamsa_is_selectable_and_validated() {
 }
 
 #[test]
-fn saju_compatibility_audit_is_bounded() {
+fn saju_compatibility_reports_classical_relations() {
     let a = SajuAnalysisInput::new(person_a(), true, false, None);
     let b = SajuAnalysisInput::new(person_b(), false, false, None);
     let out = facade::analyze_saju_compatibility(a, b).expect("saju compatibility");
 
-    assert!((0.0..=100.0).contains(&out.audit.sync_score));
+    let c = &out.compatibility;
     assert!(
-        !out.audit.synergies.is_empty()
-            || !out.audit.conflicts.is_empty()
-            || !out.audit.deadlocks.is_empty()
-            || !out.audit.merged_esil_trace.is_empty()
+        !c.stem_combinations.is_empty()
+            || !c.stem_clashes.is_empty()
+            || !c.branch_combinations.is_empty()
+            || !c.branch_clashes.is_empty()
+            || !c.branch_punishments.is_empty()
+            || !c.branch_harms.is_empty()
+            || !c.branch_destructions.is_empty()
     );
+    assert!(c.stem_combinations.iter().all(|s| s.contains(" + ")));
 }
 
 fn natal() -> WesternAnalysisInput {

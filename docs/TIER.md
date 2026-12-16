@@ -1,4 +1,4 @@
-# Destiny Tier 7.0 — Model Notes
+# Destiny Tier 7.0 — Model Notes (model version 7.1.0)
 
 This document records how the Tier 7.0 score is computed, and what it does and does not mean.
 It is derived from `crates/eon-service/src/services/tier.rs`; if the code and this file disagree,
@@ -50,7 +50,6 @@ So a raw 70 becomes about 76 and a raw 30 becomes about 24. It is monotonic.
 | # | Key | Weight | Engine | Score formula |
 |---|---|---|---|---|
 | 1 | `saju_strength` | 0.10 | Saju | `min(|strength_score|, 50) × 2` — saturates at 100 once the strength index reaches 50 |
-| 2 | `element_flow` | 0.07 | Saju | five-element throughput × 100 |
 | 3 | `structure` | 0.08 | Saju | 40 for a Follower structure, 85 for every other structure |
 | 4 | `spirit_markers` | 0.05 | Saju | `min(20 × auspicious, 100) − 10 × inauspicious`, clamped to 0..100 |
 | 5 | `vedic_houses` | 0.09 | Vedic | `overall_strength_score / 6` |
@@ -61,13 +60,11 @@ So a raw 70 becomes about 76 and a raw 30 becomes about 24. It is monotonic.
 | 10 | `human_design_dynamics` | 0.07 | Human Design | `clamp(45 + min(10 × channels, 40) + 10, 20, 100)` (15 for a Reflector) |
 | 11 | `qimen_harmony` | 0.06 | QiMen | `clamp(45 + door + star, 20, 100)`; Kai/Xiu/Sheng envoy door +25, Jing/Du +10; Ren/Fu/Chong chief star +15, other +5 |
 | 12 | `numerology_vibration` | 0.06 | Numerology | `clamp(30 + min(6 × life_path, 50) + 20 if master, 20, 100)` |
-| 13 | `luck_cycle` | 0.05 | Transit | transit composite score (only when a transit analysis is supplied) |
-| 14 | `stability` | 0.03 | Saju VM | `100 − min(2 × total_crashes, 100)` |
-| 15 | `golden_time` | 0.03 | Saju | average score of the golden period (50 when none) |
 
-Nominal weights sum to 1.00 (0.10+0.07+0.08+0.05+0.09+0.08+0.05+0.09+0.09+0.07+0.06+0.06+0.05+
-0.03+0.03 = 1.00). Without a transit analysis the effective weights are renormalised over the
-remaining components.
+After model version 7.1.0 removed the experimental Saju VM/emulator components
+(`element_flow`, `luck_cycle`, `stability`, `golden_time`), the remaining 11 nominal weights sum
+to 0.82 (0.10+0.08+0.05+0.09+0.08+0.05+0.09+0.09+0.07+0.06+0.06). The engine always renormalises
+the active weights to 1.00, and skips components of engines that were not evaluated.
 
 ### Quantum synergies
 
@@ -80,7 +77,6 @@ Fixed deltas added to the raw score when a condition holds:
 | Quantum Energy Alignment | ≥ 3 Human Design defined centers and a QiMen chart (its `ju_number > 0` test is always true) | +14 |
 | Master Number Resonance | master life-path number and (Saju marker or Vedic yoga) | +16 |
 | 8-Engine Universal Harmony | ≥ 1 auspicious Saju marker, ≥ 1 top Vedic yoga, and non-empty Western aspects, ZWDS formations, Human Design defined centers, a QiMen pan and a positive life path | +22 |
-| Inflection Point Collision | Saju VM `total_crashes` > 20 | −10 |
 
 Synergies are not weighted, so a chart on which every engine ran can gain much more than a chart
 on which some engines were skipped. Compare tiers only between charts with the same set of
@@ -118,4 +114,4 @@ carries.
 - Keep the weights summing to 1.0 *before* renormalisation, or update the table above.
 - Any change to a formula or threshold should update this file and the tests in
   `services/tier.rs` and `tests/destiny_tier_omni_tests.rs` in the same commit.
-- Bump `tier_model_version` (currently `7.0.0`) when scores for the same input change.
+- Bump `tier_model_version` (currently `7.1.0`) when scores for the same input change.

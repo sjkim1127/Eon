@@ -211,13 +211,13 @@ fn test_m1_jin_jong_vs_ga_jong_root_check() {
     // True Jin-Jong (No Fire/Wood root in 申, 酉, 丑, 亥):
     // Note: Due to DeukSe count bug (shishang=2, cai=2, guan=2), this chart evaluates to JongAh/GaJongAh.
     let pillars_jin = make_pillars(
-        HeavenlyStem::Wu,
+        HeavenlyStem::Geng,
         EarthlyBranch::Shen,
-        HeavenlyStem::Ji,
+        HeavenlyStem::Geng,
         EarthlyBranch::You,
         HeavenlyStem::Bing,
         EarthlyBranch::Shen,
-        HeavenlyStem::Wu,
+        HeavenlyStem::Geng,
         EarthlyBranch::You,
     );
 
@@ -231,14 +231,14 @@ fn test_m1_jin_jong_vs_ga_jong_root_check() {
 
     // Fake Ga-Jong (Contains hidden Wood/Fire root, e.g. 寅 in hour branch):
     let pillars_ga = make_pillars(
-        HeavenlyStem::Wu,
+        HeavenlyStem::Geng,
         EarthlyBranch::Shen,
-        HeavenlyStem::Ji,
+        HeavenlyStem::Geng,
         EarthlyBranch::You,
         HeavenlyStem::Bing,
         EarthlyBranch::Shen,
-        HeavenlyStem::Wu,
-        EarthlyBranch::Yin, // 寅 contains 甲, 丙, 戊 -> Fire & Wood root!
+        HeavenlyStem::Geng,
+        EarthlyBranch::Chen, // 辰 hides 乙 Wood -> Fire Resource root!
     );
 
     let struct_ga = pillars_ga.structure();

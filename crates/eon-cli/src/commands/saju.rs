@@ -60,19 +60,6 @@ pub fn execute(cmd: &SajuCommand) -> Result<Rendered> {
     )?;
     writeln!(t, "Structure: {:?}", res.report.structure.structure)?;
     writeln!(t, "Yongshin (Primary): {:?}", res.report.yongshin.primary)?;
-    writeln!(
-        t,
-        "Five Elements Throughput: {:.1}%",
-        res.qi_topology.throughput * 100.0
-    )?;
-    if let Some(gt) = &res.report.golden_time {
-        writeln!(
-            t,
-            "Golden Period: Age {}~{} (Avg: {:.1} pts)",
-            gt.start_age, gt.end_age, gt.average_score
-        )?;
-    }
-
     Rendered::new(&res, t)
 }
 

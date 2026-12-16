@@ -87,8 +87,6 @@ pub fn analyze_omni_at(
         human_design,
         qimen,
         numerology,
-        transit,
-        &transit_res,
     );
 
     let quantum_synergies =
@@ -152,11 +150,6 @@ pub fn analyze_omni_at(
     }
 
     let mut weaknesses = Vec::new();
-    if let Some(vr) = &saju.vulnerability_report {
-        if vr.total_crashes > 30 {
-            weaknesses.push(format!("Cautionary timing points: {}", vr.total_crashes));
-        }
-    }
     if vedic.is_some_and(|v| matches!(v.report.sade_sati, SadeSatiPhase::Peak)) {
         weaknesses.push("Sade Sati Peak Phase".to_string());
     }
@@ -207,7 +200,7 @@ pub fn analyze_omni_at(
 
     let domain_radar =
         compute_8d_domain_radar(saju, vedic, western, zwds, human_design, qimen, numerology);
-    let tier_trajectory = compute_temporal_tier_trajectory(saju, vedic);
+    let tier_trajectory = compute_temporal_tier_trajectory(vedic);
 
     TierResult {
         natal_score: clamp_score(destiny_tier_score),
@@ -223,13 +216,13 @@ pub fn analyze_omni_at(
         strengths,
         weaknesses,
         growth_gap: (potential_tier_score - destiny_tier_score).round(),
-        risk_level: compute_risk_level(saju, vedic, &transit_res),
+        risk_level: compute_risk_level(vedic, &transit_res),
         profile,
         version: "v7.0_omni_8engine_model".to_string(),
         destiny_raw_score,
         destiny_tier_score,
         detailed_components,
-        tier_model_version: "7.0.0".to_string(),
+        tier_model_version: "7.1.0".to_string(),
         quantum_synergies,
         domain_radar,
         tier_trajectory,
@@ -244,8 +237,6 @@ fn compute_omni_detailed_components(
     human_design: Option<&crate::dto::HumanDesignAnalysisOutput>,
     qimen: Option<&crate::dto::QimenAnalysisOutput>,
     numerology: Option<&crate::dto::NumerologyAnalysisOutput>,
-    _transit_opt: Option<&TransitAnalysisOutput>,
-    transit_res: &ScoreResult,
 ) -> Vec<DestinyComponent> {
     let mut components = Vec::new();
 
@@ -259,18 +250,6 @@ fn compute_omni_detailed_components(
         reasons: vec![format!(
             "Day Master strength index: {:.1}",
             saju.report.strength.strength_score
-        )],
-    });
-
-    // 2. Element Flow (Weight: 0.07)
-    components.push(DestinyComponent {
-        key: "element_flow".to_string(),
-        label: "Five Elements Flow Efficiency".to_string(),
-        score: saju.qi_topology.throughput * 100.0,
-        weight: 0.07,
-        reasons: vec![format!(
-            "Five Elements circulation efficiency: {:.1}%",
-            saju.qi_topology.throughput * 100.0
         )],
     });
 
@@ -552,71 +531,6 @@ fn compute_omni_detailed_components(
         reasons: vec![num_reason],
     });
 
-    // 13. Luck Cycle & Transits (Weight: 0.05)
-    let (luck_score, luck_weight, luck_reason) = if _transit_opt.is_some() {
-        (
-            transit_res.score,
-            0.05,
-            format!("Transit composite score: {:.1}", transit_res.score),
-        )
-    } else {
-        (
-            0.0,
-            0.0,
-            "Transit dynamics uncalculated (excluded from synthesis)".to_string(),
-        )
-    };
-    components.push(DestinyComponent {
-        key: "luck_cycle".to_string(),
-        label: "Current Transit Dynamics".to_string(),
-        score: luck_score,
-        weight: luck_weight,
-        reasons: vec![luck_reason],
-    });
-
-    // 14. Stability & System Safety (Weight: 0.03)
-    let risk_inv = 100.0
-        - (saju
-            .vulnerability_report
-            .as_ref()
-            .map(|v| v.total_crashes)
-            .unwrap_or(0) as f32
-            * 2.0)
-            .min(100.0);
-    components.push(DestinyComponent {
-        key: "stability".to_string(),
-        label: "Destiny Resilience & Risk Prevention".to_string(),
-        score: risk_inv,
-        weight: 0.03,
-        reasons: vec![format!(
-            "Vulnerability crash index: {}",
-            saju.vulnerability_report
-                .as_ref()
-                .map(|v| v.total_crashes)
-                .unwrap_or(0)
-        )],
-    });
-
-    // 15. Golden Time (Weight: 0.03)
-    let golden_score = saju
-        .report
-        .golden_time
-        .as_ref()
-        .map(|gt| gt.average_score)
-        .unwrap_or(50.0);
-    components.push(DestinyComponent {
-        key: "golden_time".to_string(),
-        label: "Golden Era Timing Metric".to_string(),
-        score: golden_score,
-        weight: 0.03,
-        reasons: vec![saju
-            .report
-            .golden_time
-            .as_ref()
-            .map(|gt| format!("Optimal golden era: ages {}~{}", gt.start_age, gt.end_age))
-            .unwrap_or_else(|| "Golden era undetermined".to_string())],
-    });
-
     // Normalize active component weights so they sum to exactly 1.0
     let total_active_weight: f32 = components.iter().map(|c| c.weight).sum();
     if total_active_weight > 0.0 {
@@ -633,20 +547,8 @@ fn compute_omni_detailed_components(
 fn compute_detailed_components(
     saju: &SajuAnalysisOutput,
     vedic: Option<&VedicAnalysisOutput>,
-    _transit_opt: Option<&TransitAnalysisOutput>,
-    transit_res: &ScoreResult,
 ) -> Vec<DestinyComponent> {
-    compute_omni_detailed_components(
-        saju,
-        vedic,
-        None,
-        None,
-        None,
-        None,
-        None,
-        _transit_opt,
-        transit_res,
-    )
+    compute_omni_detailed_components(saju, vedic, None, None, None, None, None)
 }
 
 fn clamp_score(score: f32) -> f32 {
@@ -749,20 +651,8 @@ fn get_tier_from_score(score: f32) -> TierGrade {
     }
 }
 
-fn compute_risk_level(
-    saju: &SajuAnalysisOutput,
-    vedic: Option<&VedicAnalysisOutput>,
-    transit_res: &ScoreResult,
-) -> String {
+fn compute_risk_level(vedic: Option<&VedicAnalysisOutput>, transit_res: &ScoreResult) -> String {
     let mut risk_points = 0;
-    if let Some(vr) = &saju.vulnerability_report {
-        if vr.total_crashes >= 10 {
-            risk_points += 1;
-        }
-        if vr.total_crashes >= 30 {
-            risk_points += 2;
-        }
-    }
     if transit_res.score < 40.0 {
         risk_points += 1;
     }
@@ -815,19 +705,11 @@ fn compute_saju_score(saju: &SajuAnalysisOutput) -> ScoreResult {
     let support_pct = st.deuk_se.support_ratio.clamp(0.0, 100.0);
     score += (support_pct / 100.0) * 10.0;
 
-    let topo = &saju.qi_topology;
-    score += topo.throughput * 12.0;
-
     let sm = &r.spirit_markers;
     let aus = sm.auspicious.len() as f32;
     let inaus = sm.inauspicious.len() as f32;
     score += 5.0_f32.min(aus * 1.0);
     score -= 4.0_f32.min(inaus * 0.8);
-
-    if let Some(gt) = &r.golden_time {
-        let len = (gt.end_age - gt.start_age) as f32;
-        score += 6.0_f32.min(len * 0.4);
-    }
 
     ScoreResult {
         score: clamp_score(score.round()),
@@ -881,30 +763,20 @@ fn compute_vedic_score(vedic: &VedicAnalysisOutput) -> ScoreResult {
     }
 }
 
-fn compute_transit_score(transit: &TransitAnalysisOutput) -> ScoreResult {
-    let score = if let Some(f) = &transit.current_frame {
-        clamp_score(f.score)
-    } else {
-        50.0
-    };
+fn compute_transit_score(_transit: &TransitAnalysisOutput) -> ScoreResult {
+    // The removed VM frame score no longer exists; classical luck pillars are reported
+    // in `TransitAnalysisOutput` without an invented 0-100 score.
     ScoreResult {
-        score: clamp_score(score.round()),
+        score: 50.0,
         highlights: vec![],
     }
 }
 
 fn compute_potential_score(
-    saju: &SajuAnalysisOutput,
+    _saju: &SajuAnalysisOutput,
     vedic: Option<&VedicAnalysisOutput>,
 ) -> ScoreResult {
     let mut score = 50.0;
-    let topo = &saju.qi_topology;
-    score += topo.throughput * 12.0;
-
-    if let Some(gt) = &saju.report.golden_time {
-        let len = (gt.end_age - gt.start_age) as f32;
-        score += 12.0_f32.min(len * 0.5);
-    }
 
     let high_yogas = vedic.map_or(0, |v| {
         v.report
@@ -1010,22 +882,6 @@ fn compute_quantum_synergies(
             score_delta: 22.0,
             is_positive: true,
             description: "All 8 destiny engines (Saju, Vedic, Western, ZWDS, Human Design, QiMen, Numerology) harmonize in unanimous celestial alignment.".to_string(),
-        });
-    }
-
-    if saju
-        .vulnerability_report
-        .as_ref()
-        .map(|v| v.total_crashes)
-        .unwrap_or(0)
-        > 20
-    {
-        items.push(crate::dto::QuantumSynergyItem {
-            title: "Inflection Point Collision Alert (Timing Risk Warning)".to_string(),
-            engines: vec!["Saju VM".to_string()],
-            score_delta: -10.0,
-            is_positive: false,
-            description: "Temporal simulation detects concentrated clash/punishment inflection points, advising strategic timing and caution.".to_string(),
         });
     }
 
@@ -1157,69 +1013,27 @@ fn compute_8d_domain_radar(
 }
 
 fn compute_temporal_tier_trajectory(
-    saju: &SajuAnalysisOutput,
     vedic: Option<&VedicAnalysisOutput>,
 ) -> Vec<crate::dto::TemporalTierPoint> {
     let mut trajectory = Vec::new();
-    let frames = &saju.report.simulation_frames;
+    let Some(vedic) = vedic else {
+        return trajectory;
+    };
 
-    // #3 Fix: Build a vedic Dasha favorability lookup by approximate age
     let dasha_timeline: &[eon_vedic::analysis::dasha::DashaPeriod] =
-        vedic.map_or(&[], |v| v.report.dasha_timeline.as_slice());
+        vedic.report.dasha_timeline.as_slice();
 
-    if !frames.is_empty() {
-        for frame in frames.iter().step_by(10) {
-            // Find the Dasha period active around this age (approximate)
-            let dasha_bonus = compute_dasha_bonus_for_age(dasha_timeline, frame.age);
-
-            // Blend saju simulation (60%) + vedic dasha favorability (40%);
-            // without Vedic (unknown birth time) only the Saju simulation is used.
-            let blended_score = if vedic.is_some() {
-                (frame.score * 0.6 + dasha_bonus * 0.4).clamp(0.0, 100.0)
-            } else {
-                frame.score.clamp(0.0, 100.0)
-            };
-
-            let grade = get_tier_from_score(blended_score).grade;
-            let dasha_suffix = if vedic.is_some() {
-                format!(
-                    " — Dasha: {}",
-                    find_dasha_lord_at_age(dasha_timeline, frame.age)
-                )
-            } else {
-                String::new()
-            };
-            let note = if blended_score >= 80.0 {
-                format!("Apex Era (Peak Luck Phase){}", dasha_suffix)
-            } else if blended_score >= 60.0 {
-                format!(
-                    "Growth Era (Accumulation & Expansion Phase){}",
-                    dasha_suffix
-                )
-            } else {
-                format!("Restoration Era (Inner Cultivation Phase){}", dasha_suffix)
-            };
-            trajectory.push(crate::dto::TemporalTierPoint {
-                age: frame.age,
-                score: blended_score.round(),
-                tier_grade: grade,
-                note,
-            });
-        }
-    } else {
-        // Fallback: use Dasha timeline alone if no simulation frames (needs Vedic)
-        for age in (10..=80).step_by(10).filter(|_| vedic.is_some()) {
-            let dasha_bonus = compute_dasha_bonus_for_age(dasha_timeline, age);
-            let score = (50.0 + dasha_bonus * 0.5).clamp(20.0, 99.0);
-            let grade = get_tier_from_score(score).grade;
-            let lord = find_dasha_lord_at_age(dasha_timeline, age);
-            trajectory.push(crate::dto::TemporalTierPoint {
-                age,
-                score: score.round(),
-                tier_grade: grade,
-                note: format!("Dasha estimation: {}", lord),
-            });
-        }
+    for age in (10..=80).step_by(10) {
+        let dasha_bonus = compute_dasha_bonus_for_age(dasha_timeline, age);
+        let score = (50.0 + dasha_bonus * 0.5).clamp(20.0, 99.0);
+        let grade = get_tier_from_score(score).grade;
+        let lord = find_dasha_lord_at_age(dasha_timeline, age);
+        trajectory.push(crate::dto::TemporalTierPoint {
+            age,
+            score: score.round(),
+            tier_grade: grade,
+            note: format!("Dasha estimation: {}", lord),
+        });
     }
 
     trajectory

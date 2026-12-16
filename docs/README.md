@@ -13,11 +13,11 @@ The engine is structured into 3 primary conceptual layers: **Calculation**, **An
 - **Precision Major Luck**: Minute-resolution solar term ingress tracking to compute exact major luck transition milestones.
 - **Zi-Hour Options**: Flexible early rat hour / night rat hour handling.
 
-### 2. Analysis Layer (`eon-saju/power`, `eon-saju/transformations`)
+### 2. Analysis Layer (`eon-saju/strength`, `eon-saju/structure`, `eon-saju/yongshin`, `eon-saju/transformations`)
 
-- **110-Point Weighting Method**: Empirical quantitative scoring of Five Elements and Ten Gods.
+- **Five Elements & Ten Gods**: Unweighted distribution of the visible chart characters.
+- **Strength (强弱)**: DeukRyeong, DeukJi, DeukSi and DeukSe criteria.
 - **Transformations (合化)**: Tracking actual elemental shifts resulting from Heavenly Stem and Earthly Branch combinations.
-- **Correction Modes**: Position weighting and seasonal climate adjustments (e.g. wet vs dry Earth across seasons).
 
 ### 3. Interpretation Layer (`eon-saju/structure`, `eon-saju/yongshin`, `eon-saju/spirit_markers`)
 
@@ -28,5 +28,5 @@ The engine is structured into 3 primary conceptual layers: **Calculation**, **An
 ## Documentation Index
 
 1. [Calculation Logic Specifications (CALCULATION.md)](./CALCULATION.md) - Astronomical time correction and GanZi determination.
-2. [Analysis & Scoring Specifications (ANALYSIS.md)](./ANALYSIS.md) - 110-point method and calibration modes.
+2. [Analysis Specifications (ANALYSIS.md)](./ANALYSIS.md) - five-element/ten-god distribution, strength criteria and climate balance.
 3. [Structure & Useful God Specifications (INTERPRETATION.md)](./INTERPRETATION.md) - Metaphysical synthesis and recommendation algorithms.

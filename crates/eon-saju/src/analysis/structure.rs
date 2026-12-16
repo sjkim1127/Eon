@@ -348,22 +348,17 @@ impl StructureAnalysis {
                     ],
                 };
             } else {
-                use crate::analysis::power::{AnalysisOptions, IntegratedAnalysis};
-                let options = AnalysisOptions {
-                    apply_transform: false,
-                    apply_correction: true,
-                };
-                let integrated = IntegratedAnalysis::calculate(pillars, options, config);
+                let ten_god_percentages = crate::analysis::balance::ten_god_percentages(pillars);
 
                 let mut shishang_power = 0.0f32;
                 let mut cai_power = 0.0f32;
                 let mut guan_power = 0.0f32;
 
-                for (tg, pct, _) in integrated.ten_god_scores {
+                for (tg, pct) in TenGod::ALL.iter().zip(ten_god_percentages.iter()) {
                     match tg {
-                        TenGod::Shishen | TenGod::Shangguan => shishang_power += pct,
-                        TenGod::Zhengcai | TenGod::Piancai => cai_power += pct,
-                        TenGod::Zhengguan | TenGod::Pianguan => guan_power += pct,
+                        TenGod::Shishen | TenGod::Shangguan => shishang_power += *pct,
+                        TenGod::Zhengcai | TenGod::Piancai => cai_power += *pct,
+                        TenGod::Zhengguan | TenGod::Pianguan => guan_power += *pct,
                         _ => {}
                     }
                 }

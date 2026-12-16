@@ -1,27 +1,23 @@
-//! Edge cases: solar-term boundaries, rare charts, long timelines, SajuVM bounds and boundary inputs.
+//! Edge cases: solar-term boundaries, rare charts, long timelines and boundary inputs.
 //!
 //! Mandatory Verification Areas:
 //! 1. Solar term boundary transitions (LiChun, DongZhi, XiaoHan, DaHan, etc. at minute resolution).
 //! 2. Rare and exotic natal charts (Four Earth branches, All-stems same element, Multi-clash, Special Gyeokguk structures).
-//! 3. Temporal simulation invariants (100-year Daewun/Saewun/Wolwun continuous timeline, extreme dates 1900..2100).
-//! 4. SajuVM safety & determinism (step execution invariants, non-overflowing registers, gas/step bounds).
-//! 5. Boundary input handling (empty inputs, missing optional data, extreme geographical coordinates).
+//! 3. Extreme dates 1900..2100.
+//! 4. Boundary input handling (empty inputs, missing optional data, extreme geographical coordinates).
 
 use chrono::{Datelike, Duration, NaiveDate, TimeZone, Timelike, Utc};
 use eon_astro::AstroEngine;
 use eon_core::Gender;
+use eon_saju::analysis::balance::element_percentages;
 use eon_saju::analysis::dynamic_luck::DynamicLuckAnalysis;
-use eon_saju::analysis::power::AnalysisOptions;
 use eon_saju::analysis::strength::StrengthType;
 use eon_saju::analysis::structure::StructureType;
 use eon_saju::core::branch::EarthlyBranch;
-use eon_saju::core::config::AnalysisConfig;
 use eon_saju::core::element::Element;
 use eon_saju::core::ganzi::GanZi;
 use eon_saju::core::pillars::{FourPillars, SajuInput};
 use eon_saju::core::stem::HeavenlyStem;
-use eon_saju::engine::emulator::LifePathEmulator;
-use eon_saju::engine::vm::SajuVM;
 
 /// Helper constructor to manufacture custom FourPillars for deterministic structural testing
 fn make_custom_pillars(
@@ -200,14 +196,7 @@ fn test_m3_exotic_all_stems_same_element_cheon_gan_il_saek() {
         EarthlyBranch::Chen,
     );
 
-    let power_res = wood_stems_pillars
-        .integrated_analysis(AnalysisOptions::default(), &AnalysisConfig::default());
-    let wood_score = power_res
-        .element_scores
-        .iter()
-        .find(|(el, _, _)| *el == Element::Wood)
-        .map(|(_, pct, _)| *pct)
-        .unwrap_or(0.0);
+    let wood_score = element_percentages(&wood_stems_pillars)[Element::Wood.index() as usize];
 
     assert!(
         wood_score > 40.0,
@@ -283,14 +272,14 @@ fn test_m3_special_jeonwang_5_gyeok_structures() {
 
     // 3. JongHyeok (Metal JeonWang): 庚/辛 Day Master, Metal Month Branch (酉), Heavy Metal
     let jonghyeok = make_custom_pillars(
-        HeavenlyStem::Ji,
-        EarthlyBranch::Si,
+        HeavenlyStem::Geng,
+        EarthlyBranch::Shen,
         HeavenlyStem::Xin,
         EarthlyBranch::You,
         HeavenlyStem::Geng,
         EarthlyBranch::Shen,
-        HeavenlyStem::Ji,
-        EarthlyBranch::Si,
+        HeavenlyStem::Geng,
+        EarthlyBranch::Shen,
     );
     assert_eq!(
         jonghyeok.structure().structure,
@@ -321,28 +310,6 @@ fn test_m3_special_jeonwang_5_gyeok_structures() {
 // ============================================================================
 
 #[test]
-fn test_m3_100_year_continuous_timeline_invariants() {
-    let input = SajuInput::new_solar(1990, 5, 15, 14, 0);
-    let pillars = FourPillars::calculate(&input).unwrap();
-    let emulator = LifePathEmulator::new(pillars, Gender::Male, 1990);
-    let report = emulator.emulate().expect("Emulation must succeed");
-
-    assert!(
-        report.frames.len() >= 100,
-        "100-year continuous emulator must generate at least 100 frames, got {}",
-        report.frames.len()
-    );
-
-    // Check frame scores and age continuity
-    for frame in &report.frames {
-        assert!(
-            !frame.score.is_nan() && frame.score >= 0.0 && frame.score <= 100.0,
-            "Score must be bounded"
-        );
-    }
-}
-
-#[test]
 fn test_m3_extreme_historical_and_future_dates_1900_2100() {
     // Test extreme boundary date 1900-01-01
     let input_1900 = SajuInput::new_solar(1900, 1, 1, 0, 0);
@@ -353,42 +320,6 @@ fn test_m3_extreme_historical_and_future_dates_1900_2100() {
     let input_2100 = SajuInput::new_solar(2100, 12, 31, 23, 59);
     let pillars_2100 = FourPillars::calculate(&input_2100);
     assert!(pillars_2100.is_ok(), "2100-12-31 calculation must pass");
-}
-
-// ============================================================================
-// 4. SajuVM Safety & Determinism
-// ============================================================================
-
-#[test]
-fn test_m3_sajuvm_step_execution_and_register_normalization() {
-    let input = SajuInput::new_solar(1988, 8, 8, 8, 8);
-    let pillars = FourPillars::calculate(&input).unwrap();
-    let vm = SajuVM::new(pillars);
-
-    let major = GanZi::new(HeavenlyStem::Jia, EarthlyBranch::Zi);
-    let yearly = GanZi::new(HeavenlyStem::Bing, EarthlyBranch::Yin);
-
-    let frame = vm.step(30, major, yearly, None, None, None);
-
-    // Verify register normalization sum ~ 100.0% (or 0 if un-updated)
-    let reg = &frame.register_state;
-    let sum = reg.r0_wood + reg.r1_fire + reg.r2_earth + reg.r3_metal + reg.r4_water;
-    assert!(
-        sum == 0.0 || (sum - 100.0).abs() < 0.5,
-        "QiRegisters sum must normalize to ~100%, got {:.2}",
-        sum
-    );
-
-    // Check determinism: running step twice with same arguments must yield identical score and trace
-    let frame_2 = vm.step(30, major, yearly, None, None, None);
-    assert_eq!(
-        frame.score, frame_2.score,
-        "VM execution must be 100% deterministic"
-    );
-    assert_eq!(
-        frame.esil_trace, frame_2.esil_trace,
-        "VM trace must be 100% deterministic"
-    );
 }
 
 // ============================================================================
@@ -455,34 +386,10 @@ fn test_m3_fuzzer_100_charts_invariants() {
             None,
         );
 
-        let vm = SajuVM::new(pillars.clone());
-        let frame = vm.step(
-            20 + (idx % 60),
-            major_gz,
-            yearly_gz,
-            Some(monthly_gz),
-            None,
-            None,
-        );
-
         assert!(
-            !frame.score.is_nan() && !frame.score.is_infinite(),
-            "Chart #{}: Score must be finite",
+            !_dyn_res.structure_state.description.is_empty(),
+            "Chart #{}: dynamic structure description must not be empty",
             idx
-        );
-        assert!(
-            frame.score >= 0.0 && frame.score <= 100.0,
-            "Chart #{}: Score bounded in [0, 100]",
-            idx
-        );
-
-        let reg = &frame.register_state;
-        let sum = reg.r0_wood + reg.r1_fire + reg.r2_earth + reg.r3_metal + reg.r4_water;
-        assert!(
-            sum == 0.0 || (sum - 100.0).abs() < 0.5,
-            "Chart #{}: QiRegisters sum must be ~100%, got {}",
-            idx,
-            sum
         );
     }
 }

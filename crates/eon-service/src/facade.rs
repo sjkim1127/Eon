@@ -371,7 +371,7 @@ pub fn analyze_western_progression(
     crate::services::western::analyze_progression(input, target_time)
 }
 
-/// Two-person Saju compatibility audit.
+/// Two-person Saju compatibility from classical stem and branch relations.
 pub fn analyze_saju_compatibility(
     a: SajuAnalysisInput,
     b: SajuAnalysisInput,

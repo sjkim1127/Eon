@@ -3,23 +3,12 @@
 //! Aggregates various analysis results into a single structured report.
 
 use crate::analysis::{
-    analytics::GoldenTime,
-    major_luck::MajorLuckAnalysis,
-    power::{AnalysisOptions, IntegratedAnalysis},
-    relationships::RelationshipAnalysis,
-    remedies::RemediesAnalysis,
-    spirit_markers::SpiritMarkerAnalysis,
-    strength::StrengthAnalysis,
-    structure::StructureAnalysis,
-    supplementary_pillars::SupplementaryPillars,
-    themes::ThemedAnalysis,
-    void::VoidAnalysis,
-    yongshin::YongshinAnalysis,
+    major_luck::MajorLuckAnalysis, relationships::RelationshipAnalysis,
+    spirit_markers::SpiritMarkerAnalysis, strength::StrengthAnalysis, structure::StructureAnalysis,
+    supplementary_pillars::SupplementaryPillars, void::VoidAnalysis, yongshin::YongshinAnalysis,
 };
 use crate::core::pillars::FourPillars;
 use crate::core::ten_gods::TenGodAnalysis;
-use crate::engine::emulator::YearlyScore;
-use crate::engine::vm::LifeFrame;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -31,17 +20,10 @@ pub struct SajuReport {
     pub spirit_markers: SpiritMarkerAnalysis,
     pub structure: StructureAnalysis,
     pub major_luck: Option<MajorLuckAnalysis>,
-    pub golden_time: Option<GoldenTime>,
-    pub vm_summary: Option<String>,
-    pub timeline: Vec<YearlyScore>,
-    pub simulation_frames: Vec<LifeFrame>,
     pub ten_gods: TenGodAnalysis,
-    pub power: IntegratedAnalysis,
     pub voids: VoidAnalysis,
     pub relationships: RelationshipAnalysis,
     pub supplementary_pillars: SupplementaryPillars,
-    pub themes: Option<ThemedAnalysis>,
-    pub remedies: Option<RemediesAnalysis>,
 }
 
 impl SajuReport {
@@ -51,21 +33,9 @@ impl SajuReport {
         let spirit_markers = pillars.spirit_markers();
         let structure = pillars.structure();
         let ten_gods = pillars.ten_gods();
-        let power = pillars.integrated_analysis(
-            AnalysisOptions::default(),
-            &crate::core::config::AnalysisConfig::default(),
-        );
         let voids = pillars.void_analysis();
         let relationships = RelationshipAnalysis::from_pillars(&pillars);
         let mut supplementary_pillars = SupplementaryPillars::calculate(&pillars);
-
-        let config = crate::core::config::AnalysisConfig::default();
-        let themes = Some(<ThemedAnalysis as crate::analysis::Analyzable>::analyze(
-            &pillars, &config,
-        ));
-        let remedies = Some(<RemediesAnalysis as crate::analysis::Analyzable>::analyze(
-            &pillars, &config,
-        ));
 
         // Pass shinsal markers explicitly for interpretations and SSOT consistency
         supplementary_pillars.analyze_interpretations(&spirit_markers.aux_shinsals);
@@ -77,42 +47,15 @@ impl SajuReport {
             spirit_markers,
             structure,
             major_luck: None,
-            golden_time: None,
-            vm_summary: None,
-            timeline: Vec::new(),
-            simulation_frames: Vec::new(),
             ten_gods,
-            power,
             voids,
             relationships,
             supplementary_pillars,
-            themes,
-            remedies,
         }
     }
 
     pub fn with_major_luck(mut self, major_luck: MajorLuckAnalysis) -> Self {
         self.major_luck = Some(major_luck);
-        self
-    }
-
-    pub fn with_golden_time(mut self, golden_time: GoldenTime) -> Self {
-        self.golden_time = Some(golden_time);
-        self
-    }
-
-    pub fn with_vm_simulation(mut self, frames: Vec<LifeFrame>) -> Self {
-        self.simulation_frames = frames;
-        self
-    }
-
-    pub fn with_timeline(mut self, timeline: Vec<YearlyScore>) -> Self {
-        self.timeline = timeline;
-        self
-    }
-
-    pub fn with_vm_summary(mut self, summary: String) -> Self {
-        self.vm_summary = Some(summary);
         self
     }
 
@@ -316,71 +259,6 @@ impl SajuReport {
                     cycle.start_date.format("%Y-%m-%d")
                 ));
             }
-            md.push('\n');
-        }
-
-        if let Some(golden) = &self.golden_time {
-            md.push_str("## 7. Golden Time Analysis (AI/VM)\n");
-            md.push_str(&format!(
-                "- **Period**: Age {} - {}\n",
-                golden.start_age, golden.end_age
-            ));
-            md.push_str(&format!("- **Avg Score**: {:.2}\n", golden.average_score));
-            md.push_str(&format!("- **Description**: {}\n", golden.description));
-            md.push('\n');
-        }
-
-        if !self.simulation_frames.is_empty() {
-            md.push_str("## 8. Life Simulation Details\n");
-            md.push_str("### 8.1 Energy Balance (Qi Registers)\n");
-            md.push_str("| Age | Year | Score | Wood | Fire | Earth | Metal | Water |\n");
-            md.push_str("|---|---|---|---|---|---|---|---|\n");
-
-            // Summarize every 10 years
-            for frame in self.simulation_frames.iter().step_by(10) {
-                let r = &frame.register_state;
-                md.push_str(&format!(
-                    "| {} | {} | {:.1} | {:.1}% | {:.1}% | {:.1}% | {:.1}% | {:.1}% |\n",
-                    frame.age,
-                    frame.ganzi.hangul(),
-                    frame.score,
-                    r.r0_wood,
-                    r.r1_fire,
-                    r.r2_earth,
-                    r.r3_metal,
-                    r.r4_water
-                ));
-            }
-
-            md.push_str("\n### 8.2 Key Life Events (ESIL Trace Summary)\n");
-            // Extract top 5 key event frames
-            let mut key_frames: Vec<_> = self.simulation_frames.iter().collect();
-            key_frames.sort_by(|a, b| {
-                b.score
-                    .partial_cmp(&a.score)
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
-
-            for frame in key_frames.iter().take(5) {
-                if !frame.tags.is_empty() {
-                    md.push_str(&format!(
-                        "- **Age {} ({})**: Score {:.1} | {}\n",
-                        frame.age,
-                        frame.ganzi.hangul(),
-                        frame.score,
-                        frame.tags_as_strings().join(", ")
-                    ));
-                    if !frame.esil_trace.is_empty() {
-                        md.push_str(&format!("  - `ESIL`: {}\n", frame.esil_trace));
-                    }
-                }
-            }
-            md.push('\n');
-        }
-
-        if let Some(summary) = &self.vm_summary {
-            md.push_str("## 9. Simulation Summary\n");
-            md.push_str(summary);
             md.push('\n');
         }
 

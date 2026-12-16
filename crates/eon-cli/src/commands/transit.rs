@@ -76,24 +76,6 @@ pub fn execute(cmd: &TransitCommand) -> Result<Rendered> {
             writeln!(t, "  [{label}] {event}")?;
         }
     }
-    if let Some(frame) = &res.current_frame {
-        writeln!(
-            t,
-            "Current frame score: {:.1} (major luck {})",
-            frame.score, frame.major_ganzi
-        )?;
-    }
-    if !res.nearby_diagnostics.is_empty() {
-        writeln!(t, "Nearby load diagnostics:")?;
-        for d in res.nearby_diagnostics.iter().take(6) {
-            writeln!(
-                t,
-                "- age {} {:?}: {} -> {}",
-                d.age, d.status, d.reason, d.strategy
-            )?;
-        }
-    }
-
     Rendered::new(&res, t)
 }
 

@@ -13,6 +13,27 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   every crate). The development toolchain is pinned in `rust-toolchain.toml`.
 - The published crates no longer ship debug examples. `eon-service` has two
   usage examples, `basic` and `destiny_tier`.
+- Saju now exposes only classical Four Pillars analysis. The experimental
+  `eon-saju` engine layer (life-path VM/emulator, fuzzer, linter, entropy,
+  topology, load balancer, complexity, signatures, interprocess audit and trace
+  tags) and its derived fields (`lints`, `entropy`, `qiTopology`,
+  `loadDiagnostics`, `crashCount`, `vulnerabilityReport`, `complexity`,
+  simulator timeline/frames, transit frame diagnostics and compatibility ESIL
+  audit) were removed, together with the unused `analytics` golden-time helper.
+- Saju two-person compatibility now reports classical stem/branch
+  combinations, clashes, punishments, harms and destructions
+  (`SajuCompatibilityAnalysis`) instead of the removed interprocess audit.
+- Removed the remaining author-designed Saju additions: the 110-point
+  weighting module (`analysis::power`), `analysis::themes` and
+  `analysis::remedies`, their `SajuReport` fields (`power`, `themes`,
+  `remedies`), and the configurable palace weights (`AnalysisConfig::weights`).
+  Strength, structure and Yongshin now use a simple unweighted count of the
+  visible chart characters for five-element and ten-god distribution.
+- Destiny Tier model version is now `7.1.0`: the four components tied to the
+  removed Saju engine (`element_flow`, `luck_cycle`, `stability`, `golden_time`)
+  were removed and the remaining 11 components are renormalised.
+- The unused `rand` and `rayon` dependencies were removed from `eon-saju` (and
+  the workspace where no longer used).
 
 ### Build and CI
 

@@ -166,10 +166,7 @@ jobs:
           for target in aarch64-linux-android aarch64-apple-ios wasm32-wasip1 wasm32-unknown-unknown; do
             echo "::group::$target"
             cargo check --locked --target "$target" \
-              -p eon-core -p eon-astro -p eon-data -p eon-vedic -p eon-western
-            # eon-saju's default `parallel` feature pulls rand/getrandom, which
-            # has no wasm32-unknown-unknown backend; embedders disable it.
-            cargo check --locked --target "$target" -p eon-saju --no-default-features
+              -p eon-core -p eon-astro -p eon-data -p eon-saju -p eon-vedic -p eon-western
             echo "::endgroup::"
           done
 

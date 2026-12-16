@@ -1,32 +1,36 @@
-# Analysis & Calibration Specifications (Analysis & Corrections)
+# Analysis Specifications
 
-Describes the precision quantitative analysis algorithms that evaluate elemental balances across natal charts.
+Describes the Saju analysis layer built on the Four Pillars (`eon-saju`).
 
-## 1. 110-Point Weighting Method (Palace Weighting)
+## 1. Five-Element and Ten-God Distribution
 
-Calculates the proportional energetic weight contributed by each pillar position relative to the Day Master.
+The engine uses an unweighted count of the **visible** chart characters (the four stems
+and four branches; six characters when the birth hour is unknown):
 
-| Position | Points | Percentage (%) | Description |
-| :--- | :--- | :--- | :--- |
-| **Month Branch (月支)** | 35 | 31.8% | Environmental foundation, seasonal authority |
-| **Day Branch (日支)** | 15 | 13.6% | Intimate grounding, spouse palace |
-| **Stems (4 positions)** | 10 each | 9.1% each | Manifest surface expression |
-| **Year / Hour Branches**| 10 each | 9.1% each | Supporting pillars |
-| **Total** | **110** | **100%** | Comprehensive chart energy |
+- Every Heavenly Stem contributes one unit of its element.
+- Every Earthly Branch contributes one unit of its own element for the five-element
+  breakdown, and one unit of its primary hidden stem's ten god for the ten-god breakdown.
+- Percentages are each element's / ten god's share of the visible character total.
+- No positional palace weights, seasonal correction bonuses or transformation bonuses
+  are applied to this distribution.
 
-## 2. Four Analysis Calibration Modes
+The same simple distribution feeds strength (`DeukSe`), structure detection and the
+Yongshin candidate analysis (Eokbu, Johu, Tonggwan and Byeongyak).
 
-The engine provides customizable calibration combinations:
+## 2. Strength Criteria (四柱 强弱)
 
-1. **Base (No Correction)**: Equal weighting (1 per element) counting frequencies.
-2. **Transformation Applied**: Tracks actual elemental conversions resulting from Heavenly Stem and Earthly Branch combinations.
-3. **Position & Climate Correction**: Applies the 110-point method and seasonal shifts (e.g., Chou Earth in Hai month treated as wet Earth).
-4. **Integrated Mode (All Applied)**: Combines transformations with position and climate adjustments for maximum analytical fidelity.
+Strength is evaluated from four classical criteria:
 
-## 3. Climate Balance Correction (JoHu)
+- **得令 (DeukRyeong)**: Day Master obtains the month command.
+- **得地 (DeukJi)**: Day Master has a root in branches, weighted by position and hidden
+  stems, with clash damage applied.
+- **得時 (DeukSi)**: Day Master receives support from the birth hour (omitted when the
+  hour is unknown).
+- **得勢 (DeukSe)**: Support ratio from the visible ten-god distribution (Parallel +
+  Resource share), with polarized structures recognised at the configured thresholds.
 
-Modulates the operational elemental characteristics of specific branches according to seasonal climate context:
+## 3. Climate Balance (調候, JoHu)
 
-- **Wei Earth (未) in Summer (Si, Wu, Wei)**: Earth imbued with intense Fire heat.
-- **Chou Earth (丑) in Winter (Hai, Zi, Chou)**: Earth saturated with cold Water moisture.
-- **Winter Charts (Hai, Zi, Chou months)**: Grants prioritization bonuses to warming Fire energy.
+Thermal (`thermal_index`) and humidity (`humidity_index`) indices read the month branch,
+stems and branches to derive warming/cooling and drying/moistening needs (for example,
+winter charts prioritize Fire; summer charts prioritize Water).

@@ -86,22 +86,10 @@ impl YongshinAnalysis {
         let day_master_el = pillars.day_master_element();
         let structure_analysis = pillars.structure();
 
-        // 1.        (IntegratedAnalysis)
-        let options = crate::analysis::power::AnalysisOptions {
-            apply_transform: false,
-            apply_correction: true,
-        };
-        let integrated =
-            crate::analysis::power::IntegratedAnalysis::calculate(pillars, options, config);
+        // 1. Visible five-element distribution (one unit per chart character)
+        let element_power = crate::analysis::balance::element_percentages(pillars);
 
-        let get_elem_power = |el: Element| -> f32 {
-            integrated
-                .element_scores
-                .iter()
-                .find(|(e, _, _)| *e == el)
-                .map(|(_, pct, _)| *pct)
-                .unwrap_or(0.0)
-        };
+        let get_elem_power = |el: Element| -> f32 { element_power[el.index() as usize] };
 
         let dm_power = get_elem_power(day_master_el);
         let yin_power = get_elem_power(day_master_el.generated_by());
@@ -541,22 +529,9 @@ fn get_johu_analysis(
 ///      ( 20% )  .
 fn get_tonggwan_analysis(
     pillars: &FourPillars,
-    config: &AnalysisConfig,
+    _config: &AnalysisConfig,
 ) -> Option<RecommendedYongshin> {
-    use crate::analysis::power::{AnalysisOptions, IntegratedAnalysis};
-
-    //    (  )
-    let options = AnalysisOptions {
-        apply_transform: false, // Transformations not applied (baseline chart)
-        apply_correction: false,
-    };
-    let analysis = IntegratedAnalysis::calculate(pillars, options, config);
-
-    //     (0~100)
-    let mut scores: [f32; 5] = [0.0; 5];
-    for (elem, pct, _) in &analysis.element_scores {
-        scores[elem.index() as usize] = *pct;
-    }
+    let scores = crate::analysis::balance::element_percentages(pillars);
 
     // (1, 2,  , )
     let conflicts: [(Element, Element, Element, &str); 5] = [
@@ -626,35 +601,25 @@ fn get_tonggwan_analysis(
 fn get_byeongyak_analysis(
     pillars: &FourPillars,
     _strength: &crate::analysis::strength::StrengthAnalysis,
-    config: &AnalysisConfig,
+    _config: &AnalysisConfig,
     eokbu_element: Element,
 ) -> Option<(RecommendedYongshin, ByeongyakAnalysis)> {
-    let options = crate::analysis::power::AnalysisOptions {
-        apply_transform: false,
-        apply_correction: true,
-    };
-    let integrated =
-        crate::analysis::power::IntegratedAnalysis::calculate(pillars, options, config);
+    let element_power = crate::analysis::balance::element_percentages(pillars);
     let dm_el = pillars.day_master_element();
 
-    // 1.  40%    ()
+    // 1. Any element at 40% or more is treated as the chart disease.
     let mut disease_elem = None;
-    for (elem, pct, _) in &integrated.element_scores {
+    for (idx, pct) in element_power.iter().enumerate() {
         if *pct >= 40.0 {
-            disease_elem = Some((*elem, *pct));
+            disease_elem = Some((Element::from_index(idx as i32), *pct));
             break;
         }
     }
 
-    // 2. 40%       (25% )
+    // 2. Otherwise a controlling element at 25% or more is the disease.
     if disease_elem.is_none() {
         let clashing_elem = eokbu_element.controlled_by();
-        let clashing_pct = integrated
-            .element_scores
-            .iter()
-            .find(|(e, _, _)| *e == clashing_elem)
-            .map(|(_, pct, _)| *pct)
-            .unwrap_or(0.0);
+        let clashing_pct = element_power[clashing_elem.index() as usize];
         if clashing_pct >= 25.0 {
             disease_elem = Some((clashing_elem, clashing_pct));
         }

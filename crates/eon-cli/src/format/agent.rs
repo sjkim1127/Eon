@@ -155,16 +155,6 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
             "- **Structure & Yongshin**: Structure: {:?}, Primary Yongshin: {:?}\n",
             s.report.structure.structure, s.report.yongshin.primary
         ));
-        out.push_str(&format!(
-            "- **Five Elements Throughput**: {:.1}%\n",
-            s.qi_topology.throughput * 100.0
-        ));
-        if let Some(gt) = &s.report.golden_time {
-            out.push_str(&format!(
-                "- **Golden Timing Period**: Age {} ~ {} (Avg Score: {:.1}pt)\n",
-                gt.start_age, gt.end_age, gt.average_score
-            ));
-        }
         out.push('\n');
     }
 

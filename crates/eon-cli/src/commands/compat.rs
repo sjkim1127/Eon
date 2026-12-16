@@ -61,11 +61,15 @@ fn saju_part(a: &BirthArgs, b: &BirthArgs) -> Result<Part> {
 
     let mut t = String::new();
     writeln!(t, "-- Saju (Four Pillars) --")?;
-    writeln!(t, "Sync score: {:.1} / 100", res.audit.sync_score)?;
+    let c = &res.compatibility;
     for (label, items) in [
-        ("Synergies", &res.audit.synergies),
-        ("Conflicts", &res.audit.conflicts),
-        ("Deadlocks", &res.audit.deadlocks),
+        ("Stem combinations", &c.stem_combinations),
+        ("Stem clashes", &c.stem_clashes),
+        ("Branch combinations", &c.branch_combinations),
+        ("Branch clashes", &c.branch_clashes),
+        ("Branch punishments", &c.branch_punishments),
+        ("Branch harms", &c.branch_harms),
+        ("Branch destructions", &c.branch_destructions),
     ] {
         if !items.is_empty() {
             writeln!(t, "{label}:")?;
@@ -73,6 +77,16 @@ fn saju_part(a: &BirthArgs, b: &BirthArgs) -> Result<Part> {
                 writeln!(t, "- {item}")?;
             }
         }
+    }
+    if c.stem_combinations.is_empty()
+        && c.stem_clashes.is_empty()
+        && c.branch_combinations.is_empty()
+        && c.branch_clashes.is_empty()
+        && c.branch_punishments.is_empty()
+        && c.branch_harms.is_empty()
+        && c.branch_destructions.is_empty()
+    {
+        writeln!(t, "No cross-chart stem or branch interactions found.")?;
     }
     Ok(Part {
         json: serde_json::to_value(&res)?,

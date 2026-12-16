@@ -43,9 +43,9 @@ fn test_omni_destiny_tier_synthesis() {
     let tier_res = facade::analyze_destiny_tier_omni(omni_input).unwrap();
 
     assert_eq!(tier_res.version, "v7.0_omni_8engine_model");
-    assert_eq!(tier_res.tier_model_version, "7.0.0");
+    assert_eq!(tier_res.tier_model_version, "7.1.0");
     assert!(tier_res.destiny_tier_score >= 0.0 && tier_res.destiny_tier_score <= 100.0);
-    assert_eq!(tier_res.detailed_components.len(), 15);
+    assert_eq!(tier_res.detailed_components.len(), 11);
     assert!(tier_res
         .detailed_components
         .iter()

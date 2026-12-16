@@ -1,12 +1,10 @@
 use crate::birth::prepare_birth_context;
 use crate::context::{calculate_current_age, resolve_analysis_local_datetime};
-use crate::dto::{AnalysisMeta, LifeFrameDto, TransitAnalysisInput, TransitAnalysisOutput};
+use crate::dto::{AnalysisMeta, TransitAnalysisInput, TransitAnalysisOutput};
 use crate::error::ServiceError;
 use eon_core::Gender;
 use eon_saju::analysis::periodic_luck::{MonthlyLuck, YearlyLuck};
 use eon_saju::core::pillars::{FourPillars, SajuInput};
-use eon_saju::engine::load_balancer::KarmaLoadBalancer;
-use eon_saju::engine::vm::SajuVM;
 
 pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, ServiceError> {
     let gender = if input.base.is_male {
@@ -58,27 +56,6 @@ pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, Ser
         &input.current,
     )?;
 
-    // Simulation and frame extraction
-    let vm = SajuVM::new(pillars.clone());
-    let frames = vm.simulate_life(0, 105);
-    let current_frame = frames.iter().find(|f| f.age == current_age).cloned();
-
-    let all_diagnostics = KarmaLoadBalancer::diagnose(&frames);
-    let nearby_diagnostics = all_diagnostics
-        .into_iter()
-        .filter(|d| d.age >= current_age.saturating_sub(3) && d.age <= current_age + 5)
-        .collect();
-
-    let current_frame_dto = current_frame.map(|f| LifeFrameDto {
-        age: f.age,
-        ganzi: f.ganzi,
-        major_ganzi: f.major_ganzi,
-        score: f.score,
-        tags: f.tags_as_strings(),
-        esil_trace: f.esil_trace,
-        register_state: f.register_state,
-    });
-
     Ok(TransitAnalysisOutput {
         meta: AnalysisMeta {
             precision: input.base.precision,
@@ -94,7 +71,5 @@ pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, Ser
         daily_luck,
         hourly_luck,
         current_age,
-        current_frame: current_frame_dto,
-        nearby_diagnostics,
     })
 }

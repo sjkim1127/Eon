@@ -8,10 +8,6 @@ license.workspace = true
 description = "Four Pillars of Destiny (Saju/四柱) calculation library"
 repository.workspace = true
 
-[features]
-default = ["parallel"]
-parallel = ["rayon", "rand"]
-
 [dependencies]
 eon-core = { workspace = true }
 eon-data = { workspace = true }
@@ -19,8 +15,6 @@ eon-astro = { workspace = true }
 chrono.workspace = true
 serde.workspace = true
 thiserror.workspace = true
-rand = { workspace = true, optional = true }
-rayon = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

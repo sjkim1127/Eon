@@ -234,15 +234,8 @@ pub struct AnalysisMeta {
 pub struct SajuAnalysisOutput {
     pub meta: AnalysisMeta,
     pub report: eon_saju::report::SajuReport,
-    pub lints: Vec<eon_saju::engine::linter::SajuLint>,
-    pub entropy: eon_saju::engine::entropy::EntropyAnalysis,
-    pub qi_topology: eon_saju::engine::topology::TopologyAnalysis,
-    pub load_diagnostics: Vec<eon_saju::engine::load_balancer::LoadBalanceDiagnostic>,
-    pub crash_count: u32,
-    pub vulnerability_report: Option<eon_saju::engine::fuzzer::VulnerabilityReport>,
     pub relationships: eon_saju::analysis::relationships::RelationshipAnalysis,
     pub void_analysis: eon_saju::analysis::void::VoidAnalysis,
-    pub complexity: Option<eon_saju::engine::complexity::ComplexityAnalysis>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -376,13 +369,13 @@ pub struct WesternProfectionOutput {
     pub result: eon_western::ProfectionResult,
 }
 
-/// Saju two-person compatibility audit (stems, branches, luck interference).
+/// Saju two-person compatibility from classical stem and branch relations.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SajuCompatibilityOutput {
     pub meta_a: AnalysisMeta,
     pub meta_b: AnalysisMeta,
-    pub audit: eon_saju::engine::interprocess::CompatibilityAudit,
+    pub compatibility: eon_saju::analysis::compatibility::SajuCompatibilityAnalysis,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -488,18 +481,6 @@ pub struct NumerologyCompatibilityOutput {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct LifeFrameDto {
-    pub age: u32,
-    pub ganzi: eon_saju::core::ganzi::GanZi,
-    pub major_ganzi: eon_saju::core::ganzi::GanZi,
-    pub score: f32,
-    pub tags: Vec<String>,
-    pub esil_trace: String,
-    pub register_state: eon_saju::engine::vm::QiRegisters,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct TransitAnalysisOutput {
     pub meta: AnalysisMeta,
     pub yearly_luck: eon_saju::analysis::periodic_luck::YearlyLuck,
@@ -508,8 +489,6 @@ pub struct TransitAnalysisOutput {
     pub daily_luck: eon_saju::analysis::periodic_luck::DailyLuck,
     pub hourly_luck: eon_saju::analysis::periodic_luck::HourlyLuck,
     pub current_age: u32,
-    pub current_frame: Option<LifeFrameDto>,
-    pub nearby_diagnostics: Vec<eon_saju::engine::load_balancer::LoadBalanceDiagnostic>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

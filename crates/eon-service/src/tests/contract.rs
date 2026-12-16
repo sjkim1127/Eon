@@ -31,11 +31,11 @@ mod tests {
             .expect("Tier analysis failed");
 
         // 3. Verify Contract Fields (Manual Check Points)
-        assert_eq!(tier_res.tier_model_version, "7.0.0");
+        assert_eq!(tier_res.tier_model_version, "7.1.0");
         assert_eq!(tier_res.version, "v7.0_omni_8engine_model");
 
         // Detailed components must exist and have 15 items
-        assert_eq!(tier_res.detailed_components.len(), 15);
+        assert_eq!(tier_res.detailed_components.len(), 11);
 
         // Check specific keys to ensure contract alignment with frontend
         let keys: Vec<&str> = tier_res
@@ -45,7 +45,7 @@ mod tests {
             .collect();
         assert!(keys.contains(&"saju_strength"));
         assert!(keys.contains(&"vedic_houses"));
-        assert!(keys.contains(&"luck_cycle"));
+        assert!(keys.contains(&"spirit_markers"));
 
         // Verify scores are within range
         assert!(tier_res.destiny_score >= 0.0 && tier_res.destiny_score <= 100.0);

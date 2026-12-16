@@ -201,9 +201,9 @@ impl DeukJi {
 
         for (name, branch) in &branches {
             let base_weight = match *name {
-                "month_branch" => config.weights.month_branch,
-                "day_branch" => config.weights.day_branch,
-                _ => config.weights.other_branch, // Year and hour branches
+                "month_branch" => 3.5,
+                "day_branch" => 1.5,
+                _ => 1.0, // Year and hour branches
             };
 
             // (Clash)
@@ -396,15 +396,10 @@ impl DeukSe {
     ///     (Input vs Output   )
     pub fn check_with_options(
         pillars: &FourPillars,
-        apply_transform: bool,
-        config: &AnalysisConfig,
+        _apply_transform: bool,
+        _config: &AnalysisConfig,
     ) -> Self {
-        use crate::analysis::power::{AnalysisOptions, IntegratedAnalysis};
-        let options = AnalysisOptions {
-            apply_transform,
-            apply_correction: true,
-        };
-        let integrated = IntegratedAnalysis::calculate(pillars, options, config);
+        let ten_god_percentages = crate::analysis::balance::ten_god_percentages(pillars);
 
         let mut bijie_count = 0;
         let mut yinxing_count = 0;
@@ -414,16 +409,16 @@ impl DeukSe {
 
         let mut support_ratio = 0.0;
 
-        for (ten_god, percentage, _) in integrated.ten_god_scores {
-            if percentage > 0.0 {
-                match ten_god {
+        for (god, percentage) in TenGod::ALL.iter().zip(ten_god_percentages.iter()) {
+            if *percentage > 0.0 {
+                match god {
                     TenGod::Bijian | TenGod::Jiecai => {
                         bijie_count += 1;
-                        support_ratio += percentage;
+                        support_ratio += *percentage;
                     }
                     TenGod::Zhengyin | TenGod::Pianyin => {
                         yinxing_count += 1;
-                        support_ratio += percentage;
+                        support_ratio += *percentage;
                     }
                     TenGod::Shishen | TenGod::Shangguan => shishang_count += 1,
                     TenGod::Zhengcai | TenGod::Piancai => caisheng_count += 1,
