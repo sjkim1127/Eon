@@ -384,14 +384,14 @@
 <a href=#384 id=384 data-nosnippet>384</a>    <span class="doccomment">/// `dasha_focus` text for the Mahadasha that is running at
 <a href=#385 id=385 data-nosnippet>385</a>    /// `evaluation_time` in a Vimshottari `timeline`.
 <a href=#386 id=386 data-nosnippet>386</a>    ///
-<a href=#387 id=387 data-nosnippet>387</a>    /// A period covers `[start_time, end_time)`, so an instant exactly on a
+<a href=#387 id=387 data-nosnippet>387</a>    /// A period covers `[start_date, end_date)`, so an instant exactly on a
 <a href=#388 id=388 data-nosnippet>388</a>    /// boundary selects the period that starts there.
 <a href=#389 id=389 data-nosnippet>389</a>    </span><span class="kw">pub fn </span>dasha_focus_at(
 <a href=#390 id=390 data-nosnippet>390</a>        timeline: <span class="kw-2">&amp;</span>[DashaPeriod],
 <a href=#391 id=391 data-nosnippet>391</a>        evaluation_time: chrono::DateTime&lt;Utc&gt;,
 <a href=#392 id=392 data-nosnippet>392</a>    ) -&gt; String {
 <a href=#393 id=393 data-nosnippet>393</a>        <span class="kw">match </span><span class="kw">crate</span>::analysis::dasha::VimshottariDasha::period_at(timeline, evaluation_time) {
-<a href=#394 id=394 data-nosnippet>394</a>            <span class="prelude-val">Some</span>(period) =&gt; <span class="macro">format!</span>(<span class="string">"Current Major Period: {:?}"</span>, period.lord),
+<a href=#394 id=394 data-nosnippet>394</a>            <span class="prelude-val">Some</span>(period) =&gt; <span class="macro">format!</span>(<span class="string">"Current Major Period: {:?}"</span>, period.planet),
 <a href=#395 id=395 data-nosnippet>395</a>            <span class="prelude-val">None </span>=&gt; <span class="string">"Dasha info unavailable"</span>.to_string(),
 <a href=#396 id=396 data-nosnippet>396</a>        }
 <a href=#397 id=397 data-nosnippet>397</a>    }
@@ -502,7 +502,7 @@
 <a href=#502 id=502 data-nosnippet>502</a>            s.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(
 <a href=#503 id=503 data-nosnippet>503</a>                <span class="string">"- **Current Yogini**: {} (ruled by {:?})\n"</span>,
 <a href=#504 id=504 data-nosnippet>504</a>                y.name.as_ref().unwrap_or(<span class="kw-2">&amp;</span><span class="string">"Unknown"</span>.to_string()),
-<a href=#505 id=505 data-nosnippet>505</a>                y.lord
+<a href=#505 id=505 data-nosnippet>505</a>                y.planet
 <a href=#506 id=506 data-nosnippet>506</a>            ));
 <a href=#507 id=507 data-nosnippet>507</a>        }
 <a href=#508 id=508 data-nosnippet>508</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(c) = <span class="self">self</span>.chara_dasha_timeline.first() {

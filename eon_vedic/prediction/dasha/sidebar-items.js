@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["DashaPeriod","Vimshottari","Yogini"]};
+window.SIDEBAR_ITEMS = {};

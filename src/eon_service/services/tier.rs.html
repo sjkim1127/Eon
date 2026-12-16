@@ -1047,9 +1047,9 @@
 <a href=#1047 id=1047 data-nosnippet>1047</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(first) = timeline.first() <span class="kw">else </span>{
 <a href=#1048 id=1048 data-nosnippet>1048</a>        <span class="kw">return </span><span class="number">60.0</span>;
 <a href=#1049 id=1049 data-nosnippet>1049</a>    };
-<a href=#1050 id=1050 data-nosnippet>1050</a>    <span class="kw">let </span>target = first.start_time + Duration::seconds((age <span class="kw">as </span>f64 * <span class="number">365.2425 </span>* <span class="number">86_400.0</span>) <span class="kw">as </span>i64);
+<a href=#1050 id=1050 data-nosnippet>1050</a>    <span class="kw">let </span>target = first.start_date + Duration::seconds((age <span class="kw">as </span>f64 * <span class="number">365.2425 </span>* <span class="number">86_400.0</span>) <span class="kw">as </span>i64);
 <a href=#1051 id=1051 data-nosnippet>1051</a>    <span class="kw">for </span>(i, period) <span class="kw">in </span>timeline.iter().enumerate() {
-<a href=#1052 id=1052 data-nosnippet>1052</a>        <span class="kw">if </span>target &gt;= period.start_time &amp;&amp; target &lt; period.end_time {
+<a href=#1052 id=1052 data-nosnippet>1052</a>        <span class="kw">if </span>target &gt;= period.start_date &amp;&amp; target &lt; period.end_date {
 <a href=#1053 id=1053 data-nosnippet>1053</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(favorable) = period.is_favorable {
 <a href=#1054 id=1054 data-nosnippet>1054</a>                <span class="kw">if </span>favorable {
 <a href=#1055 id=1055 data-nosnippet>1055</a>                    <span class="comment">// Stagger scores slightly by period index for variety
@@ -1073,12 +1073,12 @@
 <a href=#1073 id=1073 data-nosnippet>1073</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(first) = timeline.first() <span class="kw">else </span>{
 <a href=#1074 id=1074 data-nosnippet>1074</a>        <span class="kw">return </span><span class="string">"N/A"</span>.to_string();
 <a href=#1075 id=1075 data-nosnippet>1075</a>    };
-<a href=#1076 id=1076 data-nosnippet>1076</a>    <span class="kw">let </span>target = first.start_time + Duration::seconds((age <span class="kw">as </span>f64 * <span class="number">365.2425 </span>* <span class="number">86_400.0</span>) <span class="kw">as </span>i64);
+<a href=#1076 id=1076 data-nosnippet>1076</a>    <span class="kw">let </span>target = first.start_date + Duration::seconds((age <span class="kw">as </span>f64 * <span class="number">365.2425 </span>* <span class="number">86_400.0</span>) <span class="kw">as </span>i64);
 <a href=#1077 id=1077 data-nosnippet>1077</a>    timeline
 <a href=#1078 id=1078 data-nosnippet>1078</a>        .iter()
-<a href=#1079 id=1079 data-nosnippet>1079</a>        .find(|period| target &gt;= period.start_time &amp;&amp; target &lt; period.end_time)
-<a href=#1080 id=1080 data-nosnippet>1080</a>        .map(|period| <span class="macro">format!</span>(<span class="string">"{:?}"</span>, period.lord))
-<a href=#1081 id=1081 data-nosnippet>1081</a>        .unwrap_or_else(|| <span class="macro">format!</span>(<span class="string">"{:?}"</span>, first.lord))
+<a href=#1079 id=1079 data-nosnippet>1079</a>        .find(|period| target &gt;= period.start_date &amp;&amp; target &lt; period.end_date)
+<a href=#1080 id=1080 data-nosnippet>1080</a>        .map(|period| <span class="macro">format!</span>(<span class="string">"{:?}"</span>, period.planet))
+<a href=#1081 id=1081 data-nosnippet>1081</a>        .unwrap_or_else(|| <span class="macro">format!</span>(<span class="string">"{:?}"</span>, first.planet))
 <a href=#1082 id=1082 data-nosnippet>1082</a>}
 <a href=#1083 id=1083 data-nosnippet>1083</a>
 <a href=#1084 id=1084 data-nosnippet>1084</a><span class="attr">#[cfg(test)]
@@ -1095,78 +1095,82 @@
 <a href=#1095 id=1095 data-nosnippet>1095</a>        <span class="kw">let </span>second_end = first_end + Duration::days(<span class="number">20 </span>* <span class="number">365</span>);
 <a href=#1096 id=1096 data-nosnippet>1096</a>        <span class="kw">let </span>timeline = <span class="macro">vec!</span>[
 <a href=#1097 id=1097 data-nosnippet>1097</a>            DashaPeriod {
-<a href=#1098 id=1098 data-nosnippet>1098</a>                lord: VedicPlanet::Ketu,
-<a href=#1099 id=1099 data-nosnippet>1099</a>                start_time: birth,
-<a href=#1100 id=1100 data-nosnippet>1100</a>                end_time: first_end,
-<a href=#1101 id=1101 data-nosnippet>1101</a>                sub_dashas: <span class="macro">vec!</span>[],
-<a href=#1102 id=1102 data-nosnippet>1102</a>                name: <span class="prelude-val">None</span>,
-<a href=#1103 id=1103 data-nosnippet>1103</a>                interpretation: <span class="prelude-val">None</span>,
-<a href=#1104 id=1104 data-nosnippet>1104</a>                is_favorable: <span class="prelude-val">Some</span>(<span class="bool-val">false</span>),
-<a href=#1105 id=1105 data-nosnippet>1105</a>            },
-<a href=#1106 id=1106 data-nosnippet>1106</a>            DashaPeriod {
-<a href=#1107 id=1107 data-nosnippet>1107</a>                lord: VedicPlanet::Venus,
-<a href=#1108 id=1108 data-nosnippet>1108</a>                start_time: first_end,
-<a href=#1109 id=1109 data-nosnippet>1109</a>                end_time: second_end,
-<a href=#1110 id=1110 data-nosnippet>1110</a>                sub_dashas: <span class="macro">vec!</span>[],
-<a href=#1111 id=1111 data-nosnippet>1111</a>                name: <span class="prelude-val">None</span>,
-<a href=#1112 id=1112 data-nosnippet>1112</a>                interpretation: <span class="prelude-val">None</span>,
-<a href=#1113 id=1113 data-nosnippet>1113</a>                is_favorable: <span class="prelude-val">Some</span>(<span class="bool-val">true</span>),
-<a href=#1114 id=1114 data-nosnippet>1114</a>            },
-<a href=#1115 id=1115 data-nosnippet>1115</a>        ];
-<a href=#1116 id=1116 data-nosnippet>1116</a>
-<a href=#1117 id=1117 data-nosnippet>1117</a>        <span class="macro">assert_eq!</span>(find_dasha_lord_at_age(<span class="kw-2">&amp;</span>timeline, <span class="number">1</span>), <span class="string">"Ketu"</span>);
-<a href=#1118 id=1118 data-nosnippet>1118</a>        <span class="macro">assert_eq!</span>(find_dasha_lord_at_age(<span class="kw-2">&amp;</span>timeline, <span class="number">10</span>), <span class="string">"Venus"</span>);
-<a href=#1119 id=1119 data-nosnippet>1119</a>        <span class="macro">assert!</span>(compute_dasha_bonus_for_age(<span class="kw-2">&amp;</span>timeline, <span class="number">10</span>) &gt; <span class="number">70.0</span>);
-<a href=#1120 id=1120 data-nosnippet>1120</a>    }
-<a href=#1121 id=1121 data-nosnippet>1121</a>}
-<a href=#1122 id=1122 data-nosnippet>1122</a>
-<a href=#1123 id=1123 data-nosnippet>1123</a><span class="attr">#[cfg(test)]
-<a href=#1124 id=1124 data-nosnippet>1124</a></span><span class="kw">mod </span>tests {
-<a href=#1125 id=1125 data-nosnippet>1125</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#1098 id=1098 data-nosnippet>1098</a>                planet: VedicPlanet::Ketu,
+<a href=#1099 id=1099 data-nosnippet>1099</a>                start_date: birth,
+<a href=#1100 id=1100 data-nosnippet>1100</a>                end_date: first_end,
+<a href=#1101 id=1101 data-nosnippet>1101</a>                duration_years: <span class="number">7.0</span>,
+<a href=#1102 id=1102 data-nosnippet>1102</a>                level: <span class="number">1</span>,
+<a href=#1103 id=1103 data-nosnippet>1103</a>                sub_periods: <span class="macro">vec!</span>[],
+<a href=#1104 id=1104 data-nosnippet>1104</a>                name: <span class="prelude-val">None</span>,
+<a href=#1105 id=1105 data-nosnippet>1105</a>                interpretation: <span class="prelude-val">None</span>,
+<a href=#1106 id=1106 data-nosnippet>1106</a>                is_favorable: <span class="prelude-val">Some</span>(<span class="bool-val">false</span>),
+<a href=#1107 id=1107 data-nosnippet>1107</a>            },
+<a href=#1108 id=1108 data-nosnippet>1108</a>            DashaPeriod {
+<a href=#1109 id=1109 data-nosnippet>1109</a>                planet: VedicPlanet::Venus,
+<a href=#1110 id=1110 data-nosnippet>1110</a>                start_date: first_end,
+<a href=#1111 id=1111 data-nosnippet>1111</a>                end_date: second_end,
+<a href=#1112 id=1112 data-nosnippet>1112</a>                duration_years: <span class="number">20.0</span>,
+<a href=#1113 id=1113 data-nosnippet>1113</a>                level: <span class="number">1</span>,
+<a href=#1114 id=1114 data-nosnippet>1114</a>                sub_periods: <span class="macro">vec!</span>[],
+<a href=#1115 id=1115 data-nosnippet>1115</a>                name: <span class="prelude-val">None</span>,
+<a href=#1116 id=1116 data-nosnippet>1116</a>                interpretation: <span class="prelude-val">None</span>,
+<a href=#1117 id=1117 data-nosnippet>1117</a>                is_favorable: <span class="prelude-val">Some</span>(<span class="bool-val">true</span>),
+<a href=#1118 id=1118 data-nosnippet>1118</a>            },
+<a href=#1119 id=1119 data-nosnippet>1119</a>        ];
+<a href=#1120 id=1120 data-nosnippet>1120</a>
+<a href=#1121 id=1121 data-nosnippet>1121</a>        <span class="macro">assert_eq!</span>(find_dasha_lord_at_age(<span class="kw-2">&amp;</span>timeline, <span class="number">1</span>), <span class="string">"Ketu"</span>);
+<a href=#1122 id=1122 data-nosnippet>1122</a>        <span class="macro">assert_eq!</span>(find_dasha_lord_at_age(<span class="kw-2">&amp;</span>timeline, <span class="number">10</span>), <span class="string">"Venus"</span>);
+<a href=#1123 id=1123 data-nosnippet>1123</a>        <span class="macro">assert!</span>(compute_dasha_bonus_for_age(<span class="kw-2">&amp;</span>timeline, <span class="number">10</span>) &gt; <span class="number">70.0</span>);
+<a href=#1124 id=1124 data-nosnippet>1124</a>    }
+<a href=#1125 id=1125 data-nosnippet>1125</a>}
 <a href=#1126 id=1126 data-nosnippet>1126</a>
-<a href=#1127 id=1127 data-nosnippet>1127</a>    <span class="attr">#[test]
-<a href=#1128 id=1128 data-nosnippet>1128</a>    </span><span class="kw">fn </span>spread_normalize_keeps_fixed_points_and_is_monotonic() {
-<a href=#1129 id=1129 data-nosnippet>1129</a>        <span class="macro">assert_eq!</span>(spread_normalize(<span class="number">0.0</span>), <span class="number">0.0</span>);
-<a href=#1130 id=1130 data-nosnippet>1130</a>        <span class="macro">assert_eq!</span>(spread_normalize(<span class="number">50.0</span>), <span class="number">50.0</span>);
-<a href=#1131 id=1131 data-nosnippet>1131</a>        <span class="macro">assert_eq!</span>(spread_normalize(<span class="number">100.0</span>), <span class="number">100.0</span>);
-<a href=#1132 id=1132 data-nosnippet>1132</a>        <span class="kw">let </span><span class="kw-2">mut </span>prev = -<span class="number">1.0</span>;
-<a href=#1133 id=1133 data-nosnippet>1133</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=<span class="number">100 </span>{
-<a href=#1134 id=1134 data-nosnippet>1134</a>            <span class="kw">let </span>v = spread_normalize(i <span class="kw">as </span>f32);
-<a href=#1135 id=1135 data-nosnippet>1135</a>            <span class="macro">assert!</span>(v &gt;= prev, <span class="string">"not monotonic at {i}"</span>);
-<a href=#1136 id=1136 data-nosnippet>1136</a>            prev = v;
-<a href=#1137 id=1137 data-nosnippet>1137</a>        }
-<a href=#1138 id=1138 data-nosnippet>1138</a>        <span class="comment">// Scores above 50 are pulled up, scores below 50 are pushed down.
-<a href=#1139 id=1139 data-nosnippet>1139</a>        </span><span class="macro">assert!</span>(spread_normalize(<span class="number">70.0</span>) &gt; <span class="number">70.0</span>);
-<a href=#1140 id=1140 data-nosnippet>1140</a>        <span class="macro">assert!</span>(spread_normalize(<span class="number">30.0</span>) &lt; <span class="number">30.0</span>);
-<a href=#1141 id=1141 data-nosnippet>1141</a>    }
-<a href=#1142 id=1142 data-nosnippet>1142</a>
-<a href=#1143 id=1143 data-nosnippet>1143</a>    <span class="attr">#[test]
-<a href=#1144 id=1144 data-nosnippet>1144</a>    </span><span class="kw">fn </span>grade_thresholds_match_the_documented_table() {
-<a href=#1145 id=1145 data-nosnippet>1145</a>        <span class="kw">let </span>table = [
-<a href=#1146 id=1146 data-nosnippet>1146</a>            (<span class="number">97.0</span>, <span class="string">"S+"</span>),
-<a href=#1147 id=1147 data-nosnippet>1147</a>            (<span class="number">90.0</span>, <span class="string">"S"</span>),
-<a href=#1148 id=1148 data-nosnippet>1148</a>            (<span class="number">83.0</span>, <span class="string">"A+"</span>),
-<a href=#1149 id=1149 data-nosnippet>1149</a>            (<span class="number">75.0</span>, <span class="string">"A"</span>),
-<a href=#1150 id=1150 data-nosnippet>1150</a>            (<span class="number">67.0</span>, <span class="string">"B+"</span>),
-<a href=#1151 id=1151 data-nosnippet>1151</a>            (<span class="number">59.0</span>, <span class="string">"B"</span>),
-<a href=#1152 id=1152 data-nosnippet>1152</a>            (<span class="number">51.0</span>, <span class="string">"C+"</span>),
-<a href=#1153 id=1153 data-nosnippet>1153</a>            (<span class="number">43.0</span>, <span class="string">"C"</span>),
-<a href=#1154 id=1154 data-nosnippet>1154</a>            (<span class="number">35.0</span>, <span class="string">"D+"</span>),
-<a href=#1155 id=1155 data-nosnippet>1155</a>            (<span class="number">27.0</span>, <span class="string">"D"</span>),
-<a href=#1156 id=1156 data-nosnippet>1156</a>            (<span class="number">18.0</span>, <span class="string">"E"</span>),
-<a href=#1157 id=1157 data-nosnippet>1157</a>            (<span class="number">0.0</span>, <span class="string">"F"</span>),
-<a href=#1158 id=1158 data-nosnippet>1158</a>        ];
-<a href=#1159 id=1159 data-nosnippet>1159</a>        <span class="kw">for </span>(min, grade) <span class="kw">in </span>table {
-<a href=#1160 id=1160 data-nosnippet>1160</a>            <span class="macro">assert_eq!</span>(get_tier_from_score(min).grade, grade, <span class="string">"lower bound {min}"</span>);
-<a href=#1161 id=1161 data-nosnippet>1161</a>            <span class="kw">if </span>min &gt; <span class="number">0.0 </span>{
-<a href=#1162 id=1162 data-nosnippet>1162</a>                <span class="macro">assert_ne!</span>(
-<a href=#1163 id=1163 data-nosnippet>1163</a>                    get_tier_from_score(min - <span class="number">1.0</span>).grade,
-<a href=#1164 id=1164 data-nosnippet>1164</a>                    grade,
-<a href=#1165 id=1165 data-nosnippet>1165</a>                    <span class="string">"just below {min}"
-<a href=#1166 id=1166 data-nosnippet>1166</a>                </span>);
-<a href=#1167 id=1167 data-nosnippet>1167</a>            }
-<a href=#1168 id=1168 data-nosnippet>1168</a>        }
-<a href=#1169 id=1169 data-nosnippet>1169</a>        <span class="macro">assert_eq!</span>(get_tier_from_score(<span class="number">100.0</span>).grade, <span class="string">"S+"</span>);
-<a href=#1170 id=1170 data-nosnippet>1170</a>    }
-<a href=#1171 id=1171 data-nosnippet>1171</a>}
+<a href=#1127 id=1127 data-nosnippet>1127</a><span class="attr">#[cfg(test)]
+<a href=#1128 id=1128 data-nosnippet>1128</a></span><span class="kw">mod </span>tests {
+<a href=#1129 id=1129 data-nosnippet>1129</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#1130 id=1130 data-nosnippet>1130</a>
+<a href=#1131 id=1131 data-nosnippet>1131</a>    <span class="attr">#[test]
+<a href=#1132 id=1132 data-nosnippet>1132</a>    </span><span class="kw">fn </span>spread_normalize_keeps_fixed_points_and_is_monotonic() {
+<a href=#1133 id=1133 data-nosnippet>1133</a>        <span class="macro">assert_eq!</span>(spread_normalize(<span class="number">0.0</span>), <span class="number">0.0</span>);
+<a href=#1134 id=1134 data-nosnippet>1134</a>        <span class="macro">assert_eq!</span>(spread_normalize(<span class="number">50.0</span>), <span class="number">50.0</span>);
+<a href=#1135 id=1135 data-nosnippet>1135</a>        <span class="macro">assert_eq!</span>(spread_normalize(<span class="number">100.0</span>), <span class="number">100.0</span>);
+<a href=#1136 id=1136 data-nosnippet>1136</a>        <span class="kw">let </span><span class="kw-2">mut </span>prev = -<span class="number">1.0</span>;
+<a href=#1137 id=1137 data-nosnippet>1137</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=<span class="number">100 </span>{
+<a href=#1138 id=1138 data-nosnippet>1138</a>            <span class="kw">let </span>v = spread_normalize(i <span class="kw">as </span>f32);
+<a href=#1139 id=1139 data-nosnippet>1139</a>            <span class="macro">assert!</span>(v &gt;= prev, <span class="string">"not monotonic at {i}"</span>);
+<a href=#1140 id=1140 data-nosnippet>1140</a>            prev = v;
+<a href=#1141 id=1141 data-nosnippet>1141</a>        }
+<a href=#1142 id=1142 data-nosnippet>1142</a>        <span class="comment">// Scores above 50 are pulled up, scores below 50 are pushed down.
+<a href=#1143 id=1143 data-nosnippet>1143</a>        </span><span class="macro">assert!</span>(spread_normalize(<span class="number">70.0</span>) &gt; <span class="number">70.0</span>);
+<a href=#1144 id=1144 data-nosnippet>1144</a>        <span class="macro">assert!</span>(spread_normalize(<span class="number">30.0</span>) &lt; <span class="number">30.0</span>);
+<a href=#1145 id=1145 data-nosnippet>1145</a>    }
+<a href=#1146 id=1146 data-nosnippet>1146</a>
+<a href=#1147 id=1147 data-nosnippet>1147</a>    <span class="attr">#[test]
+<a href=#1148 id=1148 data-nosnippet>1148</a>    </span><span class="kw">fn </span>grade_thresholds_match_the_documented_table() {
+<a href=#1149 id=1149 data-nosnippet>1149</a>        <span class="kw">let </span>table = [
+<a href=#1150 id=1150 data-nosnippet>1150</a>            (<span class="number">97.0</span>, <span class="string">"S+"</span>),
+<a href=#1151 id=1151 data-nosnippet>1151</a>            (<span class="number">90.0</span>, <span class="string">"S"</span>),
+<a href=#1152 id=1152 data-nosnippet>1152</a>            (<span class="number">83.0</span>, <span class="string">"A+"</span>),
+<a href=#1153 id=1153 data-nosnippet>1153</a>            (<span class="number">75.0</span>, <span class="string">"A"</span>),
+<a href=#1154 id=1154 data-nosnippet>1154</a>            (<span class="number">67.0</span>, <span class="string">"B+"</span>),
+<a href=#1155 id=1155 data-nosnippet>1155</a>            (<span class="number">59.0</span>, <span class="string">"B"</span>),
+<a href=#1156 id=1156 data-nosnippet>1156</a>            (<span class="number">51.0</span>, <span class="string">"C+"</span>),
+<a href=#1157 id=1157 data-nosnippet>1157</a>            (<span class="number">43.0</span>, <span class="string">"C"</span>),
+<a href=#1158 id=1158 data-nosnippet>1158</a>            (<span class="number">35.0</span>, <span class="string">"D+"</span>),
+<a href=#1159 id=1159 data-nosnippet>1159</a>            (<span class="number">27.0</span>, <span class="string">"D"</span>),
+<a href=#1160 id=1160 data-nosnippet>1160</a>            (<span class="number">18.0</span>, <span class="string">"E"</span>),
+<a href=#1161 id=1161 data-nosnippet>1161</a>            (<span class="number">0.0</span>, <span class="string">"F"</span>),
+<a href=#1162 id=1162 data-nosnippet>1162</a>        ];
+<a href=#1163 id=1163 data-nosnippet>1163</a>        <span class="kw">for </span>(min, grade) <span class="kw">in </span>table {
+<a href=#1164 id=1164 data-nosnippet>1164</a>            <span class="macro">assert_eq!</span>(get_tier_from_score(min).grade, grade, <span class="string">"lower bound {min}"</span>);
+<a href=#1165 id=1165 data-nosnippet>1165</a>            <span class="kw">if </span>min &gt; <span class="number">0.0 </span>{
+<a href=#1166 id=1166 data-nosnippet>1166</a>                <span class="macro">assert_ne!</span>(
+<a href=#1167 id=1167 data-nosnippet>1167</a>                    get_tier_from_score(min - <span class="number">1.0</span>).grade,
+<a href=#1168 id=1168 data-nosnippet>1168</a>                    grade,
+<a href=#1169 id=1169 data-nosnippet>1169</a>                    <span class="string">"just below {min}"
+<a href=#1170 id=1170 data-nosnippet>1170</a>                </span>);
+<a href=#1171 id=1171 data-nosnippet>1171</a>            }
+<a href=#1172 id=1172 data-nosnippet>1172</a>        }
+<a href=#1173 id=1173 data-nosnippet>1173</a>        <span class="macro">assert_eq!</span>(get_tier_from_score(<span class="number">100.0</span>).grade, <span class="string">"S+"</span>);
+<a href=#1174 id=1174 data-nosnippet>1174</a>    }
+<a href=#1175 id=1175 data-nosnippet>1175</a>}
 </code></pre></div></section></main></body></html>

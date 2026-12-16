@@ -321,22 +321,22 @@
 <a href=#321 id=321 data-nosnippet>321</a>            }
 <a href=#322 id=322 data-nosnippet>322</a>            <span class="kw">let </span><span class="kw-2">mut </span>activations = Vec::with_capacity(<span class="number">6</span>);
 <a href=#323 id=323 data-nosnippet>323</a>            <span class="lifetime">'periods</span>: <span class="kw">for </span>maha <span class="kw">in </span>timeline {
-<a href=#324 id=324 data-nosnippet>324</a>                <span class="kw">let </span>maha_involved = yoga.planets_involved.contains(<span class="kw-2">&amp;</span>maha.lord);
-<a href=#325 id=325 data-nosnippet>325</a>                <span class="kw">for </span>antar <span class="kw">in </span><span class="kw-2">&amp;</span>maha.sub_dashas {
-<a href=#326 id=326 data-nosnippet>326</a>                    <span class="kw">let </span>antar_involved = yoga.planets_involved.contains(<span class="kw-2">&amp;</span>antar.lord);
+<a href=#324 id=324 data-nosnippet>324</a>                <span class="kw">let </span>maha_involved = yoga.planets_involved.contains(<span class="kw-2">&amp;</span>maha.planet);
+<a href=#325 id=325 data-nosnippet>325</a>                <span class="kw">for </span>antar <span class="kw">in </span><span class="kw-2">&amp;</span>maha.sub_periods {
+<a href=#326 id=326 data-nosnippet>326</a>                    <span class="kw">let </span>antar_involved = yoga.planets_involved.contains(<span class="kw-2">&amp;</span>antar.planet);
 <a href=#327 id=327 data-nosnippet>327</a>                    <span class="kw">if </span>maha_involved || antar_involved {
 <a href=#328 id=328 data-nosnippet>328</a>                        <span class="kw">let </span>summary = <span class="macro">format!</span>(
 <a href=#329 id=329 data-nosnippet>329</a>                            <span class="string">"{:?} Mahadasha / {:?} Antardasha ({:04}~{:04})"</span>,
-<a href=#330 id=330 data-nosnippet>330</a>                            maha.lord,
-<a href=#331 id=331 data-nosnippet>331</a>                            antar.lord,
-<a href=#332 id=332 data-nosnippet>332</a>                            antar.start_time.year(),
-<a href=#333 id=333 data-nosnippet>333</a>                            antar.end_time.year()
+<a href=#330 id=330 data-nosnippet>330</a>                            maha.planet,
+<a href=#331 id=331 data-nosnippet>331</a>                            antar.planet,
+<a href=#332 id=332 data-nosnippet>332</a>                            antar.start_date.year(),
+<a href=#333 id=333 data-nosnippet>333</a>                            antar.end_date.year()
 <a href=#334 id=334 data-nosnippet>334</a>                        );
 <a href=#335 id=335 data-nosnippet>335</a>                        activations.push(YogaActivationPeriod {
-<a href=#336 id=336 data-nosnippet>336</a>                            mahadasha_lord: maha.lord,
-<a href=#337 id=337 data-nosnippet>337</a>                            antardasha_lord: <span class="prelude-val">Some</span>(antar.lord),
-<a href=#338 id=338 data-nosnippet>338</a>                            start_year: antar.start_time.year(),
-<a href=#339 id=339 data-nosnippet>339</a>                            end_year: antar.end_time.year(),
+<a href=#336 id=336 data-nosnippet>336</a>                            mahadasha_lord: maha.planet,
+<a href=#337 id=337 data-nosnippet>337</a>                            antardasha_lord: <span class="prelude-val">Some</span>(antar.planet),
+<a href=#338 id=338 data-nosnippet>338</a>                            start_year: antar.start_date.year(),
+<a href=#339 id=339 data-nosnippet>339</a>                            end_year: antar.end_date.year(),
 <a href=#340 id=340 data-nosnippet>340</a>                            period_summary: summary,
 <a href=#341 id=341 data-nosnippet>341</a>                        });
 <a href=#342 id=342 data-nosnippet>342</a>                        <span class="kw">if </span>activations.len() == <span class="number">6 </span>{
