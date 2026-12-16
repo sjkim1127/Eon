@@ -87,7 +87,7 @@
 <a href=#87 id=87 data-nosnippet>87</a>        <span class="kw">let </span>structure_analysis = pillars.structure();
 <a href=#88 id=88 data-nosnippet>88</a>
 <a href=#89 id=89 data-nosnippet>89</a>        <span class="comment">// 1. Visible five-element distribution (one unit per chart character)
-<a href=#90 id=90 data-nosnippet>90</a>        </span><span class="kw">let </span>element_power = <span class="kw">crate</span>::analysis::balance::element_percentages(pillars);
+<a href=#90 id=90 data-nosnippet>90</a>        </span><span class="kw">let </span>element_power = <span class="kw">crate</span>::analysis::balance::element_percentages(pillars, config);
 <a href=#91 id=91 data-nosnippet>91</a>
 <a href=#92 id=92 data-nosnippet>92</a>        <span class="kw">let </span>get_elem_power = |el: Element| -&gt; f32 { element_power[el.index() <span class="kw">as </span>usize] };
 <a href=#93 id=93 data-nosnippet>93</a>
@@ -529,9 +529,9 @@
 <a href=#529 id=529 data-nosnippet>529</a>///      ( 20% )  .
 <a href=#530 id=530 data-nosnippet>530</a></span><span class="kw">fn </span>get_tonggwan_analysis(
 <a href=#531 id=531 data-nosnippet>531</a>    pillars: <span class="kw-2">&amp;</span>FourPillars,
-<a href=#532 id=532 data-nosnippet>532</a>    _config: <span class="kw-2">&amp;</span>AnalysisConfig,
+<a href=#532 id=532 data-nosnippet>532</a>    config: <span class="kw-2">&amp;</span>AnalysisConfig,
 <a href=#533 id=533 data-nosnippet>533</a>) -&gt; <span class="prelude-ty">Option</span>&lt;RecommendedYongshin&gt; {
-<a href=#534 id=534 data-nosnippet>534</a>    <span class="kw">let </span>scores = <span class="kw">crate</span>::analysis::balance::element_percentages(pillars);
+<a href=#534 id=534 data-nosnippet>534</a>    <span class="kw">let </span>scores = <span class="kw">crate</span>::analysis::balance::element_percentages(pillars, config);
 <a href=#535 id=535 data-nosnippet>535</a>
 <a href=#536 id=536 data-nosnippet>536</a>    <span class="comment">// (1, 2,  , )
 <a href=#537 id=537 data-nosnippet>537</a>    </span><span class="kw">let </span>conflicts: [(Element, Element, Element, <span class="kw-2">&amp;</span>str); <span class="number">5</span>] = [
@@ -601,10 +601,10 @@
 <a href=#601 id=601 data-nosnippet>601</a></span><span class="kw">fn </span>get_byeongyak_analysis(
 <a href=#602 id=602 data-nosnippet>602</a>    pillars: <span class="kw-2">&amp;</span>FourPillars,
 <a href=#603 id=603 data-nosnippet>603</a>    _strength: <span class="kw-2">&amp;</span><span class="kw">crate</span>::analysis::strength::StrengthAnalysis,
-<a href=#604 id=604 data-nosnippet>604</a>    _config: <span class="kw-2">&amp;</span>AnalysisConfig,
+<a href=#604 id=604 data-nosnippet>604</a>    config: <span class="kw-2">&amp;</span>AnalysisConfig,
 <a href=#605 id=605 data-nosnippet>605</a>    eokbu_element: Element,
 <a href=#606 id=606 data-nosnippet>606</a>) -&gt; <span class="prelude-ty">Option</span>&lt;(RecommendedYongshin, ByeongyakAnalysis)&gt; {
-<a href=#607 id=607 data-nosnippet>607</a>    <span class="kw">let </span>element_power = <span class="kw">crate</span>::analysis::balance::element_percentages(pillars);
+<a href=#607 id=607 data-nosnippet>607</a>    <span class="kw">let </span>element_power = <span class="kw">crate</span>::analysis::balance::element_percentages(pillars, config);
 <a href=#608 id=608 data-nosnippet>608</a>    <span class="kw">let </span>dm_el = pillars.day_master_element();
 <a href=#609 id=609 data-nosnippet>609</a>
 <a href=#610 id=610 data-nosnippet>610</a>    <span class="comment">// 1. Any element at 40% or more is treated as the chart disease.
