@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["analysis","core","engine","report"]};
+window.SIDEBAR_ITEMS = {"mod":["analysis","core","report"]};

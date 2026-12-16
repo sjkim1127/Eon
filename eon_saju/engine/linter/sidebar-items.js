@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["LintSeverity"],"struct":["DestinyLinter","SajuLint"]};

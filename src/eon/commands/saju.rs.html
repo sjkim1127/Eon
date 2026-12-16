@@ -60,24 +60,11 @@
 <a href=#60 id=60 data-nosnippet>60</a>    )<span class="question-mark">?</span>;
 <a href=#61 id=61 data-nosnippet>61</a>    <span class="macro">writeln!</span>(t, <span class="string">"Structure: {:?}"</span>, res.report.structure.structure)<span class="question-mark">?</span>;
 <a href=#62 id=62 data-nosnippet>62</a>    <span class="macro">writeln!</span>(t, <span class="string">"Yongshin (Primary): {:?}"</span>, res.report.yongshin.primary)<span class="question-mark">?</span>;
-<a href=#63 id=63 data-nosnippet>63</a>    <span class="macro">writeln!</span>(
-<a href=#64 id=64 data-nosnippet>64</a>        t,
-<a href=#65 id=65 data-nosnippet>65</a>        <span class="string">"Five Elements Throughput: {:.1}%"</span>,
-<a href=#66 id=66 data-nosnippet>66</a>        res.qi_topology.throughput * <span class="number">100.0
-<a href=#67 id=67 data-nosnippet>67</a>    </span>)<span class="question-mark">?</span>;
-<a href=#68 id=68 data-nosnippet>68</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(gt) = <span class="kw-2">&amp;</span>res.report.golden_time {
-<a href=#69 id=69 data-nosnippet>69</a>        <span class="macro">writeln!</span>(
-<a href=#70 id=70 data-nosnippet>70</a>            t,
-<a href=#71 id=71 data-nosnippet>71</a>            <span class="string">"Golden Period: Age {}~{} (Avg: {:.1} pts)"</span>,
-<a href=#72 id=72 data-nosnippet>72</a>            gt.start_age, gt.end_age, gt.average_score
-<a href=#73 id=73 data-nosnippet>73</a>        )<span class="question-mark">?</span>;
-<a href=#74 id=74 data-nosnippet>74</a>    }
-<a href=#75 id=75 data-nosnippet>75</a>
-<a href=#76 id=76 data-nosnippet>76</a>    Rendered::new(<span class="kw-2">&amp;</span>res, t)
-<a href=#77 id=77 data-nosnippet>77</a>}
-<a href=#78 id=78 data-nosnippet>78</a>
-<a href=#79 id=79 data-nosnippet>79</a><span class="kw">pub fn </span>run(cmd: SajuCommand) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
-<a href=#80 id=80 data-nosnippet>80</a>    <span class="macro">println!</span>(<span class="string">"{}"</span>, execute(<span class="kw-2">&amp;</span>cmd)<span class="question-mark">?</span>.render(cmd.format)<span class="question-mark">?</span>);
-<a href=#81 id=81 data-nosnippet>81</a>    <span class="prelude-val">Ok</span>(())
-<a href=#82 id=82 data-nosnippet>82</a>}
+<a href=#63 id=63 data-nosnippet>63</a>    Rendered::new(<span class="kw-2">&amp;</span>res, t)
+<a href=#64 id=64 data-nosnippet>64</a>}
+<a href=#65 id=65 data-nosnippet>65</a>
+<a href=#66 id=66 data-nosnippet>66</a><span class="kw">pub fn </span>run(cmd: SajuCommand) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#67 id=67 data-nosnippet>67</a>    <span class="macro">println!</span>(<span class="string">"{}"</span>, execute(<span class="kw-2">&amp;</span>cmd)<span class="question-mark">?</span>.render(cmd.format)<span class="question-mark">?</span>);
+<a href=#68 id=68 data-nosnippet>68</a>    <span class="prelude-val">Ok</span>(())
+<a href=#69 id=69 data-nosnippet>69</a>}
 </code></pre></div></section></main></body></html>

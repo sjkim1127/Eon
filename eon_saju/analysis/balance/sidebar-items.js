@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["element_percentages","ten_god_percentages"]};
