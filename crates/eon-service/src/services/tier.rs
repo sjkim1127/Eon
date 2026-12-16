@@ -1047,9 +1047,9 @@ fn compute_dasha_bonus_for_age(
     let Some(first) = timeline.first() else {
         return 60.0;
     };
-    let target = first.start_time + Duration::seconds((age as f64 * 365.2425 * 86_400.0) as i64);
+    let target = first.start_date + Duration::seconds((age as f64 * 365.2425 * 86_400.0) as i64);
     for (i, period) in timeline.iter().enumerate() {
-        if target >= period.start_time && target < period.end_time {
+        if target >= period.start_date && target < period.end_date {
             if let Some(favorable) = period.is_favorable {
                 if favorable {
                     // Stagger scores slightly by period index for variety
@@ -1073,12 +1073,12 @@ fn find_dasha_lord_at_age(
     let Some(first) = timeline.first() else {
         return "N/A".to_string();
     };
-    let target = first.start_time + Duration::seconds((age as f64 * 365.2425 * 86_400.0) as i64);
+    let target = first.start_date + Duration::seconds((age as f64 * 365.2425 * 86_400.0) as i64);
     timeline
         .iter()
-        .find(|period| target >= period.start_time && target < period.end_time)
-        .map(|period| format!("{:?}", period.lord))
-        .unwrap_or_else(|| format!("{:?}", first.lord))
+        .find(|period| target >= period.start_date && target < period.end_date)
+        .map(|period| format!("{:?}", period.planet))
+        .unwrap_or_else(|| format!("{:?}", first.planet))
 }
 
 #[cfg(test)]
@@ -1095,19 +1095,23 @@ mod dasha_trajectory_tests {
         let second_end = first_end + Duration::days(20 * 365);
         let timeline = vec![
             DashaPeriod {
-                lord: VedicPlanet::Ketu,
-                start_time: birth,
-                end_time: first_end,
-                sub_dashas: vec![],
+                planet: VedicPlanet::Ketu,
+                start_date: birth,
+                end_date: first_end,
+                duration_years: 7.0,
+                level: 1,
+                sub_periods: vec![],
                 name: None,
                 interpretation: None,
                 is_favorable: Some(false),
             },
             DashaPeriod {
-                lord: VedicPlanet::Venus,
-                start_time: first_end,
-                end_time: second_end,
-                sub_dashas: vec![],
+                planet: VedicPlanet::Venus,
+                start_date: first_end,
+                end_date: second_end,
+                duration_years: 20.0,
+                level: 1,
+                sub_periods: vec![],
                 name: None,
                 interpretation: None,
                 is_favorable: Some(true),

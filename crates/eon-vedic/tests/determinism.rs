@@ -102,10 +102,10 @@ fn dasha_focus_follows_explicit_instants_around_rahu_jupiter_transition() {
     // The fixture brackets the real Rahu -> Jupiter boundary of this chart.
     let jupiter = timeline
         .iter()
-        .position(|d| d.lord == VedicPlanet::Jupiter)
+        .position(|d| d.planet == VedicPlanet::Jupiter)
         .unwrap();
-    assert_eq!(timeline[jupiter - 1].lord, VedicPlanet::Rahu);
-    let boundary = timeline[jupiter].start_time;
+    assert_eq!(timeline[jupiter - 1].planet, VedicPlanet::Rahu);
+    let boundary = timeline[jupiter].start_date;
     assert!(before < boundary && boundary < after, "boundary {boundary}");
 
     for (evaluation, lord, focus) in [
@@ -113,7 +113,7 @@ fn dasha_focus_follows_explicit_instants_around_rahu_jupiter_transition() {
         (after, VedicPlanet::Jupiter, "Current Major Period: Jupiter"),
     ] {
         assert_eq!(
-            VimshottariDasha::period_at(&timeline, evaluation).map(|d| d.lord),
+            VimshottariDasha::period_at(&timeline, evaluation).map(|d| d.planet),
             Some(lord)
         );
         let chart = calculator

@@ -321,22 +321,22 @@ impl YogaEngine {
             }
             let mut activations = Vec::with_capacity(6);
             'periods: for maha in timeline {
-                let maha_involved = yoga.planets_involved.contains(&maha.lord);
-                for antar in &maha.sub_dashas {
-                    let antar_involved = yoga.planets_involved.contains(&antar.lord);
+                let maha_involved = yoga.planets_involved.contains(&maha.planet);
+                for antar in &maha.sub_periods {
+                    let antar_involved = yoga.planets_involved.contains(&antar.planet);
                     if maha_involved || antar_involved {
                         let summary = format!(
                             "{:?} Mahadasha / {:?} Antardasha ({:04}~{:04})",
-                            maha.lord,
-                            antar.lord,
-                            antar.start_time.year(),
-                            antar.end_time.year()
+                            maha.planet,
+                            antar.planet,
+                            antar.start_date.year(),
+                            antar.end_date.year()
                         );
                         activations.push(YogaActivationPeriod {
-                            mahadasha_lord: maha.lord,
-                            antardasha_lord: Some(antar.lord),
-                            start_year: antar.start_time.year(),
-                            end_year: antar.end_time.year(),
+                            mahadasha_lord: maha.planet,
+                            antardasha_lord: Some(antar.planet),
+                            start_year: antar.start_date.year(),
+                            end_year: antar.end_date.year(),
                             period_summary: summary,
                         });
                         if activations.len() == 6 {

@@ -675,13 +675,13 @@ mod tests {
             .as_ref()
             .unwrap()
             .dasha_timeline[0]
-            .end_time;
+            .end_date;
         let gregorian_end = gregorian_chart
             .analysis_report
             .as_ref()
             .unwrap()
             .dasha_timeline[0]
-            .end_time;
+            .end_date;
 
         assert!(savana_end < gregorian_end);
     }

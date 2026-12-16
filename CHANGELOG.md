@@ -9,6 +9,12 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Changed
 
+- Vedic Dasha now has a single implementation in `analysis::dasha`
+  (`prediction::dasha` and the root `eon_vedic::dasha` re-export the same
+  types). `DashaPeriod` uses `planet`/`start_date`/`end_date`/`duration_years`/
+  `level`/`sub_periods` plus optional `interpretation`/`is_favorable`, and
+  serializes in camelCase. `VimshottariDasha` and `YoginiDasha` remain as type
+  aliases; `Vimshottari::calculate` keeps the exact 120-year coverage behavior.
 - Minimum supported Rust version is now declared: 1.88 (`rust-version` in
   every crate). The development toolchain is pinned in `rust-toolchain.toml`.
 - The published crates no longer ship debug examples. `eon-service` has two

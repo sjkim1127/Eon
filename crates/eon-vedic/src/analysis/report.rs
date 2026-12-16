@@ -384,14 +384,14 @@ impl VedicAnalysisReport {
     /// `dasha_focus` text for the Mahadasha that is running at
     /// `evaluation_time` in a Vimshottari `timeline`.
     ///
-    /// A period covers `[start_time, end_time)`, so an instant exactly on a
+    /// A period covers `[start_date, end_date)`, so an instant exactly on a
     /// boundary selects the period that starts there.
     pub fn dasha_focus_at(
         timeline: &[DashaPeriod],
         evaluation_time: chrono::DateTime<Utc>,
     ) -> String {
         match crate::analysis::dasha::VimshottariDasha::period_at(timeline, evaluation_time) {
-            Some(period) => format!("Current Major Period: {:?}", period.lord),
+            Some(period) => format!("Current Major Period: {:?}", period.planet),
             None => "Dasha info unavailable".to_string(),
         }
     }
@@ -502,7 +502,7 @@ impl VedicAnalysisReport {
             s.push_str(&format!(
                 "- **Current Yogini**: {} (ruled by {:?})\n",
                 y.name.as_ref().unwrap_or(&"Unknown".to_string()),
-                y.lord
+                y.planet
             ));
         }
         if let Some(c) = self.chara_dasha_timeline.first() {
