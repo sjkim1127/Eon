@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["generate","generate_at"]};
