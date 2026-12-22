@@ -1,0 +1,147 @@
+{
+  "metadata": {
+    "description": "Classical BPHS & Jaimini specification table tests constructed from explicit sidereal positions (no ephemeris dependency).",
+    "sources": [
+      "Brihat Parashara Hora Shastra (BPHS): Pancha Mahapurusha, Gajakesari, Budhaditya, Kemadruma, Ashtakavarga 337 total",
+      "Jaimini Sutras: 7-planet Chara Karaka ordering, Arudha Lagna including 1st/7th house exceptions"
+    ]
+  },
+  "yoga_cases": [
+    {
+      "id": "bphs-ruchaka",
+      "source": "BPHS Ch. 75 (Pancha Mahapurusha)",
+      "asc_deg": 0.0,
+      "planets": {
+        "Sun": 210.0, "Moon": 240.0, "Mars": 15.0, "Mercury": 195.0,
+        "Jupiter": 280.0, "Venus": 310.0, "Saturn": 340.0, "Rahu": 120.0, "Ketu": 300.0
+      },
+      "expect_yoga_names": ["Ruchaka"],
+      "forbid_yoga_names": []
+    },
+    {
+      "id": "bphs-bhadra",
+      "source": "BPHS Ch. 75 (Pancha Mahapurusha)",
+      "asc_deg": 60.0,
+      "planets": {
+        "Sun": 210.0, "Moon": 240.0, "Mars": 20.0, "Mercury": 75.0,
+        "Jupiter": 280.0, "Venus": 310.0, "Saturn": 340.0, "Rahu": 120.0, "Ketu": 300.0
+      },
+      "expect_yoga_names": ["Bhadra"],
+      "forbid_yoga_names": []
+    },
+    {
+      "id": "bphs-hamsa",
+      "source": "BPHS Ch. 75 (Pancha Mahapurusha)",
+      "asc_deg": 0.0,
+      "planets": {
+        "Sun": 210.0, "Moon": 240.0, "Mars": 20.0, "Mercury": 195.0,
+        "Jupiter": 105.0, "Venus": 310.0, "Saturn": 340.0, "Rahu": 120.0, "Ketu": 300.0
+      },
+      "expect_yoga_names": ["Hamsa"],
+      "forbid_yoga_names": []
+    },
+    {
+      "id": "bphs-malavya",
+      "source": "BPHS Ch. 75 (Pancha Mahapurusha)",
+      "asc_deg": 30.0,
+      "planets": {
+        "Sun": 210.0, "Moon": 240.0, "Mars": 20.0, "Mercury": 195.0,
+        "Jupiter": 280.0, "Venus": 45.0, "Saturn": 340.0, "Rahu": 120.0, "Ketu": 300.0
+      },
+      "expect_yoga_names": ["Malavya"],
+      "forbid_yoga_names": []
+    },
+    {
+      "id": "bphs-sasa",
+      "source": "BPHS Ch. 75 (Pancha Mahapurusha)",
+      "asc_deg": 270.0,
+      "planets": {
+        "Sun": 150.0, "Moon": 180.0, "Mars": 20.0, "Mercury": 135.0,
+        "Jupiter": 110.0, "Venus": 60.0, "Saturn": 285.0, "Rahu": 30.0, "Ketu": 210.0
+      },
+      "expect_yoga_names": ["Sasa"],
+      "forbid_yoga_names": []
+    },
+    {
+      "id": "bphs-gajakesari-and-budhaditya",
+      "source": "BPHS (Gajakesari & Budhaditya)",
+      "asc_deg": 0.0,
+      "planets": {
+        "Sun": 125.0, "Moon": 15.0, "Mars": 220.0, "Mercury": 132.0,
+        "Jupiter": 105.0, "Venus": 60.0, "Saturn": 310.0, "Rahu": 180.0, "Ketu": 0.0
+      },
+      "expect_yoga_names": ["Gaja Kesari", "Budhaditya"],
+      "forbid_yoga_names": []
+    },
+    {
+      "id": "bphs-kemadruma-formed",
+      "source": "BPHS Ch. 37 (Kemadruma Yoga, no flanking planets, Moon not in Kendra)",
+      "asc_deg": 0.0,
+      "planets": {
+        "Sun": 150.0, "Moon": 45.0, "Mars": 160.0, "Mercury": 170.0,
+        "Jupiter": 180.0, "Venus": 190.0, "Saturn": 200.0, "Rahu": 270.0, "Ketu": 90.0
+      },
+      "expect_yoga_names": ["Kemadruma"],
+      "forbid_yoga_names": []
+    },
+    {
+      "id": "bphs-kemadruma-cancelled-by-kendra-moon",
+      "source": "BPHS Ch. 37 (Kemadruma cancelled when Moon is in Kendra from Lagna)",
+      "asc_deg": 0.0,
+      "planets": {
+        "Sun": 150.0, "Moon": 15.0, "Mars": 160.0, "Mercury": 170.0,
+        "Jupiter": 180.0, "Venus": 190.0, "Saturn": 200.0, "Rahu": 240.0, "Ketu": 60.0
+      },
+      "expect_yoga_names": [],
+      "forbid_yoga_names": ["Kemadruma"]
+    }
+  ],
+  "jaimini_cases": [
+    {
+      "id": "jaimini-arudha-normal",
+      "source": "Jaimini Sutras 1.1.29 (normal AL: Lagna Aries, lord Mars in Gemini -> 3rd, +2 -> Leo)",
+      "asc_deg": 10.0,
+      "planets": {
+        "Sun": 14.0, "Moon": 46.0, "Mars": 72.0, "Mercury": 95.0,
+        "Jupiter": 135.0, "Venus": 175.0, "Saturn": 198.0, "Rahu": 225.0, "Ketu": 45.0
+      },
+      "expected_al_rasi": 5,
+      "expected_ak": "Venus",
+      "expected_dk": "Mercury"
+    },
+    {
+      "id": "jaimini-arudha-exception-1st",
+      "source": "Jaimini Sutras 1.1.30 (AL exception: lord in 1st -> jumps to 10th house)",
+      "asc_deg": 10.0,
+      "planets": {
+        "Sun": 29.0, "Moon": 22.0, "Mars": 15.0, "Mercury": 10.0,
+        "Jupiter": 125.0, "Venus": 153.0, "Saturn": 182.0, "Rahu": 210.0, "Ketu": 30.0
+      },
+      "expected_al_rasi": 10,
+      "expected_ak": "Sun",
+      "expected_dk": "Saturn"
+    },
+    {
+      "id": "jaimini-arudha-exception-7th",
+      "source": "Jaimini Sutras 1.1.30 (AL exception: lord in 7th -> lands in 1st, jumps to 10th)",
+      "asc_deg": 10.0,
+      "planets": {
+        "Sun": 25.0, "Moon": 22.0, "Mars": 195.0, "Mercury": 10.0,
+        "Jupiter": 125.0, "Venus": 153.0, "Saturn": 182.0, "Rahu": 210.0, "Ketu": 30.0
+      },
+      "expected_al_rasi": 10,
+      "expected_ak": "Sun",
+      "expected_dk": "Saturn"
+    }
+  ],
+  "ashtakavarga_expected_bav_totals": {
+    "Sun": 48,
+    "Moon": 49,
+    "Mars": 39,
+    "Mercury": 54,
+    "Jupiter": 56,
+    "Venus": 52,
+    "Saturn": 39,
+    "SAV": 337
+  }
+}

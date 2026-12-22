@@ -15,16 +15,20 @@ definition (ayanamsa from `swe.get_ayanamsa_ut`).
 
 Usage:
     python3 scripts/gen_vedic_oracle.py
+    python3 scripts/gen_vedic_oracle.py --sunrise-only
 """
 from __future__ import annotations
 
 import json
+import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import swisseph as swe
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "crates" / "eon-vedic" / "tests" / "fixtures" / "position_grid_oracle.json"
+SUNRISE_OUT = ROOT / "crates" / "eon-vedic" / "tests" / "fixtures" / "sunrise_oracle.json"
 
 PLANETS = [
     ("Sun", swe.SUN),
@@ -121,10 +125,71 @@ def build_case(case_id, year, month, day, hour, minute, lat, lon, ayanamsa_name,
     }
 
 
+SUNRISE_CASES = [
+    ("seoul_equinox_2024", 2024, 3, 20, 37.5665, 126.9780),
+    ("seoul_summer_2024", 2024, 6, 21, 37.5665, 126.9780),
+    ("seoul_winter_2024", 2024, 12, 21, 37.5665, 126.9780),
+    ("delhi_spring_2024", 2024, 4, 15, 28.6139, 77.2090),
+    ("mumbai_monsoon_1975", 1975, 9, 30, 19.0760, 72.8777),
+    ("chennai_equinox_2026", 2026, 9, 22, 13.0827, 80.2707),
+    ("tokyo_summer_2010", 2010, 8, 8, 35.6762, 139.6503),
+    ("london_summer_2000", 2000, 6, 21, 51.5074, -0.1278),
+    ("london_winter_2000", 2000, 12, 21, 51.5074, -0.1278),
+    ("new_york_spring_1950", 1950, 4, 15, 40.7128, -74.0060),
+    ("sydney_summer_2050", 2050, 1, 15, -33.8688, 151.2093),
+    ("sydney_winter_2050", 2050, 6, 21, -33.8688, 151.2093),
+    ("quito_equinox_2024", 2024, 3, 20, -0.1807, -78.4678),
+    ("singapore_2026", 2026, 5, 5, 1.3521, 103.8198),
+    ("cairo_1925", 1925, 7, 4, 30.0444, 31.2357),
+    ("ushuaia_equinox_2035", 2035, 3, 20, -54.8019, -68.3030),
+]
+
+
+def jd_to_iso(jd: float) -> str:
+    y, m, d, ut = swe.revjul(jd, swe.GREG_CAL)
+    dt = datetime(y, m, d, tzinfo=timezone.utc) + timedelta(hours=ut)
+    dt = (dt + timedelta(microseconds=500_000)).replace(microsecond=0)
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def gen_sunrise_oracle():
+    cases = []
+    for case_id, year, month, day, lat, lon in SUNRISE_CASES:
+        # Start search at local midnight UTC approximation so rise/set belong to the local date.
+        jd_start = swe.julday(year, month, day, 0.0, swe.GREG_CAL) - lon / 360.0
+        geopos = (lon, lat, 0.0)
+        flags = swe.FLG_MOSEPH
+        _, rise_upper = swe.rise_trans(jd_start, swe.SUN, swe.CALC_RISE | flags, geopos)
+        _, rise_center = swe.rise_trans(
+            jd_start, swe.SUN, swe.CALC_RISE | swe.BIT_DISC_CENTER | flags, geopos
+        )
+        _, set_upper = swe.rise_trans(rise_upper[0], swe.SUN, swe.CALC_SET | flags, geopos)
+        _, set_center = swe.rise_trans(
+            rise_center[0], swe.SUN, swe.CALC_SET | swe.BIT_DISC_CENTER | flags, geopos
+        )
+        cases.append({
+            "case_id": case_id,
+            "date_local": f"{year:04d}-{month:02d}-{day:02d}",
+            "lat": lat,
+            "lon": lon,
+            "sunrise_upper_utc": jd_to_iso(rise_upper[0]),
+            "sunset_upper_utc": jd_to_iso(set_upper[0]),
+            "sunrise_center_utc": jd_to_iso(rise_center[0]),
+            "sunset_center_utc": jd_to_iso(set_center[0]),
+            "query_utc": jd_to_iso(jd_start + 0.5),
+        })
+    SUNRISE_OUT.write_text(json.dumps(cases, indent=2) + "\n")
+    print(f"wrote {len(cases)} sunrise/sunset cases to {SUNRISE_OUT}")
+
+
 def main():
+    if "--sunrise-only" in sys.argv[1:]:
+        gen_sunrise_oracle()
+        return
     cases = [build_case(*case) for case in CASES]
     OUT.write_text(json.dumps(cases, indent=2, ensure_ascii=False) + "\n")
     print(f"wrote {len(cases)} cases to {OUT}")
+    gen_sunrise_oracle()
 
 
 if __name__ == "__main__":
