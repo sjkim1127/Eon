@@ -149,6 +149,40 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 - Vedic `KemadrumaCheck` now excludes the shadow planets `Rahu` and `Ketu`
   (alongside `Sun` and `Moon`) from both flanking-house and Kendra checks,
   matching classical BPHS rules.
+- `eon-zwds` counts the year branch from 子 when placing 紅鸞, 天喜, 龍池, 鳳閣,
+  天哭, 天虛, 天才 and 天壽; all eight were two palaces off in every chart.
+- He Luo (`eon_saju::analysis::heluo`): the King Wen numbers of 需 (5) and 訟
+  (6) were swapped, and 世/應 were wrong for 同人, 賁, 大畜, 升 and 渙.
+- Saju transit (`eon transit`): yearly and monthly luck follow the solar term in
+  force at the instant, so the year changes at 立春 and the month at each 節.
+  `yearlyLuck.year` is the solar-term year, `monthlyLucks` lists its twelve
+  months 寅 to 丑 (February to the next January), and each month is labelled with
+  the calendar month of its opening term. A solar year that starts before the
+  ephemeris range is an error.
+- Saju transit honours an unknown birth time and no longer reports relations
+  with the noon placeholder hour pillar.
+- The combined analysis lists every engine without a result in `skippedEngines`
+  with its reason, and the agent and markdown outputs (`eon analyze`,
+  `eon prompt`, `eon_analyze`) name those engines.
+- The interpretation handbook no longer substitutes 1 for a missing numerology
+  Life Path or Personal Year, which changed the persona and the timing advice.
+- CLI and MCP birth dates keep a leading minus as a negative astronomical year
+  (`-0500` is 501 BCE) instead of dropping it; dates with empty or extra parts
+  are errors.
+- MCP tools reject an argument of the wrong JSON type or out of range with an
+  error that names it, instead of ignoring it (string coordinates silently
+  produced a Seoul chart). `null` means the argument is not given.
+- Lunar calendar: solar dates from 2051-01-13 to 2051-12-31 converted to invalid
+  lunar days and 2051 lunar dates could not be converted back;
+  `ManseryukCache::get_term_index_at` returns `None` before the first cached
+  term instead of 立春.
+- Numerology counts Latin letters with diacritics and ß, æ, œ, þ, ø, ł and đ in
+  names, which were silently skipped.
+- Vedic Bhava Lagna and Ghati Lagna advance at 0.25° and 1.25° per minute; both
+  ran too fast.
+- Western composite charts compute elements, modalities and dominants from the
+  composite positions instead of copying the first chart, and keep the house
+  cusps and MC in zodiacal order.
 
 ### Build and CI
 
