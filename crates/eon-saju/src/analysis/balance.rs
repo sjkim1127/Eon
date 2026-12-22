@@ -18,11 +18,19 @@ use crate::core::ten_gods::TenGod;
 
 /// Five-element percentages of the stems and hidden stems, in [`Element`] index order.
 pub fn element_percentages(pillars: &FourPillars, config: &AnalysisConfig) -> [f32; 5] {
-    let mut counts = [0.0f32; 5];
-    let mut total = 0.0f32;
     let commanding = SaryeongAnalysis::from_pillars(pillars)
         .ok()
         .map(|s| s.commanding_stem);
+    element_percentages_with_commanding(pillars, commanding, config)
+}
+
+pub(crate) fn element_percentages_with_commanding(
+    pillars: &FourPillars,
+    commanding: Option<HeavenlyStem>,
+    config: &AnalysisConfig,
+) -> [f32; 5] {
+    let mut counts = [0.0f32; 5];
+    let mut total = 0.0f32;
 
     for stem in visible_stems(pillars) {
         counts[stem.element().index() as usize] += 1.0;
@@ -49,12 +57,20 @@ pub fn element_percentages(pillars: &FourPillars, config: &AnalysisConfig) -> [f
 
 /// Ten-god percentages of the stems and hidden stems, in [`TenGod::ALL`] order.
 pub fn ten_god_percentages(pillars: &FourPillars, config: &AnalysisConfig) -> [f32; 10] {
-    let day_master = pillars.day_master();
-    let mut counts = [0.0f32; 10];
-    let mut total = 0.0f32;
     let commanding = SaryeongAnalysis::from_pillars(pillars)
         .ok()
         .map(|s| s.commanding_stem);
+    ten_god_percentages_with_commanding(pillars, commanding, config)
+}
+
+pub(crate) fn ten_god_percentages_with_commanding(
+    pillars: &FourPillars,
+    commanding: Option<HeavenlyStem>,
+    config: &AnalysisConfig,
+) -> [f32; 10] {
+    let day_master = pillars.day_master();
+    let mut counts = [0.0f32; 10];
+    let mut total = 0.0f32;
 
     for stem in visible_stems(pillars) {
         counts[TenGod::from_stems(day_master, stem).index()] += 1.0;

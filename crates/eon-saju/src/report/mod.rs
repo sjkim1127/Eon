@@ -28,13 +28,31 @@ pub struct SajuReport {
 
 impl SajuReport {
     pub fn new(pillars: FourPillars) -> Self {
-        let strength = pillars.strength();
-        let yongshin = pillars.yongshin();
-        let spirit_markers = pillars.spirit_markers();
-        let structure = pillars.structure();
+        let config = crate::core::config::AnalysisConfig::default();
+        let relationships = RelationshipAnalysis::from_pillars(&pillars);
+        let saryeong = pillars.saryeong().ok();
+        let commanding = saryeong.as_ref().map(|s| s.commanding_stem);
+
+        let strength = StrengthAnalysis::from_pillars_with_context(
+            &pillars,
+            true,
+            &config,
+            &relationships,
+            saryeong.as_ref(),
+        );
+        let structure =
+            StructureAnalysis::from_pillars_with_context(&pillars, &config, &strength, commanding);
+        let yongshin = YongshinAnalysis::from_pillars_with_context(
+            &pillars,
+            &config,
+            &strength,
+            &structure,
+            saryeong.as_ref(),
+        );
+        let spirit_markers =
+            SpiritMarkerAnalysis::from_pillars_with_context(&pillars, &yongshin, &relationships);
         let ten_gods = pillars.ten_gods();
         let voids = pillars.void_analysis();
-        let relationships = RelationshipAnalysis::from_pillars(&pillars);
         let mut supplementary_pillars = SupplementaryPillars::calculate(&pillars);
 
         // Pass shinsal markers explicitly for interpretations and SSOT consistency

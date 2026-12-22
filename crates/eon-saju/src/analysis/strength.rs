@@ -173,6 +173,16 @@ impl DeukJi {
         relations: &RelationshipAnalysis,
         config: &AnalysisConfig,
     ) -> Self {
+        let saryeong = pillars.saryeong().ok();
+        Self::check_with_context(pillars, relations, saryeong.as_ref(), config)
+    }
+
+    pub(crate) fn check_with_context(
+        pillars: &FourPillars,
+        relations: &RelationshipAnalysis,
+        month_saryeong: Option<&crate::core::branch_days::SaryeongAnalysis>,
+        config: &AnalysisConfig,
+    ) -> Self {
         let day_element = pillars.day_master().element();
 
         let mut branches = vec![
@@ -222,7 +232,7 @@ impl DeukJi {
             let hidden_stems = branch.hidden_stems();
             let mut branch_root_score = 0.0;
             let saryeong = if *name == "month_branch" {
-                pillars.saryeong().ok()
+                month_saryeong
             } else {
                 None
             };
@@ -239,7 +249,7 @@ impl DeukJi {
                     };
 
                     // Commanding stem (司令) in the month branch receives saryeong_bonus (default +20%)
-                    let saryeong_multiplier = if let Some(ref s) = saryeong {
+                    let saryeong_multiplier = if let Some(s) = saryeong {
                         if s.commanding_stem == *stem {
                             config.root.saryeong_bonus
                         } else {
@@ -399,7 +409,21 @@ impl DeukSe {
         config: &AnalysisConfig,
     ) -> Self {
         let ten_god_percentages = crate::analysis::balance::ten_god_percentages(pillars, config);
+        Self::from_ten_god_percentages(&ten_god_percentages, config)
+    }
 
+    pub(crate) fn check_with_commanding(
+        pillars: &FourPillars,
+        commanding: Option<crate::core::stem::HeavenlyStem>,
+        config: &AnalysisConfig,
+    ) -> Self {
+        let ten_god_percentages = crate::analysis::balance::ten_god_percentages_with_commanding(
+            pillars, commanding, config,
+        );
+        Self::from_ten_god_percentages(&ten_god_percentages, config)
+    }
+
+    fn from_ten_god_percentages(ten_god_percentages: &[f32; 10], _config: &AnalysisConfig) -> Self {
         let mut bijie_count = 0;
         let mut yinxing_count = 0;
         let mut shishang_count = 0;
@@ -475,8 +499,25 @@ impl StrengthAnalysis {
         apply_transform: bool,
         config: &AnalysisConfig,
     ) -> Self {
-        let day_master = pillars.day_master();
         let relations = RelationshipAnalysis::from_pillars(pillars);
+        let saryeong = pillars.saryeong().ok();
+        Self::from_pillars_with_context(
+            pillars,
+            apply_transform,
+            config,
+            &relations,
+            saryeong.as_ref(),
+        )
+    }
+
+    pub(crate) fn from_pillars_with_context(
+        pillars: &FourPillars,
+        apply_transform: bool,
+        config: &AnalysisConfig,
+        relations: &RelationshipAnalysis,
+        saryeong: Option<&crate::core::branch_days::SaryeongAnalysis>,
+    ) -> Self {
+        let day_master = pillars.day_master();
         let eff_map = if apply_transform {
             Some(pillars.effective_elements())
         } else {
@@ -491,7 +532,7 @@ impl StrengthAnalysis {
             DeukRyeong::check(day_master, pillars.month.branch)
         };
 
-        let deuk_ji = DeukJi::check_with_relations(pillars, &relations, config);
+        let deuk_ji = DeukJi::check_with_context(pillars, relations, saryeong, config);
 
         let deuk_si = pillars
             .hour
@@ -500,7 +541,8 @@ impl StrengthAnalysis {
                 None => DeukSi::check(day_master, hour.branch),
             });
 
-        let deuk_se = DeukSe::check_with_options(pillars, apply_transform, config);
+        let deuk_se =
+            DeukSe::check_with_commanding(pillars, saryeong.map(|s| s.commanding_stem), config);
 
         //    (4)
         let acquired_count = (deuk_ryeong.acquired as u8)

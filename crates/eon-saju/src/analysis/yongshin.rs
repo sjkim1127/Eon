@@ -81,13 +81,33 @@ impl YongshinAnalysis {
     }
 
     pub fn from_pillars_with_config(pillars: &FourPillars, config: &AnalysisConfig) -> Self {
-        let mut recommendations = Vec::new();
         let strength = pillars.strength_with_config(config);
-        let day_master_el = pillars.day_master_element();
         let structure_analysis = pillars.structure();
+        let saryeong = crate::core::branch_days::SaryeongAnalysis::from_pillars(pillars).ok();
+        Self::from_pillars_with_context(
+            pillars,
+            config,
+            &strength,
+            &structure_analysis,
+            saryeong.as_ref(),
+        )
+    }
 
-        // 1. Visible five-element distribution (one unit per chart character)
-        let element_power = crate::analysis::balance::element_percentages(pillars, config);
+    pub(crate) fn from_pillars_with_context(
+        pillars: &FourPillars,
+        config: &AnalysisConfig,
+        strength: &crate::analysis::strength::StrengthAnalysis,
+        structure_analysis: &crate::analysis::structure::StructureAnalysis,
+        saryeong: Option<&crate::core::branch_days::SaryeongAnalysis>,
+    ) -> Self {
+        let mut recommendations = Vec::new();
+        let day_master_el = pillars.day_master_element();
+        let commanding = saryeong.map(|s| s.commanding_stem);
+
+        // 1. Five-element distribution (visible stems + hidden stems + month command)
+        let element_power = crate::analysis::balance::element_percentages_with_commanding(
+            pillars, commanding, config,
+        );
 
         let get_elem_power = |el: Element| -> f32 { element_power[el.index() as usize] };
 
@@ -163,8 +183,8 @@ impl YongshinAnalysis {
                 | StructureType::SpecialTransformation
         );
 
-        let thermal_index = calculate_thermal_index(pillars, config);
-        let humidity_index = calculate_humidity_index(pillars, config);
+        let thermal_index = calculate_thermal_index_with_saryeong(pillars, saryeong, config);
+        let humidity_index = calculate_humidity_index_with_saryeong(pillars, saryeong, config);
 
         if is_polarized {
             let reasons = vec![
@@ -205,7 +225,7 @@ impl YongshinAnalysis {
             }
 
             let (summary, description, reasons) = get_eokbu_explainability(
-                &strength,
+                strength,
                 eokbu_element,
                 cai_power,
                 yin_power,
@@ -224,12 +244,12 @@ impl YongshinAnalysis {
         }
 
         // 3. (通關)  ( )
-        if let Some(tonggwan) = get_tonggwan_analysis(pillars, config) {
+        if let Some(tonggwan) = get_tonggwan_analysis(&element_power) {
             recommendations.push(tonggwan);
         }
 
         // 4. (病藥)  (  )
-        let byeongyak_res = get_byeongyak_analysis(pillars, &strength, config, eokbu_element);
+        let byeongyak_res = get_byeongyak_analysis(pillars, &element_power, eokbu_element);
         let byeongyak_detail = if let Some((rec, detail)) = byeongyak_res {
             recommendations.push(rec);
             Some(detail)
@@ -285,11 +305,19 @@ impl YongshinAnalysis {
 /// Computes the climate thermal index (`-100..=100`).
 /// - Negative (cold): Water, Metal, Yin-Earth
 /// - Positive (hot): Fire, Wood, Yang-Earth
-pub fn calculate_thermal_index(pillars: &FourPillars, _config: &AnalysisConfig) -> i32 {
+pub fn calculate_thermal_index(pillars: &FourPillars, config: &AnalysisConfig) -> i32 {
+    let saryeong = crate::core::branch_days::SaryeongAnalysis::from_pillars(pillars).ok();
+    calculate_thermal_index_with_saryeong(pillars, saryeong.as_ref(), config)
+}
+
+fn calculate_thermal_index_with_saryeong(
+    pillars: &FourPillars,
+    saryeong: Option<&crate::core::branch_days::SaryeongAnalysis>,
+    _config: &AnalysisConfig,
+) -> i32 {
     let mut score = 0;
 
-    // ()
-    if let Ok(saryeong) = crate::core::branch_days::SaryeongAnalysis::from_pillars(pillars) {
+    if let Some(saryeong) = saryeong {
         let base_weight = match pillars.month.branch {
             EarthlyBranch::Hai | EarthlyBranch::Zi | EarthlyBranch::Chou => -40,
             EarthlyBranch::Si | EarthlyBranch::Wu | EarthlyBranch::Wei => 40,
@@ -355,10 +383,19 @@ pub fn calculate_thermal_index(pillars: &FourPillars, _config: &AnalysisConfig) 
 /// Computes the climate humidity index (`-100..=100`).
 /// - Negative (wet): Water, Wet-Earth, Wood
 /// - Positive (dry): Fire, Dry-Earth, Metal
-pub fn calculate_humidity_index(pillars: &FourPillars, _config: &AnalysisConfig) -> i32 {
+pub fn calculate_humidity_index(pillars: &FourPillars, config: &AnalysisConfig) -> i32 {
+    let saryeong = crate::core::branch_days::SaryeongAnalysis::from_pillars(pillars).ok();
+    calculate_humidity_index_with_saryeong(pillars, saryeong.as_ref(), config)
+}
+
+fn calculate_humidity_index_with_saryeong(
+    pillars: &FourPillars,
+    saryeong: Option<&crate::core::branch_days::SaryeongAnalysis>,
+    _config: &AnalysisConfig,
+) -> i32 {
     let mut score = 0;
 
-    if let Ok(saryeong) = crate::core::branch_days::SaryeongAnalysis::from_pillars(pillars) {
+    if let Some(saryeong) = saryeong {
         let base_weight = match pillars.month.branch {
             EarthlyBranch::Hai | EarthlyBranch::Zi | EarthlyBranch::Chou | EarthlyBranch::Chen => {
                 -40
@@ -526,12 +563,7 @@ fn get_johu_analysis(
 /// Detects a mediating Tonggwan Yongshin when two controlling elements conflict.
 ///
 /// Triggers when both conflicting elements are present (>= 15%) within 20 percentage points.
-fn get_tonggwan_analysis(
-    pillars: &FourPillars,
-    config: &AnalysisConfig,
-) -> Option<RecommendedYongshin> {
-    let scores = crate::analysis::balance::element_percentages(pillars, config);
-
+fn get_tonggwan_analysis(scores: &[f32; 5]) -> Option<RecommendedYongshin> {
     // (element 1, element 2, mediator, reason)
     let conflicts: [(Element, Element, Element, &str); 5] = [
         (
@@ -599,11 +631,9 @@ fn get_tonggwan_analysis(
 /// Detects a Byeongyak (disease-and-remedy) Yongshin when one element dominates the chart.
 fn get_byeongyak_analysis(
     pillars: &FourPillars,
-    _strength: &crate::analysis::strength::StrengthAnalysis,
-    config: &AnalysisConfig,
+    element_power: &[f32; 5],
     eokbu_element: Element,
 ) -> Option<(RecommendedYongshin, ByeongyakAnalysis)> {
-    let element_power = crate::analysis::balance::element_percentages(pillars, config);
     let dm_el = pillars.day_master_element();
 
     // 1. Any element at 40% or more is treated as the chart disease.

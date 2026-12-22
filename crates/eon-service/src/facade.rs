@@ -105,38 +105,21 @@ pub fn analyze_all_synthesized_at(
 
     let unknown_time = input.unknown_time;
 
-    let (saju_res, vedic_res, western_res, zwds_res, hd_res, qimen_res, num_res) =
-        std::thread::scope(|s| {
-            let saju_handle = s.spawn(|| analyze_saju(saju_in));
-            let vedic_handle = s.spawn(|| analyze_vedic(vedic_in));
-            let western_handle = s.spawn(|| analyze_western(western_in).ok());
-            let zwds_handle = s.spawn(|| analyze_zwds_at(zwds_in, evaluation_time).ok());
-            let hd_handle = s.spawn(|| analyze_human_design(hd_in).ok());
-            let qimen_handle = s.spawn(|| analyze_qimen(qimen_in).ok());
-            let num_handle = s.spawn(|| analyze_numerology_at(num_in, evaluation_time).ok());
-
-            let saju = saju_handle
-                .join()
-                .unwrap_or_else(|_| Err(ServiceError::Saju("thread panicked".to_string())));
-            let vedic = vedic_handle
-                .join()
-                .unwrap_or_else(|_| Err(ServiceError::Vedic("thread panicked".to_string())));
-            let western = western_handle.join().unwrap_or(None);
-            let zwds = zwds_handle.join().unwrap_or(None);
-            let hd = hd_handle.join().unwrap_or(None);
-            let qimen = qimen_handle.join().unwrap_or(None);
-            let num = num_handle.join().unwrap_or(None);
-
-            (saju, vedic, western, zwds, hd, qimen, num)
-        });
-
-    let saju = saju_res?;
+    // Run sequentially on the calling thread: every astronomy engine is sub-millisecond
+    // and shares the thread-local ephemeris frame cache for the same birth UTC instant,
+    // whereas spawning 7 OS threads pays thread-creation cost and starts cold caches.
+    let saju = analyze_saju(saju_in)?;
     // Vedic is mandatory for a known birth time, but intentionally skipped without one.
-    let vedic = match vedic_res {
+    let vedic = match analyze_vedic(vedic_in) {
         Ok(v) => Some(v),
         Err(ServiceError::BirthTimeRequired(_)) if unknown_time => None,
         Err(e) => return Err(e),
     };
+    let western_res = analyze_western(western_in).ok();
+    let zwds_res = analyze_zwds_at(zwds_in, evaluation_time).ok();
+    let hd_res = analyze_human_design(hd_in).ok();
+    let qimen_res = analyze_qimen(qimen_in).ok();
+    let num_res = analyze_numerology_at(num_in, evaluation_time).ok();
 
     let skipped_engines = if unknown_time {
         [

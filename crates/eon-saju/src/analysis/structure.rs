@@ -195,6 +195,19 @@ impl StructureAnalysis {
     }
 
     pub fn from_pillars_with_config(pillars: &FourPillars, config: &AnalysisConfig) -> Self {
+        let strength = pillars.strength_with_config(config);
+        let commanding = crate::core::branch_days::SaryeongAnalysis::from_pillars(pillars)
+            .ok()
+            .map(|s| s.commanding_stem);
+        Self::from_pillars_with_context(pillars, config, &strength, commanding)
+    }
+
+    pub(crate) fn from_pillars_with_context(
+        pillars: &FourPillars,
+        config: &AnalysisConfig,
+        strength: &crate::analysis::strength::StrengthAnalysis,
+        commanding: Option<HeavenlyStem>,
+    ) -> Self {
         let dm = pillars.day_master();
         let month_branch = pillars.month.branch;
         let hidden_stems = month_branch.hidden_stems();
@@ -256,7 +269,6 @@ impl StructureAnalysis {
         }
 
         // 0.  (/)
-        let strength = pillars.strength_with_config(config);
         let is_polarized = strength.deuk_se.support_ratio >= config.strength.polarized_high
             || strength.deuk_se.support_ratio <= config.strength.polarized_low;
 
@@ -349,7 +361,9 @@ impl StructureAnalysis {
                 };
             } else {
                 let ten_god_percentages =
-                    crate::analysis::balance::ten_god_percentages(pillars, config);
+                    crate::analysis::balance::ten_god_percentages_with_commanding(
+                        pillars, commanding, config,
+                    );
 
                 let mut shishang_power = 0.0f32;
                 let mut cai_power = 0.0f32;

@@ -323,6 +323,17 @@ pub struct SpiritMarkerAnalysis {
 impl SpiritMarkerAnalysis {
     /// Analyze spirit markers from Four Pillars
     pub fn from_pillars(pillars: &FourPillars) -> Self {
+        let yongshin = pillars.yongshin();
+        let rel_analysis =
+            crate::analysis::relationships::RelationshipAnalysis::from_pillars(pillars);
+        Self::from_pillars_with_context(pillars, &yongshin, &rel_analysis)
+    }
+
+    pub(crate) fn from_pillars_with_context(
+        pillars: &FourPillars,
+        yongshin: &crate::analysis::yongshin::YongshinAnalysis,
+        rel_analysis: &crate::analysis::relationships::RelationshipAnalysis,
+    ) -> Self {
         let mut markers = Vec::new();
 
         let mut branches = vec![
@@ -702,14 +713,8 @@ impl SpiritMarkerAnalysis {
         inauspicious.sort_by_key(|m| m.hangul());
         inauspicious.dedup();
 
-        // ===      (/ ) ===
-        let yongshin = pillars.yongshin();
         let primary_el = yongshin.primary;
         let assistant_el = yongshin.assistant;
-
-        // ()  (  )
-        let rel_analysis =
-            crate::analysis::relationships::RelationshipAnalysis::from_pillars(pillars);
 
         // ===   (mapped_markers)  ===
         let mapped_markers = markers.iter()

@@ -361,13 +361,103 @@ pub fn distance_km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
     6371.0088 * 2.0 * a.sqrt().min(1.0).asin()
 }
 
-/// Nearest city to a coordinate and its distance in kilometres. Reads the
-/// whole table.
+/// Unit-sphere point used by the spatial KD-tree for [`nearest_city`].
+struct KdNode {
+    xyz: [f64; 3],
+    offset: usize,
+    id: u32,
+    axis: u8,
+    left: usize,
+    right: usize,
+}
+
+const NO_NODE: usize = usize::MAX;
+
+fn unit_vec(lat_deg: f64, lon_deg: f64) -> [f64; 3] {
+    let (slat, clat) = lat_deg.to_radians().sin_cos();
+    let (slon, clon) = lon_deg.to_radians().sin_cos();
+    [clat * clon, clat * slon, slat]
+}
+
+fn sq_dist(a: [f64; 3], b: [f64; 3]) -> f64 {
+    let dx = a[0] - b[0];
+    let dy = a[1] - b[1];
+    let dz = a[2] - b[2];
+    dx * dx + dy * dy + dz * dz
+}
+
+fn build_kd(items: &mut [([f64; 3], usize, u32)], depth: usize, out: &mut Vec<KdNode>) -> usize {
+    if items.is_empty() {
+        return NO_NODE;
+    }
+    let axis = depth % 3;
+    let mid = items.len() / 2;
+    items.select_nth_unstable_by(mid, |a, b| a.0[axis].total_cmp(&b.0[axis]));
+    let (xyz, offset, id) = items[mid];
+    let node_idx = out.len();
+    out.push(KdNode {
+        xyz,
+        offset,
+        id,
+        axis: axis as u8,
+        left: NO_NODE,
+        right: NO_NODE,
+    });
+    let left = build_kd(&mut items[..mid], depth + 1, out);
+    let right = build_kd(&mut items[mid + 1..], depth + 1, out);
+    out[node_idx].left = left;
+    out[node_idx].right = right;
+    node_idx
+}
+
+fn spatial_index() -> &'static [KdNode] {
+    static INDEX: OnceLock<Vec<KdNode>> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        let mut items: Vec<([f64; 3], usize, u32)> = all_rows()
+            .map(|r| (unit_vec(r.lat, r.lon), r.offset, r.id))
+            .collect();
+        let mut nodes = Vec::with_capacity(items.len());
+        build_kd(&mut items, 0, &mut nodes);
+        nodes
+    })
+}
+
+fn search_kd(nodes: &[KdNode], idx: usize, target: [f64; 3], best: &mut (f64, u32, usize)) {
+    if idx == NO_NODE {
+        return;
+    }
+    let node = &nodes[idx];
+    let d2 = sq_dist(target, node.xyz);
+    if d2 < best.0 || (d2 == best.0 && node.id < best.1) {
+        *best = (d2, node.id, node.offset);
+    }
+    let diff = target[node.axis as usize] - node.xyz[node.axis as usize];
+    let (near, far) = if diff <= 0.0 {
+        (node.left, node.right)
+    } else {
+        (node.right, node.left)
+    };
+    search_kd(nodes, near, target, best);
+    if diff * diff <= best.0 {
+        search_kd(nodes, far, target, best);
+    }
+}
+
+/// Nearest city to a coordinate and its distance in kilometres.
+///
+/// Backed by a lazily built unit-sphere 3D KD-tree; exact Euclidean chord
+/// distance is strictly monotonic with great-circle distance.
 pub fn nearest_city(latitude: f64, longitude: f64) -> Option<(&'static CityInfo, f64)> {
-    all_rows()
-        .map(|r| (distance_km(latitude, longitude, r.lat, r.lon), r))
-        .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.id.cmp(&b.1.id)))
-        .map(|(d, r)| (info(&r), d))
+    let nodes = spatial_index();
+    if nodes.is_empty() {
+        return None;
+    }
+    let target = unit_vec(latitude, longitude);
+    let mut best = (f64::INFINITY, u32::MAX, 0usize);
+    search_kd(nodes, 0, target, &mut best);
+    let row = row_at(best.2)?;
+    let d = distance_km(latitude, longitude, row.lat, row.lon);
+    Some((info(&row), d))
 }
 
 /// Where a coordinate's timezone came from.
@@ -557,5 +647,34 @@ mod tests {
         );
         assert!("Etc/GMT+9".parse::<chrono_tz::Tz>().is_ok());
         assert!("Etc/GMT-12".parse::<chrono_tz::Tz>().is_ok());
+    }
+
+    #[test]
+    fn nearest_city_kdtree_matches_brute_force() {
+        let probes = [
+            (37.5665, 126.9780),
+            (48.8566, 2.3522),
+            (0.0, -140.0),
+            (0.0, 179.99),
+            (0.0, -179.99),
+            (89.5, 10.0),
+            (-89.5, -120.0),
+            (-33.8688, 151.2093),
+            (40.7128, -74.0060),
+            (51.5074, -0.1278),
+        ];
+        for (lat, lon) in probes {
+            let (kd_city, kd_dist) = nearest_city(lat, lon).unwrap();
+            let (bf_dist, bf_row) = all_rows()
+                .map(|r| (distance_km(lat, lon, r.lat, r.lon), r))
+                .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.id.cmp(&b.1.id)))
+                .unwrap();
+            assert_eq!(
+                kd_city.geoname_id, bf_row.id,
+                "mismatch at ({lat}, {lon}): kd={} ({kd_dist:.6}) vs bf={} ({bf_dist:.6})",
+                kd_city.geoname_id, bf_row.id
+            );
+            assert!((kd_dist - bf_dist).abs() < 1e-9);
+        }
     }
 }
