@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["ayanamsa","panchanga","varga"]};
+window.SIDEBAR_ITEMS = {"mod":["ayanamsa","panchanga","upagrahas","varga"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["calculate_narayana_dasha","calculate_shoola_dasha","is_odd_footed_sign"],"struct":["RasiDashaPeriod"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["AngleSignificator","DirectionMode","PrimaryKey"],"fn":["ascensional_difference","calculate_primary_directions","oblique_ascension"],"struct":["PrimaryDirectionHit"]};
