@@ -3,6 +3,7 @@ pub mod aspects;
 pub mod avasthas;
 pub mod bhava;
 pub mod dasha;
+pub mod dashakoota;
 pub mod gochara;
 pub mod jaimini;
 pub mod kp;

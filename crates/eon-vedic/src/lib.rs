@@ -26,11 +26,13 @@ pub mod core;
 pub mod prediction;
 
 // Re-export common items for easier access
+pub use analysis::dashakoota;
 pub use analysis::kp;
 pub use analysis::matching;
 pub use analysis::yogas;
 pub use calc::ayanamsa;
 pub use calc::panchanga;
+pub use calc::upagrahas;
 pub use calc::varga;
 pub use core::chart;
 pub use core::config;
@@ -38,5 +40,7 @@ pub use core::constants;
 pub use core::error::VedicError;
 pub use core::names;
 pub use core::planets;
+pub use prediction::ashtottari;
 pub use prediction::dasha;
 pub use prediction::kalachakra;
+pub use prediction::rasi_dashas;

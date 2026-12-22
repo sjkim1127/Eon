@@ -9,6 +9,18 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Added
 
+- `eon-western` now includes Hellenistic/modern extensions
+  (`eon_western::hellenistic`: Zodiacal Releasing L1–L4 with Loosing of the
+  Bond, Almuten Figuris, Dodecatemoria, Declinations/OOB, Planetary Hours,
+  Chart Shapes, Dispositor Trees, Lunar Phase, Lunation/Station/Ingress finders)
+  and Primary Directions (`eon_western::primary_directions`: Naibod, Ptolemy,
+  Cardan keys, Direct/Converse).
+- `eon-vedic` now includes Upagrahas (`calc::upagrahas`: 5 non-luminous + 6
+  time-based), 8 Special Sphutas (`Bhrigu Bindu`, `Trisphuta`, `Kunda`, etc.),
+  6 Special Lagnas (`Bhava`/`Hora`/`Ghati`/`Varnada`/`Indu`/`Shree`),
+  `AshtottariDasha` (108-yr conditional), `Narayana`/`Shoola` Rasi Dashas
+  (`prediction::rasi_dashas`), and South Indian `Dashakoota` 10-Kuta matching
+  (`analysis::dashakoota`).
 - `eon-western` now includes traditional Horary astrology rules
   (`eon_western::horary`: Lilly strictures, Void-of-Course Moon, solar
   conditions, and perfection checks) and Astrocartography/ACG lines

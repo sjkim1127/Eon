@@ -359,7 +359,7 @@ impl JaiminiEngine {
     }
 
     /// Calculate years for a sign in Chara Dasha
-    fn calculate_chara_dasha_years(chart: &VedicChart, rasi: u8) -> u32 {
+    pub(crate) fn calculate_chara_dasha_years(chart: &VedicChart, rasi: u8) -> u32 {
         let forward_signs = [1, 5, 6, 7, 11, 12];
         let is_counting_forward = forward_signs.contains(&rasi);
 
