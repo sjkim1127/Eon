@@ -94,16 +94,16 @@
 <a href=#94 id=94 data-nosnippet>94</a>        }
 <a href=#95 id=95 data-nosnippet>95</a>    }
 <a href=#96 id=96 data-nosnippet>96</a>
-<a href=#97 id=97 data-nosnippet>97</a>    <span class="doccomment">///      12
-<a href=#98 id=98 data-nosnippet>98</a>    ///   (Day Branch)  (Year Branch) .
+<a href=#97 id=97 data-nosnippet>97</a>    <span class="doccomment">/// Calculates the Twelve Shinsal (十二神殺) from a reference branch.
+<a href=#98 id=98 data-nosnippet>98</a>    /// Uses the Day Branch or Year Branch as `criteria`.
 <a href=#99 id=99 data-nosnippet>99</a>    </span><span class="kw">pub fn </span>calculate(criteria: EarthlyBranch, target: EarthlyBranch) -&gt; <span class="self">Self </span>{
 <a href=#100 id=100 data-nosnippet>100</a>        <span class="kw">use </span>EarthlyBranch::<span class="kw-2">*</span>;
 <a href=#101 id=101 data-nosnippet>101</a>
-<a href=#102 id=102 data-nosnippet>102</a>        <span class="comment">//  (Frame)  ()
-<a href=#103 id=103 data-nosnippet>103</a>        // (火) -&gt;
-<a href=#104 id=104 data-nosnippet>104</a>        // (水) -&gt;
-<a href=#105 id=105 data-nosnippet>105</a>        // (金) -&gt;
-<a href=#106 id=106 data-nosnippet>106</a>        // (木) -&gt;
+<a href=#102 id=102 data-nosnippet>102</a>        <span class="comment">// Starting branch (Jisal) for each Three-Harmony frame:
+<a href=#103 id=103 data-nosnippet>103</a>        // Fire (寅午戌) -&gt; 寅
+<a href=#104 id=104 data-nosnippet>104</a>        // Water (申子辰) -&gt; 申
+<a href=#105 id=105 data-nosnippet>105</a>        // Metal (巳酉丑) -&gt; 巳
+<a href=#106 id=106 data-nosnippet>106</a>        // Wood (亥卯未) -&gt; 亥
 <a href=#107 id=107 data-nosnippet>107</a>        </span><span class="kw">let </span>start_branch = <span class="kw">match </span>criteria {
 <a href=#108 id=108 data-nosnippet>108</a>            Yin | Wu | Xu =&gt; Yin,
 <a href=#109 id=109 data-nosnippet>109</a>            Shen | Zi | Chen =&gt; Shen,
@@ -111,7 +111,7 @@
 <a href=#111 id=111 data-nosnippet>111</a>            Hai | Mao | Wei =&gt; Hai,
 <a href=#112 id=112 data-nosnippet>112</a>        };
 <a href=#113 id=113 data-nosnippet>113</a>
-<a href=#114 id=114 data-nosnippet>114</a>        <span class="comment">//    ()
+<a href=#114 id=114 data-nosnippet>114</a>        <span class="comment">// Offset from the frame's starting branch (0..12)
 <a href=#115 id=115 data-nosnippet>115</a>        </span><span class="kw">let </span>diff = (target.index() <span class="kw">as </span>i32 - start_branch.index() <span class="kw">as </span>i32).rem_euclid(<span class="number">12</span>);
 <a href=#116 id=116 data-nosnippet>116</a>
 <a href=#117 id=117 data-nosnippet>117</a>        <span class="kw">match </span>diff {
@@ -248,13 +248,13 @@
 <a href=#248 id=248 data-nosnippet>248</a>
 <a href=#249 id=249 data-nosnippet>249</a></span><span class="attr">#[derive(Debug, Clone, Serialize, Deserialize)]
 <a href=#250 id=250 data-nosnippet>250</a></span><span class="kw">pub struct </span>ShinsalAnalysis {
-<a href=#251 id=251 data-nosnippet>251</a>    <span class="doccomment">/// 12 ( )
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="doccomment">/// Twelve Shinsal (十二神殺) relative to the Day Branch
 <a href=#252 id=252 data-nosnippet>252</a>    </span><span class="kw">pub </span>twelve_shinsal_day: Vec&lt;(String, TwelveShinsal)&gt;,
-<a href=#253 id=253 data-nosnippet>253</a>    <span class="doccomment">/// 12 ( )
+<a href=#253 id=253 data-nosnippet>253</a>    <span class="doccomment">/// Twelve Shinsal (十二神殺) relative to the Year Branch
 <a href=#254 id=254 data-nosnippet>254</a>    </span><span class="kw">pub </span>twelve_shinsal_year: Vec&lt;(String, TwelveShinsal)&gt;,
-<a href=#255 id=255 data-nosnippet>255</a>    <span class="doccomment">/// /   
+<a href=#255 id=255 data-nosnippet>255</a>    <span class="doccomment">/// Special/pair spirits (Wonjin, Gwimun, etc.)
 <a href=#256 id=256 data-nosnippet>256</a>    </span><span class="kw">pub </span>special_shinsals: Vec&lt;(String, String, EvilSpirit)&gt;,
-<a href=#257 id=257 data-nosnippet>257</a>    <span class="doccomment">///  ( )
+<a href=#257 id=257 data-nosnippet>257</a>    <span class="doccomment">/// Auspicious stars (吉神)
 <a href=#258 id=258 data-nosnippet>258</a>    </span><span class="kw">pub </span>gilsin: Vec&lt;(String, Gilsin)&gt;,
 <a href=#259 id=259 data-nosnippet>259</a>}
 <a href=#260 id=260 data-nosnippet>260</a>
@@ -318,7 +318,7 @@
 <a href=#318 id=318 data-nosnippet>318</a>        }
 <a href=#319 id=319 data-nosnippet>319</a>    }
 <a href=#320 id=320 data-nosnippet>320</a>
-<a href=#321 id=321 data-nosnippet>321</a>    <span class="doccomment">///  (/ )   
+<a href=#321 id=321 data-nosnippet>321</a>    <span class="doccomment">/// Computes shinsal markers triggered by a major/yearly luck pillar
 <a href=#322 id=322 data-nosnippet>322</a>    </span><span class="kw">pub fn </span>calculate_for_luck(
 <a href=#323 id=323 data-nosnippet>323</a>        luck_ganzi: <span class="kw">crate</span>::core::ganzi::GanZi,
 <a href=#324 id=324 data-nosnippet>324</a>        pillars: <span class="kw-2">&amp;</span>FourPillars,
@@ -326,7 +326,7 @@
 <a href=#326 id=326 data-nosnippet>326</a>        <span class="kw">let </span><span class="kw-2">mut </span>results = Vec::new();
 <a href=#327 id=327 data-nosnippet>327</a>        <span class="kw">let </span>day_master = pillars.day_master();
 <a href=#328 id=328 data-nosnippet>328</a>
-<a href=#329 id=329 data-nosnippet>329</a>        <span class="comment">// 1. 12 ( )
+<a href=#329 id=329 data-nosnippet>329</a>        <span class="comment">// 1. Twelve Shinsal relative to Day Branch
 <a href=#330 id=330 data-nosnippet>330</a>        </span><span class="kw">let </span>s_day = TwelveShinsal::calculate(pillars.day.branch, luck_ganzi.branch);
 <a href=#331 id=331 data-nosnippet>331</a>        results.push(<span class="macro">format!</span>(<span class="string">"(Day) {}"</span>, s_day.hangul()));
 <a href=#332 id=332 data-nosnippet>332</a>
@@ -409,15 +409,15 @@
 <a href=#409 id=409 data-nosnippet>409</a>    }
 <a href=#410 id=410 data-nosnippet>410</a>}
 <a href=#411 id=411 data-nosnippet>411</a>
-<a href=#412 id=412 data-nosnippet>412</a><span class="doccomment">///   (, , )
+<a href=#412 id=412 data-nosnippet>412</a><span class="doccomment">/// Samjae (三災) stage across the three-year cycle (Entrance, Dwelling, Exit).
 <a href=#413 id=413 data-nosnippet>413</a></span><span class="attr">#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 <a href=#414 id=414 data-nosnippet>414</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
 <a href=#415 id=415 data-nosnippet>415</a></span><span class="kw">pub enum </span>SamjaeStage {
-<a href=#416 id=416 data-nosnippet>416</a>    <span class="doccomment">///  ( -  )
+<a href=#416 id=416 data-nosnippet>416</a>    <span class="doccomment">/// Entrance Samjae (入三災 - Year 1)
 <a href=#417 id=417 data-nosnippet>417</a>    </span>Entrance,
-<a href=#418 id=418 data-nosnippet>418</a>    <span class="doccomment">///  ( -  )
+<a href=#418 id=418 data-nosnippet>418</a>    <span class="doccomment">/// Dwelling Samjae (押三災 - Year 2)
 <a href=#419 id=419 data-nosnippet>419</a>    </span>Dwelling,
-<a href=#420 id=420 data-nosnippet>420</a>    <span class="doccomment">///  ( -  )
+<a href=#420 id=420 data-nosnippet>420</a>    <span class="doccomment">/// Exit Samjae (出三災 - Year 3)
 <a href=#421 id=421 data-nosnippet>421</a>    </span>Exit,
 <a href=#422 id=422 data-nosnippet>422</a>}
 <a href=#423 id=423 data-nosnippet>423</a>
@@ -443,7 +443,7 @@
 <a href=#443 id=443 data-nosnippet>443</a>    }
 <a href=#444 id=444 data-nosnippet>444</a>}
 <a href=#445 id=445 data-nosnippet>445</a>
-<a href=#446 id=446 data-nosnippet>446</a><span class="doccomment">///     3(三災)   
+<a href=#446 id=446 data-nosnippet>446</a><span class="doccomment">/// Computes whether a transit year falls in the Three Calamities (三災) cycle for a birth year branch.
 <a href=#447 id=447 data-nosnippet>447</a></span><span class="kw">pub fn </span>calculate_samjae(
 <a href=#448 id=448 data-nosnippet>448</a>    year_branch: EarthlyBranch,
 <a href=#449 id=449 data-nosnippet>449</a>    transit_year_branch: EarthlyBranch,

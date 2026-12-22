@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["CalendarType","Gender"],"mod":["timezones"],"struct":["BirthInfo"]};
+window.SIDEBAR_ITEMS = {"enum":["CalendarType","Gender"],"fn":["equation_of_time_minutes"],"mod":["timezones"],"struct":["BirthInfo"]};
