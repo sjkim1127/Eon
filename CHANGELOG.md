@@ -70,6 +70,14 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Added
 
+- Western astrology (`eon-western`): full classical essential dignities
+  (Dorothean Triplicity, Egyptian/Ptolemaic Terms/Bounds, Chaldean Faces/Decans),
+  14 Hermetic/Arabic Lots (`calculate_extended_lots`), Harmonics
+  (`calculate_harmonic`), Davison relationship charts (`calculate_davison`),
+  75-year Firdaria time-lords (`calculate_firdaria`/`current_firdaria`),
+  22 Royal/Behenian fixed stars with J2000.0 precession
+  (`find_fixed_star_conjunctions`), and prenatal solar/lunar eclipse search
+  (`find_prenatal_eclipses`).
 - Opt-in solar Equation of Time (apparent minus mean solar time, Meeus Ch. 28)
   via `eon_core::equation_of_time_minutes`, `with_equation_of_time(true)` on
   `BirthInfo`/`SajuInput`/`SajuAnalysisInput`, `--eot` on `eon saju`, and `eot`

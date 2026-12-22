@@ -205,6 +205,12 @@ All techniques are tropical and use the VSOP87 / ELP2000 positions of `eon-astro
 - **Midpoints**: the shorter-arc midpoint of every pair among Sun to Pluto, True Node, Ascendant and
   Midheaven; a third body on it on the 90° dial (which merges the 0/45/90/135/180° contacts) within
   1° is reported, tightest first, at most 40.
-
-Not implemented: harmonics, fixed stars, Davison chart, triplicity/terms/faces, eclipses, more
-Arabic lots, firdaria.
+- **Full essential dignities (`eon_western::dignities`)**: Domicile (+5), Exaltation (+4),
+  Dorothean Triplicity (+3 day/night + participating ruler), Egyptian and Ptolemaic Terms/Bounds
+  (+2), Chaldean Faces/Decans (+1), Detriment (−5), Fall (−4), and peregrine status.
+- **Extended lots (`eon_western::dignities::calculate_extended_lots`)**: 7 Hermetic Lots plus 7
+  classical Arabic Lots (14 total) with day/night reversals.
+- **Harmonics, Davison, Firdaria, Fixed Stars, Prenatal Eclipses (`eon_western::classical`)**:
+  `n`-th harmonic charts, midpoint time/location Davison charts (antimeridian-safe), 75-year
+  day/night Firdaria with 7-planet sub-periods, 22 Royal/Behenian fixed stars with IAU J2000.0
+  precession, and backward search for prenatal solar/lunar eclipses.

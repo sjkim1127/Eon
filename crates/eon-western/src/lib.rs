@@ -11,9 +11,21 @@ use chrono::{DateTime, Utc};
 use eon_astro::{AstroEngine, AstroError};
 use serde::{Deserialize, Serialize};
 
+pub mod classical;
+pub mod dignities;
 pub mod techniques;
 pub mod timing;
 
+pub use classical::{
+    calculate_davison, calculate_firdaria, calculate_harmonic, current_firdaria,
+    find_fixed_star_conjunctions, find_prenatal_eclipses, precess_longitude_from_j2000,
+    DavisonChart, EclipseEvent, EclipseKind, FirdariaPeriod, FirdariaSubPeriod, FixedStar,
+    FixedStarConjunction, HarmonicChart, HarmonicPoint, PrenatalEclipses, FIXED_STARS,
+};
+pub use dignities::{
+    calculate_extended_lots, calculate_full_essential_dignities, face_ruler, term_ruler,
+    triplicity_rulers, FullEssentialDignity, TermSystem,
+};
 pub use techniques::{
     calculate_antiscia, calculate_midpoints, calculate_mutual_receptions, AntisciaContact,
     AntisciaKind, MidpointContact, MutualReception,
