@@ -189,6 +189,9 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 - Vedic special lagnas start from the Sun at sunrise, as BPHS defines them,
   rather than from the Sun at birth, and count elapsed seconds instead of whole
   minutes (a shift of up to about one degree).
+- Human Design circuit groups: 1-8, 2-14 and 20-57 are Knowing, 10-34 is
+  Centering and 32-54 is Ego, which changes the circuitry group counts and the
+  dominant group.
 - Western composite charts compute elements, modalities and dominants from the
   composite positions instead of copying the first chart, and keep the house
   cusps and MC in zodiacal order.
