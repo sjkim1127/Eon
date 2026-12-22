@@ -16,6 +16,7 @@ pub mod classical;
 pub mod dignities;
 pub mod hellenistic;
 pub mod horary;
+pub mod primary_directions;
 pub mod techniques;
 pub mod timing;
 
@@ -45,6 +46,10 @@ pub use hellenistic::{
 pub use horary::{
     analyze_horary, calculate_solar_conditions, is_moon_void_of_course, HoraryAnalysis,
     HoraryStricture, PerfectionKind, PlanetSolarCondition, SolarCondition,
+};
+pub use primary_directions::{
+    ascensional_difference, calculate_primary_directions, oblique_ascension, AngleSignificator,
+    DirectionMode, PrimaryDirectionHit, PrimaryKey,
 };
 pub use techniques::{
     calculate_antiscia, calculate_midpoints, calculate_mutual_receptions, AntisciaContact,

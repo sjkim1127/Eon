@@ -229,3 +229,10 @@ All techniques are tropical and use the VSOP87 / ELP2000 positions of `eon-astro
 - **Astrocartography / ACG (`eon_western::acg`)**: exact equatorial `(RA, Dec)` meridian (`MC`/`IC`)
   and horizon (`ASC`/`DSC`) lines using Meeus Ch. 12 GMST, paran latitude crossings, and nearest-line
   relocation proximity lookup.
+- **Hellenistic & Modern Extensions (`eon_western::hellenistic`)**: Zodiacal Releasing (Valens L1–L4
+  with *Loosing of the Bond*), Almuten Figuris (5 Hylegic points + house/day/hour rulers),
+  Dodecatemoria (12th/13th parts), Declinations (Parallel/Contra-Parallel & OOB), Chaldean Planetary
+  Hours, Marc Edmund Jones Chart Shapes, Dispositor Trees, 8-fold Lunar Phase, and Lunation /
+  Station / Ingress event finders.
+- **Primary Directions (`eon_western::primary_directions`)**: Placidus/semi-arc equatorial Direct
+  and Converse directions to MC and ASC with Naibod, Ptolemy, and Cardan keys.
