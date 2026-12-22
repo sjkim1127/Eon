@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["TermSystem"],"fn":["calculate_extended_lots","calculate_full_essential_dignities","face_ruler","term_ruler","triplicity_rulers"],"struct":["FullEssentialDignity"]};
