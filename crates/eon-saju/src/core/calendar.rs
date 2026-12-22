@@ -145,6 +145,7 @@ pub struct SolarTermTime {
 }
 
 /// Calculate exact start timestamp of solar term using eon-astro
+/// Returns the next instant of solar term `term` at or after `dt`.
 pub fn get_solar_term_time(
     dt: DateTime<Utc>,
     term: SolarTerm,
@@ -154,6 +155,19 @@ pub fn get_solar_term_time(
 
     engine
         .find_solar_term_time(dt, term.index() * 2)
+        .map_err(CalendarError::Astro)
+}
+
+/// Returns the last instant of solar term `term` at or before `dt`.
+pub fn get_previous_solar_term_time(
+    dt: DateTime<Utc>,
+    term: SolarTerm,
+) -> Result<DateTime<Utc>, CalendarError> {
+    use eon_astro::AstroEngine;
+    let engine = AstroEngine::new();
+
+    engine
+        .find_previous_solar_term_time(dt, term.index() * 2)
         .map_err(CalendarError::Astro)
 }
 

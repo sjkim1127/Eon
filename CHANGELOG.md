@@ -83,6 +83,10 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Fixed
 
+- Saju `SaryeongAnalysis::from_pillars` now measures elapsed days from the
+  preceding solar-term entry (`get_previous_solar_term_time`) instead of the
+  upcoming term (`get_solar_term_time`), fixing a bug where every chart was
+  clamped to day 1 (remnant qi).
 - Vedic `KemadrumaCheck` now excludes the shadow planets `Rahu` and `Ketu`
   (alongside `Sun` and `Moon`) from both flanking-house and Kendra checks,
   matching classical BPHS rules.
