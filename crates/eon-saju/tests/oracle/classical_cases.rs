@@ -18,6 +18,16 @@ use std::fs;
 struct ClassicalFixture {
     saryeong_cases: Vec<SaryeongCase>,
     chart_cases: Vec<ChartCase>,
+    johu_matrix_cases: Vec<JohuMatrixCase>,
+}
+
+#[derive(Debug, Deserialize)]
+struct JohuMatrixCase {
+    day_stem: String,
+    season: String,
+    pillars: PillarStrings,
+    birth_utc: String,
+    expected_johu: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -249,6 +259,42 @@ fn classical_chart_specs_match_engine_rules() {
     assert!(
         failures.is_empty(),
         "classical chart spec failures:\n{}",
+        failures.join("\n")
+    );
+}
+
+#[test]
+fn qiongtong_seasonal_johu_matrix_covers_all_ten_day_stems() {
+    let fixture = load_fixture();
+    assert_eq!(fixture.johu_matrix_cases.len(), 20);
+
+    let mut failures = Vec::new();
+    for case in &fixture.johu_matrix_cases {
+        let pillars = build_pillars(&case.pillars, &case.birth_utc);
+        let yongshin = pillars.yongshin();
+        let johu = yongshin
+            .recommendations
+            .iter()
+            .find(|r| {
+                matches!(
+                    r.yongshin_type,
+                    eon_saju::analysis::yongshin::YongshinType::Johu
+                )
+            })
+            .map(|r| format!("{:?}", r.element));
+        let matched = johu
+            .as_ref()
+            .is_some_and(|j| case.expected_johu.contains(j));
+        if !matched {
+            failures.push(format!(
+                "[johu {}-{}] expected {:?}, got {johu:?}",
+                case.day_stem, case.season, case.expected_johu
+            ));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "QiongTongBaoJian Johu matrix failures:\n{}",
         failures.join("\n")
     );
 }

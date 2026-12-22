@@ -306,6 +306,84 @@
         "johu_or_primary_any_of": ["Water"]
       },
       "note": "Scorching summer Fire chart (午午戌午 + 丙甲); 窮通寶鑑 calls for Water to cool and regulate."
+    },
+    {
+      "id": "dts-cong-cai-01",
+      "source": "滴天髓闡微 從象 (戊戌 丙辰 乙未 丙戌)",
+      "school": "ditiansui",
+      "pillars": { "year": "戊戌", "month": "丙辰", "day": "乙未", "hour": "丙戌" },
+      "birth_utc": "2024-04-20T03:00:00Z",
+      "expected": {
+        "structure_any_of": ["JongJae", "GaJongJae"]
+      },
+      "note": "Classic 滴天髓闡微 從財 chart: 乙 Day Master in 辰 month surrounded by Earth wealth and Fire output."
+    },
+    {
+      "id": "dts-cong-cai-02",
+      "source": "滴天髓闡微 從象 (壬寅 壬寅 庚寅 戊寅)",
+      "school": "ditiansui",
+      "pillars": { "year": "壬寅", "month": "壬寅", "day": "庚寅", "hour": "戊寅" },
+      "birth_utc": "2024-02-20T03:00:00Z",
+      "expected": {
+        "structure_any_of": ["JongJae", "GaJongJae", "JongAh", "GaJongAh"]
+      },
+      "note": "Classic 滴天髓闡微 從財 chart: 庚 Day Master with four 寅 branches (Wood wealth) and twin 壬 (Water output)."
+    },
+    {
+      "id": "dts-cong-sha-01",
+      "source": "滴天髓闡微 從象 (辛巳 辛丑 乙酉 乙酉)",
+      "school": "ditiansui",
+      "pillars": { "year": "辛巳", "month": "辛丑", "day": "乙酉", "hour": "乙酉" },
+      "birth_utc": "2024-01-20T03:00:00Z",
+      "expected": {
+        "structure_any_of": ["JongSal", "GaJongSal"]
+      },
+      "note": "Classic 滴天髓闡微 真從殺 chart: 乙 Day Master in 丑 month with 巳酉丑 Metal frame and twin 辛."
+    },
+    {
+      "id": "dts-cong-er-01",
+      "source": "滴天髓闡微 順局 從兒 (己未 丁丑 丙戌 戊戌)",
+      "school": "ditiansui",
+      "pillars": { "year": "己未", "month": "丁丑", "day": "丙戌", "hour": "戊戌" },
+      "birth_utc": "2024-01-20T03:00:00Z",
+      "expected": {
+        "structure_any_of": ["JongAh", "GaJongAh", "ShangGuan"]
+      },
+      "note": "Classic 滴天髓闡微 火土從兒 chart: 丙 Day Master in 丑 month surrounded by Earth (未丑戌戌 + 己戊). Eon yields ShangGuan (Ziping reading) because Fire support is 35.2% (> 30% follower threshold); 滴天髓 treats 從兒 regardless of Day Master strength (從兒不管身強弱)."
+    },
+    {
+      "id": "dts-cong-er-02",
+      "source": "滴天髓闡微 順局 從兒 (丁卯 壬寅 癸卯 丙辰)",
+      "school": "ditiansui",
+      "pillars": { "year": "丁卯", "month": "壬寅", "day": "癸卯", "hour": "丙辰" },
+      "birth_utc": "2024-02-20T03:00:00Z",
+      "expected": {
+        "structure_any_of": ["JongAh", "GaJongAh", "JongJae", "GaJongJae"]
+      },
+      "note": "Classic 滴天髓闡微 水木從兒 chart: 癸 Day Master in 寅 month with strong Wood (卯寅卯辰) and Fire (丁丙)."
     }
+  ],
+  "johu_matrix_cases": [
+    { "day_stem": "甲", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "甲子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "乙", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "乙丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "丙", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "丙子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "丁", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "丁丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "戊", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "戊子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "己", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "己丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "庚", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "庚子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "辛", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "辛丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "壬", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "壬子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "癸", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "癸丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+
+    { "day_stem": "甲", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "甲戌", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
+    { "day_stem": "乙", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "乙未", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
+    { "day_stem": "丙", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "丙戌", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
+    { "day_stem": "丁", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "丁未", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
+    { "day_stem": "戊", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "戊戌", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
+    { "day_stem": "己", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "己未", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
+    { "day_stem": "庚", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "庚戌", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
+    { "day_stem": "辛", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "辛未", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
+    { "day_stem": "壬", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "壬戌", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
+    { "day_stem": "癸", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "癸未", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] }
   ]
 }
