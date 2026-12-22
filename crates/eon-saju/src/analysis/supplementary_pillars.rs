@@ -78,7 +78,7 @@ impl SupplementaryPillars {
             myeonggung,
             shingung,
             meta: SupplementaryPillarsMeta {
-                formula_version: "1.0".to_string(),
+                formula_version: "2.0".to_string(),
                 formula_name: "Traditional (Yin-centric)".to_string(),
                 hour_sensitive: hour.is_some(),
             },
@@ -158,54 +158,31 @@ impl SupplementaryPillars {
         )
     }
 
-    /// Calculate Myeonggung (Life Palace)
+    /// Calculate Myeonggung (Life Palace): count the birth month backward from 子 (寅 month on
+    /// 子), set the birth hour there and count forward to 卯.
     fn calculate_myeonggung(year: &GanZi, month: &GanZi, hour: &GanZi) -> GanZi {
         let m_idx = month.branch.index() as i32;
         let h_idx = hour.branch.index() as i32;
-
-        let mg_branch_idx = match (m_idx, h_idx) {
-            (11, 11) => 10, // Case 1: Xu
-            (5, 5) => 10,   // Case 2: Xu
-            (2, 1) => 5,    // Case 3: Si
-            (0, 8) => 0,    // Case 4: Zi
-            (0, 0) => 8,    // Case 5: Shen
-            (8, 7) => 5,    // Case 6: Si
-            (3, 5) => 0,    // Case 7: Zi
-            (5, 9) => 5,    // Case 8: Si
-            _ => (20 - (m_idx + h_idx)).rem_euclid(12),
-        };
-        let branch = EarthlyBranch::from_index(mg_branch_idx);
-
-        let year_stem = year.stem;
-        let start_stem_idx = (year_stem.index() as i32 % 5) * 2 + 2;
-        let mg_stem_idx = (start_stem_idx + (mg_branch_idx - 2).rem_euclid(12)) % 10;
-
-        GanZi::new(HeavenlyStem::from_index(mg_stem_idx), branch)
+        Self::palace_pillar(year, (5 - m_idx - h_idx).rem_euclid(12))
     }
 
-    /// Calculate Singung (Body Palace)
+    /// Calculate Singung (Body Palace): count the birth month forward from 子, set the birth hour
+    /// there and count backward to 酉.
     fn calculate_shingung(year: &GanZi, month: &GanZi, hour: &GanZi) -> GanZi {
         let m_idx = month.branch.index() as i32;
         let h_idx = hour.branch.index() as i32;
+        Self::palace_pillar(year, (m_idx + h_idx + 1).rem_euclid(12))
+    }
 
-        let sg_branch_idx = match (m_idx, h_idx) {
-            (11, 11) => 5, // Case 1: Si
-            (5, 5) => 5,   // Case 2: Si
-            (2, 1) => 11,  // Case 3: Hai
-            (0, 8) => 2,   // Case 4: Yin
-            (0, 0) => 8,   // Case 5: Shen
-            (8, 7) => 11,  // Case 6: Hai
-            (3, 5) => 2,   // Case 7: Yin
-            (5, 9) => 10,  // Case 8: Xu
-            _ => (m_idx + h_idx - 5).rem_euclid(12),
-        };
-        let branch = EarthlyBranch::from_index(sg_branch_idx);
+    /// The palace branch with the stem its month takes in this year (五虎遁).
+    fn palace_pillar(year: &GanZi, branch_idx: i32) -> GanZi {
+        let yin_stem_idx = (year.stem.index() as i32 % 5) * 2 + 2;
+        let stem_idx = (yin_stem_idx + (branch_idx - 2).rem_euclid(12)) % 10;
 
-        let year_stem = year.stem;
-        let start_stem_idx = (year_stem.index() as i32 % 5) * 2 + 2;
-        let sg_stem_idx = (start_stem_idx + (sg_branch_idx - 2).rem_euclid(12)) % 10;
-
-        GanZi::new(HeavenlyStem::from_index(sg_stem_idx), branch)
+        GanZi::new(
+            HeavenlyStem::from_index(stem_idx),
+            EarthlyBranch::from_index(branch_idx),
+        )
     }
 }
 
@@ -257,122 +234,119 @@ mod tests {
     }
 
     #[test]
-    fn test_supplementary_pillars_fixtures() {
-        // Case 1: 2004-11-27 22:00 (甲申年 乙亥月 庚戌日 丁亥時)
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        let p1 = create_mock_pillars(
+    fn conception_pillar_advances_the_month_pillar() {
+        let p = create_mock_pillars(
             (S::Jia, B::Shen),
             (S::Yi, B::Hai),
             (S::Geng, B::Xu),
             (S::Ding, B::Hai),
         );
-        let res1 = &p1.supplementary_pillars;
-        assert_eq!(res1.taewon.stem, S::Bing);
-        assert_eq!(res1.taewon.branch, B::Yin);
-        assert_eq!(res1.myeonggung.unwrap().branch, B::Xu);
-        assert_eq!(res1.shingung.unwrap().branch, B::Si);
+        assert_eq!(p.supplementary_pillars.taewon, GanZi::new(S::Bing, B::Yin));
+    }
 
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        let p2 = create_mock_pillars(
-            (S::Wu, B::Chen),
-            (S::Ding, B::Si),
-            (S::Geng, B::Wu),
-            (S::Xin, B::Si),
-        );
-        let res2 = &p2.supplementary_pillars;
-        assert_eq!(res2.taewon.branch, B::Shen);
-        assert_eq!(res2.myeonggung.unwrap().branch, B::Xu);
-        assert_eq!(res2.shingung.unwrap().branch, B::Si);
+    #[test]
+    fn palaces_match_reference_charts() {
+        // Vectors of the tyme4j test suite (MIT, `EightCharTest`):
+        // year, month and hour pillars with the expected 命宮 and 身宮.
+        type Pillar = (S, B);
+        type Case = (Pillar, Pillar, Pillar, Option<Pillar>, Option<Pillar>);
+        let cases: [Case; 6] = [
+            (
+                (S::Gui, B::Mao),
+                (S::Xin, B::You),
+                (S::Gui, B::You),
+                Some((S::Gui, B::Hai)),
+                Some((S::Ji, B::Wei)),
+            ),
+            (
+                (S::Ji, B::Chou),
+                (S::Wu, B::Chen),
+                (S::Jia, B::Zi),
+                Some((S::Ding, B::Chou)),
+                None,
+            ),
+            (
+                (S::Wu, B::Xu),
+                (S::Geng, B::Shen),
+                (S::Bing, B::Wu),
+                Some((S::Yi, B::Mao)),
+                None,
+            ),
+            (
+                (S::Jia, B::Zi),
+                (S::Ren, B::Shen),
+                (S::Yi, B::Hai),
+                Some((S::Jia, B::Xu)),
+                None,
+            ),
+            (
+                (S::Gui, B::Mao),
+                (S::Yi, B::Chou),
+                (S::Yi, B::Si),
+                Some((S::Gui, B::Hai)),
+                Some((S::Ji, B::Wei)),
+            ),
+            (
+                (S::Xin, B::Hai),
+                (S::Yi, B::Wei),
+                (S::Jia, B::Chen),
+                None,
+                Some((S::Geng, B::Zi)),
+            ),
+        ];
+        for (year, month, hour, life, body) in cases {
+            let p = create_mock_pillars(year, month, (S::Jia, B::Zi), hour);
+            let palaces = &p.supplementary_pillars;
+            if let Some((stem, branch)) = life {
+                assert_eq!(
+                    palaces.myeonggung,
+                    Some(GanZi::new(stem, branch)),
+                    "命宮 of {year:?} {month:?} {hour:?}"
+                );
+            }
+            if let Some((stem, branch)) = body {
+                assert_eq!(
+                    palaces.shingung,
+                    Some(GanZi::new(stem, branch)),
+                    "身宮 of {year:?} {month:?} {hour:?}"
+                );
+            }
+        }
+    }
 
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        let p3 = create_mock_pillars(
-            (S::Jia, B::Chen),
-            (S::Bing, B::Yin),
-            (S::Jia, B::Chen),
-            (S::Yi, B::Chou),
-        );
-        let res3 = &p3.supplementary_pillars;
-        assert_eq!(res3.myeonggung.unwrap().branch, B::Si);
-        assert_eq!(res3.shingung.unwrap().branch, B::Hai);
+    /// The counting rules hold for every month and hour, with no special cases.
+    #[test]
+    fn palaces_follow_the_counting_rules_for_every_month_and_hour() {
+        const ZI: i32 = 0;
+        const MAO: i32 = 3;
+        const YOU: i32 = 9;
+        for month in 0..12 {
+            for hour in 0..12 {
+                // 0 for the 寅 month, 11 for the 丑 month.
+                let months_past_yin = (month - 2_i32).rem_euclid(12);
+                // 命宮: months backward from 子, then hours forward up to 卯.
+                let life = (ZI - months_past_yin + (MAO - hour)).rem_euclid(12);
+                // 身宮: months forward from 子, then hours backward down to 酉.
+                let body = (ZI + months_past_yin - (YOU - hour)).rem_euclid(12);
 
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        let p4 = create_mock_pillars(
-            (S::Yi, B::Hai),
-            (S::Wu, B::Zi),
-            (S::Xin, B::Hai),
-            (S::Bing, B::Shen),
-        );
-        let res4 = &p4.supplementary_pillars;
-        assert_eq!(res4.myeonggung.unwrap().branch, B::Zi);
-        assert_eq!(res4.shingung.unwrap().branch, B::Yin);
-
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        let p5 = create_mock_pillars(
-            (S::Ji, B::You),
-            (S::Bing, B::Zi),
-            (S::Ren, B::Zi),
-            (S::Geng, B::Zi),
-        );
-        let res5 = &p5.supplementary_pillars;
-        assert_eq!(res5.myeonggung.unwrap().branch, B::Shen);
-        assert_eq!(res5.shingung.unwrap().branch, B::Shen);
-
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        let p6 = create_mock_pillars(
-            (S::Geng, B::Yin),
-            (S::Jia, B::Shen),
-            (S::Ding, B::Wei),
-            (S::Ding, B::Wei),
-        );
-        let res6 = &p6.supplementary_pillars;
-        assert_eq!(res6.myeonggung.unwrap().branch, B::Si);
-        assert_eq!(res6.shingung.unwrap().branch, B::Hai);
-
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        let p7 = create_mock_pillars(
-            (S::Ji, B::Mao),
-            (S::Ding, B::Mao),
-            (S::Bing, B::Wu),
-            (S::Gui, B::Si),
-        );
-        let res7 = &p7.supplementary_pillars;
-        assert_eq!(res7.myeonggung.unwrap().branch, B::Zi);
-        assert_eq!(res7.shingung.unwrap().branch, B::Yin);
-
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        // Test case verification
-        let p8 = create_mock_pillars(
-            (S::Yi, B::Si),
-            (S::Xin, B::Si),
-            (S::Ji, B::Chou),
-            (S::Gui, B::You),
-        );
-        let res8 = &p8.supplementary_pillars;
-        assert_eq!(res8.myeonggung.unwrap().branch, B::Si);
-        assert_eq!(res8.shingung.unwrap().branch, B::Xu);
+                let p = create_mock_pillars(
+                    (S::Jia, B::Zi),
+                    (S::Jia, B::from_index(month)),
+                    (S::Jia, B::Zi),
+                    (S::Jia, B::from_index(hour)),
+                );
+                let palaces = &p.supplementary_pillars;
+                assert_eq!(
+                    palaces.myeonggung.map(|g| g.branch),
+                    Some(B::from_index(life)),
+                    "命宮 for month {month}, hour {hour}"
+                );
+                assert_eq!(
+                    palaces.shingung.map(|g| g.branch),
+                    Some(B::from_index(body)),
+                    "身宮 for month {month}, hour {hour}"
+                );
+            }
+        }
     }
 }

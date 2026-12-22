@@ -164,6 +164,9 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   ephemeris range is an error.
 - Saju transit honours an unknown birth time and no longer reports relations
   with the noon placeholder hour pillar.
+- Saju 命宮 and 身宮 follow the classical counting rules. Eon placed 命宮 three
+  palaces off and 身宮 opposite, apart from eight hard-coded month and hour pairs
+  (`supplementaryPillars.meta.formulaVersion` is now 2.0).
 - The combined analysis lists every engine without a result in `skippedEngines`
   with its reason, and the agent and markdown outputs (`eon analyze`,
   `eon prompt`, `eon_analyze`) name those engines.
