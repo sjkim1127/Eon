@@ -320,6 +320,13 @@ fn palace_patterns(
     }
 
     let (door, deity) = (state.door, state.deity);
+    let is_good_door = matches!(door, Some(Door::Kai | Door::Xiu | Door::Sheng));
+    let is_yin_yi = matches!(
+        heaven,
+        HeavenlyStem::Ding | HeavenlyStem::Ji | HeavenlyStem::Gui
+    );
+
+    // 九遁 (Nine Escapes)
     if heaven == HeavenlyStem::Bing && earth == HeavenlyStem::Ding && door == Some(Door::Sheng) {
         hits.push(hit(
             lore::TIAN_DUN,
@@ -353,6 +360,127 @@ fn palace_patterns(
             lore::GUI_DUN,
             Some(p),
             "丁 with Jiu Di and the Delusion door".to_string(),
+        ));
+    }
+    if heaven == HeavenlyStem::Yi && is_good_door && p == Palace::Xun4 {
+        hits.push(hit(
+            lore::FENG_DUN,
+            Some(p),
+            "乙 with an auspicious door in Xun 4".to_string(),
+        ));
+    }
+    if heaven == HeavenlyStem::Yi && earth == HeavenlyStem::Xin && is_good_door {
+        hits.push(hit(
+            lore::YUN_DUN,
+            Some(p),
+            "乙 over 辛 with an auspicious door".to_string(),
+        ));
+    }
+    if heaven == HeavenlyStem::Yi
+        && is_good_door
+        && (p == Palace::Kan1 || earth == HeavenlyStem::Gui)
+    {
+        hits.push(hit(
+            lore::LONG_DUN,
+            Some(p),
+            "乙 with an auspicious door in Kan 1 or over 癸".to_string(),
+        ));
+    }
+    if (heaven == HeavenlyStem::Yi
+        && earth == HeavenlyStem::Xin
+        && matches!(door, Some(Door::Xiu | Door::Sheng))
+        && p == Palace::Gen8)
+        || (heaven == HeavenlyStem::Geng && door == Some(Door::Kai) && p == Palace::Dui7)
+    {
+        hits.push(hit(
+            lore::HU_DUN,
+            Some(p),
+            "乙 over 辛 with Rest/Life door in Gen 8, or 庚 with Open door in Dui 7".to_string(),
+        ));
+    }
+
+    // 三詐 (Three Deceits): three-wonder stem + auspicious door + TaiYin / JiuDi / LiuHe
+    if is_wonder && is_good_door {
+        match deity {
+            Some(Deity::TaiYin) => hits.push(hit(
+                lore::ZHEN_ZHA,
+                Some(p),
+                format!("{} with an auspicious door and Tai Yin", heaven.hanja()),
+            )),
+            Some(Deity::JiuDi) => hits.push(hit(
+                lore::CHONG_ZHA,
+                Some(p),
+                format!("{} with an auspicious door and Jiu Di", heaven.hanja()),
+            )),
+            Some(Deity::LiuHe) => hits.push(hit(
+                lore::XIU_ZHA,
+                Some(p),
+                format!("{} with an auspicious door and Liu He", heaven.hanja()),
+            )),
+            _ => {}
+        }
+    }
+
+    // 五假 (Five Borrowings)
+    if is_wonder && door == Some(Door::Jing) && deity == Some(Deity::JiuTian) {
+        hits.push(hit(
+            lore::TIAN_JIA,
+            Some(p),
+            format!("{} with Scenery door and Jiu Tian", heaven.hanja()),
+        ));
+    }
+    if is_yin_yi
+        && door == Some(Door::Du)
+        && matches!(deity, Some(Deity::JiuDi | Deity::TaiYin | Deity::LiuHe))
+    {
+        hits.push(hit(
+            lore::DI_JIA,
+            Some(p),
+            format!("{} with Delusion door and an yin deity", heaven.hanja()),
+        ));
+    }
+    if heaven == HeavenlyStem::Ren && door == Some(Door::Jing2) && deity == Some(Deity::JiuTian) {
+        hits.push(hit(
+            lore::REN_JIA,
+            Some(p),
+            "壬 with Fear door and Jiu Tian".to_string(),
+        ));
+    }
+    if is_yin_yi && door == Some(Door::Shang) && deity == Some(Deity::JiuDi) {
+        hits.push(hit(
+            lore::SHEN_JIA,
+            Some(p),
+            format!("{} with Harm door and Jiu Di", heaven.hanja()),
+        ));
+    }
+    if is_yin_yi && door == Some(Door::Si) && deity == Some(Deity::JiuDi) {
+        hits.push(hit(
+            lore::GUI_JIA,
+            Some(p),
+            format!(
+                "{} with Death door and Jiu Di (favourable for burials/exorcism, caution for illness)",
+                heaven.hanja()
+            ),
+        ));
+    }
+
+    // 天乙飛宮 (Value Chief over earth 庚) and 天乙伏宮 (heaven 庚 over earth Xun Shou)
+    if deity == Some(Deity::ZhiFu) && earth == HeavenlyStem::Geng {
+        hits.push(hit(
+            lore::TIAN_YI_FEI_GONG,
+            Some(p),
+            "Value Chief (天乙) lands over earth 庚: unfavourable for offensive action".to_string(),
+        ));
+    }
+    let xun_shou = get_xun_shou(pan.hour_pillar);
+    if heaven == HeavenlyStem::Geng && earth_palace_of(pan, xun_shou, pan.hour_pillar) == Some(p) {
+        hits.push(hit(
+            lore::TIAN_YI_FU_GONG,
+            Some(p),
+            format!(
+                "Heaven 庚 lands over earth {} (hour xun head): Value Chief oppressed",
+                xun_shou.hanja()
+            ),
         ));
     }
 

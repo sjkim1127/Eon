@@ -112,12 +112,17 @@ details, so the scores rank the palaces of one plate against each other and are 
   熒入太白 丙/庚, 青龍逃走 乙/辛, 白虎猖狂 辛/乙, 螣蛇夭矯 癸/丁, 朱雀投江 丁/癸, 大格 庚/癸,
   小格 庚/壬, 刑格 庚/己); 三奇升殿 (乙 in 震, 丙 in 離, 丁 in 兌); 三奇入墓 (乙 in 坤, 丙 in 乾,
   丁 in 艮); 六儀擊刑 (戊 in 震, 己 in 坤, 庚 in 艮, 辛 in 離, 壬癸 in 巽); 三奇得使 and 玉女守門 (a wonder
-  stem in the palace of the value envoy door; 丁 is the jade maiden); five of the nine escapes
-  (天遁 丙/丁+生門, 地遁 乙/己+開門, 人遁 丁+太陰+休門, 神遁 丙+九天+生門, 鬼遁 丁+九地+杜門);
+  stem in the palace of the value envoy door; 丁 is the jade maiden); all nine escapes
+  (天遁 丙/丁+生門, 地遁 乙/己+開門, 人遁 丁+太陰+休門, 神遁 丙+九天+生門, 鬼遁 丁+九地+杜門,
+  風遁 乙+開/休/生門 in 巽4, 雲遁 乙/辛+開/休/生門, 龍遁 乙+開/休/生門 in 坎1 or over 癸,
+  虎遁 乙/辛+休/生門 in 艮8 or 庚+開門 in 兌7); 三詐 (真詐/重詐/休詐: wonder+開/休/生門+太陰/九地/六合);
+  五假 (天假 wonder+景門+九天, 地假 丁/己/癸+杜門+九地/太陰/六合, 人假 壬+驚門+九天,
+  神假 丁/己/癸+傷門+九地, 鬼假 丁/己/癸+死門+九地); 天乙飛宮 (值符 over earth 庚) and
+  天乙伏宮 (heaven 庚 over the earth-plate position of the hour xun head);
   年格/月格/日格/時格 (heaven 庚 over the earth-plate position of that pillar's stem; 甲 uses the xun
   head); 伏吟/反吟 of the stars and of the doors (every one at home / every one opposite); and
   五不遇時 (the hour stem is the same-polarity controller of the day stem). The centre palace is
-  skipped. Other escapes, 三詐五假 and 天乙飛宮 are not implemented.
+  skipped.
 - **用神**: the querent is the palace of the day stem (日干宮) and the matter of the hour the palace
   of the hour stem (時干宮); 甲 hides under its xun head and a stem in the centre is entrusted to Kun 2.
   Per question: wealth 生門 and heaven 戊; career 開門 and the 值符 deity; marriage heaven 乙 for a man

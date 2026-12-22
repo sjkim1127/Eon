@@ -307,6 +307,32 @@ pub const DI_DUN: PatternInfo = pat("di_dun", "地遁", "Earth Escape", "지둔"
 pub const REN_DUN: PatternInfo = pat("ren_dun", "人遁", "Human Escape", "인둔", Good);
 pub const SHEN_DUN: PatternInfo = pat("shen_dun", "神遁", "Spirit Escape", "신둔", Good);
 pub const GUI_DUN: PatternInfo = pat("gui_dun", "鬼遁", "Ghost Escape", "귀둔", Good);
+pub const FENG_DUN: PatternInfo = pat("feng_dun", "風遁", "Wind Escape", "풍둔", Good);
+pub const YUN_DUN: PatternInfo = pat("yun_dun", "雲遁", "Cloud Escape", "운둔", Good);
+pub const LONG_DUN: PatternInfo = pat("long_dun", "龍遁", "Dragon Escape", "용둔", Good);
+pub const HU_DUN: PatternInfo = pat("hu_dun", "虎遁", "Tiger Escape", "호둔", Good);
+pub const ZHEN_ZHA: PatternInfo = pat("zhen_zha", "真詐", "True Deceit", "진사", Good);
+pub const CHONG_ZHA: PatternInfo = pat("chong_zha", "重詐", "Double Deceit", "중사", Good);
+pub const XIU_ZHA: PatternInfo = pat("xiu_zha", "休詐", "Rest Deceit", "휴사", Good);
+pub const TIAN_JIA: PatternInfo = pat("tian_jia", "天假", "Heaven Borrowing", "천가", Good);
+pub const DI_JIA: PatternInfo = pat("di_jia", "地假", "Earth Borrowing", "지가", Good);
+pub const REN_JIA: PatternInfo = pat("ren_jia", "人假", "Human Borrowing", "인가", Good);
+pub const SHEN_JIA: PatternInfo = pat("shen_jia", "神假", "Spirit Borrowing", "신가", Good);
+pub const GUI_JIA: PatternInfo = pat("gui_jia", "鬼假", "Ghost Borrowing", "귀가", Good);
+pub const TIAN_YI_FEI_GONG: PatternInfo = pat(
+    "tian_yi_fei_gong",
+    "天乙飛宮",
+    "Tian Yi Flying Palace",
+    "천을비궁",
+    Bad,
+);
+pub const TIAN_YI_FU_GONG: PatternInfo = pat(
+    "tian_yi_fu_gong",
+    "天乙伏宮",
+    "Tian Yi Hidden Palace",
+    "천을복궁",
+    Bad,
+);
 pub const NIAN_GE: PatternInfo = pat("nian_ge", "年格", "Year Obstruction", "년격", Bad);
 pub const YUE_GE: PatternInfo = pat("yue_ge", "月格", "Month Obstruction", "월격", Bad);
 pub const RI_GE: PatternInfo = pat("ri_ge", "日格", "Day Obstruction", "일격", Bad);

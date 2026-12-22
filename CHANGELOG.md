@@ -7,6 +7,12 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+### Added
+
+- `eon-qimen` now detects the remaining four of the nine escapes
+  (`風遁`, `雲遁`, `龍遁`, `虎遁`), `三詐五假` (`真詐`/`重詐`/`休詐`,
+  `天假`/`地假`/`人假`/`神假`/`鬼假`), and `天乙飛宮`/`天乙伏宮`.
+
 ### Removed
 
 - Removed the heuristic Destiny Tier scoring layer (`eon tier` command,
