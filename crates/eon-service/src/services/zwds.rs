@@ -11,7 +11,8 @@ use crate::error::ServiceError;
 use chrono::Datelike;
 use eon_core::Gender;
 use eon_zwds::annual::calculate_liunian;
-use eon_zwds::{build_chart, ZwdsChart};
+use eon_zwds::chart::{build_chart_with_options, LeapMonthRule, ZwdsOptions};
+use eon_zwds::ZwdsChart;
 
 /// Natal chart plus the meta block shared by every ZWDS entry point.
 fn build_natal(input: &ZwdsAnalysisInput) -> Result<(ZwdsChart, AnalysisMeta), ServiceError> {
@@ -34,7 +35,15 @@ fn build_natal(input: &ZwdsAnalysisInput) -> Result<(ZwdsChart, AnalysisMeta), S
     zwds_birth.hour = sh;
     zwds_birth.minute = smin;
 
-    let chart = build_chart(&zwds_birth)
+    let options = ZwdsOptions {
+        leap_month_rule: if input.leap_month_split {
+            LeapMonthRule::SplitAtDay15
+        } else {
+            LeapMonthRule::KeepMonthNumber
+        },
+        late_zi_day_shift: input.late_zi_day_shift,
+    };
+    let chart = build_chart_with_options(&zwds_birth, options)
         .map_err(|e| ServiceError::Zwds(format!("Failed to build ZWDS chart: {}", e)))?;
 
     let meta = AnalysisMeta {

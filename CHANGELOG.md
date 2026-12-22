@@ -9,6 +9,14 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Added
 
+- `eon-zwds` cross-check oracle against `iztro` 2.7.1
+  (`scripts/gen_zwds_oracle.mjs`,
+  `crates/eon-zwds/tests/fixtures/iztro_oracle.json`,
+  `crates/eon-zwds/tests/iztro_oracle.rs`), verifying all 12 palaces and 14
+  major stars across bureaus, leap-month rules, and late-Zi shift (including
+  documented KST vs CST New Moon boundaries).
+- Exposed `ZwdsOptions` (`--leap-month-split`, `--late-zi-day-shift`) in
+  `ZwdsAnalysisInput`, `eon zwds`, and the `eon_zwds` MCP tool.
 - `eon-zwds` now offers opt-in school options via `ZwdsOptions` and
   `build_chart_with_options` (`LeapMonthRule::SplitAtDay15` and
   `late_zi_day_shift`), plus `calculate_liuyue_from_doujun` for anchoring 流月 on

@@ -15,6 +15,14 @@ pub struct ZwdsCommand {
     #[arg(long)]
     pub target_year: Option<i32>,
 
+    /// Advance leap-month days 16..=30 to the following lunar month (15-day split school)
+    #[arg(long)]
+    pub leap_month_split: bool,
+
+    /// Shift late-Zi (23:00–23:59) births to the next solar day before lunar conversion
+    #[arg(long)]
+    pub late_zi_day_shift: bool,
+
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
     pub format: EngineFormat,
@@ -23,7 +31,9 @@ pub struct ZwdsCommand {
 pub fn execute(cmd: &ZwdsCommand) -> Result<Rendered> {
     let input = cmd.birth.to_analysis_input()?;
     let is_male = cmd.birth.is_male()?;
-    let zwds_in = ZwdsAnalysisInput::new(input, is_male, cmd.target_year);
+    let mut zwds_in = ZwdsAnalysisInput::new(input, is_male, cmd.target_year);
+    zwds_in.leap_month_split = cmd.leap_month_split;
+    zwds_in.late_zi_day_shift = cmd.late_zi_day_shift;
     // Host boundary: without --target-year the current year is used.
     let res = facade::analyze_zwds_at(zwds_in, chrono::Utc::now())?;
 

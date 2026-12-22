@@ -179,6 +179,12 @@ pub struct ZwdsAnalysisInput {
     pub base: AnalysisInput,
     pub is_male: bool,
     pub target_year: Option<i32>,
+    /// When `true`, leap-month days 16..=30 advance to the following lunar month.
+    #[serde(default)]
+    pub leap_month_split: bool,
+    /// When `true`, late-Zi (23:00–23:59) births shift to the next solar day before lunar conversion.
+    #[serde(default)]
+    pub late_zi_day_shift: bool,
 }
 
 impl ZwdsAnalysisInput {
@@ -187,6 +193,8 @@ impl ZwdsAnalysisInput {
             base,
             is_male,
             target_year,
+            leap_month_split: false,
+            late_zi_day_shift: false,
         }
     }
 }

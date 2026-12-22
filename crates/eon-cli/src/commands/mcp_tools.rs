@@ -232,7 +232,14 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "eon_zwds",
             "Zi Wei Dou Shu (Purple Star): 12 palaces, stars, twelve-god groups (長生/博士/將前/歲前), four transformations, current decade and its 四化, annual palace, 小限, 斗君, 三方四正, destiny patterns.",
-            with(single(), vec![("target_year", json!({ "type": "integer", "description": "Year for the annual palace; default the current year" }))]),
+            with(
+                single(),
+                vec![
+                    ("target_year", json!({ "type": "integer", "description": "Year for the annual palace; default the current year" })),
+                    ("leap_month_split", json!({ "type": "boolean", "description": "Advance leap-month days 16..=30 to the next lunar month (15-day split school)" })),
+                    ("late_zi_day_shift", json!({ "type": "boolean", "description": "Shift late-Zi (23:00-23:59) births to the next solar day before lunar conversion" })),
+                ],
+            ),
             &["birth"],
         ),
         tool(
@@ -375,6 +382,8 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
             let cmd = ZwdsCommand {
                 birth: a.birth("", "m")?,
                 target_year: a.i32("target_year")?,
+                leap_month_split: a.bool("leap_month_split"),
+                late_zi_day_shift: a.bool("late_zi_day_shift"),
                 format,
             };
             render(super::zwds::execute(&cmd)?, format)
