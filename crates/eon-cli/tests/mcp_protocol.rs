@@ -716,7 +716,7 @@ fn null_arguments_mean_not_given_and_integral_numbers_are_integers() {
 
 /// Every rendering of the combined analysis for one birth: `analyze` (agent and markdown),
 /// `prompt`, and the MCP tool in both text formats.
-fn combined_outputs(birth: &str, lunar: bool) -> Vec<(&'static str, String)> {
+fn combined_outputs(birth: &str) -> Vec<(&'static str, String)> {
     let birth_flag = format!("--birth={birth}");
     let mut outputs = Vec::new();
     for (label, command) in [
@@ -726,18 +726,11 @@ fn combined_outputs(birth: &str, lunar: bool) -> Vec<(&'static str, String)> {
     ] {
         let mut cli = Command::new(env!("CARGO_BIN_EXE_eon"));
         cli.args(command).arg(&birth_flag);
-        if lunar {
-            cli.arg("--lunar");
-        }
         let out = cli.output().expect("run eon");
         assert!(out.status.success(), "{label}");
         outputs.push((label, String::from_utf8(out.stdout).unwrap()));
     }
-    let request = |format: &str| {
-        call(&format!(
-            r#"{{"birth":"{birth}","lunar":{lunar},"format":"{format}"}}"#
-        ))
-    };
+    let request = |format: &str| call(&format!(r#"{{"birth":"{birth}","format":"{format}"}}"#));
     let r = exchange(&[&request("agent"), &request("markdown")]);
     outputs.push(("mcp agent", text_of(&r[0]).to_string()));
     outputs.push(("mcp markdown", text_of(&r[1]).to_string()));
@@ -756,12 +749,13 @@ fn skipped_lines(output: &str) -> Vec<&str> {
 
 #[test]
 fn combined_text_outputs_name_a_failed_engine_with_its_reason() {
-    // Numerology only takes Gregorian dates, so it fails for a lunar birth.
-    for (label, text) in combined_outputs("1990-05-15 10:30", true) {
+    // The ephemeris does not reach the design moment of an 1880 birth, so only
+    // Human Design fails.
+    for (label, text) in combined_outputs("1880-05-15 10:30") {
         let lines = skipped_lines(&text);
         assert_eq!(lines.len(), 1, "{label}: {lines:?}");
         assert!(
-            lines[0].contains("Numerology") && lines[0].contains("Gregorian"),
+            lines[0].contains("Human Design") && lines[0].contains("outside coverage"),
             "{label}: {lines:?}"
         );
     }
@@ -769,7 +763,7 @@ fn combined_text_outputs_name_a_failed_engine_with_its_reason() {
 
 #[test]
 fn combined_text_outputs_say_nothing_when_every_engine_ran() {
-    for (label, text) in combined_outputs("1990-05-15 10:30", false) {
+    for (label, text) in combined_outputs("1990-05-15 10:30") {
         assert!(
             !text.to_lowercase().contains("engines not evaluated"),
             "{label}"
@@ -779,7 +773,7 @@ fn combined_text_outputs_say_nothing_when_every_engine_ran() {
 
 #[test]
 fn skipped_engines_agree_with_the_unknown_birth_time_banner() {
-    for (label, text) in combined_outputs("1990-05-15", false) {
+    for (label, text) in combined_outputs("1990-05-15") {
         assert!(
             text.to_lowercase().contains("birth time unknown"),
             "{label}"

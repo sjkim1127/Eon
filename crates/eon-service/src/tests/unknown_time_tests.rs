@@ -94,11 +94,11 @@ fn known_time_is_unaffected() {
 
 #[test]
 fn every_engine_without_a_result_is_reported_once() {
-    let mut lunar = AnalysisInput::new(1990, 5, 15, 10, 30, "Asia/Seoul", 37.5665, 126.978);
-    lunar.is_lunar = true;
+    // Numerology needs a positive year, so a BCE birth fails it whatever the birth time.
+    let bce = AnalysisInput::new(-500, 5, 15, 10, 30, "Asia/Seoul", 37.5665, 126.978);
 
     for unknown_time in [false, true] {
-        let input = lunar.clone().with_unknown_time(unknown_time);
+        let input = bce.clone().with_unknown_time(unknown_time);
         let omni = facade::analyze_all_synthesized(input, true, None).unwrap();
 
         let missing: Vec<&str> = [
@@ -124,7 +124,7 @@ fn every_engine_without_a_result_is_reported_once() {
         // The reason is the engine's own, not the birth-time text.
         let numerology = omni.skipped_engines.last().unwrap();
         assert!(
-            numerology.reason.contains("Gregorian"),
+            numerology.reason.contains("Birth year must be positive"),
             "{}",
             numerology.reason
         );

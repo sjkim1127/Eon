@@ -59,6 +59,9 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Changed
 
+- Numerology converts a lunar birth date (`--lunar`, `--leap`) to the Gregorian
+  date instead of rejecting it; `meta.inputTime` keeps the lunar date and
+  `meta.correctedTime` holds the converted one.
 - The `eon_human_design` MCP tool no longer advertises line fixation: the
   exaltation and detriment table is empty, so no chart carries it.
 - `eon-vedic` `KalaChakraDasha` (`prediction::kalachakra`) now implements the
