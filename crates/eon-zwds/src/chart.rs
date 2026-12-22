@@ -18,10 +18,59 @@ use crate::stars::place_all_stars;
 use crate::transformations::get_sihua_stars;
 use crate::types::{LunarBirthInfo, PalaceData, StarInPalace, ZwdsChart, ZwdsStar};
 
-/// Build `ZwdsChart` from `BirthInfo`.
+/// Leap-month handling rule used by different Zi Wei Dou Shu schools.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LeapMonthRule {
+    /// Use the lunar month number as-is (default Eon convention).
+    #[default]
+    KeepMonthNumber,
+    /// Days 1..=15 use the leap month's number; days 16..=30 advance to the following month.
+    SplitAtDay15,
+}
+
+/// Optional school-specific settings for [`build_chart_with_options`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ZwdsOptions {
+    pub leap_month_rule: LeapMonthRule,
+    /// When `true`, births at 23:00–23:59 (late Zi / 晚子時) advance to the next solar day
+    /// before lunar conversion.
+    pub late_zi_day_shift: bool,
+}
+
+/// Build `ZwdsChart` from `BirthInfo` using default school rules.
 pub fn build_chart(birth: &BirthInfo) -> Result<ZwdsChart, ZwdsError> {
-    // 1. Solar to lunar calendar conversion
-    let lunar = solar_to_lunar_birth(birth.year, birth.month, birth.day, birth.hour)?;
+    build_chart_with_options(birth, ZwdsOptions::default())
+}
+
+/// Build `ZwdsChart` from `BirthInfo` with explicit school options.
+pub fn build_chart_with_options(
+    birth: &BirthInfo,
+    options: ZwdsOptions,
+) -> Result<ZwdsChart, ZwdsError> {
+    // 1. Optional late-Zi (晚子時, 23:00–23:59) day shift before lunar conversion.
+    let (solar_year, solar_month, solar_day) = if options.late_zi_day_shift && birth.hour == 23 {
+        let date = chrono::NaiveDate::from_ymd_opt(birth.year, birth.month, birth.day).ok_or_else(
+            || ZwdsError::InvalidBirthDate(format!("{}-{}-{}", birth.year, birth.month, birth.day)),
+        )?;
+        let next = date
+            .succ_opt()
+            .ok_or_else(|| ZwdsError::InvalidBirthDate("Date overflow on late-Zi shift".into()))?;
+        use chrono::Datelike;
+        (next.year(), next.month(), next.day())
+    } else {
+        (birth.year, birth.month, birth.day)
+    };
+
+    // 2. Solar to lunar calendar conversion
+    let mut lunar = solar_to_lunar_birth(solar_year, solar_month, solar_day, birth.hour)?;
+
+    // 3. Optional leap-month 15-day split rule
+    if options.leap_month_rule == LeapMonthRule::SplitAtDay15
+        && lunar.is_leap_month
+        && lunar.day >= 16
+    {
+        lunar.month = (lunar.month % 12) + 1;
+    }
 
     build_chart_from_lunar(&lunar, birth)
 }

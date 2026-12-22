@@ -136,8 +136,10 @@ details, so the scores rank the palaces of one plate against each other and are 
 
 ## 8. Other School-Dependent Choices
 
-- Zi Wei Dou Shu: leap-month births use the lunar month number only; the 15-day rule (some schools move
-  days 16+ to the next month) and a late-Zi (晚子時) day shift are not applied.
+- Zi Wei Dou Shu: by default, leap-month births use the lunar month number only and late-Zi
+  (晚子時, 23:00–23:59) does not shift the day. Both school rules are available as opt-in fields on
+  `eon_zwds::chart::ZwdsOptions` via `build_chart_with_options` (`LeapMonthRule::SplitAtDay15`
+  advances days 16+ to the next month; `late_zi_day_shift` advances 23:00–23:59 to the next day).
 - Zi Wei Dou Shu palace names run counter-clockwise from 命宮 (命宮 in 子 puts 兄弟 in 亥, 夫妻 in 戌,
   ..., 父母 in 丑), whereas 大限 and the 十二神 run along the branch order for 陽男·陰女 (順行).
   (Earlier versions mirrored the palace names; 財帛 and 官祿 were swapped.)
@@ -153,8 +155,8 @@ details, so the scores rank the palaces of one plate against each other and are 
   The same nominal age now selects the current 大限 (previously the Gregorian year difference).
 - Zi Wei Dou Shu 斗君: start at the 太歲 (target-year branch) palace as month 1, count backwards to the
   lunar birth month, then forwards to the birth-hour branch (子 = 0). Leap months use their month number.
-  The engine does not re-anchor 流月 on the 斗君 (流月 still starts from the 流年 palace), which is the
-  other common school.
+  The engine does not re-anchor 流月 on the 斗君 by default (流月 starts from the 流年 palace);
+  `eon_zwds::monthly_daily::calculate_liuyue_from_doujun` provides the 斗君-anchored school option.
 - Zi Wei Dou Shu 大限四化 = the four transformations of the current 大限 palace stem, landing on the
   palaces that hold the transformed stars in the natal chart (`ZwdsChart::daxian_si_hua`).
 - Vedic D6 (Shashtamsa): odd signs start from the sign itself, even signs from the 6th sign from it.

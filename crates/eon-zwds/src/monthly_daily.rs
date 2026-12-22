@@ -44,6 +44,18 @@ pub fn calculate_liuyue(
     }
 }
 
+/// Calculate monthly luck (Liu Yue) anchored on the annual 斗君 palace (流月起斗君 school).
+///
+/// The palace starts at `dou_jun_palace_idx` for lunar month 1 and advances one palace per month;
+/// the month stem still follows the annual year stem via 五虎遁.
+pub fn calculate_liuyue_from_doujun(
+    dou_jun_palace_idx: PalaceIndex,
+    annual_stem: HeavenlyStem,
+    target_month: u32,
+) -> LiuYue {
+    calculate_liuyue(dou_jun_palace_idx, annual_stem, target_month)
+}
+
 /// Calculate daily luck (Liu Ri) for a target lunar day and its authentic 60-Ganzhi day stem.
 ///
 /// * `liuyue_palace_idx` - Target monthly palace index
