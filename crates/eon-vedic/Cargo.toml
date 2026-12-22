@@ -24,3 +24,7 @@ default = []
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "vedic"
+harness = false

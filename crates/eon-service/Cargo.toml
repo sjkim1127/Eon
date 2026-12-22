@@ -28,3 +28,7 @@ eon-data = { workspace = true }
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "service"
+harness = false

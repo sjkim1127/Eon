@@ -16,3 +16,7 @@ chrono = { workspace = true }
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "qimen"
+harness = false

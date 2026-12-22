@@ -22,3 +22,7 @@ default = []
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "astro"
+harness = false

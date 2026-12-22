@@ -25,3 +25,7 @@ default = []
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "zwds"
+harness = false
