@@ -11,11 +11,17 @@ use chrono::{DateTime, Utc};
 use eon_astro::{AstroEngine, AstroError};
 use serde::{Deserialize, Serialize};
 
+pub mod acg;
 pub mod classical;
 pub mod dignities;
+pub mod horary;
 pub mod techniques;
 pub mod timing;
 
+pub use acg::{
+    calculate_acg_map, find_acg_parans, gmst_degrees, horizon_longitudes, nearest_acg_lines,
+    AcgBodyLines, AcgLineKind, AcgMap, AcgParan, AcgProximity, GeoPoint,
+};
 pub use classical::{
     calculate_davison, calculate_firdaria, calculate_harmonic, current_firdaria,
     find_fixed_star_conjunctions, find_prenatal_eclipses, precess_longitude_from_j2000,
@@ -25,6 +31,10 @@ pub use classical::{
 pub use dignities::{
     calculate_extended_lots, calculate_full_essential_dignities, face_ruler, term_ruler,
     triplicity_rulers, FullEssentialDignity, TermSystem,
+};
+pub use horary::{
+    analyze_horary, calculate_solar_conditions, is_moon_void_of_course, HoraryAnalysis,
+    HoraryStricture, PerfectionKind, PlanetSolarCondition, SolarCondition,
 };
 pub use techniques::{
     calculate_antiscia, calculate_midpoints, calculate_mutual_receptions, AntisciaContact,

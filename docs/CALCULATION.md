@@ -221,3 +221,11 @@ All techniques are tropical and use the VSOP87 / ELP2000 positions of `eon-astro
   `n`-th harmonic charts, midpoint time/location Davison charts (antimeridian-safe), 75-year
   day/night Firdaria with 7-planet sub-periods, 22 Royal/Behenian fixed stars with IAU J2000.0
   precession, and backward search for prenatal solar/lunar eclipses.
+- **Horary Astrology (`eon_western::horary`)**: William Lilly considerations before judgment
+  (early/late Ascendant, Saturn in 1st/7th, Via Combusta, Void-of-Course Moon), solar conditions
+  (Cazimi 17′, Combust 8.5°, Under the Beams 17°), significator assignment, and perfection analysis
+  (Direct Application, Prohibition, Refranation, Translation of Light, Collection of Light, Mutual
+  Reception).
+- **Astrocartography / ACG (`eon_western::acg`)**: exact equatorial `(RA, Dec)` meridian (`MC`/`IC`)
+  and horizon (`ASC`/`DSC`) lines using Meeus Ch. 12 GMST, paran latitude crossings, and nearest-line
+  relocation proximity lookup.

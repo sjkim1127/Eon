@@ -9,6 +9,11 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Added
 
+- `eon-western` now includes traditional Horary astrology rules
+  (`eon_western::horary`: Lilly strictures, Void-of-Course Moon, solar
+  conditions, and perfection checks) and Astrocartography/ACG lines
+  (`eon_western::acg`: exact `MC`/`IC`/`ASC`/`DSC` curves via Meeus GMST,
+  parans, and relocation proximity lookup).
 - `eon-zwds` cross-check oracle against `iztro` 2.7.1
   (`scripts/gen_zwds_oracle.mjs`,
   `crates/eon-zwds/tests/fixtures/iztro_oracle.json`,
@@ -42,6 +47,15 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Changed
 
+- `eon-vedic` `KalaChakraDasha` (`prediction::kalachakra`) now implements the
+  canonical BPHS Ch. 46 12-pada Savya/Apasavya sequences (`100`/`85`/`83`/`86`
+  year Paramayush totals), Deha/Jeeva assignments, Gati jump classification
+  (Normal, Manduka, Markata, Simhavalokana), exact birth balance from the Moon's
+  pada position, and proportional Antardasha sub-periods.
+- `eon-vedic` Graha Yuddha (`analysis::strength`) tie-breaker now uses the
+  canonical *Sūrya Siddhānta* 7.13 disc diameters (*bimba*: Venus 60.0 >
+  Jupiter 52.5 > Mercury 45.0 > Saturn 37.5 > Mars 30.0) instead of the
+  previous approximate ordering.
 - Saju five-element and ten-god distribution (`analysis::balance`) now applies
   `RootConfig::saryeong_bonus` only to the currently commanding hidden stem
   (司令, from `SaryeongAnalysis`) in the month branch, matching `DeukJi` in
