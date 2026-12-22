@@ -666,6 +666,19 @@ pub fn calculate_arabian_parts(
     ]
 }
 
+/// The two ends of the nodal axis always oppose each other, which says nothing about a chart.
+fn is_node_axis(a: &str, b: &str) -> bool {
+    matches!(
+        (a, b),
+        ("True Node", "South Node") | ("South Node", "True Node")
+    )
+}
+
+/// The South Node is the mirror image of the True Node, so no figure rests on it.
+fn involves_south_node(aspect: &WesternAspectData) -> bool {
+    aspect.body_a_name == "South Node" || aspect.body_b_name == "South Node"
+}
+
 fn has_aspect_between(
     aspects: &[WesternAspectData],
     aspect_type: AspectType,
@@ -674,6 +687,7 @@ fn has_aspect_between(
 ) -> bool {
     aspects.iter().any(|asp| {
         asp.aspect_type == aspect_type
+            && !involves_south_node(asp)
             && ((asp.body_a_name == a && asp.body_b_name == b)
                 || (asp.body_a_name == b && asp.body_b_name == a))
     })
@@ -716,7 +730,7 @@ fn push_apex_patterns(
 ) {
     let name_index = |s: &str| names.iter().position(|&n| n == s);
     for a in aspects {
-        if a.aspect_type != base_type {
+        if a.aspect_type != base_type || involves_south_node(a) {
             continue;
         }
         let p1 = &a.body_a_name;
@@ -785,7 +799,7 @@ fn detect_aspect_patterns_slice(
         ),
     ] {
         for a in aspects {
-            if a.aspect_type != base_type {
+            if a.aspect_type != base_type || involves_south_node(a) {
                 continue;
             }
             let p1 = &a.body_a_name;
@@ -846,6 +860,9 @@ pub fn detect_aspect_patterns(
     }
 
     for a in aspects {
+        if involves_south_node(a) {
+            continue;
+        }
         let mask = match a.aspect_type {
             AspectType::Trine => &mut trine,
             AspectType::Square => &mut square,
@@ -1263,6 +1280,9 @@ pub fn calculate_western(
         for j in (i + 1)..aspect_bodies.len() {
             let (name_a, long_a, speed_a) = aspect_bodies[i];
             let (name_b, long_b, speed_b) = aspect_bodies[j];
+            if is_node_axis(name_a, name_b) {
+                continue;
+            }
 
             let signed_delta = (long_a - long_b + 540.0).rem_euclid(360.0) - 180.0;
             let angle = signed_delta.abs();
@@ -1562,6 +1582,9 @@ pub fn calculate_composite(
         for j in (i + 1)..comp_planets.len() {
             let p1 = &comp_planets[i];
             let p2 = &comp_planets[j];
+            if is_node_axis(&p1.name, &p2.name) {
+                continue;
+            }
             let diff = (p1.longitude - p2.longitude).abs();
             let angle = if diff > 180.0 { 360.0 - diff } else { diff };
 
@@ -1921,6 +1944,41 @@ mod tests {
                 "{t}: only {checked} South Node aspects checked"
             );
         }
+    }
+
+    /// The South Node mirrors the True Node: the axis is not an aspect of a
+    /// chart, and no figure may rest on the mirror image.
+    #[test]
+    fn node_axis_is_neither_an_aspect_nor_part_of_a_pattern() {
+        let axis = |a: &WesternAspectData| {
+            let mut names = [a.body_a_name.as_str(), a.body_b_name.as_str()];
+            names.sort_unstable();
+            names == ["South Node", "True Node"]
+        };
+        let on_south_node = |chart: &WesternResult| {
+            chart
+                .aspect_patterns
+                .iter()
+                .filter(|p| p.planets.iter().any(|n| n == "South Node"))
+                .map(|p| format!("{} {:?}", p.name, p.planets))
+                .collect::<Vec<_>>()
+        };
+        // Mercury and Pluto squared the nodal axis on this day, which made
+        // two T-Squares out of the node pair.
+        let t = "1990-05-15T01:30:00Z".parse().unwrap();
+        let natal = calculate_western(t, SN_LAT, SN_LON, 'P').unwrap();
+        let other = calculate_western(direct_node_instant(), SN_LAT, SN_LON, 'P').unwrap();
+        let composite = calculate_composite(&natal, &other).unwrap().composite_chart;
+
+        for (label, chart) in [("natal", &natal), ("composite", &composite)] {
+            assert!(!chart.aspects.iter().any(axis), "{label}");
+            assert_eq!(on_south_node(chart), Vec::<String>::new(), "{label}");
+        }
+        // Contacts of other bodies with the South Node are still listed.
+        assert!(natal
+            .aspects
+            .iter()
+            .any(|a| a.body_a_name == "South Node" || a.body_b_name == "South Node"));
     }
 
     #[test]

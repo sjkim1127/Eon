@@ -197,6 +197,10 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 - Western composite charts compute elements, modalities and dominants from the
   composite positions instead of copying the first chart, and keep the house
   cusps and MC in zodiacal order.
+- Western natal and composite charts no longer list the True Node opposite the
+  South Node, and no aspect pattern rests on the South Node, which had produced
+  T-Squares out of the node pair (fixtures entry `western-node-axis`). Contacts
+  of other bodies with the South Node are still listed.
 
 ### Build and CI
 
