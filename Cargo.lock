@@ -272,6 +272,7 @@ name = "eon-numerology"
 version = "2.3.0"
 dependencies = [
  "serde",
+ "serde_json",
 ]
 
 [[package]]

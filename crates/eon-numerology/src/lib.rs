@@ -146,6 +146,46 @@ pub struct NameLetter {
     pub value: u8,
 }
 
+/// One of the three Major Life Period Cycles (Formative, Productive, Harvest).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LifePeriodCycle {
+    pub stage: u8,
+    pub name: String,
+    /// Reduced birth month (stage 1), day (stage 2), or year (stage 3); master numbers kept.
+    pub number: u8,
+    pub start_age: u32,
+    pub end_age: u32,
+}
+
+/// Distribution of name letters across the four Pythagorean Planes of Expression.
+///
+/// Grouped by number value: Mental `{1, 8}` (`A, H, J, Q, S, Z`),
+/// Physical `{4, 5}` (`D, E, M, N, V, W`), Emotional `{2, 3, 6}` (`B, C, F, K, L, O, T, U, X`),
+/// and Intuitive `{7, 9}` (`G, I, P, R, Y`).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanesOfExpression {
+    pub physical: u32,
+    pub mental: u32,
+    pub emotional: u32,
+    pub intuitive: u32,
+    /// Plane(s) with the highest letter count (ties are all listed).
+    pub dominant: Vec<String>,
+}
+
+/// Bridge numbers showing the reduced single-digit gap between core numbers.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BridgeNumbers {
+    /// Reduced `|Life Path - Expression|` (needs a name).
+    pub life_path_expression: Option<u8>,
+    /// Reduced `|Soul Urge - Personality|` (needs a name with vowel and consonant).
+    pub soul_urge_personality: Option<u8>,
+    /// Reduced `|Life Path - Birthday|`.
+    pub life_path_birthday: u8,
+}
+
 /// Numbers that only depend on the letters of the name.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -162,6 +202,13 @@ pub struct NameInsights {
     pub capstone: NameLetter,
     /// Karmic Lessons: the numbers (1..=9, 1..=8 in Chaldean) that no letter of the name carries.
     pub missing_numbers: Vec<u8>,
+    /// Subconscious Self: how many distinct letter values appear in the name
+    /// (`9 - missing_numbers.len()` in Pythagorean, `8 - missing_numbers.len()` in Chaldean).
+    #[serde(default)]
+    pub subconscious_self: u8,
+    /// Distribution across Physical, Mental, Emotional, and Intuitive planes.
+    #[serde(default)]
+    pub planes: PlanesOfExpression,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -172,6 +219,12 @@ pub struct NumerologyResult {
     pub system: NumerologySystem,
     pub core: NumerologyCoreNumbers,
     pub pinnacles: Vec<PinnaclePeriod>,
+    /// The three Major Life Period Cycles (Formative, Productive, Harvest).
+    #[serde(default)]
+    pub life_period_cycles: Vec<LifePeriodCycle>,
+    /// Bridge numbers between core numerology values.
+    #[serde(default)]
+    pub bridges: BridgeNumbers,
     pub personal_year: u8,
     /// Personal Month for the target date (None when only a target year was given).
     #[serde(default)]
@@ -433,6 +486,47 @@ pub fn calculate_numerology_ext(
     let age2 = age1 + 9;
     let age3 = age2 + 9;
 
+    // 4b. 3 Major Life Period Cycles (Formative / Productive / Harvest)
+    let cycle2_end = age1 + 27;
+    let life_period_cycles = vec![
+        LifePeriodCycle {
+            stage: 1,
+            name: "Formative".to_string(),
+            number: reduce_number(month, true),
+            start_age: 0,
+            end_age: age1,
+        },
+        LifePeriodCycle {
+            stage: 2,
+            name: "Productive".to_string(),
+            number: reduce_number(day, true),
+            start_age: age1,
+            end_age: cycle2_end,
+        },
+        LifePeriodCycle {
+            stage: 3,
+            name: "Harvest".to_string(),
+            number: reduce_number(year, true),
+            start_age: cycle2_end,
+            end_age: 100,
+        },
+    ];
+
+    // 4c. Bridge Numbers (reduced single-digit differences)
+    let bridge = |a: u8, b: u8| {
+        let ba = reduce_number(a as u32, false);
+        let bb = reduce_number(b as u32, false);
+        ba.abs_diff(bb)
+    };
+    let bridges = BridgeNumbers {
+        life_path_expression: expression.map(|e| bridge(life_path, e)),
+        soul_urge_personality: match (soul_urge, personality) {
+            (Some(s), Some(p)) => Some(bridge(s, p)),
+            _ => None,
+        },
+        life_path_birthday: bridge(life_path, birthday),
+    };
+
     let pinnacles = vec![
         PinnaclePeriod {
             stage: 1,
@@ -583,6 +677,8 @@ pub fn calculate_numerology_ext(
             maturity,
         },
         pinnacles,
+        life_period_cycles,
+        bridges,
         personal_year,
         personal_month,
         personal_day,
@@ -620,9 +716,41 @@ fn name_insights(name: &str, system: NumerologySystem, counts: [u32; 9]) -> Opti
             .filter(|n| counts[*n as usize - 1] == max_count)
             .collect()
     };
-    let missing_numbers = (1..=system.max_letter_value())
+    let missing_numbers: Vec<u8> = (1..=system.max_letter_value())
         .filter(|n| counts[*n as usize - 1] == 0)
         .collect();
+    let subconscious_self = system
+        .max_letter_value()
+        .saturating_sub(missing_numbers.len() as u8);
+
+    let physical = counts[3] + counts[4]; // 4, 5
+    let mental = counts[0] + counts[7]; // 1, 8
+    let emotional = counts[1] + counts[2] + counts[5]; // 2, 3, 6
+    let intuitive = counts[6] + counts[8]; // 7, 9
+    let plane_pairs = [
+        ("Physical", physical),
+        ("Mental", mental),
+        ("Emotional", emotional),
+        ("Intuitive", intuitive),
+    ];
+    let max_plane = plane_pairs.iter().map(|(_, c)| *c).max().unwrap_or(0);
+    let dominant = if max_plane == 0 {
+        Vec::new()
+    } else {
+        plane_pairs
+            .iter()
+            .filter(|(_, c)| *c == max_plane)
+            .map(|(name, _)| (*name).to_string())
+            .collect()
+    };
+    let planes = PlanesOfExpression {
+        physical,
+        mental,
+        emotional,
+        intuitive,
+        dominant,
+    };
+
     let initials: u32 = words.iter().map(|w| w[0].1 as u32).sum();
     let (cl, cv) = first[0];
     let (pl, pv) = first[first.len() - 1];
@@ -640,6 +768,8 @@ fn name_insights(name: &str, system: NumerologySystem, counts: [u32; 9]) -> Opti
             value: pv,
         },
         missing_numbers,
+        subconscious_self,
+        planes,
     })
 }
 
