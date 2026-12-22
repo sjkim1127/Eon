@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 pub mod acg;
 pub mod classical;
 pub mod dignities;
+pub mod hellenistic;
 pub mod horary;
 pub mod techniques;
 pub mod timing;
@@ -31,6 +32,15 @@ pub use classical::{
 pub use dignities::{
     calculate_extended_lots, calculate_full_essential_dignities, face_ruler, term_ruler,
     triplicity_rulers, FullEssentialDignity, TermSystem,
+};
+pub use hellenistic::{
+    analyze_dispositors, calculate_almuten_figuris, calculate_declinations,
+    calculate_dodecatemoria, calculate_lunar_phase, calculate_zodiacal_releasing,
+    detect_chart_shape, find_next_ingress, find_next_lunation, find_next_station, planetary_hour,
+    weekday_sunday_zero, zr_sign_years, AlmutenFigurisResult, AlmutenScore, ChartShape,
+    ChartShapeAnalysis, DeclinationAnalysis, DeclinationAspect, DeclinationAspectKind,
+    DispositorAnalysis, DodecatemoriaPoint, IngressEvent, LunarPhaseInfo, LunarPhaseKind,
+    PlanetDeclination, PlanetaryHourInfo, StationEvent, StationKind, ZrPeriod,
 };
 pub use horary::{
     analyze_horary, calculate_solar_conditions, is_moon_void_of_course, HoraryAnalysis,
