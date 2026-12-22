@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["KalaChakraDasha","KalaChakraPeriod"]};
+window.SIDEBAR_ITEMS = {"enum":["KalaChakraGati"],"struct":["KalaChakraDasha","KalaChakraPeriod","KalaChakraResult","KalaChakraSubPeriod"]};

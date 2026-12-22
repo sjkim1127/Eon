@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["AcgLineKind"],"fn":["calculate_acg_map","find_acg_parans","gmst_degrees","horizon_longitudes","nearest_acg_lines"],"struct":["AcgBodyLines","AcgMap","AcgParan","AcgProximity","GeoPoint"]};
