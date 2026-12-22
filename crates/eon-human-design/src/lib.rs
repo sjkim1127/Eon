@@ -69,7 +69,7 @@ pub struct HdPlanetData {
     pub tone: u8,
     pub base: u8,
     /// Line exaltation / detriment of this activation (`db::get_line_fixation`); only set when
-    /// the table holds a planet for the line.
+    /// the table holds a planet for the line, which it currently does for none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fixation: Option<LineFixation>,
 }

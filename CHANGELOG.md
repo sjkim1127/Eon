@@ -59,6 +59,8 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Changed
 
+- The `eon_human_design` MCP tool no longer advertises line fixation: the
+  exaltation and detriment table is empty, so no chart carries it.
 - `eon-vedic` `KalaChakraDasha` (`prediction::kalachakra`) now implements the
   canonical BPHS Ch. 46 12-pada Savya/Apasavya sequences (`100`/`85`/`83`/`86`
   year Paramayush totals), Deha/Jeeva assignments, Gati jump classification

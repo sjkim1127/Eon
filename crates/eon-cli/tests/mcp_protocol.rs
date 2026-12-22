@@ -796,3 +796,27 @@ fn skipped_engines_agree_with_the_unknown_birth_time_banner() {
         assert_eq!(lines.len(), 5, "{label}: {lines:?}");
     }
 }
+
+/// `tools/list` must not promise line fixation while the table behind it is empty.
+#[test]
+fn line_fixation_is_advertised_only_when_the_table_has_data() {
+    let populated = (1..=64).any(|gate| {
+        (1..=6).any(|line| {
+            let entry = eon_human_design::db::get_line_fixation(gate, line);
+            entry.exaltation_planet.is_some() || entry.detriment_planet.is_some()
+        })
+    });
+    let r = exchange(&[r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#]);
+    let description = r[0]["result"]["tools"]
+        .as_array()
+        .expect("tools")
+        .iter()
+        .find(|t| t["name"] == "eon_human_design")
+        .and_then(|t| t["description"].as_str())
+        .expect("eon_human_design description");
+    assert_eq!(
+        description.contains("line fixation"),
+        populated,
+        "{description}"
+    );
+}
