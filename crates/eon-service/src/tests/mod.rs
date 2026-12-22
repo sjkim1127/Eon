@@ -1,12 +1,8 @@
 pub mod contract;
 #[cfg(test)]
-mod destiny_tier_omni_tests;
-#[cfg(test)]
 mod evaluation_instant;
 #[cfg(test)]
 mod exposure;
-#[cfg(test)]
-mod tuning;
 #[cfg(test)]
 mod unknown_time_tests;
 
@@ -86,11 +82,6 @@ mod tests {
             !vedic_res.gochara.transits.is_empty(),
             "Gochara transits should not be empty"
         );
-    }
-
-    #[test]
-    fn test_tier_consistency() {
-        // ... (existing test)
     }
 
     #[test]

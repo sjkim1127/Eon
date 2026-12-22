@@ -50,7 +50,7 @@ fn time_dependent_engines_refuse_without_birth_time() {
 }
 
 #[test]
-fn omni_analysis_reports_skipped_engines_and_renormalises_tier() {
+fn omni_analysis_reports_skipped_engines() {
     let omni = facade::analyze_all_synthesized(date_only(), true, Some("John Smith".into()))
         .expect("omni analysis must degrade gracefully");
 
@@ -63,7 +63,6 @@ fn omni_analysis_reports_skipped_engines_and_renormalises_tier() {
         omni.numerology.is_some(),
         "numerology does not need the birth time"
     );
-    assert!(omni.tier.vedic_result.is_none());
 
     let skipped: Vec<&str> = omni
         .skipped_engines
@@ -82,17 +81,6 @@ fn omni_analysis_reports_skipped_engines_and_renormalises_tier() {
             "{engine} should be reported as skipped"
         );
     }
-
-    let total_weight: f32 = omni.tier.detailed_components.iter().map(|c| c.weight).sum();
-    assert!(
-        (total_weight - 1.0).abs() < 1e-3,
-        "active weights must sum to 1.0"
-    );
-    assert!(omni
-        .tier
-        .detailed_components
-        .iter()
-        .all(|c| !c.key.starts_with("vedic_") || c.weight == 0.0));
 }
 
 #[test]

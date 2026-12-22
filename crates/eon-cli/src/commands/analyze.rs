@@ -38,7 +38,6 @@ pub fn run(cmd: AnalyzeCommand) -> Result<()> {
                 omni.human_design.as_ref(),
                 omni.qimen.as_ref(),
                 omni.numerology.as_ref(),
-                Some(&omni.tier),
                 Some(&omni.handbook),
             );
             println!("{}", text);
@@ -53,7 +52,6 @@ pub fn run(cmd: AnalyzeCommand) -> Result<()> {
                 omni.human_design.as_ref(),
                 omni.qimen.as_ref(),
                 omni.numerology.as_ref(),
-                Some(&omni.tier),
                 Some(&omni.handbook),
             );
             println!("{}", md);

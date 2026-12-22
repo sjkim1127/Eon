@@ -494,98 +494,6 @@ pub struct TransitAnalysisOutput {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TierGrade {
-    pub grade: String,
-    pub label: String,
-    pub desc: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DomainTier {
-    pub house: u8,
-    pub domain: String,
-    pub tier: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ScoreResult {
-    pub score: f32,
-    pub highlights: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DestinyComponent {
-    pub key: String,
-    pub label: String,
-    pub score: f32,
-    pub weight: f32,
-    pub reasons: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct QuantumSynergyItem {
-    pub title: String,
-    pub engines: Vec<String>,
-    pub score_delta: f32,
-    pub is_positive: bool,
-    pub description: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DomainRadarTier {
-    pub domain_key: String,
-    pub domain_name: String,
-    pub score: f32,
-    pub tier: String,
-    pub key_factors: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TemporalTierPoint {
-    pub age: u32,
-    pub score: f32,
-    pub tier_grade: String,
-    pub note: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TierResult {
-    pub natal_score: f32,
-    pub current_score: f32,
-    pub destiny_score: f32,
-    pub destiny_tier: TierGrade,
-    pub potential_score: f32,
-    pub potential_tier: TierGrade,
-    pub domain_tiers: Vec<DomainTier>,
-    pub saju_result: ScoreResult,
-    /// `None` when the birth time is unknown (Vedic requires the ascendant and Moon)
-    pub vedic_result: Option<ScoreResult>,
-    pub transit_result: ScoreResult,
-    pub strengths: Vec<String>,
-    pub weaknesses: Vec<String>,
-    pub growth_gap: f32,
-    pub risk_level: String,
-    pub profile: String,
-    pub version: String,
-    // --- Extended Tier Model Fields ---
-    pub destiny_raw_score: f32,
-    pub destiny_tier_score: f32,
-    pub detailed_components: Vec<DestinyComponent>,
-    pub tier_model_version: String,
-    pub quantum_synergies: Vec<QuantumSynergyItem>,
-    pub domain_radar: Vec<DomainRadarTier>,
-    pub tier_trajectory: Vec<TemporalTierPoint>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct AnalysisRequest {
     pub year: i32,
     pub month: u32,
@@ -642,28 +550,6 @@ pub struct TransitAnalysisRequest {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct DestinyTierRequest {
-    pub saju: SajuAnalysisOutput,
-    pub vedic: VedicAnalysisOutput,
-    pub transit: Option<TransitAnalysisOutput>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct OmniDestinyTierInput {
-    pub saju: SajuAnalysisOutput,
-    /// `None` when the birth time is unknown
-    pub vedic: Option<VedicAnalysisOutput>,
-    pub western: Option<WesternAnalysisOutput>,
-    pub zwds: Option<ZwdsAnalysisOutput>,
-    pub human_design: Option<HumanDesignAnalysisOutput>,
-    pub qimen: Option<QimenAnalysisOutput>,
-    pub numerology: Option<NumerologyAnalysisOutput>,
-    pub transit: Option<TransitAnalysisOutput>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct SymbolInterpretation {
     pub engine: String,
     pub symbol: String,
@@ -696,7 +582,6 @@ pub struct InterpretationHandbook {
 #[serde(rename_all = "camelCase")]
 pub struct SynthesizedOmniAnalysis {
     pub input: AnalysisInput,
-    pub tier: TierResult,
     pub saju: SajuAnalysisOutput,
     /// `None` when the birth time is unknown (Vedic requires the ascendant and Moon)
     pub vedic: Option<VedicAnalysisOutput>,

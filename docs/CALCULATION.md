@@ -51,7 +51,6 @@ When only a date is supplied (`AnalysisInput.unknown_time`, set by the CLI/MCP f
 - Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen and I Ching (HeLuo) need the ascendant, houses
   or an hour-based chart and return `BirthTimeRequired`; the omni analysis lists them in
   `skippedEngines`.
-- Tier 7.0 renormalises over the evaluated engines (see `docs/TIER.md`).
 
 ## 6a. Major Luck (大運) in Yearly Lookups
 

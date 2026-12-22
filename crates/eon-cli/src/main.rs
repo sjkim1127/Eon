@@ -12,15 +12,14 @@ use commands::*;
     author = "SJKim <sjkim1127@github.com>",
     version,
     about = "Eon: The Destiny Reversing Intelligence Engine (Native CLI & AI Agent Interface)",
-    long_about = "High-performance native CLI that analyzes destiny across 8 ancient & modern metaphysical systems:\n\
+    long_about = "High-performance native CLI that analyzes destiny across 7 ancient & modern metaphysical systems:\n\
                   - Saju (Four Pillars of Destiny)\n\
                   - Vedic Astrology (Jyotish)\n\
                   - Western Astrology\n\
                   - Zi Wei Dou Shu (Purple Star Astrology)\n\
                   - Human Design\n\
                   - QiMen DunJia\n\
-                  - Pythagorean Numerology\n\
-                  - Destiny Tier 7.0 (8-Engine Omni Synthesis)\n\n\
+                  - Pythagorean Numerology\n\n\
                   Built specifically for AI Agents, LLM Context Prompts, and Metaphysical Engineers."
 )]
 struct Cli {
@@ -30,7 +29,7 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
-    /// Comprehensive 8-engine destiny analysis (Saju + Vedic + Western + ZWDS + HD + QiMen + Numerology + Tier 7.0)
+    /// Comprehensive 7-engine destiny analysis (Saju + Vedic + Western + ZWDS + HD + QiMen + Numerology)
     Analyze(analyze::AnalyzeCommand),
 
     /// Generate an optimized LLM system prompt / context block for AI Agents
@@ -60,9 +59,6 @@ enum Commands {
     /// Pythagorean Numerology (5 Core Numbers, Pinnacles, Personal Year) analysis
     Numerology(numerology::NumerologyCommand),
 
-    /// Destiny Tier 7.0 (11 weighted components & 8D Quantum Synergies)
-    Tier(tier::TierCommand),
-
     /// Two-person compatibility: Saju, Vedic (Ashtakoota), Western (synastry/composite), Human Design
     Compat(compat::CompatCommand),
 
@@ -90,7 +86,6 @@ fn main() -> Result<()> {
         Commands::Qimen(cmd) => qimen::run(cmd),
         Commands::Iching(cmd) => iching::run(cmd),
         Commands::Numerology(cmd) => numerology::run(cmd),
-        Commands::Tier(cmd) => tier::run(cmd),
         Commands::Compat(cmd) => compat::run(cmd),
         Commands::Transit(cmd) => transit::run(cmd),
         Commands::Penta(cmd) => penta::run(cmd),

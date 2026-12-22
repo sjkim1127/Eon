@@ -10,12 +10,11 @@ pub fn format_markdown_report(
     hd: Option<&HumanDesignAnalysisOutput>,
     qimen: Option<&QimenAnalysisOutput>,
     num: Option<&NumerologyAnalysisOutput>,
-    tier: Option<&TierResult>,
     handbook: Option<&InterpretationHandbook>,
 ) -> String {
     let mut md = String::new();
 
-    md.push_str("# Eon: 8-Engine Destiny Intelligence Report\n\n");
+    md.push_str("# Eon: 7-Engine Destiny Intelligence Report\n\n");
     let loc_str = if let Some(ref c) = input.city {
         format!(
             "**Location**: {c} (Lat: {:.4}, Lon: {:.4})",
@@ -68,58 +67,6 @@ Major Luck start age assumes a noon birth.\n\n",
             loc_str,
             solar_str
         ));
-    }
-
-    if let Some(t) = tier {
-        md.push_str("## Omni Destiny Tier 7.0 Summary\n");
-        md.push_str("| Metric | Score / Grade |\n|---|---|\n");
-        md.push_str(&format!(
-            "| **Overall Destiny Tier** | **{}** ({:.1} pts) |\n",
-            t.destiny_tier.grade, t.destiny_tier_score
-        ));
-        md.push_str(&format!(
-            "| **Birth Chart Potential** | **{}** ({:.1} pts) |\n",
-            t.potential_tier.grade, t.potential_score
-        ));
-        md.push_str(&format!(
-            "| **Current Transit Score** | {:.1} pts |\n",
-            t.current_score
-        ));
-        md.push_str(&format!("| **Growth Gap** | {:+.1} pts |\n", t.growth_gap));
-        md.push_str(&format!(
-            "| **Risk / Stability Level** | {} |\n\n",
-            t.risk_level
-        ));
-
-        if !t.detailed_components.is_empty() {
-            md.push_str("### 15 Detailed Component Weights\n");
-            md.push_str(
-                "| Component | Weight | Score | Primary Analysis Factor |\n|---|---|---|---|\n",
-            );
-            for c in &t.detailed_components {
-                let reason = c.reasons.first().cloned().unwrap_or_default();
-                md.push_str(&format!(
-                    "| {} | {:.0}% | {:.1} | {} |\n",
-                    c.label,
-                    c.weight * 100.0,
-                    c.score,
-                    reason
-                ));
-            }
-            md.push('\n');
-        }
-
-        if !t.quantum_synergies.is_empty() {
-            md.push_str("### 8D Quantum Cross Synergies\n");
-            for s in &t.quantum_synergies {
-                let badge = if s.score_delta >= 0.0 { "[+]" } else { "[-]" };
-                md.push_str(&format!(
-                    "- {} **{}** ({:+.0}pt): {}\n",
-                    badge, s.title, s.score_delta, s.description
-                ));
-            }
-            md.push('\n');
-        }
     }
 
     if let Some(s) = saju {

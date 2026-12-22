@@ -28,7 +28,6 @@ pub fn format_agent_context(
     hd: Option<&HumanDesignAnalysisOutput>,
     qimen: Option<&QimenAnalysisOutput>,
     num: Option<&NumerologyAnalysisOutput>,
-    tier: Option<&TierResult>,
     handbook: Option<&InterpretationHandbook>,
 ) -> String {
     let mut out = String::new();
@@ -88,47 +87,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         ));
     }
 
-    // 1. Omni Destiny Tier 7.0
-    if let Some(t) = tier {
-        out.push_str("## 1. Omni Destiny Tier 7.0\n");
-        out.push_str(&format!(
-            "- **Overall Destiny Tier**: **{}** (Birth Chart Raw: {:.1}pt / Total Score: {:.1}pt / Potential: **{}** {:.1}pt)\n",
-            t.destiny_tier.grade, t.destiny_raw_score, t.destiny_tier_score, t.potential_tier.grade, t.potential_score
-        ));
-        out.push_str(&format!(
-            "- **Profile Type**: {} | **Growth Gap**: {:+.1}pt\n",
-            t.profile, t.growth_gap
-        ));
-
-        if !t.quantum_synergies.is_empty() {
-            out.push_str("- **8D Quantum Cross Synergies (Cross-Engine Resonance)**:\n");
-            for s in &t.quantum_synergies {
-                let sign = if s.score_delta >= 0.0 { "+" } else { "" };
-                out.push_str(&format!(
-                    "  * [{}] {}{:.0}pt — {}\n",
-                    s.title, sign, s.score_delta, s.description
-                ));
-            }
-        }
-
-        if !t.strengths.is_empty() {
-            out.push_str(&format!(
-                "- **Key Strengths**: {}\n",
-                t.strengths.join(", ")
-            ));
-        }
-        if !t.weaknesses.is_empty() {
-            out.push_str(&format!(
-                "- **Key Vulnerabilities**: {}\n",
-                t.weaknesses.join(", ")
-            ));
-        }
-        out.push('\n');
-    }
-
-    // 2. Four Pillars of Destiny (Saju / BaZi)
+    // 1. Four Pillars of Destiny (Saju / BaZi)
     if let Some(s) = saju {
-        out.push_str("## 2. Four Pillars of Destiny (Saju / BaZi)\n");
+        out.push_str("## 1. Four Pillars of Destiny (Saju / BaZi)\n");
         let pillars = &s.report.pillars;
         let hour_str = match &pillars.hour {
             Some(h) => format!("{} ({:?}-{:?})", h, h.stem, h.branch),
@@ -158,9 +119,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         out.push('\n');
     }
 
-    // 3. Vedic Astrology (Jyotish)
+    // 2. Vedic Astrology (Jyotish)
     if let Some(v) = vedic {
-        out.push_str("## 3. Vedic Astrology (Jyotish)\n");
+        out.push_str("## 2. Vedic Astrology (Jyotish)\n");
         out.push_str(&format!(
             "- **Ascendant (Lagna)**: {}\n",
             v.chart.ascendant.describe()
@@ -184,9 +145,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         out.push('\n');
     }
 
-    // 4. Western Astrology
+    // 3. Western Astrology
     if let Some(w) = western {
-        out.push_str("## 4. Western Astrology\n");
+        out.push_str("## 3. Western Astrology\n");
         let sun = w.result.planets.iter().find(|p| p.name == "Sun");
         let moon = w.result.planets.iter().find(|p| p.name == "Moon");
         let asc = w.result.houses.first();
@@ -216,9 +177,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         out.push('\n');
     }
 
-    // 5. Zi Wei Dou Shu (Purple Star Astrology)
+    // 4. Zi Wei Dou Shu (Purple Star Astrology)
     if let Some(z) = zwds {
-        out.push_str("## 5. Zi Wei Dou Shu (Purple Star Astrology)\n");
+        out.push_str("## 4. Zi Wei Dou Shu (Purple Star Astrology)\n");
         let soul_palace = &z.chart.palaces[z.chart.soul_idx];
         let stars: Vec<String> = soul_palace
             .stars
@@ -280,9 +241,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         out.push('\n');
     }
 
-    // 6. Human Design
+    // 5. Human Design
     if let Some(h) = hd {
-        out.push_str("## 6. Human Design\n");
+        out.push_str("## 5. Human Design\n");
         out.push_str(&format!(
             "- **Type**: {} | **Profile**: {} | **Strategy**: {}\n",
             h.result.chart_type, h.result.profile, h.result.strategy
@@ -299,9 +260,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         out.push('\n');
     }
 
-    // 7. QiMen DunJia
+    // 6. QiMen DunJia
     if let Some(q) = qimen {
-        out.push_str("## 7. QiMen DunJia\n");
+        out.push_str("## 6. QiMen DunJia\n");
         out.push_str(&format!(
             "- **Structure (Ju)**: {} Ju {}\n",
             if q.report.pan.is_yin_ju {
@@ -320,9 +281,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         out.push('\n');
     }
 
-    // 8. Pythagorean Numerology
+    // 7. Pythagorean Numerology
     if let Some(n) = num {
-        out.push_str("## 8. Pythagorean Numerology\n");
+        out.push_str("## 7. Pythagorean Numerology\n");
         let core = &n.result.core;
         out.push_str(&format!(
             "- **Life Path Number**: **{}**{}\n",
@@ -353,9 +314,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         out.push('\n');
     }
 
-    // 9. Domain Interpretation Handbook & Archetypal Decoder
+    // 8. Domain Interpretation Handbook & Archetypal Decoder
     if let Some(hb) = handbook {
-        out.push_str("## 9. Domain Interpretation Handbook & Archetypal Decoder\n\n");
+        out.push_str("## 8. Domain Interpretation Handbook & Archetypal Decoder\n\n");
         out.push_str(&format!(
             "> **Archetypal Persona**: {}\n",
             hb.archetypal_persona
@@ -413,7 +374,7 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
     }
 
     out.push_str("---\n");
-    out.push_str("*Instructions for AI Agent: Ground your analysis strictly on the verified multi-disciplinary calculation data and the classical-to-modern decoders in Section 9. Interpret the detected symbols directly without hallucination, resolve engine nuances using the Cross-Engine Synthesis Guidelines, and deliver actionable counseling following the Tactical DOs & DON'Ts.*\n");
+    out.push_str("*Instructions for AI Agent: Ground your analysis strictly on the verified multi-disciplinary calculation data and the classical-to-modern decoders in Section 8. Interpret the detected symbols directly without hallucination, resolve engine nuances using the Cross-Engine Synthesis Guidelines, and deliver actionable counseling following the Tactical DOs & DON'Ts.*\n");
 
     out
 }

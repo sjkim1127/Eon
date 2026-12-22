@@ -123,7 +123,7 @@ pub fn run(_cmd: McpCommand) -> Result<()> {
                         "tools": [
                             {
                                 "name": "eon_analyze",
-                                "description": "Execute comprehensive 8-engine destiny analysis (Saju, Vedic, Western, ZWDS, Human Design, QiMen, Numerology, Destiny Tier 7.0).",
+                                "description": "Execute comprehensive 7-engine destiny analysis (Saju, Vedic, Western, ZWDS, Human Design, QiMen, Numerology).",
                                 "inputSchema": {
                                     "type": "object",
                                     "properties": {
@@ -264,7 +264,6 @@ pub fn run(_cmd: McpCommand) -> Result<()> {
                                             omni.human_design.as_ref(),
                                             omni.qimen.as_ref(),
                                             omni.numerology.as_ref(),
-                                            Some(&omni.tier),
                                             Some(&omni.handbook),
                                         )
                                     } else {
@@ -277,7 +276,6 @@ pub fn run(_cmd: McpCommand) -> Result<()> {
                                             omni.human_design.as_ref(),
                                             omni.qimen.as_ref(),
                                             omni.numerology.as_ref(),
-                                            Some(&omni.tier),
                                             Some(&omni.handbook),
                                         )
                                     };

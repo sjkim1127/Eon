@@ -7,7 +7,7 @@
 
 # Eon
 
-**Eon** is a high-performance, multi-dimensional destiny intelligence platform and metaphysical calculation engine written in 100% native Rust. It synthesizes 8 ancient and modern metaphysical systems through rigorous systems engineering, reproducible rule engines, and deterministic calculations.
+**Eon** is a high-performance, multi-dimensional destiny intelligence platform and metaphysical calculation engine written in 100% native Rust. It brings together 7 ancient and modern metaphysical systems through rigorous systems engineering, reproducible rule engines, and deterministic calculations.
 
 Engineered specifically for **Large Language Models (LLMs) and autonomous AI Agents**, Eon provides an ultra-fast native CLI (`eon`), formatted context prompt generators, and a stdio **Model Context Protocol (MCP)** server.
 
@@ -33,7 +33,7 @@ Engineered specifically for **Large Language Models (LLMs) and autonomous AI Age
 
 ## Key Capabilities
 
-- **8 Multi-Tradition Calculation Engines**:
+- **7 Multi-Tradition Calculation Engines**:
   1. **Saju (Four Pillars of Destiny / BaZi)**: Stems, Branches, Hidden Stems, Strength diagnostics, Gyeokguk, Yongshin, Daewun (10-year luck), Shinsal, and Five Elements throughput.
   2. **Vedic Astrology (Jyotish)**: Sidereal planetary positions, Varga charts (D1..D60), Shadbala, Ashtakavarga, Vimshottari Dasha, Sade Sati, and 100+ classical Yogas.
   3. **Western Astrology**: Tropical positions, Placidus & Whole Sign houses, major and minor aspects, Arabian parts, and complex aspect patterns (Grand Trine, T-Square, Yod, etc.).
@@ -41,8 +41,7 @@ Engineered specifically for **Large Language Models (LLMs) and autonomous AI Age
   5. **Human Design System**: Type, Profile, Inner Authority (incl. Lunar for Reflectors), 9 Energy Centers, 36 Channels with circuitry (Tribal / Individual / Collective and their sub-circuits), and 64 Gates.
   6. **QiMen DunJia**: Yin/Yang Dun 18 Ju formations, 9 Palaces, 8 Doors, 9 Stars, and 8 Deities with Value Chief and Envoy Door tracking.
   7. **Numerology (Pythagorean / Chaldean)**: Core Numbers (Life Path, Expression, Soul Urge, Personality, Birthday, Maturity), karmic debts (13/14/16/19), hidden passion, balance, cornerstone/capstone, missing numbers, 4 Pinnacle Cycles, and Personal Year / Month / Day vibrations.
-  8. **Omni Destiny Tier 7.0 Synthesis**: Multi-engine quantum cross-synergy matrix scoring potential, resilience, growth gap, and 11 weighted component factors.
-- **Ultra-Fast Native Performance**: Full 8-engine synthesis executes in **< 50 milliseconds**.
+- **Ultra-Fast Native Performance**: Full 7-engine analysis executes in **< 50 milliseconds**.
 - **Agent-First Output Formats**:
   - `agent`: High-density markdown prompt context optimized for LLM reasoning.
   - `json`: Fully typed, structured JSON serialization of DTO contracts.
@@ -83,7 +82,7 @@ eon-core (Shared Primitives, Birth Info, Locations)
 | Crate | Role | Description |
 |---|---|---|
 | [`crates/eon-cli`](file:///Users/sjkim1127/Eon/crates/eon-cli) | User & Agent Interface | High-performance CLI binary (`eon`), prompt generator, and JSON-RPC 2.0 MCP server. |
-| [`crates/eon-service`](file:///Users/sjkim1127/Eon/crates/eon-service) | Service Façade (SSOT) | Unified DTOs, constructors, and façade methods integrating all 8 engines. |
+| [`crates/eon-service`](file:///Users/sjkim1127/Eon/crates/eon-service) | Service Façade (SSOT) | Unified DTOs, constructors, and façade methods integrating all 7 engines. |
 | [`crates/eon-core`](file:///Users/sjkim1127/Eon/crates/eon-core) | Primitives | Core types (`HeavenlyStem`, `EarthlyBranch`, `BirthInfo`, timezone, coordinates). |
 | [`crates/eon-data`](file:///Users/sjkim1127/Eon/crates/eon-data) | Calendar & Cache | Binary manseryuk data and lunar-solar conversion cache. |
 | [`crates/eon-astro`](file:///Users/sjkim1127/Eon/crates/eon-astro) | Astronomical Engine | Pure-Rust VSOP87 / ELP2000 (`xalen-ephem`, Apache-2.0) planetary and house calculations, 3100 BCE–5999 CE (Pluto 1885–2099, Chiron 1950–2050). |
@@ -117,8 +116,8 @@ eon --help
 
 ## CLI Command Reference
 
-### 1. Full 8-Engine Synthesis (`analyze`)
-Runs all 8 engines and calculates the Destiny Tier 7.0 synthesis matrix.
+### 1. Full 7-Engine Analysis (`analyze`)
+Runs all 7 engines together with the classical interpretation handbook.
 
 ```bash
 # High-density LLM Agent prompt context (default)
@@ -168,9 +167,6 @@ eon qimen --birth "1990-05-15 10:30" --gender m --at "2027-03-01 09:00" --questi
 # Numerology (Pythagorean by default; --system chaldean, --target-date for Personal Month/Day)
 eon numerology --birth "1990-05-15" --name "Sujin Kim" -f text
 eon numerology --birth "1990-05-15" --name "Sujin Kim" --system chaldean --target-date 2026-11-20 -f text
-
-# Destiny Tier 7.0 Synthesis
-eon tier --birth "1990-05-15 10:30" --gender m -f text
 ```
 
 ### 4. Options That Go Beyond The Natal Chart
@@ -263,14 +259,7 @@ Sample output snippet from `eon prompt`:
 
 > **Birth**: 1990-05-15 10:30 (Asia/Seoul) | Location: Busan (Lat: 35.1796, Lon: 129.0756) | True Solar Time: 1990-05-15 10:06 (-24m)
 
-## 1. Omni Destiny Tier 7.0
-- **Overall Destiny Tier**: **S** (Birth Chart Raw: 95.0pt / Total Score: 96.0pt / Potential: **A** 78.0pt)
-- **Profile Type**: growth | **Growth Gap**: +-18.0pt
-- **8D Quantum Cross Synergies (Cross-Engine Resonance)**:
-  * [Geometric Resonance (Western Aspects & ZWDS Formations)] +15pt — Western planetary aspect geometry resonates directly with Zi Wei Dou Shu primary palace formations.
-  * [Quantum Energy Alignment (Human Design Centers & QiMen 9 Palaces)] +14pt — Human Design defined center flows align with QiMen DunJia Nine Palaces auspicious door layouts.
-
-## 2. Four Pillars of Destiny (Saju / BaZi)
+## 1. Four Pillars of Destiny (Saju / BaZi)
 - **Four Pillars**: Year: 庚午 (Geng-Wu) | Month: 辛巳 (Xin-Si) | Day: 庚辰 (Geng-Chen) | Hour: 辛巳 (Xin-Si)
 - **Day Master Strength**: Strong (Score: 39.7)
 - **Structure & Yongshin**: Structure: PianGuan, Primary Yongshin: Water
@@ -298,7 +287,7 @@ Add Eon to your `claude_desktop_config.json`:
 ```
 
 ### Available MCP Tools
-- **`eon_analyze`**: all-engine synthesis plus Destiny Tier 7.0.
+- **`eon_analyze`**: all-engine synthesis across all 7 calculation engines.
   - Parameters:
     - `birth` (string, required): e.g. `"1990-05-15 10:30"`
     - `gender` (string, optional): `"m"` or `"f"` (default: `"m"`)

@@ -86,31 +86,6 @@ fn numerology_default_target_date_is_the_evaluation_date() {
 }
 
 #[test]
-fn tier_age_is_taken_at_the_evaluation_instant() {
-    let saju = facade::analyze_saju(SajuAnalysisInput::new(birth(), true, false, None)).unwrap();
-    let omni = |evaluation| {
-        facade::analyze_destiny_tier_omni_at(
-            OmniDestinyTierInput {
-                saju: saju.clone(),
-                vedic: None,
-                western: None,
-                zwds: None,
-                human_design: None,
-                qimen: None,
-                numerology: None,
-                transit: None,
-            },
-            evaluation,
-        )
-        .unwrap()
-    };
-    // Age 10 in 2000 and 70 in 2060.
-    assert_eq!(omni(utc(2000, 1, 1)).profile, "growth");
-    assert_eq!(omni(utc(2060, 1, 1)).profile, "stable");
-    assert_eq!(json(&omni(utc(2000, 1, 1))), json(&omni(utc(2000, 1, 1))));
-}
-
-#[test]
 fn synthesized_analysis_threads_the_evaluation_instant_everywhere() {
     let evaluation = utc(2030, 9, 28);
     let first = facade::analyze_all_synthesized_at(birth(), true, None, evaluation).unwrap();

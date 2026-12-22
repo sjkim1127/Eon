@@ -70,50 +70,6 @@ pub fn analyze_transit(input: TransitAnalysisInput) -> Result<TransitAnalysisOut
     crate::services::transit::analyze(input)
 }
 
-/// Destiny tier; without a transit the age reads the system clock.
-/// Use [`analyze_destiny_tier_at`] for a deterministic result.
-pub fn analyze_destiny_tier(
-    saju: SajuAnalysisOutput,
-    vedic: VedicAnalysisOutput,
-    transit: Option<TransitAnalysisOutput>,
-) -> Result<TierResult, ServiceError> {
-    analyze_destiny_tier_at(saju, vedic, transit, Utc::now())
-}
-
-/// Destiny tier; without a transit the age is taken at `evaluation_time`.
-pub fn analyze_destiny_tier_at(
-    saju: SajuAnalysisOutput,
-    vedic: VedicAnalysisOutput,
-    transit: Option<TransitAnalysisOutput>,
-    evaluation_time: DateTime<Utc>,
-) -> Result<TierResult, ServiceError> {
-    Ok(crate::services::tier::analyze_at(
-        saju,
-        Some(vedic),
-        transit,
-        evaluation_time,
-    ))
-}
-
-/// Omni destiny tier; without a transit the age reads the system clock.
-/// Use [`analyze_destiny_tier_omni_at`] for a deterministic result.
-pub fn analyze_destiny_tier_omni(
-    input: crate::dto::OmniDestinyTierInput,
-) -> Result<TierResult, ServiceError> {
-    analyze_destiny_tier_omni_at(input, Utc::now())
-}
-
-/// Omni destiny tier; without a transit the age is taken at `evaluation_time`.
-pub fn analyze_destiny_tier_omni_at(
-    input: crate::dto::OmniDestinyTierInput,
-    evaluation_time: DateTime<Utc>,
-) -> Result<TierResult, ServiceError> {
-    Ok(crate::services::tier::analyze_omni_at(
-        input,
-        evaluation_time,
-    ))
-}
-
 /// All-engine synthesis evaluated at the system clock.
 /// Use [`analyze_all_synthesized_at`] for a deterministic result.
 pub fn analyze_all_synthesized(
@@ -126,7 +82,7 @@ pub fn analyze_all_synthesized(
 
 /// All-engine synthesis with every time-dependent part evaluated at
 /// `evaluation_time`: the Vedic dasha focus, gochara and solar return, the ZWDS
-/// annual palace, the numerology personal cycles and the tier age.
+/// annual palace and the numerology personal cycles.
 ///
 /// Pure: the same input and evaluation instant always give the same result.
 pub fn analyze_all_synthesized_at(
@@ -201,19 +157,6 @@ pub fn analyze_all_synthesized_at(
         Vec::new()
     };
 
-    let omni_input = OmniDestinyTierInput {
-        saju: saju.clone(),
-        vedic: vedic.clone(),
-        western: western_res.clone(),
-        zwds: zwds_res.clone(),
-        human_design: hd_res.clone(),
-        qimen: qimen_res.clone(),
-        numerology: num_res.clone(),
-        transit: None,
-    };
-
-    let tier = analyze_destiny_tier_omni_at(omni_input, evaluation_time)?;
-
     let handbook = crate::lexicon::build_handbook(
         &saju,
         vedic.as_ref(),
@@ -226,7 +169,6 @@ pub fn analyze_all_synthesized_at(
 
     Ok(SynthesizedOmniAnalysis {
         input,
-        tier,
         saju,
         vedic,
         western: western_res,

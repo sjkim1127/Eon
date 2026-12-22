@@ -14,13 +14,12 @@ Eon is a next-generation multi-dimensional destiny intelligence and metaphysical
 - **Human Design System**
 - **QiMen DunJia (Eight Gates & Nine Palaces)**
 - **Pythagorean Numerology**
-- **Destiny Tier 7.0 Synthesis** (15 weighted components & 8D Quantum Cross-Engine Matrix)
 
 All legacy web UI frontend code (Dioxus/React) has been decommissioned. Eon is now a **100% Native Rust CLI & Model Context Protocol (MCP) server (`crates/eon-cli`)** engineered specifically for direct invocation, interpretation, and synthesis by LLMs and autonomous AI agents.
 
 - **Primary Binary (CLI & MCP)**: `eon` (`crates/eon-cli`)
 - **Core Domain Façade & Contract**: `crates/eon-service` (Single Source of Truth / SSOT for all engine DTOs and calculations)
-- **8 Domain Analysis Engines**:
+- **7 Domain Analysis Engines**:
   1. Four Pillars of Destiny (`eon-saju`)
   2. Vedic Astrology (`eon-vedic`)
   3. Western Astrology (`eon-western`)
@@ -28,7 +27,6 @@ All legacy web UI frontend code (Dioxus/React) has been decommissioned. Eon is n
   5. Human Design (`eon-human-design`)
   6. QiMen DunJia (`eon-qimen`)
   7. Pythagorean Numerology (`eon-numerology`)
-  8. Omni Destiny Tier 7.0 Matrix (`eon-service::facade::analyze_destiny_tier_omni`)
 
 ---
 
@@ -63,7 +61,7 @@ Eon/
 │   ├── eon-qimen/               # QiMen DunJia (9 Palaces, 8 Doors, 9 Stars, 8 Deities)
 │   ├── eon-numerology/          # Pythagorean Numerology (Life Path, Expression, Soul Urge, Pinnacles)
 │   ├── eon-service/             # Unified façade and DTO contract boundary (SSOT)
-│   │   ├── src/dto.rs           # AnalysisInput, OmniDestinyTierInput, output structures
+│   │   ├── src/dto.rs           # AnalysisInput and engine output structures
 │   │   └── src/facade.rs        # analyze_saju, analyze_all_synthesized, etc.
 │   └── eon-bench/               # Unpublished in-process benchmark suite with correctness checksums
 │

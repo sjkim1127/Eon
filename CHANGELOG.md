@@ -7,6 +7,14 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+### Removed
+
+- Removed the heuristic Destiny Tier scoring layer (`eon tier` command,
+  `services::tier`, `facade::analyze_destiny_tier*`, `TierResult`,
+  `OmniDestinyTierInput`, `DestinyTierRequest`, `SynthesizedOmniAnalysis::tier`,
+  the `destiny_tier` example, and `docs/TIER.md`). Eon now exposes the 7
+  domain calculation engines directly without a composite tier score.
+
 ### Changed
 
 - Vedic Dasha now has a single implementation in `analysis::dasha`

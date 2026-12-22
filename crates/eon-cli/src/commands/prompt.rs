@@ -24,7 +24,7 @@ pub fn run(cmd: PromptCommand) -> Result<()> {
     let omni = facade::analyze_all_synthesized_at(input, is_male, name, chrono::Utc::now())?;
 
     if cmd.system {
-        println!("You are an expert Destiny Intelligence AI Counselor powered by the Eon 8-Engine Framework.");
+        println!("You are an expert Destiny Intelligence AI Counselor powered by the Eon 7-Engine Framework.");
         println!("Below is the verified multi-disciplinary astrological and metaphysical calculation context for the client.");
         println!("Synthesize these cross-engine insights to provide deep, actionable, compassionate, and precise counseling.\n");
     }
@@ -38,7 +38,6 @@ pub fn run(cmd: PromptCommand) -> Result<()> {
         omni.human_design.as_ref(),
         omni.qimen.as_ref(),
         omni.numerology.as_ref(),
-        Some(&omni.tier),
         Some(&omni.handbook),
     );
 

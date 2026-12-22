@@ -13,7 +13,6 @@ pub mod penta;
 pub mod prompt;
 pub mod qimen;
 pub mod saju;
-pub mod tier;
 pub mod transit;
 pub mod vedic;
 pub mod western;
