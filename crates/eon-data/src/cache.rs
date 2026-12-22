@@ -62,67 +62,43 @@ impl ManseryukCache {
             .partition_point(|(_, term_time)| *term_time <= time);
         if pos == 0 {
             // `time` is before all solar terms in `year` (e.g. in January before Lichun).
-            // Look up the last solar term of `year - 1` (Xiaohan or Dahan).
-            if let Some(prev_table) = self.years.get(&(year - 1)) {
-                let prev_pos = prev_table
-                    .terms
-                    .partition_point(|(_, term_time)| *term_time <= time);
-                if prev_pos > 0 {
-                    return Some(prev_table.terms[prev_pos - 1].0);
-                } else if let Some(last) = prev_table.terms.last() {
-                    return Some(last.0);
-                }
-            }
-            Some(table.terms.first().map_or(0, |(idx, _)| *idx))
+            // Look up the last solar term of `year - 1` (Xiaohan or Dahan); without that year in
+            // the cache the running term is unknown.
+            let prev_table = self.years.get(&(year - 1))?;
+            let prev_pos = prev_table
+                .terms
+                .partition_point(|(_, term_time)| *term_time <= time);
+            Some(prev_table.terms[prev_pos.checked_sub(1)?].0)
         } else {
             Some(table.terms[pos - 1].0)
         }
     }
 
-    /// Query corresponding lunar date for a given solar date
+    /// Query corresponding lunar date for a given solar date.
+    ///
+    /// `None` when the cache does not cover the whole lunar month: before the first cached month,
+    /// and from the last one on, whose end is unknown because the next new moon is not cached.
     pub fn get_lunar_date(&self, solar_date: chrono::NaiveDate) -> Option<(i32, u32, u32, bool)> {
         let year = solar_date.year();
-        // Current year and previous year data (lunar month 1 often starts in February).
-        let prev_months = self
-            .lunar_months
-            .get(&(year - 1))
-            .map(|v| v.as_slice())
-            .unwrap_or(&[]);
-        let curr_months = self
-            .lunar_months
-            .get(&year)
-            .map(|v| v.as_slice())
-            .unwrap_or(&[]);
+        let months_of = |y: i32| self.lunar_months.get(&y).map_or(&[][..], Vec::as_slice);
+        let curr_months = months_of(year);
 
-        // Each slice is sorted by new_moon_date; use binary search (partition_point) to find the
-        // latest record whose new_moon_date <= solar_date in each slice, then pick the most recent.
-        // This avoids allocating a combined Vec and runs in O(log n) per slice.
-        let prev_pos = prev_months.partition_point(|r| r.new_moon_date <= solar_date);
-        let curr_pos = curr_months.partition_point(|r| r.new_moon_date <= solar_date);
+        // Each slice holds the months starting in that solar year, sorted by new_moon_date; use
+        // binary search (partition_point) to find the latest one starting at or before
+        // `solar_date`. Early January still belongs to the last month of the previous year.
+        let pos = curr_months.partition_point(|r| r.new_moon_date <= solar_date);
+        let record = match pos.checked_sub(1) {
+            Some(i) => &curr_months[i],
+            None => months_of(year - 1).last()?,
+        };
+        let next = curr_months
+            .get(pos)
+            .or_else(|| months_of(year + 1).first())?;
 
-        let prev_best = if prev_pos > 0 {
-            Some(&prev_months[prev_pos - 1])
-        } else {
-            None
-        };
-        let curr_best = if curr_pos > 0 {
-            Some(&curr_months[curr_pos - 1])
-        } else {
-            None
-        };
-
-        let record = match (prev_best, curr_best) {
-            (Some(a), Some(b)) => {
-                if b.new_moon_date >= a.new_moon_date {
-                    b
-                } else {
-                    a
-                }
-            }
-            (Some(a), None) => a,
-            (None, Some(b)) => b,
-            (None, None) => return None,
-        };
+        // A longer span means that the month in between is missing from the cache.
+        if (next.new_moon_date - record.new_moon_date).num_days() > 30 {
+            return None;
+        }
 
         let day = (solar_date - record.new_moon_date).num_days() as u32 + 1;
         Some((record.lunar_year, record.lunar_month, day, record.is_leap))
@@ -173,5 +149,54 @@ mod tests {
                 idx
             );
         }
+    }
+
+    /// Every cached month must be as long as a lunar month: a longer span means a missing record.
+    #[test]
+    fn cached_lunar_months_are_contiguous() {
+        let mut records: Vec<_> = GlobalCache::get().lunar_months.values().flatten().collect();
+        records.sort_by_key(|r| r.new_moon_date);
+        for pair in records.windows(2) {
+            let days = (pair[1].new_moon_date - pair[0].new_moon_date).num_days();
+            assert!((29..=30).contains(&days), "{days} days at {:?}", pair[0]);
+        }
+    }
+
+    #[test]
+    fn lunar_lookup_needs_a_known_month_end() {
+        let d = |y, m, dd| chrono::NaiveDate::from_ymd_opt(y, m, dd).unwrap();
+        let record = |date, lunar_month| LunarMonthRecord {
+            new_moon_date: date,
+            lunar_year: 2020,
+            lunar_month,
+            is_leap: false,
+        };
+        let mut cache = ManseryukCache::default();
+        // Lunar months 1 and 2, then (month 3 missing) 4.
+        cache.lunar_months.insert(
+            2020,
+            vec![
+                record(d(2020, 1, 25), 1),
+                record(d(2020, 2, 24), 2),
+                record(d(2020, 4, 23), 4),
+            ],
+        );
+        assert_eq!(cache.get_lunar_date(d(2020, 1, 24)), None);
+        assert_eq!(
+            cache.get_lunar_date(d(2020, 2, 23)),
+            Some((2020, 1, 30, false))
+        );
+        // Followed by a hole: the length of the month is unknown.
+        assert_eq!(cache.get_lunar_date(d(2020, 3, 30)), None);
+        // Last cached month: its end is unknown.
+        assert_eq!(cache.get_lunar_date(d(2020, 4, 23)), None);
+        assert_eq!(cache.get_lunar_date(d(2021, 1, 10)), None);
+    }
+
+    /// The term running in early January 1950 began in 1949, which is not cached.
+    #[test]
+    fn term_index_before_the_first_cached_term_is_unknown() {
+        let time = Utc.with_ymd_and_hms(1950, 1, 3, 12, 0, 0).unwrap();
+        assert_eq!(GlobalCache::get().get_term_index_at(time), None);
     }
 }
