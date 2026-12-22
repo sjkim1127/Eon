@@ -823,17 +823,90 @@ impl StrengthEngine {
         score
     }
 
-    /// Get relative size/brightness for planetary war determination
-    /// Larger/brighter planets win when declinations are close
-    /// Order: Jupiter > Saturn > Mars > Venus > Mercury (approximate)
+    /// Classical planetary disc diameter (*bimba*, in yojanas) from *Sūrya Siddhānta* 7.13,
+    /// used as the Graha Yuddha tie-breaker when declinations are nearly equal (<= 0.1°).
+    /// Order: Venus (60.0) > Jupiter (52.5) > Mercury (45.0) > Saturn (37.5) > Mars (30.0).
     fn get_planet_relative_size(planet: VedicPlanet) -> f64 {
         match planet {
-            VedicPlanet::Jupiter => 5.0,
-            VedicPlanet::Saturn => 4.0,
-            VedicPlanet::Mars => 3.0,
-            VedicPlanet::Venus => 2.0,
-            VedicPlanet::Mercury => 1.0,
+            VedicPlanet::Venus => 60.0,
+            VedicPlanet::Jupiter => 52.5,
+            VedicPlanet::Mercury => 45.0,
+            VedicPlanet::Saturn => 37.5,
+            VedicPlanet::Mars => 30.0,
             _ => 0.0, // Should not happen (only war participants)
+        }
+    }
+}
+
+#[cfg(test)]
+mod graha_yuddha_tests {
+    use super::*;
+
+    fn pos_with(planet: VedicPlanet, sidereal_deg: f64, declination: f64) -> VedicPosition {
+        VedicPosition {
+            planet,
+            tropical_deg: sidereal_deg,
+            sidereal_deg,
+            nakshatra: 1,
+            pada: 1,
+            rasi: 1,
+            house_index: 1,
+            speed: 1.0,
+            is_retrograde: false,
+            is_combust: false,
+            declination,
+            hora_rasi: 1,
+            drekkana_rasi: 1,
+            chaturthamsha_rasi: 1,
+            panchamsa_rasi: 1,
+            saptamsa_rasi: 1,
+            ashtamsa_rasi: 1,
+            navamsa_rasi: 1,
+            dasamsa_rasi: 1,
+            shashtamsa_rasi: 1,
+            rudramsa_rasi: 1,
+            dwadasamsa_rasi: 1,
+            shodashamsa_rasi: 1,
+            vimsamsa_rasi: 1,
+            chaturvimshamsa_rasi: 1,
+            saptavimsamsa_rasi: 1,
+            trimsamsa_rasi: 1,
+            khavedamsa_rasi: 1,
+            akshavedamsa_rasi: 1,
+            shashtyamsa_rasi: 1,
+            navanavamsa_rasi: 1,
+            ashtottaramsa_rasi: 1,
+            dwadasdwadasamsa_rasi: 1,
+        }
+    }
+
+    #[test]
+    fn northern_declination_wins_when_separated() {
+        let mars = pos_with(VedicPlanet::Mars, 10.0, 5.5);
+        let venus = pos_with(VedicPlanet::Venus, 10.2, 5.0);
+        assert!(StrengthEngine::yuddha_pair_winner_is_first(&mars, &venus));
+    }
+
+    #[test]
+    fn surya_siddhanta_bimba_breaks_near_declination_ties() {
+        let order = [
+            VedicPlanet::Venus,
+            VedicPlanet::Jupiter,
+            VedicPlanet::Mercury,
+            VedicPlanet::Saturn,
+            VedicPlanet::Mars,
+        ];
+        for i in 0..order.len() {
+            for j in (i + 1)..order.len() {
+                let a = pos_with(order[i], 10.0, 5.00);
+                let b = pos_with(order[j], 10.2, 5.05);
+                assert!(
+                    StrengthEngine::yuddha_pair_winner_is_first(&a, &b),
+                    "{:?} must defeat {:?} by Surya Siddhanta 7.13 bimba order",
+                    order[i],
+                    order[j]
+                );
+            }
         }
     }
 }
