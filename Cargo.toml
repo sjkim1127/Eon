@@ -44,6 +44,7 @@ xalen-time = { version = "=0.7.0", default-features = false }
 vsop87 = { version = "=3.0.0", default-features = false }
 bincode = { version = "2", features = ["serde"] }
 clap = { version = "4.5", features = ["derive", "env"] }
+unicode-normalization = "0.1"
 
 eon-core = { path = "crates/eon-core", version = "=2.3.0" }
 eon-data = { path = "crates/eon-data", version = "=2.3.0" }

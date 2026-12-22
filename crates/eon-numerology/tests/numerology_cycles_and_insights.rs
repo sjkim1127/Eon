@@ -122,3 +122,52 @@ fn result_is_deterministic_and_roundtrips_json() {
         compare_numerology(&other, &a).total_score
     );
 }
+
+fn with_name(name: &str, system: NumerologySystem) -> NumerologyResult {
+    calculate_numerology_ext(1990, 5, 15, Some(name), TargetDate::year_only(2026), system)
+}
+
+fn assert_same_as(name: &str, plain: &str) {
+    for system in [NumerologySystem::Pythagorean, NumerologySystem::Chaldean] {
+        assert_eq!(
+            with_name(name, system),
+            with_name(plain, system),
+            "{name:?} must count like {plain:?} ({system})"
+        );
+    }
+}
+
+#[test]
+fn accented_letters_count_as_their_base_letter() {
+    // JOSE GARCIA: 1+6+1+5 + 7+1+9+3+9+1 = 43 -> 7; vowels O6 E5 A1 I9 A1 = 22.
+    let res = with_name("Jos\u{e9} Garc\u{ed}a", NumerologySystem::Pythagorean);
+    assert_eq!(res.core.expression, Some(7));
+    assert_eq!(res.core.soul_urge, Some(22));
+
+    assert_same_as("Jos\u{e9} Garc\u{ed}a", "Jose Garcia"); // precomposed
+    assert_same_as("Jose\u{301} Garci\u{301}a", "Jose Garcia"); // decomposed
+    assert_same_as("\u{c9}lodie \u{c5}str\u{f6}m", "Elodie Astrom"); // accented initials
+    assert_same_as("Nguy\u{1ec5}n", "Nguyen"); // two stacked marks
+}
+
+#[test]
+fn latin_letters_without_a_decomposition_are_transliterated() {
+    assert_same_as("S\u{f8}ren \u{d8}rsted", "Soren Orsted");
+    assert_same_as("\u{141}ukasz Paw\u{142}owski", "Lukasz Pawlowski");
+    assert_same_as("\u{110}or\u{111}e", "Dorde");
+    assert_same_as("Wei\u{df} WEI\u{1e9e}", "Weiss WEISS");
+    assert_same_as("\u{c6}gir L\u{e6}rke", "AEgir Laerke");
+    assert_same_as("\u{152}uvre C\u{153}ur", "OEuvre Coeur");
+    assert_same_as("\u{de}\u{f3}r Haf\u{fe}\u{f3}r", "THor Hafthor");
+    assert_same_as("Gu\u{f0}r\u{fa}n \u{d0}", "Gudrun D");
+    assert_same_as("I\u{15f}\u{131}k", "Isik");
+}
+
+#[test]
+fn non_latin_scripts_still_carry_no_letters() {
+    let res = with_name("\u{d64d}\u{ae38}\u{b3d9}", NumerologySystem::Pythagorean);
+    assert_eq!(res.core.expression, None);
+    assert_eq!(res.name_insights, None);
+    // Mixed input: only the Latin word counts.
+    assert_same_as("\u{d64d} Jos\u{e9}", "Jose");
+}
