@@ -1,14 +1,15 @@
-use anyhow::Result;
-use clap::Args;
+use anyhow::{anyhow, Result};
 use eon_service::facade;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 
+use super::mcp_tools::Args;
+use super::BirthArgs;
 use crate::format::agent::format_agent_context;
 use crate::format::markdown::format_markdown_report;
 
-#[derive(Args, Debug)]
+#[derive(clap::Args, Debug)]
 pub struct McpCommand {}
 
 #[derive(Deserialize)]
@@ -50,6 +51,33 @@ fn with_all_tools(mut list: Value) -> Value {
         tools.extend(crate::commands::mcp_tools::definitions());
     }
     list
+}
+
+/// Reads the `eon_analyze` arguments: the birth fields and the output format.
+fn analyze_arguments(args: &Value) -> Result<(BirthArgs, String)> {
+    let a = Args(args);
+    let format = a.raw_str("format")?.unwrap_or_else(|| "agent".to_string());
+    if !matches!(format.as_str(), "agent" | "json" | "markdown") {
+        return Err(anyhow!(
+            "Invalid format: '{format}'. Expected 'agent', 'json' or 'markdown'"
+        ));
+    }
+    // Read both spellings, so a wrong type is reported even when the other one wins.
+    let (timezone, tz) = (a.raw_str("timezone")?, a.raw_str("tz")?);
+    let birth = BirthArgs {
+        birth: a
+            .raw_str("birth")?
+            .ok_or_else(|| anyhow!("missing required argument 'birth'"))?,
+        gender: a.raw_str("gender")?.unwrap_or_else(|| "m".to_string()),
+        city: a.raw_str("city")?,
+        lat: a.lat("lat")?,
+        lon: a.lon("lon")?,
+        tz: timezone.or(tz),
+        lunar: a.bool("lunar")?,
+        leap: a.bool("leap")?,
+        name: a.raw_str("name")?,
+    };
+    Ok((birth, format))
 }
 
 pub fn run(_cmd: McpCommand) -> Result<()> {
@@ -129,7 +157,7 @@ pub fn run(_cmd: McpCommand) -> Result<()> {
                                     "properties": {
                                         "birth": {
                                             "type": "string",
-                                            "description": "Birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). A date alone ('1990-05-15') means the birth time is unknown: the Hour pillar and time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) are then not evaluated."
+                                            "description": "Birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A date alone ('1990-05-15') means the birth time is unknown: the Hour pillar and time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) are then not evaluated."
                                         },
                                         "gender": {
                                             "type": "string",
@@ -190,55 +218,14 @@ pub fn run(_cmd: McpCommand) -> Result<()> {
                 let args = params.get("arguments").cloned().unwrap_or(json!({}));
 
                 if tool_name == "eon_analyze" {
-                    let birth_str = args.get("birth").and_then(|v| v.as_str()).unwrap_or("");
-                    let gender_str = args.get("gender").and_then(|v| v.as_str()).unwrap_or("m");
-                    let name_str = args
-                        .get("name")
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.to_string());
-                    let format_str = args
-                        .get("format")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("agent");
-
-                    let city_str = args
-                        .get("city")
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.to_string());
-                    let lat_val = args.get("lat").and_then(|v| v.as_f64());
-                    let lon_val = args.get("lon").and_then(|v| v.as_f64());
-                    let tz_str = args
-                        .get("timezone")
-                        .or_else(|| args.get("tz"))
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.to_string());
-
-                    let lunar_val = args.get("lunar").and_then(|v| v.as_bool()).unwrap_or(false);
-                    let leap_val = args.get("leap").and_then(|v| v.as_bool()).unwrap_or(false);
-
-                    if !matches!(format_str, "agent" | "json" | "markdown") {
-                        let res = tool_error(
-                            req_id,
-                            format!(
-                                "Invalid format: '{}'. Expected 'agent', 'json' or 'markdown'",
-                                format_str
-                            ),
-                        );
-                        writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                        stdout.flush()?;
-                        continue;
-                    }
-
-                    let birth_args = crate::commands::BirthArgs {
-                        birth: birth_str.to_string(),
-                        gender: gender_str.to_string(),
-                        city: city_str,
-                        lat: lat_val,
-                        lon: lon_val,
-                        tz: tz_str,
-                        lunar: lunar_val,
-                        leap: leap_val,
-                        name: name_str,
+                    let (birth_args, format_str) = match analyze_arguments(&args) {
+                        Ok(parsed) => parsed,
+                        Err(e) => {
+                            let res = tool_error(req_id, format!("Invalid arguments: {e}"));
+                            writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
+                            stdout.flush()?;
+                            continue;
+                        }
                     };
 
                     match birth_args.to_analysis_input() {
@@ -265,6 +252,7 @@ pub fn run(_cmd: McpCommand) -> Result<()> {
                                             omni.qimen.as_ref(),
                                             omni.numerology.as_ref(),
                                             Some(&omni.handbook),
+                                            &omni.skipped_engines,
                                         )
                                     } else {
                                         format_agent_context(
@@ -277,6 +265,7 @@ pub fn run(_cmd: McpCommand) -> Result<()> {
                                             omni.qimen.as_ref(),
                                             omni.numerology.as_ref(),
                                             Some(&omni.handbook),
+                                            &omni.skipped_engines,
                                         )
                                     };
 

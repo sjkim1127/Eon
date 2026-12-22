@@ -21,55 +21,110 @@ use super::zwds::ZwdsCommand;
 use super::{BirthArgs, EngineFormat, PartnerArgs, Rendered};
 
 /// Typed access to the `arguments` object of a `tools/call` request.
-struct Args<'a>(&'a Value);
+///
+/// An absent argument and JSON `null` both mean "not given". A value of the wrong JSON
+/// type or out of range is an error that names the argument; nothing is coerced.
+pub(super) struct Args<'a>(pub(super) &'a Value);
 
-impl Args<'_> {
-    fn str(&self, key: &str) -> Option<String> {
-        self.0
-            .get(key)
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_string)
+fn wrong_type(key: &str, expected: &str, got: &Value) -> anyhow::Error {
+    anyhow!("'{key}' must be {expected}, got {got}")
+}
+
+impl<'a> Args<'a> {
+    fn get(&self, key: &str) -> Result<Option<&'a Value>> {
+        match self.0 {
+            Value::Null => Ok(None),
+            Value::Object(map) => Ok(map.get(key).filter(|v| !v.is_null())),
+            other => Err(wrong_type("arguments", "an object", other)),
+        }
+    }
+
+    /// The string as sent, including an empty one.
+    pub(super) fn raw_str(&self, key: &str) -> Result<Option<String>> {
+        self.get(key)?
+            .map(|v| {
+                v.as_str()
+                    .map(str::to_string)
+                    .ok_or_else(|| wrong_type(key, "a string", v))
+            })
+            .transpose()
+    }
+
+    /// The trimmed string; a blank one counts as not given.
+    fn str(&self, key: &str) -> Result<Option<String>> {
+        Ok(self
+            .raw_str(key)?
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty()))
     }
 
     fn require(&self, key: &str) -> Result<String> {
-        self.str(key)
+        self.str(key)?
             .ok_or_else(|| anyhow!("missing required argument '{key}'"))
     }
 
-    fn bool(&self, key: &str) -> bool {
-        self.0.get(key).and_then(Value::as_bool).unwrap_or(false)
-    }
-
-    fn f64(&self, key: &str) -> Option<f64> {
-        self.0.get(key).and_then(Value::as_f64)
-    }
-
-    fn i32(&self, key: &str) -> Result<Option<i32>> {
-        match self.0.get(key).and_then(Value::as_i64) {
-            Some(v) => Ok(Some(
-                i32::try_from(v).map_err(|_| anyhow!("'{key}' is out of range"))?,
-            )),
-            None => Ok(None),
+    pub(super) fn bool(&self, key: &str) -> Result<bool> {
+        match self.get(key)? {
+            Some(v) => v
+                .as_bool()
+                .ok_or_else(|| wrong_type(key, "a boolean (true or false)", v)),
+            None => Ok(false),
         }
+    }
+
+    /// A number of degrees between `-limit` and `limit`.
+    fn degrees(&self, key: &str, limit: f64) -> Result<Option<f64>> {
+        self.get(key)?
+            .map(|v| {
+                v.as_f64()
+                    .filter(|x| (-limit..=limit).contains(x))
+                    .ok_or_else(|| {
+                        wrong_type(key, &format!("a number between -{limit} and {limit}"), v)
+                    })
+            })
+            .transpose()
+    }
+
+    pub(super) fn lat(&self, key: &str) -> Result<Option<f64>> {
+        self.degrees(key, 90.0)
+    }
+
+    pub(super) fn lon(&self, key: &str) -> Result<Option<f64>> {
+        self.degrees(key, 180.0)
+    }
+
+    /// An integer in `i32`. As in JSON Schema, `2027.0` is an integer and `2027.5` is not.
+    fn i32(&self, key: &str) -> Result<Option<i32>> {
+        self.get(key)?
+            .map(|v| {
+                let whole = |x: &f64| {
+                    x.fract() == 0.0 && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(x)
+                };
+                v.as_f64()
+                    .filter(whole)
+                    .map(|x| x as i32)
+                    .ok_or_else(|| wrong_type(key, "a 32-bit integer", v))
+            })
+            .transpose()
     }
 
     /// Birth fields of one person; `prefix` is "" or "partner_".
     fn birth(&self, prefix: &str, default_gender: &str) -> Result<BirthArgs> {
         let k = |name: &str| format!("{prefix}{name}");
+        // Read both spellings, so a wrong type is reported even when the other one wins.
+        let (timezone, tz) = (self.str(&k("timezone"))?, self.str(&k("tz"))?);
         Ok(BirthArgs {
             birth: self.require(&k("birth"))?,
             gender: self
-                .str(&k("gender"))
+                .str(&k("gender"))?
                 .unwrap_or_else(|| default_gender.to_string()),
-            city: self.str(&k("city")),
-            lat: self.f64(&k("lat")),
-            lon: self.f64(&k("lon")),
-            tz: self.str(&k("timezone")).or_else(|| self.str(&k("tz"))),
-            lunar: self.bool(&k("lunar")),
-            leap: self.bool(&k("leap")),
-            name: self.str(&k("name")),
+            city: self.str(&k("city"))?,
+            lat: self.lat(&k("lat"))?,
+            lon: self.lon(&k("lon"))?,
+            tz: timezone.or(tz),
+            lunar: self.bool(&k("lunar"))?,
+            leap: self.bool(&k("leap"))?,
+            name: self.str(&k("name"))?,
         })
     }
 
@@ -89,7 +144,7 @@ impl Args<'_> {
     }
 
     fn format(&self) -> Result<EngineFormat> {
-        match self.str("format").as_deref() {
+        match self.str("format")?.as_deref() {
             None | Some("text") => Ok(EngineFormat::Text),
             Some("json") => Ok(EngineFormat::Json),
             Some(other) => Err(anyhow!(
@@ -110,7 +165,7 @@ fn birth_props(prefix: &str, who: &str, with_name: bool) -> Map<String, Value> {
         "birth",
         json!({
             "type": "string",
-            "description": format!("{who} birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). A date alone means the birth time is unknown, which the time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) reject.")
+            "description": format!("{who} birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A date alone means the birth time is unknown, which the time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) reject.")
         }),
     );
     put(
@@ -316,8 +371,8 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
             let format = a.format()?;
             let cmd = SajuCommand {
                 birth: a.birth("", "m")?,
-                night_rat: a.bool("night_rat"),
-                eot: a.bool("eot"),
+                night_rat: a.bool("night_rat")?,
+                eot: a.bool("eot")?,
                 format,
             };
             render(super::saju::execute(&cmd)?, format)
@@ -326,8 +381,8 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
             let format = a.format()?;
             let cmd = TransitCommand {
                 birth: a.birth("", "m")?,
-                at: a.str("at"),
-                night_rat: a.bool("night_rat"),
+                at: a.str("at")?,
+                night_rat: a.bool("night_rat")?,
                 format,
             };
             render(super::transit::execute(&cmd)?, format)
@@ -336,9 +391,9 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
             let format = a.format()?;
             let cmd = VedicCommand {
                 birth: a.birth("", "m")?,
-                ayanamsa: a.str("ayanamsa"),
+                ayanamsa: a.str("ayanamsa")?,
                 target_year: a.i32("target_year")?,
-                year_type: a.str("year_type"),
+                year_type: a.str("year_type")?,
                 format,
             };
             render(super::vedic::execute(&cmd)?, format)
@@ -348,15 +403,15 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
             let cmd = WesternCommand {
                 birth: a.birth("", "m")?,
                 house_system: a
-                    .str("house_system")
+                    .str("house_system")?
                     .unwrap_or_else(|| "Placidus".to_string()),
-                progress_to: a.str("progress_to"),
-                transit_at: a.str("transit_at"),
-                solar_arc_to: a.str("solar_arc_to"),
-                profection_at: a.str("profection_at"),
+                progress_to: a.str("progress_to")?,
+                transit_at: a.str("transit_at")?,
+                solar_arc_to: a.str("solar_arc_to")?,
+                profection_at: a.str("profection_at")?,
                 solar_return: a.i32("solar_return")?,
-                lunar_return_after: a.str("lunar_return_after"),
-                return_city: a.str("return_city"),
+                lunar_return_after: a.str("lunar_return_after")?,
+                return_city: a.str("return_city")?,
                 format,
             };
             let chosen = [
@@ -382,15 +437,15 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
             let cmd = ZwdsCommand {
                 birth: a.birth("", "m")?,
                 target_year: a.i32("target_year")?,
-                leap_month_split: a.bool("leap_month_split"),
-                late_zi_day_shift: a.bool("late_zi_day_shift"),
+                leap_month_split: a.bool("leap_month_split")?,
+                late_zi_day_shift: a.bool("late_zi_day_shift")?,
                 format,
             };
             render(super::zwds::execute(&cmd)?, format)
         })(),
         "eon_human_design" => (|| {
             let format = a.format()?;
-            let return_type = match a.str("return").as_deref() {
+            let return_type = match a.str("return")?.as_deref() {
                 None => None,
                 Some("solar") => Some(HdReturn::Solar),
                 Some("saturn") => Some(HdReturn::Saturn),
@@ -403,7 +458,7 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
             };
             let cmd = HdCommand {
                 birth: a.birth("", "m")?,
-                transit_at: a.str("transit_at"),
+                transit_at: a.str("transit_at")?,
                 return_type,
                 year: a.i32("year")?,
                 format,
@@ -415,27 +470,27 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
         })(),
         "eon_human_design_penta" => (|| {
             let format = a.format()?;
-            let members = args
-                .get("members")
-                .and_then(Value::as_array)
-                .ok_or_else(|| anyhow!("missing required argument 'members'"))?
-                .iter()
-                .map(|v| {
-                    v.as_str()
-                        .map(str::to_string)
-                        .ok_or_else(|| anyhow!("'members' must be an array of strings"))
+            let members = a
+                .get("members")?
+                .ok_or_else(|| anyhow!("missing required argument 'members'"))?;
+            let members = members
+                .as_array()
+                .and_then(|list| {
+                    list.iter()
+                        .map(|v| v.as_str().map(str::to_string))
+                        .collect::<Option<Vec<_>>>()
                 })
-                .collect::<Result<Vec<_>>>()?;
+                .ok_or_else(|| wrong_type("members", "an array of strings", members))?;
             let cmd = PentaCommand {
                 members,
-                city: a.str("city"),
+                city: a.str("city")?,
                 format,
             };
             render(super::penta::execute(&cmd)?, format)
         })(),
         "eon_qimen" => (|| {
             let format = a.format()?;
-            let question = match a.str("question") {
+            let question = match a.str("question")? {
                 None => None,
                 Some(text) => Some(super::qimen::QuestionArg::parse(&text).ok_or_else(|| {
                     anyhow!("Invalid question '{text}'. Expected general, wealth, career, marriage, health, travel, lawsuit or study")
@@ -443,7 +498,7 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
             };
             let cmd = QimenCommand {
                 birth: a.birth("", "m")?,
-                at: a.str("at"),
+                at: a.str("at")?,
                 question,
                 format,
             };
@@ -451,13 +506,14 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
         })(),
         "eon_numerology" => (|| {
             let format = a.format()?;
-            let target_year = match a.i32("target_year")? {
-                Some(y) => {
-                    Some(u32::try_from(y).map_err(|_| anyhow!("'target_year' must be positive"))?)
-                }
-                None => None,
-            };
-            let system = match a.str("system").as_deref() {
+            let target_year =
+                match a.i32("target_year")? {
+                    Some(y) => Some(u32::try_from(y).ok().filter(|y| *y > 0).ok_or_else(|| {
+                        anyhow!("'target_year' must be a positive integer, got {y}")
+                    })?),
+                    None => None,
+                };
+            let system = match a.str("system")?.as_deref() {
                 None | Some("pythagorean") => NumerologySystemArg::Pythagorean,
                 Some("chaldean") => NumerologySystemArg::Chaldean,
                 Some(other) => {
@@ -466,7 +522,7 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
                     ))
                 }
             };
-            let target_date = a.str("target_date");
+            let target_date = a.str("target_date")?;
             let cmd = NumerologyCommand {
                 birth: a.birth("", "m")?,
                 // A target date wins over a bare target year (the CLI flags conflict).
@@ -491,7 +547,7 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
         })(),
         "eon_compatibility" => (|| {
             let format = a.format()?;
-            let system = match a.str("system").as_deref() {
+            let system = match a.str("system")?.as_deref() {
                 None | Some("all") => CompatSystem::All,
                 Some("saju") => CompatSystem::Saju,
                 Some("vedic") => CompatSystem::Vedic,
@@ -510,7 +566,7 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
                 partner: a.partner()?,
                 system,
                 house_system: a
-                    .str("house_system")
+                    .str("house_system")?
                     .unwrap_or_else(|| "Placidus".to_string()),
                 format,
             };

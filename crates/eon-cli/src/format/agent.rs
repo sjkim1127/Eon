@@ -1,3 +1,4 @@
+use super::skipped_engines_note;
 use eon_service::dto::*;
 
 fn zodiac_sign_name(idx: usize) -> &'static str {
@@ -29,6 +30,7 @@ pub fn format_agent_context(
     qimen: Option<&QimenAnalysisOutput>,
     num: Option<&NumerologyAnalysisOutput>,
     handbook: Option<&InterpretationHandbook>,
+    skipped_engines: &[SkippedEngine],
 ) -> String {
     let mut out = String::new();
 
@@ -86,6 +88,11 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
             solar_correction_str,
         ));
     }
+
+    out.push_str(&skipped_engines_note(
+        "ENGINES NOT EVALUATED (no data below; do not infer their results):",
+        skipped_engines,
+    ));
 
     // 1. Four Pillars of Destiny (Saju / BaZi)
     if let Some(s) = saju {
