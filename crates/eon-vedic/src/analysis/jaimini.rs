@@ -268,8 +268,8 @@ impl JaiminiEngine {
             let birth_time = chart.panchanga.current_time;
             let diff_mins = birth_time.signed_duration_since(sunrise).num_minutes() as f64;
 
-            // Bhava Lagna (BL): 1 Rasi (30 deg) per 24 mins (1 Ghati)
-            let bl_long = (sun.sidereal_deg + diff_mins * (30.0 / 24.0)) % 360.0;
+            // Bhava Lagna (BL): 1 Rasi (30 deg) per 120 mins (5 Ghati)
+            let bl_long = (sun.sidereal_deg + diff_mins * (30.0 / 120.0)) % 360.0;
             results.push(SpecialLagna {
                 name: "Bhava Lagna (BL)".to_string(),
                 longitude: bl_long,
@@ -284,8 +284,8 @@ impl JaiminiEngine {
                 rasi: (hl_long / 30.0).floor() as u8 + 1,
             });
 
-            // Ghati Lagna (GL): Rate of 1.25 signs per Ghati (24 mins)
-            let gl_long = (sun.sidereal_deg + diff_mins * 1.5625) % 360.0;
+            // Ghati Lagna (GL): 1 Rasi (30 deg) per 24 mins (1 Ghati)
+            let gl_long = (sun.sidereal_deg + diff_mins * (30.0 / 24.0)) % 360.0;
             results.push(SpecialLagna {
                 name: "Ghati Lagna (GL)".to_string(),
                 longitude: gl_long,
@@ -736,5 +736,36 @@ mod tests {
         let padas = JaiminiEngine::calculate_arudha_padas(&chart);
         let l1_arudha = padas.iter().find(|p| p.house == 1).unwrap();
         assert_eq!(l1_arudha.rasi, 4);
+    }
+
+    /// BPHS: Bhava Lagna advances one sign per 5 ghatis, Hora Lagna one per 2.5 ghatis and
+    /// Ghati Lagna one per ghati (24 minutes), all starting from the Sun at sunrise.
+    #[test]
+    fn special_lagnas_advance_at_the_classical_rates() {
+        let sun = mock_position(VedicPlanet::Sun, 2, 10.0); // 40 degrees
+        let mut chart = mock_chart(vec![sun], 1);
+        let sunrise = Utc.with_ymd_and_hms(2000, 1, 1, 0, 0, 0).unwrap();
+        chart.panchanga.sunrise = sunrise;
+
+        // (ghatis since sunrise, signs advanced by BL, HL, GL)
+        for (ghatis, signs) in [
+            (0, [0.0, 0.0, 0.0]),
+            (5, [1.0, 2.0, 5.0]),
+            (50, [10.0, 20.0, 50.0]),
+        ] {
+            chart.panchanga.current_time = sunrise + Duration::minutes(24 * ghatis);
+            let lagnas = JaiminiEngine::calculate_special_lagnas(&chart);
+            assert_eq!(lagnas.len(), 3);
+            for (lagna, signs) in lagnas.iter().zip(signs) {
+                let expected = (40.0_f64 + signs * 30.0) % 360.0;
+                assert!(
+                    (lagna.longitude - expected).abs() < 1e-9,
+                    "{} after {ghatis} ghatis: {} instead of {expected}",
+                    lagna.name,
+                    lagna.longitude
+                );
+                assert_eq!(lagna.rasi, (expected / 30.0) as u8 + 1, "{}", lagna.name);
+            }
+        }
     }
 }
