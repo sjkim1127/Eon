@@ -1,13 +1,43 @@
 use crate::dto::CrossEngineSynthesisGuideline;
 
+/// What the evaluated engines contribute to the synthesis. `None` or `false` means the engine
+/// did not run or found nothing, and the text then does not speak for it.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SynthesisInput<'a> {
+    /// Saju day stem; Saju always runs.
+    pub day_master: &'a str,
+    /// Western Sun sign.
+    pub sun_sign: Option<&'a str>,
+    /// Human Design type.
+    pub hd_type: Option<&'a str>,
+    /// Numerology Life Path.
+    pub life_path: Option<u8>,
+    /// Numerology Personal Year.
+    pub personal_year: Option<u8>,
+    /// Vedic ran.
+    pub vedic: bool,
+    /// Vedic found a Dhana or Raja Yoga.
+    pub vedic_wealth_yoga: bool,
+    /// QiMen DunJia ran.
+    pub qimen: bool,
+    /// A Seven Killings structure or a T-Square.
+    pub is_intense: bool,
+    /// A BaZi wealth structure, or a Dhana or Raja Yoga.
+    pub has_wealth: bool,
+}
+
+/// "a", "a and b" or "a, b, and c".
+fn join_list(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
+        [only] => only.clone(),
+        [first, second] => format!("{first} and {second}"),
+        [head @ .., last] => format!("{}, and {last}", head.join(", ")),
+    }
+}
+
 pub fn generate_synthesis(
-    day_master_name: Option<&str>,
-    sun_sign_name: Option<&str>,
-    hd_type: Option<&str>,
-    numerology_lp: Option<u8>,
-    numerology_py: Option<u8>,
-    is_seven_killings_or_intense: bool,
-    has_wealth_yoga_or_structure: bool,
+    input: SynthesisInput<'_>,
 ) -> (
     String,
     String,
@@ -15,8 +45,19 @@ pub fn generate_synthesis(
     Vec<String>,
     Vec<String>,
 ) {
-    let dm_clean = day_master_name.unwrap_or("Unknown");
-    let sun_clean = sun_sign_name.unwrap_or("Unknown");
+    let SynthesisInput {
+        day_master: dm_clean,
+        sun_sign,
+        hd_type,
+        life_path: numerology_lp,
+        personal_year: numerology_py,
+        vedic,
+        vedic_wealth_yoga,
+        qimen,
+        is_intense,
+        has_wealth,
+    } = input;
+    let sun_clean = sun_sign.unwrap_or("Unknown");
     let hd_clean = hd_type.unwrap_or("Unknown");
 
     // 1. Archetypal Persona Determination
@@ -61,32 +102,59 @@ pub fn generate_synthesis(
         persona_title, dm_clean, sun_clean, hd_clean, lp_label
     );
 
-    // 2. Core Essence Summary
-    let (systems, type_and_lp) = match numerology_lp {
-        Some(lp) => (
-            "Human Design energetic mechanics, and Pythagorean numerological epicycles",
-            format!("Human Design '{hd_clean}' type, and Numerology Life Path '{lp}'"),
-        ),
-        None => (
-            "and Human Design energetic mechanics",
-            format!("and Human Design '{hd_clean}' type"),
-        ),
+    // 2. Core Essence Summary: only the systems that produced a result are named.
+    let mut systems = vec!["classical BaZi structural mechanics".to_string()];
+    let mut factors = vec![format!("Day Master '{dm_clean}'")];
+    if vedic {
+        systems.push("Vedic karmic yogas".to_string());
+    }
+    if let Some(sun) = sun_sign {
+        systems.push("Western planetary aspect geometry".to_string());
+        factors.push(format!("Western Sun '{sun}'"));
+    }
+    if let Some(chart_type) = hd_type {
+        systems.push("Human Design energetic mechanics".to_string());
+        factors.push(format!("Human Design '{chart_type}' type"));
+    }
+    if let Some(lp) = numerology_lp {
+        systems.push("Pythagorean numerological epicycles".to_string());
+        factors.push(format!("Numerology Life Path '{lp}'"));
+    }
+    let reading = if systems.len() > 1 {
+        format!(
+            "This chart displays remarkable multi-dimensional convergence across {}.",
+            join_list(&systems)
+        )
+    } else {
+        format!("This chart is read from {} alone.", join_list(&systems))
+    };
+    let verb = if factors.len() > 1 {
+        "harmonize"
+    } else {
+        "serves"
     };
     let core_essence_summary = format!(
-        "This chart displays remarkable multi-dimensional convergence across classical BaZi structural mechanics, Vedic karmic yogas, Western planetary aspect geometry, {}. The core energy of Day Master '{}', Western Sun '{}', {} harmonize to forge a sovereign leadership blueprint—one that releases immense real-world executive power when governing independent systems and executing without external subordination.",
-        systems, dm_clean, sun_clean, type_and_lp
+        "{reading} The core energy of {} {verb} to forge a sovereign leadership blueprint—one that releases immense real-world executive power when governing independent systems and executing without external subordination.",
+        join_list(&factors)
     );
 
     // 3. Cross-Engine Synthesis Guidelines
-    let career_drivers = if numerology_lp.is_some() {
-        "commanding structural momentum in BaZi, auspicious Vedic Dhana/Raja Yogas, and high-frequency numerological drive"
+    let mut drivers = vec!["commanding structural momentum in BaZi".to_string()];
+    if vedic_wealth_yoga {
+        drivers.push("auspicious Vedic Dhana/Raja Yogas".to_string());
+    }
+    if numerology_lp.is_some() {
+        drivers.push("high-frequency numerological drive".to_string());
+    }
+    let career_lead = if drivers.len() > 1 {
+        format!("The chart's {} amplify one another.", join_list(&drivers))
     } else {
-        "commanding structural momentum in BaZi and auspicious Vedic Dhana/Raja Yogas"
+        format!("The chart shows {}.", join_list(&drivers))
     };
-    let career_guideline = if has_wealth_yoga_or_structure {
+    let career_guideline = if has_wealth {
         CrossEngineSynthesisGuideline {
             domain: "Career & Wealth Architecture".to_string(),
-            combined_insight: format!("The chart's {career_drivers} amplify one another. This configuration explicitly promises major enterprise attainment by fusing proprietary intellectual assets with capital leverage beyond linear labor."),
+            combined_insight: format!("{career_lead} This configuration explicitly promises major enterprise attainment by fusing proprietary intellectual assets with capital leverage beyond linear labor."),
             strategic_action: "Look beyond temporary short-term ripples; build proprietary platforms and high-barrier intellectual property (IP) systems that generate compound enterprise value. Prioritize establishing clear governance frameworks that command elite talent and capital.".to_string(),
         }
     } else {
@@ -103,9 +171,14 @@ pub fn generate_synthesis(
         strategic_action: "Do not attempt to fix or recalibrate every person you encounter. Intervene only within spheres where you possess formal mandate, recognition, and invitation. Establishing clear mutual division of responsibilities (R&R) and psychological buffer zones preserves optimal collaborative synergy.".to_string(),
     };
 
+    let cycles = if qimen {
+        "QiMen DunJia spatial vectors and major life-cycle progressions"
+    } else {
+        "major life-cycle progressions"
+    };
     let (timing_insight, timing_action) = match numerology_py {
         Some(py_val) => (
-            format!("Currently aligned with Pythagorean Personal Year {py_val} vibration, intersecting with QiMen DunJia spatial vectors and major life-cycle progressions. Discerning between macro energetic ebbs and flows unlocks maximum strategic harvest with minimal resistance."),
+            format!("Currently aligned with Pythagorean Personal Year {py_val} vibration, intersecting with {cycles}. Discerning between macro energetic ebbs and flows unlocks maximum strategic harvest with minimal resistance."),
             match py_val {
                 1 | 8 => "A supreme window for bold sovereign initiatives, venture creation, or major capital deployment. Execute decisive strategic initiatives with uncompromising focus.".to_string(),
                 2 | 6 => "A period dedicated to strategic alliances, team cohesion, and internal governance hardening. Avoid head-on collisions; build defensive, collaborative coalitions.".to_string(),
@@ -131,7 +204,6 @@ pub fn generate_synthesis(
     // 4. Tactical DOs and DON'Ts
     let mut tactical_dos = vec![
         "Build and defend your sovereign niche and institutional governance system independently.".to_string(),
-        "Base pivotal strategic decisions on somatic intuition (gut/sacral response) and formal strategy invitation rather than mental pressure.".to_string(),
         "Monetize high-barrier intangible assets early: proprietary intellectual property, patents, specialized architecture, and brand equity.".to_string(),
         "Enforce mandatory solitary thinking and recharge blocks (Solo Buffer Time) in your weekly calendar to prevent cognitive and nervous depletion.".to_string(),
     ];
@@ -143,7 +215,15 @@ pub fn generate_synthesis(
         "Never execute irreversible capital bets or bind yourself to long-term contracts during moments of acute emotional volatility or haste.".to_string(),
     ];
 
-    if is_seven_killings_or_intense {
+    if hd_type.is_some() {
+        tactical_dos.insert(
+            1,
+            "Base pivotal strategic decisions on somatic intuition (gut/sacral response) and formal strategy invitation rather than mental pressure."
+                .to_string(),
+        );
+    }
+
+    if is_intense {
         tactical_dos.insert(
             0,
             "During high-pressure crisis inflection points, enforce a strict 48-hour strategic reflection buffer before reacting."
@@ -175,8 +255,13 @@ mod tests {
         py: Option<u8>,
         wealth: bool,
     ) -> (String, String, Vec<CrossEngineSynthesisGuideline>) {
-        let (persona, summary, guidelines, _, _) =
-            generate_synthesis(Some("Xin"), None, None, lp, py, false, wealth);
+        let (persona, summary, guidelines, _, _) = generate_synthesis(SynthesisInput {
+            day_master: "Xin",
+            life_path: lp,
+            personal_year: py,
+            has_wealth: wealth,
+            ..Default::default()
+        });
         (persona, summary, guidelines)
     }
 
@@ -218,6 +303,25 @@ mod tests {
         assert!(!insight.contains("numerolog"), "{insight}");
     }
 
+    /// Saju alone: a single system neither converges with another nor amplifies it.
+    #[test]
+    fn a_single_system_is_not_described_as_a_convergence() {
+        let (_, summary, guidelines) = synthesize(None, None, true);
+        assert!(
+            summary.starts_with(
+                "This chart is read from classical BaZi structural mechanics alone. The core energy of Day Master 'Xin' serves to forge"
+            ),
+            "{summary}"
+        );
+        assert!(
+            guidelines[0]
+                .combined_insight
+                .starts_with("The chart shows commanding structural momentum in BaZi. "),
+            "{}",
+            guidelines[0].combined_insight
+        );
+    }
+
     #[test]
     fn present_numerology_is_stated_and_used() {
         let (persona, summary, guidelines) = synthesize(Some(1), Some(4), true);
@@ -225,12 +329,14 @@ mod tests {
             persona,
             "The Sovereign Architect & Civilizational Pioneer [Day Master: Xin | Sun: Unknown | Type: Unknown | LP: 1]"
         );
-        assert!(summary.contains("Human Design energetic mechanics, and Pythagorean numerological epicycles. The core energy"));
-        assert!(summary.contains(
-            "Human Design 'Unknown' type, and Numerology Life Path '1' harmonize to forge"
+        assert!(summary.starts_with(
+            "This chart displays remarkable multi-dimensional convergence across classical BaZi structural mechanics and Pythagorean numerological epicycles. "
         ));
-        assert!(guidelines[0].combined_insight.contains(
-            "auspicious Vedic Dhana/Raja Yogas, and high-frequency numerological drive amplify"
+        assert!(
+            summary.contains("Day Master 'Xin' and Numerology Life Path '1' harmonize to forge")
+        );
+        assert!(guidelines[0].combined_insight.starts_with(
+            "The chart's commanding structural momentum in BaZi and high-frequency numerological drive amplify one another. "
         ));
         assert!(guidelines[2]
             .combined_insight

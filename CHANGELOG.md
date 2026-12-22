@@ -59,6 +59,8 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Changed
 
+- `eon_service::lexicon::synthesis::generate_synthesis` takes a `SynthesisInput`
+  that says which engines ran, in place of seven positional arguments.
 - Numerology converts a lunar birth date (`--lunar`, `--leap`) to the Gregorian
   date instead of rejecting it; `meta.inputTime` keeps the lunar date and
   `meta.correctedTime` holds the converted one.
@@ -177,6 +179,10 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   `eon prompt`, `eon_analyze`) name those engines.
 - The interpretation handbook no longer substitutes 1 for a missing numerology
   Life Path or Personal Year, which changed the persona and the timing advice.
+- The interpretation handbook names only the engines that produced a result,
+  claims Vedic Dhana/Raja Yogas only when one was found, and gives the Human
+  Design decision directive only with a Human Design chart. The agent output no
+  longer calls the decoder sources verified or lists sources of skipped engines.
 - CLI and MCP birth dates keep a leading minus as a negative astronomical year
   (`-0500` is 501 BCE) instead of dropping it; dates with empty or extra parts
   are errors.

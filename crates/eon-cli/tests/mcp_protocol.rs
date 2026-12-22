@@ -850,6 +850,16 @@ fn skipped_engines_agree_with_the_unknown_birth_time_banner() {
     }
 }
 
+/// The text around the decoders must not cite the sources of engines that did not run.
+#[test]
+fn combined_text_outputs_cite_no_source_of_a_skipped_engine() {
+    for (label, text) in combined_outputs("1990-05-15") {
+        for source in ["BPHS", "ZWDS Treatises", "QiMen Treatises", "Verified"] {
+            assert!(!text.contains(source), "{label}: {source} is cited");
+        }
+    }
+}
+
 /// `tools/list` must not promise line fixation while the table behind it is empty.
 #[test]
 fn line_fixation_is_advertised_only_when_the_table_has_data() {
