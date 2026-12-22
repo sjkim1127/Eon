@@ -183,6 +183,9 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 - MCP tools reject an argument of the wrong JSON type or out of range with an
   error that names it, instead of ignoring it (string coordinates silently
   produced a Seoul chart). `null` means the argument is not given.
+- MCP tools reject an argument name that their input schema does not list, which
+  was ignored (`latitude` for `lat` silently produced a Seoul chart). `tz` and
+  `partner_tz` stay accepted, and `eon_compatibility` now lists `partner_name`.
 - Lunar calendar: solar dates from 2051-01-13 to 2051-12-31 converted to invalid
   lunar days and 2051 lunar dates could not be converted back;
   `ManseryukCache::get_term_index_at` returns `None` before the first cached

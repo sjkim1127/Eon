@@ -642,7 +642,12 @@ fn wrongly_typed_or_out_of_range_arguments_are_named_in_a_tool_error() {
     let mut requests: Vec<String> = cases
         .iter()
         .map(|(tool, extra, _, _)| {
-            tool_call(tool, &format!(r#"{{"birth":"2004-11-27 22:00",{extra}}}"#))
+            // The Penta tool takes `members` instead of a birth.
+            let birth = match *tool {
+                "eon_human_design_penta" => "",
+                _ => r#""birth":"2004-11-27 22:00","#,
+            };
+            tool_call(tool, &format!("{{{birth}{extra}}}"))
         })
         .collect();
     requests.push(tool_call("eon_saju", r#"{"birth":20041127}"#));
@@ -672,6 +677,60 @@ fn wrongly_typed_or_out_of_range_arguments_are_named_in_a_tool_error() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// An ignored argument changes the result without notice: `latitude` for `lat` would cast the
+/// chart for the default place.
+#[test]
+fn unknown_argument_names_are_named_in_a_tool_error() {
+    let birth = r#""birth":"2004-11-27 22:00""#;
+    let r = exchange(&[
+        &tool_call(
+            "eon_western",
+            &format!(r#"{{{birth},"latitude":40.71,"longitude":-74.01}}"#),
+        ),
+        &call(&format!(r#"{{{birth},"latitude":40.71}}"#)),
+        &tool_call(
+            "eon_human_design_penta",
+            &format!(
+                r#"{{"members":["1990-05-15 10:30","1988-01-02 08:00","1995-09-30 21:15"],{birth}}}"#
+            ),
+        ),
+    ]);
+    assert_eq!(r.len(), 3);
+    for (resp, name) in r.iter().zip(["'latitude'", "'latitude'", "'birth'"]) {
+        assert!(resp.get("error").is_none(), "protocol error: {resp}");
+        assert_eq!(resp["result"]["isError"], true, "{resp}");
+        assert!(text_of(resp).contains(name), "{}", text_of(resp));
+    }
+    // Every unknown name is reported, with the names the tool does accept.
+    let text = text_of(&r[0]);
+    assert!(text.contains("'longitude'"), "{text}");
+    assert!(text.contains("lat, ") && text.contains("lon, "), "{text}");
+}
+
+#[test]
+fn timezone_aliases_and_the_partner_name_are_accepted() {
+    let r = exchange(&[
+        &tool_call(
+            "eon_compatibility",
+            r#"{"birth":"1990-05-15 10:30","tz":"UTC","partner_birth":"1994-04-04","partner_tz":"UTC","partner_name":"John Doe","system":"numerology"}"#,
+        ),
+        r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#,
+    ]);
+    assert!(r[0]["result"]["isError"].is_null(), "{}", text_of(&r[0]));
+    let compat = r[1]["result"]["tools"]
+        .as_array()
+        .expect("tools")
+        .iter()
+        .find(|t| t["name"] == "eon_compatibility")
+        .expect("eon_compatibility");
+    for name in ["name", "partner_name"] {
+        assert!(
+            compat["inputSchema"]["properties"][name].is_object(),
+            "{name} is not listed"
+        );
+    }
 }
 
 #[test]

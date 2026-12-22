@@ -154,6 +154,38 @@ impl<'a> Args<'a> {
     }
 }
 
+/// Fails on arguments that the input schema of `tool` does not list.
+///
+/// An ignored argument changes the result without notice: `latitude` for `lat` would cast the
+/// chart for the default place. `tz` is accepted wherever `timezone` is listed, and `null`
+/// still means "not given". Anything but an object is left to the argument readers.
+pub(super) fn reject_unknown_arguments(tool: &Value, args: &Value) -> Result<()> {
+    let listed = tool["inputSchema"]["properties"].as_object();
+    let (Some(listed), Some(given)) = (listed, args.as_object()) else {
+        return Ok(());
+    };
+    let accepted = |key: &str| {
+        listed.contains_key(key)
+            || key
+                .strip_suffix("tz")
+                .is_some_and(|prefix| listed.contains_key(&format!("{prefix}timezone")))
+    };
+    let unknown: Vec<String> = given
+        .iter()
+        .filter(|(key, value)| !value.is_null() && !accepted(key))
+        .map(|(key, _)| format!("'{key}'"))
+        .collect();
+    if unknown.is_empty() {
+        return Ok(());
+    }
+    let names: Vec<&str> = listed.keys().map(String::as_str).collect();
+    Err(anyhow!(
+        "unknown argument {}; this tool accepts {}",
+        unknown.join(", "),
+        names.join(", ")
+    ))
+}
+
 // ───────────────────────────── schema helpers ─────────────────────────────
 
 fn birth_props(prefix: &str, who: &str, with_name: bool) -> Map<String, Value> {
@@ -197,8 +229,8 @@ fn birth_props(prefix: &str, who: &str, with_name: bool) -> Map<String, Value> {
         json!({ "type": "string", "description": "IANA timezone, e.g. 'Asia/Seoul'" }),
     );
     if with_name {
-        m.insert(
-            "name".to_string(),
+        put(
+            "name",
             json!({ "type": "string", "description": "Latin-letter name (Numerology Expression/Soul Urge)" }),
         );
     }

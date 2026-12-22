@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 
-use super::mcp_tools::Args;
+use super::mcp_tools::{reject_unknown_arguments, Args};
 use super::BirthArgs;
 use crate::format::agent::format_agent_context;
 use crate::format::markdown::format_markdown_report;
@@ -45,12 +45,71 @@ fn tool_error(id: Value, message: String) -> JsonRpcResponse {
     }
 }
 
-/// Appends the per-engine tools to the `tools/list` result that already holds `eon_analyze`.
-fn with_all_tools(mut list: Value) -> Value {
-    if let Some(tools) = list.get_mut("tools").and_then(Value::as_array_mut) {
-        tools.extend(crate::commands::mcp_tools::definitions());
-    }
-    list
+/// The `tools/list` entry of the combined analysis; the per-engine entries are in `mcp_tools`.
+fn analyze_definition() -> Value {
+    json!({
+        "name": "eon_analyze",
+        "description": "Execute comprehensive 7-engine destiny analysis (Saju, Vedic, Western, ZWDS, Human Design, QiMen, Numerology).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "birth": {
+                    "type": "string",
+                    "description": "Birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A date alone ('1990-05-15') means the birth time is unknown: the Hour pillar and time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) are then not evaluated."
+                },
+                "gender": {
+                    "type": "string",
+                    "enum": ["m", "f"],
+                    "description": "Gender: 'm' for male, 'f' for female",
+                    "default": "m"
+                },
+                "lunar": {
+                    "type": "boolean",
+                    "description": "True if 'birth' is a lunar calendar date",
+                    "default": false
+                },
+                "leap": {
+                    "type": "boolean",
+                    "description": "True if the lunar birth month is a leap month (only with lunar=true)",
+                    "default": false
+                },
+                "city": {
+                    "type": "string",
+                    "description": "Birth city or region for automatic coordinate and timezone resolution (e.g. 'Seoul', 'Busan', 'Tokyo', 'New York', 'London', 'LA')"
+                },
+                "lat": {
+                    "type": "number",
+                    "description": "Optional latitude (-90.0 to 90.0)"
+                },
+                "lon": {
+                    "type": "number",
+                    "description": "Optional longitude (-180.0 to 180.0)"
+                },
+                "timezone": {
+                    "type": "string",
+                    "description": "Optional IANA timezone (e.g. 'Asia/Seoul', 'America/New_York', 'Europe/London')"
+                },
+                "name": {
+                    "type": "string",
+                    "description": "Optional English name for Numerology (e.g. 'John Doe')"
+                },
+                "format": {
+                    "type": "string",
+                    "enum": ["agent", "json", "markdown"],
+                    "description": "Output format: 'agent' for a compact LLM prompt context, 'markdown' for a report with tables, 'json' for the full structured data (very large)",
+                    "default": "agent"
+                }
+            },
+            "required": ["birth"]
+        }
+    })
+}
+
+/// Every tool of `tools/list`: `eon_analyze` first, then the per-engine tools.
+fn tool_definitions() -> Vec<Value> {
+    let mut tools = vec![analyze_definition()];
+    tools.extend(crate::commands::mcp_tools::definitions());
+    tools
 }
 
 /// Reads the `eon_analyze` arguments: the birth fields and the output format.
@@ -147,66 +206,7 @@ pub fn run(_cmd: McpCommand) -> Result<()> {
                 let res = JsonRpcResponse {
                     jsonrpc: "2.0",
                     id: req_id,
-                    result: Some(with_all_tools(json!({
-                        "tools": [
-                            {
-                                "name": "eon_analyze",
-                                "description": "Execute comprehensive 7-engine destiny analysis (Saju, Vedic, Western, ZWDS, Human Design, QiMen, Numerology).",
-                                "inputSchema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "birth": {
-                                            "type": "string",
-                                            "description": "Birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A date alone ('1990-05-15') means the birth time is unknown: the Hour pillar and time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) are then not evaluated."
-                                        },
-                                        "gender": {
-                                            "type": "string",
-                                            "enum": ["m", "f"],
-                                            "description": "Gender: 'm' for male, 'f' for female",
-                                            "default": "m"
-                                        },
-                                        "lunar": {
-                                            "type": "boolean",
-                                            "description": "True if 'birth' is a lunar calendar date",
-                                            "default": false
-                                        },
-                                        "leap": {
-                                            "type": "boolean",
-                                            "description": "True if the lunar birth month is a leap month (only with lunar=true)",
-                                            "default": false
-                                        },
-                                        "city": {
-                                            "type": "string",
-                                            "description": "Birth city or region for automatic coordinate and timezone resolution (e.g. 'Seoul', 'Busan', 'Tokyo', 'New York', 'London', 'LA')"
-                                        },
-                                        "lat": {
-                                            "type": "number",
-                                            "description": "Optional latitude (-90.0 to 90.0)"
-                                        },
-                                        "lon": {
-                                            "type": "number",
-                                            "description": "Optional longitude (-180.0 to 180.0)"
-                                        },
-                                        "timezone": {
-                                            "type": "string",
-                                            "description": "Optional IANA timezone (e.g. 'Asia/Seoul', 'America/New_York', 'Europe/London')"
-                                        },
-                                        "name": {
-                                            "type": "string",
-                                            "description": "Optional English name for Numerology (e.g. 'John Doe')"
-                                        },
-                                        "format": {
-                                            "type": "string",
-                                            "enum": ["agent", "json", "markdown"],
-                                            "description": "Output format: 'agent' for a compact LLM prompt context, 'markdown' for a report with tables, 'json' for the full structured data (very large)",
-                                            "default": "agent"
-                                        }
-                                    },
-                                    "required": ["birth"]
-                                }
-                            }
-                        ]
-                    }))),
+                    result: Some(json!({ "tools": tool_definitions() })),
                     error: None,
                 };
                 writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
@@ -216,6 +216,15 @@ pub fn run(_cmd: McpCommand) -> Result<()> {
                 let params = req.params.unwrap_or(Value::Null);
                 let tool_name = params.get("name").and_then(|v| v.as_str()).unwrap_or("");
                 let args = params.get("arguments").cloned().unwrap_or(json!({}));
+
+                if let Some(tool) = tool_definitions().iter().find(|t| t["name"] == tool_name) {
+                    if let Err(e) = reject_unknown_arguments(tool, &args) {
+                        let res = tool_error(req_id, format!("Invalid arguments: {e}"));
+                        writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
+                        stdout.flush()?;
+                        continue;
+                    }
+                }
 
                 if tool_name == "eon_analyze" {
                     let (birth_args, format_str) = match analyze_arguments(&args) {
