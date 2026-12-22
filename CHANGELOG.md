@@ -9,6 +9,13 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Added
 
+- `eon-zwds` now offers opt-in school options via `ZwdsOptions` and
+  `build_chart_with_options` (`LeapMonthRule::SplitAtDay15` and
+  `late_zi_day_shift`), plus `calculate_liuyue_from_doujun` for anchoring 流月 on
+  the annual 斗君 palace.
+- `eon-human-design` DreamRave (`dream_rave.rs`) now uses the canonical 15-gate,
+  6-channel matrix across Light Field (`1, 8, 20, 57, 62`), Demon Realm
+  (`19, 28, 38, 42, 53`), and Earth Plane (`5, 12, 15, 27, 50`).
 - `eon-numerology` now computes the three Major Life Period Cycles
   (`LifePeriodCycle`: Formative, Productive, Harvest), `PlanesOfExpression`
   (Physical, Mental, Emotional, Intuitive), `BridgeNumbers`, and

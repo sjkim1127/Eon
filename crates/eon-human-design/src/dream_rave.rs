@@ -31,12 +31,14 @@ pub fn calculate_dream_rave(
         all_waking_gates.insert(p.gate);
     }
 
+    // The 15 canonical DreamRave gates divided into three 5-gate programming realms:
+    // - Light Field (Personality):   1, 8, 20, 57, 62  (channels 1-8, 20-57; portal 62)
+    // - Demon Realm (Design):        19, 28, 38, 42, 53 (channels 28-38, 42-53; portal 19)
+    // - Earth Plane (Collective):    5, 12, 15, 27, 50  (channels 5-15, 27-50; portal 12)
     let dream_gates: HashSet<u8> = [
-        62, 20, 12, // Earth Plane
-        50, 57, 53, // Demon Realm
-        27, 42, 19, // Chaos
-        60, 38, 58, // Ocean
-        1, 2, 8, // Light Field (approx)
+        1, 8, 20, 57, 62, // Light Field
+        19, 28, 38, 42, 53, // Demon Realm
+        5, 12, 15, 27, 50, // Earth Plane
     ]
     .iter()
     .cloned()
@@ -47,15 +49,22 @@ pub fn calculate_dream_rave(
         .cloned()
         .collect();
 
-    let dream_channels = vec![(62, 20), (20, 12)];
+    let dream_channels = [
+        (1, 8, DreamCenter::LightField),
+        (20, 57, DreamCenter::LightField),
+        (28, 38, DreamCenter::DemonRealm),
+        (42, 53, DreamCenter::DemonRealm),
+        (5, 15, DreamCenter::EarthPlane),
+        (27, 50, DreamCenter::EarthPlane),
+    ];
 
     let mut defined_centers = HashSet::new();
     let mut active_channels = Vec::new();
 
-    for &(g1, g2) in &dream_channels {
+    for (g1, g2, center) in dream_channels {
         if active_dream_gates.contains(&g1) && active_dream_gates.contains(&g2) {
             active_channels.push((g1, g2));
-            defined_centers.insert(DreamCenter::EarthPlane);
+            defined_centers.insert(center);
         }
     }
 
