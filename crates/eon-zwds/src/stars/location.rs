@@ -78,16 +78,16 @@ pub fn place_month_stars(lunar_month: u32) -> Vec<(ZwdsStar, PalaceIndex)> {
     // (天姚): 丑(11)
     stars.push((ZwdsStar::TianYao, fix_index(11 + m - 1)));
 
-    // (解神): 1,2->申(6), 3,4->酉(7)...
-    let jieshen = fix_index(((lunar_month - 1) / 2) as i32 + 6);
+    // (解神): 1,2->申(6), 3,4->戌(8), two palaces on every two months.
+    let jieshen = fix_index(6 + 2 * ((lunar_month - 1) / 2) as i32);
     stars.push((ZwdsStar::JieShen, jieshen));
 
     // (陰煞): 1->寅(0), 2->子(10)...
     let yinsha = fix_index(-2 * (((lunar_month - 1) % 6) as i32));
     stars.push((ZwdsStar::YinSha, yinsha));
 
-    // (天月):
-    let tianyue_table = [8, 3, 2, 0, 5, 7, 6, 5, 9, 4, 0, 7];
+    // (天月): 戌 巳 辰 寅 未 卯 亥 未 寅 午 戌 寅 for months 1-12.
+    let tianyue_table = [8, 3, 2, 0, 5, 1, 9, 5, 0, 4, 8, 0];
     let tianyue = tianyue_table[(lunar_month as usize - 1) % 12];
     stars.push((ZwdsStar::TianYueStar, tianyue));
 
@@ -280,6 +280,37 @@ mod tests {
         assert_eq!(
             actual,
             ["寅卯辰巳午未申酉戌亥子丑", "辰巳午未申酉戌亥子丑寅卯"]
+        );
+    }
+
+    /// The branch `star` occupies for lunar birth months 1 through 12.
+    fn positions_by_month(star: ZwdsStar) -> String {
+        (1..=12)
+            .map(|month| {
+                let (_, palace) = place_month_stars(month)
+                    .into_iter()
+                    .find(|(placed, _)| *placed == star)
+                    .expect("star is placed");
+                PALACE_BRANCHES[palace]
+            })
+            .collect()
+    }
+
+    #[test]
+    fn jie_shen_moves_two_palaces_every_two_months() {
+        // 正二在申, 三四在戌, 五六在子, 七八在寅, 九十在辰, 十一十二在午.
+        assert_eq!(
+            positions_by_month(ZwdsStar::JieShen),
+            "申申戌戌子子寅寅辰辰午午"
+        );
+    }
+
+    #[test]
+    fn tian_yue_follows_the_month_verse() {
+        // 一犬二蛇三在龍, 四虎五羊六兔宮, 七豬八羊九在虎, 十馬冬犬臘寅中.
+        assert_eq!(
+            positions_by_month(ZwdsStar::TianYueStar),
+            "戌巳辰寅未卯亥未寅午戌寅"
         );
     }
 }

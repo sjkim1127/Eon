@@ -151,6 +151,9 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   matching classical BPHS rules.
 - `eon-zwds` counts the year branch from 子 when placing 紅鸞, 天喜, 龍池, 鳳閣,
   天哭, 天虛, 天才 and 天壽; all eight were two palaces off in every chart.
+- `eon-zwds` places 解神 two palaces on every two lunar months (months 3 to 12
+  were wrong) and 天月 by the classical month verse (months 6, 7, 9, 11 and 12
+  were wrong).
 - He Luo (`eon_saju::analysis::heluo`): the King Wen numbers of 需 (5) and 訟
   (6) were swapped, and 世/應 were wrong for 同人, 賁, 大畜, 升 and 渙.
 - Saju transit (`eon transit`): yearly and monthly luck follow the solar term in
