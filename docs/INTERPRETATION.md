@@ -33,3 +33,14 @@ Evaluates the emergence of Month Branch hidden stems into the Heavenly Stems:
 ## 3. Spiritual Stars & Auxiliary Influences
 
 The engine computes 20+ classical stars (Tianyi Noble, Munchang Noble, Kuigang, Hwagae, Yima, etc.), dynamically managed via the `spirit_markers.rs` module.
+
+## 4. School Conventions & Classical Sources
+
+Where traditional Saju schools disagree, `eon-saju` documents the convention it follows and locks it down with `crates/eon-saju/tests/fixtures/classical_cases.json`:
+
+- **Saryeong (人元司令分野)**: follows the 30-day table from 《子平眞詮評注》 (`支藏人元司令圖表`: 寅/巳/申/亥 7-7-16, 卯/酉/子 10-20, 午 10-9-11, 辰/未/戌/丑 9-3-18). Older 《淵海子平》/《三命通會》 editions differ on some day counts (e.g. 寅 5-5-20).
+- **Structure (格局)**: Ziping month-command projection (《子平眞詮》: main qi → middle qi → remnant qi, JianLu / YangIn priority, primary stem fallback when unprojected).
+- **Climate Balance (調候)**: inspired by 《窮通寶鑑》 (Fire for extreme winter, Water for extreme summer).
+- **Public-domain classical references**:
+  - 《子平眞詮》 / 《子平眞詮評注》 — Chinese Text Project (`ctext.org`) / Wikisource (`zh.wikisource.org`)
+  - 《三命通會》 / 《淵海子平》 / 《窮通寶鑑》 / 《滴天髓闡微》 — Wikisource / CText public-domain editions

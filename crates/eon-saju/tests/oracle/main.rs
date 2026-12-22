@@ -5,7 +5,11 @@
 //! - `lunar_oracle.json`: KASI-based `korean-lunar-calendar` tables.
 //! - `pillars_oracle.json`: `lunar_python` EightChar (four pillars).
 //! - `solar_terms_oracle.json`: Swiss Ephemeris (Moshier) solar-longitude crossings.
+//! - `eot_oracle.json`: Swiss Ephemeris `swe.time_equ` Equation of Time (minutes).
+//! - `classical_cases.json`: classical Saryeong / structure / yongshin spec table.
 
+mod classical_cases;
+mod eot_oracle;
 mod lunar_oracle;
 mod pillars_oracle;
 mod solar_terms_oracle;

@@ -20,25 +20,30 @@ Outputs under `crates/eon-saju/tests/fixtures/`:
 * `solar_terms_oracle.json` — the 24 solar-term instants per cycle year from
   Swiss Ephemeris (Moshier mode, `swe.solcross_ut` on the Sun's tropical
   longitude), covering 1901 through 2099.
+* `eot_oracle.json` — the solar Equation of Time (apparent minus mean solar
+  time, in minutes) from Swiss Ephemeris `swe.time_equ(jd) * 1440.0`,
+  covering 1901 through 2099 including extrema, zero-crossings, and leap days.
 
 Usage:
     python3 scripts/gen_saju_oracle.py
+    python3 scripts/gen_saju_oracle.py --eot-only
 """
 from __future__ import annotations
 
 import json
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import swisseph as swe
-from korean_lunar_calendar import KoreanLunarCalendar
-from lunar_python import Lunar, Solar
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "crates" / "eon-saju" / "tests" / "fixtures"
 
 
 def gen_lunar_oracle():
+    from korean_lunar_calendar import KoreanLunarCalendar
+
     # Modern Korean calendar era covered by Eon's embedded manseryuk cache
     # (1950-2050). Earlier dates in KASI's historical table follow earlier
     # Korean local-time conventions (pre-KST) and are not an apples-to-apples
@@ -96,6 +101,9 @@ def gen_lunar_oracle():
 
 
 def gen_pillars_oracle():
+    from korean_lunar_calendar import KoreanLunarCalendar
+    from lunar_python import Lunar, Solar
+
     cases = []
     years = [
         1901, 1925, 1950, 1965, 1975, 1988, 1995, 2000, 2010, 2015, 2020,
@@ -198,11 +206,38 @@ def gen_solar_terms_oracle():
     print(f"wrote {len(cases)} solar-term cases to {OUT}")
 
 
+def gen_eot_oracle():
+    years = [1901, 1925, 1950, 1975, 1988, 2000, 2024, 2026, 2050, 2080, 2099]
+    dates = [
+        (1, 15), (2, 11), (3, 15), (4, 15), (5, 14), (6, 13),
+        (7, 26), (9, 1), (10, 15), (11, 3), (12, 1), (12, 25),
+    ]
+    cases = []
+    for year in years:
+        year_dates = list(dates)
+        if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0):
+            year_dates.append((2, 29))
+        for month, day in sorted(year_dates):
+            jd = swe.julday(year, month, day, 12.0, swe.GREG_CAL)
+            eot_min = swe.time_equ(jd) * 1440.0
+            cases.append({
+                "utc": f"{year:04d}-{month:02d}-{day:02d}T12:00:00Z",
+                "eot_minutes": round(eot_min, 6),
+            })
+    OUT = FIXTURES / "eot_oracle.json"
+    OUT.write_text(json.dumps(cases, indent=2) + "\n")
+    print(f"wrote {len(cases)} EoT cases to {OUT}")
+
+
 def main():
     FIXTURES.mkdir(parents=True, exist_ok=True)
+    if "--eot-only" in sys.argv[1:]:
+        gen_eot_oracle()
+        return
     gen_lunar_oracle()
     gen_pillars_oracle()
     gen_solar_terms_oracle()
+    gen_eot_oracle()
 
 
 if __name__ == "__main__":

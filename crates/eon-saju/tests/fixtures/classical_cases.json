@@ -1,0 +1,311 @@
+{
+  "metadata": {
+    "description": "Classical Saju specification table separating Eight-Character rules (saryeong, structure, strength, yongshin) from calendar conversion.",
+    "default_school": "ziping-modern",
+    "saryeong_source": "子平眞詮評注 支藏人元司令圖表 (30-day cycle: 寅/巳/申/亥 7-7-16, 卯/酉/子 10-20, 午 10-9-11, 辰/未/戌/丑 9-3-18)",
+    "note": "Earlier 淵海子平 / 三命通會 editions vary on some day counts (e.g. 寅 5-5-20). Cases use school tags and optional *_any_of sets where classical schools disagree."
+  },
+  "saryeong_cases": [
+    { "branch": "Yin", "day": 1, "stem": "Wu", "part": "Remnant", "duration_days": 7 },
+    { "branch": "Yin", "day": 7, "stem": "Wu", "part": "Remnant", "duration_days": 7 },
+    { "branch": "Yin", "day": 8, "stem": "Bing", "part": "Middle", "duration_days": 7 },
+    { "branch": "Yin", "day": 14, "stem": "Bing", "part": "Middle", "duration_days": 7 },
+    { "branch": "Yin", "day": 15, "stem": "Jia", "part": "Main", "duration_days": 16 },
+    { "branch": "Yin", "day": 30, "stem": "Jia", "part": "Main", "duration_days": 16 },
+
+    { "branch": "Mao", "day": 1, "stem": "Jia", "part": "Remnant", "duration_days": 10 },
+    { "branch": "Mao", "day": 10, "stem": "Jia", "part": "Remnant", "duration_days": 10 },
+    { "branch": "Mao", "day": 11, "stem": "Yi", "part": "Main", "duration_days": 20 },
+    { "branch": "Mao", "day": 30, "stem": "Yi", "part": "Main", "duration_days": 20 },
+
+    { "branch": "Chen", "day": 1, "stem": "Yi", "part": "Remnant", "duration_days": 9 },
+    { "branch": "Chen", "day": 9, "stem": "Yi", "part": "Remnant", "duration_days": 9 },
+    { "branch": "Chen", "day": 10, "stem": "Gui", "part": "Middle", "duration_days": 3 },
+    { "branch": "Chen", "day": 12, "stem": "Gui", "part": "Middle", "duration_days": 3 },
+    { "branch": "Chen", "day": 13, "stem": "Wu", "part": "Main", "duration_days": 18 },
+    { "branch": "Chen", "day": 30, "stem": "Wu", "part": "Main", "duration_days": 18 },
+
+    { "branch": "Si", "day": 1, "stem": "Wu", "part": "Remnant", "duration_days": 7 },
+    { "branch": "Si", "day": 7, "stem": "Wu", "part": "Remnant", "duration_days": 7 },
+    { "branch": "Si", "day": 8, "stem": "Geng", "part": "Middle", "duration_days": 7 },
+    { "branch": "Si", "day": 14, "stem": "Geng", "part": "Middle", "duration_days": 7 },
+    { "branch": "Si", "day": 15, "stem": "Bing", "part": "Main", "duration_days": 16 },
+    { "branch": "Si", "day": 30, "stem": "Bing", "part": "Main", "duration_days": 16 },
+
+    { "branch": "Wu", "day": 1, "stem": "Bing", "part": "Remnant", "duration_days": 10 },
+    { "branch": "Wu", "day": 10, "stem": "Bing", "part": "Remnant", "duration_days": 10 },
+    { "branch": "Wu", "day": 11, "stem": "Ji", "part": "Middle", "duration_days": 9 },
+    { "branch": "Wu", "day": 19, "stem": "Ji", "part": "Middle", "duration_days": 9 },
+    { "branch": "Wu", "day": 20, "stem": "Ding", "part": "Main", "duration_days": 11 },
+    { "branch": "Wu", "day": 30, "stem": "Ding", "part": "Main", "duration_days": 11 },
+
+    { "branch": "Wei", "day": 1, "stem": "Ding", "part": "Remnant", "duration_days": 9 },
+    { "branch": "Wei", "day": 9, "stem": "Ding", "part": "Remnant", "duration_days": 9 },
+    { "branch": "Wei", "day": 10, "stem": "Yi", "part": "Middle", "duration_days": 3 },
+    { "branch": "Wei", "day": 12, "stem": "Yi", "part": "Middle", "duration_days": 3 },
+    { "branch": "Wei", "day": 13, "stem": "Ji", "part": "Main", "duration_days": 18 },
+    { "branch": "Wei", "day": 30, "stem": "Ji", "part": "Main", "duration_days": 18 },
+
+    { "branch": "Shen", "day": 1, "stem": "Wu", "part": "Remnant", "duration_days": 7 },
+    { "branch": "Shen", "day": 7, "stem": "Wu", "part": "Remnant", "duration_days": 7 },
+    { "branch": "Shen", "day": 8, "stem": "Ren", "part": "Middle", "duration_days": 7 },
+    { "branch": "Shen", "day": 14, "stem": "Ren", "part": "Middle", "duration_days": 7 },
+    { "branch": "Shen", "day": 15, "stem": "Geng", "part": "Main", "duration_days": 16 },
+    { "branch": "Shen", "day": 30, "stem": "Geng", "part": "Main", "duration_days": 16 },
+
+    { "branch": "You", "day": 1, "stem": "Geng", "part": "Remnant", "duration_days": 10 },
+    { "branch": "You", "day": 10, "stem": "Geng", "part": "Remnant", "duration_days": 10 },
+    { "branch": "You", "day": 11, "stem": "Xin", "part": "Main", "duration_days": 20 },
+    { "branch": "You", "day": 30, "stem": "Xin", "part": "Main", "duration_days": 20 },
+
+    { "branch": "Xu", "day": 1, "stem": "Xin", "part": "Remnant", "duration_days": 9 },
+    { "branch": "Xu", "day": 9, "stem": "Xin", "part": "Remnant", "duration_days": 9 },
+    { "branch": "Xu", "day": 10, "stem": "Ding", "part": "Middle", "duration_days": 3 },
+    { "branch": "Xu", "day": 12, "stem": "Ding", "part": "Middle", "duration_days": 3 },
+    { "branch": "Xu", "day": 13, "stem": "Wu", "part": "Main", "duration_days": 18 },
+    { "branch": "Xu", "day": 30, "stem": "Wu", "part": "Main", "duration_days": 18 },
+
+    { "branch": "Hai", "day": 1, "stem": "Wu", "part": "Remnant", "duration_days": 7 },
+    { "branch": "Hai", "day": 7, "stem": "Wu", "part": "Remnant", "duration_days": 7 },
+    { "branch": "Hai", "day": 8, "stem": "Jia", "part": "Middle", "duration_days": 7 },
+    { "branch": "Hai", "day": 14, "stem": "Jia", "part": "Middle", "duration_days": 7 },
+    { "branch": "Hai", "day": 15, "stem": "Ren", "part": "Main", "duration_days": 16 },
+    { "branch": "Hai", "day": 30, "stem": "Ren", "part": "Main", "duration_days": 16 },
+
+    { "branch": "Zi", "day": 1, "stem": "Ren", "part": "Remnant", "duration_days": 10 },
+    { "branch": "Zi", "day": 10, "stem": "Ren", "part": "Remnant", "duration_days": 10 },
+    { "branch": "Zi", "day": 11, "stem": "Gui", "part": "Main", "duration_days": 20 },
+    { "branch": "Zi", "day": 30, "stem": "Gui", "part": "Main", "duration_days": 20 },
+
+    { "branch": "Chou", "day": 1, "stem": "Gui", "part": "Remnant", "duration_days": 9 },
+    { "branch": "Chou", "day": 9, "stem": "Gui", "part": "Remnant", "duration_days": 9 },
+    { "branch": "Chou", "day": 10, "stem": "Xin", "part": "Middle", "duration_days": 3 },
+    { "branch": "Chou", "day": 12, "stem": "Xin", "part": "Middle", "duration_days": 3 },
+    { "branch": "Chou", "day": 13, "stem": "Ji", "part": "Main", "duration_days": 18 },
+    { "branch": "Chou", "day": 30, "stem": "Ji", "part": "Main", "duration_days": 18 }
+  ],
+  "chart_cases": [
+    {
+      "id": "zpzq-zhengguan-classic-01",
+      "source": "子平眞詮評注 論用神成敗救應 (己卯 丙子 丙寅 丙申)",
+      "school": "ziping",
+      "pillars": { "year": "己卯", "month": "丙子", "day": "丙寅", "hour": "丙申" },
+      "birth_utc": "2024-12-20T03:00:00Z",
+      "expected": {
+        "structure": "ZhengGuan",
+        "johu_or_primary_any_of": ["Fire", "Wood"]
+      },
+      "note": "Month branch 子 (Gui) is Direct Officer for 丙 Day Master; classic example of Direct Officer with year seal and hour wealth."
+    },
+    {
+      "id": "zpzq-zhengguan-classic-02",
+      "source": "子平眞詮評注 論用神成敗救應 (甲子 丙子 丙寅 丙申)",
+      "school": "ziping",
+      "pillars": { "year": "甲子", "month": "丙子", "day": "丙寅", "hour": "丙申" },
+      "birth_utc": "2024-12-20T03:00:00Z",
+      "expected": {
+        "structure": "ZhengGuan",
+        "johu_or_primary_any_of": ["Fire", "Wood"]
+      },
+      "note": "Month branch 子 (Gui) is Direct Officer for 丙 Day Master (Zhou Xianglin chart in Xu Lewu commentary)."
+    },
+    {
+      "id": "spec-jianlu-priority",
+      "source": "子平眞詮 論建祿月劫 (spec)",
+      "school": "ziping",
+      "pillars": { "year": "庚申", "month": "戊寅", "day": "甲子", "hour": "丙寅" },
+      "birth_utc": "2024-02-20T03:00:00Z",
+      "expected": {
+        "structure": "JianLu"
+      },
+      "note": "甲 Day Master in 寅 month is JianLu stage with balanced wealth/officer support (< 60%), so JianLu takes priority over hidden-stem projection."
+    },
+    {
+      "id": "spec-yangin-priority",
+      "source": "子平眞詮 論陽刃 (spec)",
+      "school": "ziping",
+      "pillars": { "year": "庚申", "month": "己卯", "day": "甲戌", "hour": "丙寅" },
+      "birth_utc": "2024-03-20T03:00:00Z",
+      "expected": {
+        "structure": "YangIn"
+      },
+      "note": "Yang stem 甲 in 卯 month is Diwang (Yang Blade) stage; YangIn takes priority over ordinary ten-god structures."
+    },
+    {
+      "id": "spec-projection-main-over-remnant",
+      "source": "子平眞詮 論用神 (spec: main-qi manifestation priority)",
+      "school": "ziping",
+      "pillars": { "year": "戊子", "month": "甲寅", "day": "庚申", "hour": "丙戌" },
+      "birth_utc": "2024-02-20T03:00:00Z",
+      "expected": {
+        "structure": "PianCai"
+      },
+      "note": "Month branch 寅 hides [戊, 丙, 甲]; both remnant 戊, middle 丙 and main 甲 project, so main qi 甲 (PianCai) wins."
+    },
+    {
+      "id": "spec-hwagi-ding-ren-wood",
+      "source": "子平眞詮 化氣格 (spec: Ding-Ren wood transformation)",
+      "school": "ziping",
+      "pillars": { "year": "丙午", "month": "戊寅", "day": "壬子", "hour": "丁未" },
+      "birth_utc": "2024-02-20T03:00:00Z",
+      "expected": {
+        "structure": "HwaGi"
+      },
+      "note": "Day Master 壬 combines with adjacent hour stem 丁 (丁壬合化木) in 寅 month without breaker star (Metal) or rival stems."
+    },
+    {
+      "id": "spec-projection-middle-when-main-hidden",
+      "source": "子平眞詮 論用神 (spec: middle-qi manifestation)",
+      "school": "ziping",
+      "pillars": { "year": "丙午", "month": "戊寅", "day": "壬申", "hour": "庚戌" },
+      "birth_utc": "2024-02-20T03:00:00Z",
+      "expected": {
+        "structure": "PianCai"
+      },
+      "note": "Month branch 寅 hides [戊, 丙, 甲]; main 甲 is hidden, so projected middle qi 丙 (PianCai) takes priority over remnant 戊."
+    },
+    {
+      "id": "spec-projection-main-zhengguan",
+      "source": "子平眞詮 論正官 (spec: main-qi manifestation)",
+      "school": "ziping",
+      "pillars": { "year": "辛巳", "month": "丁酉", "day": "甲寅", "hour": "丙子" },
+      "birth_utc": "2024-09-20T03:00:00Z",
+      "expected": {
+        "structure": "ZhengGuan"
+      },
+      "note": "Month branch 酉 hides [庚, 辛]; main qi 辛 projects in year stem (ZhengGuan for 甲)."
+    },
+    {
+      "id": "spec-unprojected-true-fallback",
+      "source": "子平眞詮 論用神 (spec: no hidden stem projected)",
+      "school": "ziping",
+      "pillars": { "year": "乙巳", "month": "丁酉", "day": "甲寅", "hour": "丙子" },
+      "birth_utc": "2024-09-20T03:00:00Z",
+      "expected": {
+        "structure": "ZhengGuan"
+      },
+      "note": "Neither 庚 nor 辛 projects into heavenly stems, so month primary 辛 (ZhengGuan for 甲) sets the structure."
+    },
+    {
+      "id": "spec-piancai-projected",
+      "source": "子平眞詮 論財 (spec: balanced main-qi projection)",
+      "school": "ziping",
+      "pillars": { "year": "戊子", "month": "丙辰", "day": "甲子", "hour": "庚午" },
+      "birth_utc": "2024-04-20T03:00:00Z",
+      "expected": {
+        "structure": "PianCai"
+      },
+      "note": "Month branch 辰 main qi 戊 projects in year stem (PianCai for 甲) with sufficient Water/Wood support to avoid Follower."
+    },
+    {
+      "id": "spec-shangguan",
+      "source": "子平眞詮 論傷官 (spec: main qi Ding projected from Wu month)",
+      "school": "ziping",
+      "pillars": { "year": "戊申", "month": "戊午", "day": "甲子", "hour": "丁卯" },
+      "birth_utc": "2024-06-20T03:00:00Z",
+      "expected": {
+        "structure": "ShangGuan"
+      },
+      "note": "Month branch 午 hides [丙, 己, 丁]; main qi 丁 projects in hour stem (ShangGuan for 甲)."
+    },
+    {
+      "id": "spec-sovereign-gokjik",
+      "source": "子平眞詮 論雜格 曲直格 (spec)",
+      "school": "ziping",
+      "pillars": { "year": "甲寅", "month": "乙亥", "day": "甲卯", "hour": "乙亥" },
+      "birth_utc": "2024-11-20T03:00:00Z",
+      "expected": {
+        "structure": "GokJik"
+      },
+      "note": "Pure Wood chart in 亥 month forms Wood Sovereign (曲直格)."
+    },
+    {
+      "id": "spec-sovereign-yeomsang",
+      "source": "子平眞詮 論雜格 炎上格 (spec)",
+      "school": "ziping",
+      "pillars": { "year": "丙午", "month": "丁巳", "day": "丙寅", "hour": "甲午" },
+      "birth_utc": "2024-05-20T03:00:00Z",
+      "expected": {
+        "structure": "YeomSang"
+      },
+      "note": "Fire-dominant chart with Wood support in 巳 month forms Fire Sovereign (炎上格)."
+    },
+    {
+      "id": "spec-sovereign-gasaek",
+      "source": "子平眞詮 論雜格 稼穡格 (spec)",
+      "school": "ziping",
+      "pillars": { "year": "戊辰", "month": "己未", "day": "戊戌", "hour": "己未" },
+      "birth_utc": "2024-07-20T03:00:00Z",
+      "expected": {
+        "structure": "GaSaek"
+      },
+      "note": "Pure Earth chart across four Earth branches forms Earth Sovereign (稼穡格)."
+    },
+    {
+      "id": "spec-sovereign-jonghyeok",
+      "source": "子平眞詮 論雜格 從革格 (spec)",
+      "school": "ziping",
+      "pillars": { "year": "庚申", "month": "辛酉", "day": "庚戌", "hour": "辛巳" },
+      "birth_utc": "2024-09-20T03:00:00Z",
+      "expected": {
+        "structure": "JongHyeok"
+      },
+      "note": "Metal-dominant chart in 酉 month forms Metal Sovereign (從革格)."
+    },
+    {
+      "id": "spec-sovereign-yoonha",
+      "source": "子平眞詮 論雜格 潤下格 (spec)",
+      "school": "ziping",
+      "pillars": { "year": "壬子", "month": "癸亥", "day": "壬子", "hour": "辛亥" },
+      "birth_utc": "2024-11-20T03:00:00Z",
+      "expected": {
+        "structure": "YoonHa"
+      },
+      "note": "Water-dominant chart with Metal support in 亥 month forms Water Sovereign (潤下格)."
+    },
+    {
+      "id": "spec-true-follower-output",
+      "source": "子平眞詮 / 滴天髓 從兒格 (spec)",
+      "school": "ziping",
+      "pillars": { "year": "丙午", "month": "丁巳", "day": "甲午", "hour": "丙寅" },
+      "birth_utc": "2024-05-20T03:00:00Z",
+      "expected": {
+        "structure_any_of": ["JongAh", "GaJongAh"]
+      },
+      "note": "Overwhelming Fire output from 甲 Day Master; 寅 provides residual Wood root so pseudo-follow (GaJongAh) is expected."
+    },
+    {
+      "id": "spec-true-follower-wealth",
+      "source": "子平眞詮 / 滴天髓 眞從財格 (spec)",
+      "school": "ziping",
+      "pillars": { "year": "戊戌", "month": "己未", "day": "甲戌", "hour": "戊辰" },
+      "birth_utc": "2024-07-20T03:00:00Z",
+      "expected": {
+        "structure_any_of": ["JongJae", "GaJongJae"]
+      },
+      "note": "Pure Earth wealth surrounding 甲 Day Master; 未/辰 hide faint Wood remnants so GaJongJae vs JongJae distinguishes root presence."
+    },
+    {
+      "id": "spec-qiongtong-winter-fire",
+      "source": "窮通寶鑑 冬月甲木 (spec: extreme cold Johu)",
+      "school": "qiongtong",
+      "pillars": { "year": "癸亥", "month": "癸亥", "day": "甲子", "hour": "壬申" },
+      "birth_utc": "2024-11-20T03:00:00Z",
+      "expected": {
+        "johu_or_primary_any_of": ["Fire"]
+      },
+      "note": "Frozen winter Wood chart (亥子亥申 + 壬癸); 窮通寶鑑 requires Fire (丙/丁) to warm the chart."
+    },
+    {
+      "id": "spec-qiongtong-summer-water",
+      "source": "窮通寶鑑 夏月火土 (spec: extreme heat Johu)",
+      "school": "qiongtong",
+      "pillars": { "year": "丙午", "month": "甲午", "day": "丙戌", "hour": "甲午" },
+      "birth_utc": "2024-06-20T03:00:00Z",
+      "expected": {
+        "johu_or_primary_any_of": ["Water"]
+      },
+      "note": "Scorching summer Fire chart (午午戌午 + 丙甲); 窮通寶鑑 calls for Water to cool and regulate."
+    }
+  ]
+}
