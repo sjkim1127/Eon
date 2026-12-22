@@ -96,8 +96,39 @@ pub struct BirthInfo {
     pub timezone: Option<String>,
     /// Whether to apply longitude-based True Solar Time correction
     pub use_true_solar_time: bool,
+    /// Whether to include the solar Equation of Time (apparent minus mean solar time)
+    /// when computing True Solar Time
+    #[serde(default)]
+    pub use_equation_of_time: bool,
     /// Gender (optional)
     pub gender: Option<Gender>,
+}
+
+/// Computes the solar Equation of Time (apparent minus mean solar time) in minutes
+/// for a UTC date/time using Meeus's analytical formula (*Astronomical Algorithms*, Ch. 28).
+///
+/// Positive values mean the apparent Sun runs ahead of the mean Sun (e.g. ~+16.4 min
+/// in early November); negative values mean it runs behind (e.g. ~-14.2 min in mid-February).
+pub fn equation_of_time_minutes(utc: NaiveDateTime) -> f64 {
+    let jd = utc.and_utc().timestamp() as f64 / 86400.0 + 2440587.5;
+    let t = (jd - 2451545.0) / 36525.0;
+
+    let l0_deg = (280.46646 + t * (36000.76983 + t * 0.0003032)).rem_euclid(360.0);
+    let m_deg = (357.52911 + t * (35999.05029 - t * 0.0001537)).rem_euclid(360.0);
+    let e = 0.016708634 - t * (0.000042037 + t * 0.0000001267);
+    let obliquity_deg = 23.439291 - 0.0130042 * t;
+
+    let l0 = l0_deg.to_radians();
+    let m = m_deg.to_radians();
+    let half_eps = (obliquity_deg / 2.0).to_radians();
+    let y = half_eps.tan().powi(2);
+
+    let eot_rad = y * (2.0 * l0).sin() - 2.0 * e * m.sin()
+        + 4.0 * e * y * m.sin() * (2.0 * l0).cos()
+        - 0.5 * y * y * (4.0 * l0).sin()
+        - 1.25 * e * e * (2.0 * m).sin();
+
+    4.0 * eot_rad.to_degrees()
 }
 
 impl BirthInfo {
@@ -113,6 +144,7 @@ impl BirthInfo {
             location: None,
             timezone: None,
             use_true_solar_time: false,
+            use_equation_of_time: false,
             gender: None,
         }
     }
@@ -136,6 +168,7 @@ impl BirthInfo {
             location: None,
             timezone: None,
             use_true_solar_time: false,
+            use_equation_of_time: false,
             gender: None,
         }
     }
@@ -160,6 +193,12 @@ impl BirthInfo {
     /// Set True Solar Time toggle
     pub fn with_true_solar_time(mut self, use_it: bool) -> Self {
         self.use_true_solar_time = use_it;
+        self
+    }
+
+    /// Set Equation of Time toggle (applied when True Solar Time is enabled)
+    pub fn with_equation_of_time(mut self, use_it: bool) -> Self {
+        self.use_equation_of_time = use_it;
         self
     }
 
@@ -294,13 +333,30 @@ impl BirthInfo {
         }
     }
 
+    /// Solar Equation of Time (apparent minus mean solar time) in minutes at this birth instant.
+    pub fn equation_of_time_minutes(&self) -> f64 {
+        let naive = self
+            .to_utc()
+            .map(|dt| dt.naive_utc())
+            .or_else(|_| self.local_naive_datetime());
+        match naive {
+            Ok(dt) => equation_of_time_minutes(dt),
+            Err(_) => 0.0,
+        }
+    }
+
     /// Returns corrected time (hour, minute) if True Solar Time is active
     pub fn corrected_time(&self) -> (u32, u32) {
         if !self.use_true_solar_time {
             return (self.hour, self.minute);
         }
 
-        let offset = self.longitude_offset_minutes() - self.dst_offset_minutes();
+        let eot = if self.use_equation_of_time {
+            self.equation_of_time_minutes().round() as i32
+        } else {
+            0
+        };
+        let offset = self.longitude_offset_minutes() - self.dst_offset_minutes() + eot;
         let total_minutes = self.hour as i32 * 60 + self.minute as i32 + offset;
 
         let normalized = ((total_minutes % 1440) + 1440) % 1440;
@@ -316,7 +372,12 @@ impl BirthInfo {
             return (self.year, self.month, self.day, self.hour, self.minute);
         }
 
-        let offset = self.longitude_offset_minutes() - self.dst_offset_minutes();
+        let eot = if self.use_equation_of_time {
+            self.equation_of_time_minutes().round() as i32
+        } else {
+            0
+        };
+        let offset = self.longitude_offset_minutes() - self.dst_offset_minutes() + eot;
         if let Ok(naive) = self.local_naive_datetime() {
             let corrected = naive + chrono::Duration::minutes(offset as i64);
             (
@@ -503,5 +564,38 @@ mod tests {
         // No DST: unchanged
         let info = BirthInfo::solar(1990, 5, 15, 10, 30).with_korea_timezone();
         assert_eq!(info.standard_clock_datetime(), (1990, 5, 15, 10, 30));
+    }
+
+    #[test]
+    fn test_equation_of_time_anchor_dates() {
+        let eot = |y, m, d| {
+            let dt = NaiveDate::from_ymd_opt(y, m, d)
+                .unwrap()
+                .and_hms_opt(12, 0, 0)
+                .unwrap();
+            equation_of_time_minutes(dt)
+        };
+        // Mid-February minimum (~-14.2 min)
+        assert!((eot(2026, 2, 11) - (-14.2)).abs() < 0.5);
+        // Early November maximum (~+16.4 min)
+        assert!((eot(2026, 11, 3) - 16.4).abs() < 0.5);
+        // Mid-April near zero
+        assert!(eot(2026, 4, 15).abs() < 0.5);
+        // Late December near zero
+        assert!(eot(2026, 12, 25).abs() < 0.8);
+    }
+
+    #[test]
+    fn test_corrected_time_with_equation_of_time() {
+        // Default: EoT disabled (2026-11-03 12:00 Seoul -> -32m => 11:28)
+        let base = BirthInfo::solar(2026, 11, 3, 12, 0)
+            .with_korea_timezone()
+            .with_location(Location::seoul())
+            .with_true_solar_time(true);
+        assert_eq!(base.corrected_datetime(), (2026, 11, 3, 11, 28));
+
+        // With EoT (~+16m on Nov 3): -32 + 16 = -16m => 11:44
+        let with_eot = base.with_equation_of_time(true);
+        assert_eq!(with_eot.corrected_datetime(), (2026, 11, 3, 11, 44));
     }
 }

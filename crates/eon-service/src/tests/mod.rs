@@ -95,6 +95,7 @@ mod tests {
                 base: f.input.clone(),
                 is_male: f.is_male,
                 use_night_rat_hour: false, // Default for oracle
+                use_equation_of_time: false,
                 precision: BirthTimePrecision::Exact,
             };
             let saju_res = facade::analyze_saju(saju_input)
@@ -213,6 +214,7 @@ mod tests {
             base: birth.clone(),
             is_male: true,
             use_night_rat_hour: false,
+            use_equation_of_time: false,
             precision: BirthTimePrecision::Exact,
         };
 

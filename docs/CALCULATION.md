@@ -7,6 +7,12 @@ This document describes the temporal calibration, true solar time adjustments, a
 Adjusts for the longitudinal deviation between standard time zones (e.g. Korea Standard Time UTC+9, 135.0°E) and the subject's actual birthplace longitude.
 
 - **Formula**: `Standard Time - (Standard Meridian - Birth Longitude) * 4 minutes`
+- **Optional Equation of Time (EoT)**: opt-in via `--eot` (CLI), `eot` (MCP `eon_saju`),
+  `BirthInfo::with_equation_of_time(true)`, `SajuInput::with_equation_of_time(true)`, or
+  `SajuAnalysisInput::with_equation_of_time(true)`. When enabled, Meeus's analytical EoT
+  (`eon_core::equation_of_time_minutes`, apparent minus mean solar time, roughly −14 min in
+  mid-February to +16 min in early November) is rounded to the nearest minute and added to
+  the longitude-corrected clock time. Off by default to preserve existing pillar boundaries.
 - **Example (Ansan, 126.8°E)**:
   - `(135.0 - 126.8) * 4 = 32.8 minutes` (~33 min difference)
   - Solar noon occurs 33 minutes later than standard meridian noon; hence **33 minutes are subtracted** from local clock time before pillar derivation.

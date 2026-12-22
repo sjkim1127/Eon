@@ -68,6 +68,8 @@ pub struct SajuAnalysisInput {
     pub base: AnalysisInput,
     pub is_male: bool,
     pub use_night_rat_hour: bool,
+    #[serde(default)]
+    pub use_equation_of_time: bool,
     pub precision: BirthTimePrecision,
 }
 
@@ -88,8 +90,14 @@ impl SajuAnalysisInput {
             base,
             is_male,
             use_night_rat_hour,
+            use_equation_of_time: false,
             precision,
         }
+    }
+
+    pub fn with_equation_of_time(mut self, use_eot: bool) -> Self {
+        self.use_equation_of_time = use_eot;
+        self
     }
 }
 
@@ -515,6 +523,8 @@ pub struct SajuAnalysisRequest {
     pub base: AnalysisRequest,
     pub is_male: bool,
     pub use_night_rat_hour: Option<bool>,
+    #[serde(default)]
+    pub use_equation_of_time: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -631,6 +641,7 @@ impl TryFrom<SajuAnalysisRequest> for SajuAnalysisInput {
             },
             is_male: req.is_male,
             use_night_rat_hour: req.use_night_rat_hour.unwrap_or(false),
+            use_equation_of_time: req.use_equation_of_time.unwrap_or(false),
             precision,
         })
     }

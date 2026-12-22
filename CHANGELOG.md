@@ -17,6 +17,14 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Changed
 
+- Saju five-element and ten-god distribution (`analysis::balance`) now applies
+  `RootConfig::saryeong_bonus` only to the currently commanding hidden stem
+  (司令, from `SaryeongAnalysis`) in the month branch, matching `DeukJi` in
+  `analysis::strength`, rather than multiplying every month-branch hidden stem.
+- Restored English/Hanja doc comments across `eon-saju` (`structure`,
+  `shinsal`, `spirit_markers`, `strength`, `yongshin`) where Korean terms had
+  been left blank.
+
 - Vedic Dasha now has a single implementation in `analysis::dasha`
   (`prediction::dasha` and the root `eon_vedic::dasha` re-export the same
   types). `DashaPeriod` uses `planet`/`start_date`/`end_date`/`duration_years`/
@@ -62,6 +70,10 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Added
 
+- Opt-in solar Equation of Time (apparent minus mean solar time, Meeus Ch. 28)
+  via `eon_core::equation_of_time_minutes`, `with_equation_of_time(true)` on
+  `BirthInfo`/`SajuInput`/`SajuAnalysisInput`, `--eot` on `eon saju`, and `eot`
+  on the `eon_saju` MCP tool. Defaults to `false` to preserve existing results.
 - Saju compatibility now also reports cross-chart three-branch alliances (三合 / 三會),
   three-branch punishments (寅巳申 / 丑戌未) and hidden-stem combinations (暗合).
 - Saju transit analysis now includes the current major luck cycle

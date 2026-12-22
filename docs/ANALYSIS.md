@@ -10,8 +10,10 @@ the Earthly Branches (six characters plus hidden stems when the birth hour is un
 - Every Heavenly Stem contributes one unit of its element/ten god.
 - Every Earthly Branch contributes its hidden stems weighted by `RootConfig`:
   main qi `main_root` (1.0), middle qi `middle_root` (0.6), remnant qi `remain_root` (0.3).
-- The month branch hidden stems receive an additional `saryeong_bonus` multiplier (1.2)
-  for the classical month-command emphasis (月令).
+- The commanding hidden stem of the month branch (司令, from `SaryeongAnalysis`) receives
+  the `saryeong_bonus` multiplier (default 1.2) — matching `DeukJi` in `strength.rs`.
+  If Saryeong cannot be resolved (for example outside the ephemeris range), month hidden
+  stems fall back to their base weight.
 - Percentages are each element's / ten god's share of the weighted total.
 - No 110-point palace weighting, transformation bonuses or other opaque adjustments are applied.
 

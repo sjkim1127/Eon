@@ -24,6 +24,15 @@ pub fn prepare_birth_context(
     gender: Option<Gender>,
     apply_tst: bool,
 ) -> Result<PreparedBirthContext, ServiceError> {
+    prepare_birth_context_with_options(input, gender, apply_tst, false)
+}
+
+pub fn prepare_birth_context_with_options(
+    input: &AnalysisInput,
+    gender: Option<Gender>,
+    apply_tst: bool,
+    apply_eot: bool,
+) -> Result<PreparedBirthContext, ServiceError> {
     validate_analysis_input(input)?;
 
     let location_name = input.city.as_deref().unwrap_or("Birth Location");
@@ -63,7 +72,8 @@ pub fn prepare_birth_context(
     birth_info = birth_info
         .with_timezone(&input.timezone)
         .with_location(location)
-        .with_true_solar_time(apply_tst);
+        .with_true_solar_time(apply_tst)
+        .with_equation_of_time(apply_eot);
 
     if let Some(g) = gender {
         birth_info = birth_info.with_gender(g);

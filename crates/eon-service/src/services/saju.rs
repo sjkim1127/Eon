@@ -1,4 +1,4 @@
-use crate::birth::{prepare_birth_context, PreparedBirthContext};
+use crate::birth::{prepare_birth_context_with_options, PreparedBirthContext};
 use crate::dto::{
     AnalysisMeta, BirthTimePrecision, SajuAnalysisInput, SajuAnalysisOutput,
     SajuCompatibilityOutput,
@@ -24,7 +24,12 @@ fn build_natal(input: &SajuAnalysisInput) -> Result<NatalSaju, ServiceError> {
         Gender::Female
     };
 
-    let birth_ctx = prepare_birth_context(&input.base, Some(gender), true)?;
+    let birth_ctx = prepare_birth_context_with_options(
+        &input.base,
+        Some(gender),
+        true,
+        input.use_equation_of_time,
+    )?;
     let birth_utc = birth_ctx
         .birth_info
         .to_utc()

@@ -15,6 +15,10 @@ pub struct SajuCommand {
     #[arg(long)]
     pub night_rat: bool,
 
+    /// Apply the solar Equation of Time (apparent minus mean solar time) to True Solar Time
+    #[arg(long)]
+    pub eot: bool,
+
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
     pub format: EngineFormat,
@@ -28,7 +32,8 @@ pub fn execute(cmd: &SajuCommand) -> Result<Rendered> {
         is_male,
         cmd.night_rat,
         Some(input.unknown_time),
-    );
+    )
+    .with_equation_of_time(cmd.eot);
 
     let res = facade::analyze_saju(saju_in)?;
 

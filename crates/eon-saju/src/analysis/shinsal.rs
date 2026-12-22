@@ -94,16 +94,16 @@ impl TwelveShinsal {
         }
     }
 
-    ///      12
-    ///   (Day Branch)  (Year Branch) .
+    /// Calculates the Twelve Shinsal (十二神殺) from a reference branch.
+    /// Uses the Day Branch or Year Branch as `criteria`.
     pub fn calculate(criteria: EarthlyBranch, target: EarthlyBranch) -> Self {
         use EarthlyBranch::*;
 
-        //  (Frame)  ()
-        // (火) ->
-        // (水) ->
-        // (金) ->
-        // (木) ->
+        // Starting branch (Jisal) for each Three-Harmony frame:
+        // Fire (寅午戌) -> 寅
+        // Water (申子辰) -> 申
+        // Metal (巳酉丑) -> 巳
+        // Wood (亥卯未) -> 亥
         let start_branch = match criteria {
             Yin | Wu | Xu => Yin,
             Shen | Zi | Chen => Shen,
@@ -111,7 +111,7 @@ impl TwelveShinsal {
             Hai | Mao | Wei => Hai,
         };
 
-        //    ()
+        // Offset from the frame's starting branch (0..12)
         let diff = (target.index() as i32 - start_branch.index() as i32).rem_euclid(12);
 
         match diff {
@@ -248,13 +248,13 @@ impl EvilSpirit {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ShinsalAnalysis {
-    /// 12 ( )
+    /// Twelve Shinsal (十二神殺) relative to the Day Branch
     pub twelve_shinsal_day: Vec<(String, TwelveShinsal)>,
-    /// 12 ( )
+    /// Twelve Shinsal (十二神殺) relative to the Year Branch
     pub twelve_shinsal_year: Vec<(String, TwelveShinsal)>,
-    /// /   
+    /// Special/pair spirits (Wonjin, Gwimun, etc.)
     pub special_shinsals: Vec<(String, String, EvilSpirit)>,
-    ///  ( )
+    /// Auspicious stars (吉神)
     pub gilsin: Vec<(String, Gilsin)>,
 }
 
@@ -318,7 +318,7 @@ impl ShinsalAnalysis {
         }
     }
 
-    ///  (/ )   
+    /// Computes shinsal markers triggered by a major/yearly luck pillar
     pub fn calculate_for_luck(
         luck_ganzi: crate::core::ganzi::GanZi,
         pillars: &FourPillars,
@@ -326,7 +326,7 @@ impl ShinsalAnalysis {
         let mut results = Vec::new();
         let day_master = pillars.day_master();
 
-        // 1. 12 ( )
+        // 1. Twelve Shinsal relative to Day Branch
         let s_day = TwelveShinsal::calculate(pillars.day.branch, luck_ganzi.branch);
         results.push(format!("(Day) {}", s_day.hangul()));
 
@@ -409,15 +409,15 @@ impl std::fmt::Display for ShinsalAnalysis {
     }
 }
 
-///   (, , )
+/// Samjae (三災) stage across the three-year cycle (Entrance, Dwelling, Exit).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SamjaeStage {
-    ///  ( -  )
+    /// Entrance Samjae (入三災 - Year 1)
     Entrance,
-    ///  ( -  )
+    /// Dwelling Samjae (押三災 - Year 2)
     Dwelling,
-    ///  ( -  )
+    /// Exit Samjae (出三災 - Year 3)
     Exit,
 }
 
@@ -443,7 +443,7 @@ impl SamjaeStage {
     }
 }
 
-///     3(三災)   
+/// Computes whether a transit year falls in the Three Calamities (三災) cycle for a birth year branch.
 pub fn calculate_samjae(
     year_branch: EarthlyBranch,
     transit_year_branch: EarthlyBranch,

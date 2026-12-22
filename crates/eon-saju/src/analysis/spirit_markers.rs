@@ -289,7 +289,7 @@ impl std::fmt::Display for FoundMarker {
     }
 }
 
-///    (Explainable Spirit Marker)
+/// Explainable Spirit Marker detail
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SpiritMarkerDetail {
@@ -308,15 +308,15 @@ pub struct SpiritMarkerDetail {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpiritMarkerAnalysis {
-    ///      (   )
+    /// Detailed explainable marker entries (with clash/combination context)
     pub mapped_markers: Vec<SpiritMarkerDetail>,
-    ///    ( )
+    /// Detected markers with pillar positions
     pub markers: Vec<FoundMarker>,
     /// Auspicious markers
     pub auspicious: Vec<SpiritMarker>,
     /// Inauspicious markers
     pub inauspicious: Vec<SpiritMarker>,
-    ///     [, , ]
+    /// Auxiliary shinsal tuples `(label, position, description)`
     pub aux_shinsals: Vec<(String, String, String)>,
 }
 
@@ -1036,7 +1036,7 @@ impl SpiritMarkerAnalysis {
         }
     }
 
-    ///  (天乙貴人) -  
+    /// Tianyi Noble (天乙貴人) - by day stem
     fn get_tianyi_branches(day_stem: HeavenlyStem) -> Vec<EarthlyBranch> {
         match day_stem {
             HeavenlyStem::Jia | HeavenlyStem::Wu => vec![EarthlyBranch::Chou, EarthlyBranch::Wei],
@@ -1047,12 +1047,12 @@ impl SpiritMarkerAnalysis {
         }
     }
 
-    /// 12    -  (/)   
+    /// Twelve Shinsal (十二神殺) mapping from a reference year or day branch
     pub fn get_12_sindal_map(basis: EarthlyBranch) -> Vec<(EarthlyBranch, SpiritMarker)> {
         use EarthlyBranch::*;
         use SpiritMarker::*;
 
-        //   (Jiesha)
+        // Starting branch for Jiesha (劫殺)
         let jiesha_start = match basis {
             Yin | Wu | Xu => Hai,
             Shen | Zi | Chen => Si,
@@ -1074,7 +1074,7 @@ impl SpiritMarkerAnalysis {
         results
     }
 
-    ///  (月德貴人) -    
+    /// Monthly Virtue Noble (月德貴人) - stem derived from month branch
     fn get_yuede_stem(month_branch: EarthlyBranch) -> HeavenlyStem {
         match month_branch {
             // 寅午戌月 → 丙
@@ -1088,7 +1088,7 @@ impl SpiritMarkerAnalysis {
         }
     }
 
-    ///  (天德貴人) -    
+    /// Heavenly Virtue Noble (天德貴人) - stem derived from month branch
     fn get_tiande_stem(month_branch: EarthlyBranch) -> Option<HeavenlyStem> {
         match month_branch {
             EarthlyBranch::Yin => Some(HeavenlyStem::Ding),
@@ -1106,7 +1106,7 @@ impl SpiritMarkerAnalysis {
         }
     }
 
-    ///  (正祿) -  
+    /// Prosperity Star (正祿) - by day stem
     fn get_zhenglu_branch(day_stem: HeavenlyStem) -> EarthlyBranch {
         match day_stem {
             HeavenlyStem::Jia => EarthlyBranch::Yin,
@@ -1120,7 +1120,7 @@ impl SpiritMarkerAnalysis {
         }
     }
 
-    ///  (寡宿煞) -  
+    /// Lonely Widow Star (寡宿煞) - by year branch
     fn get_guasu_branch(year_branch: EarthlyBranch) -> EarthlyBranch {
         match year_branch {
             EarthlyBranch::Yin | EarthlyBranch::Mao | EarthlyBranch::Chen => EarthlyBranch::Chou,
@@ -1130,12 +1130,12 @@ impl SpiritMarkerAnalysis {
         }
     }
 
-    ///  (懸針煞) - 甲, 辛
+    /// Hanging Needle Star (懸針煞) - stems Jia (甲) and Xin (辛)
     fn is_xuanzhen_stem(stem: HeavenlyStem) -> bool {
         matches!(stem, HeavenlyStem::Jia | HeavenlyStem::Xin)
     }
 
-    ///  (懸針煞) - 卯, 午, 申
+    /// Hanging Needle Star (懸針煞) - branches Mao (卯), Wu (午), Shen (申)
     fn is_xuanzhen_branch(branch: EarthlyBranch) -> bool {
         matches!(
             branch,
@@ -1143,7 +1143,7 @@ impl SpiritMarkerAnalysis {
         )
     }
 
-    ///  (白虎煞) - 甲辰, 乙未, 丙戌, 丁丑, 戊辰, 壬戌, 癸丑
+    /// White Tiger Star (白虎煞) - 甲辰, 乙未, 丙戌, 丁丑, 戊辰, 壬戌, 癸丑
     pub fn is_baihu(ganzi: GanZi) -> bool {
         matches!(
             (ganzi.stem, ganzi.branch),
@@ -1157,7 +1157,7 @@ impl SpiritMarkerAnalysis {
         )
     }
 
-    ///  (亡身煞) -  
+    /// Loss Star (亡身煞) - by year branch
     fn get_wangshen_branch(year_branch: EarthlyBranch) -> EarthlyBranch {
         match year_branch {
             EarthlyBranch::Yin | EarthlyBranch::Wu | EarthlyBranch::Xu => EarthlyBranch::Si,
@@ -1167,7 +1167,7 @@ impl SpiritMarkerAnalysis {
         }
     }
 
-    ///  (劫煞) -  
+    /// Robbery Star (劫煞) - by year branch
     fn get_jiesha_branch(year_branch: EarthlyBranch) -> EarthlyBranch {
         match year_branch {
             EarthlyBranch::Yin | EarthlyBranch::Wu | EarthlyBranch::Xu => EarthlyBranch::Hai,
@@ -1177,7 +1177,7 @@ impl SpiritMarkerAnalysis {
         }
     }
 
-    ///  (暗祿) -  
+    /// Hidden Prosperity (暗祿) - by day stem
     fn get_anlu_branch(day_stem: HeavenlyStem) -> Option<EarthlyBranch> {
         match day_stem {
             HeavenlyStem::Jia => Some(EarthlyBranch::Hai),
@@ -1191,7 +1191,7 @@ impl SpiritMarkerAnalysis {
         }
     }
 
-    ///  (學堂貴人) -   ()
+    /// Academy Noble (學堂貴人) - by day stem
     fn get_xuetang_branch(day_stem: HeavenlyStem) -> Option<EarthlyBranch> {
         match day_stem {
             HeavenlyStem::Jia => Some(EarthlyBranch::Hai),
@@ -1205,7 +1205,7 @@ impl SpiritMarkerAnalysis {
         }
     }
 
-    ///  (怨嗔煞) -    (  )
+    /// Resentment Star (怨嗔煞) - pair check between two branches
     fn is_yuanzhen(b1: EarthlyBranch, b2: EarthlyBranch) -> bool {
         use EarthlyBranch::*;
         matches!(
@@ -1225,7 +1225,7 @@ impl SpiritMarkerAnalysis {
         )
     }
 
-    ///  (羊刃煞) -   (/ )
+    /// Yang Blade Star (羊刃煞) - by day stem
     fn get_yangin_branch(day_stem: HeavenlyStem) -> EarthlyBranch {
         match day_stem {
             HeavenlyStem::Jia => EarthlyBranch::Mao,

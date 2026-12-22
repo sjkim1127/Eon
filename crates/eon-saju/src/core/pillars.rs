@@ -48,6 +48,10 @@ pub struct SajuInput {
     /// `hour`/`minute` are then only a noon placeholder used for Day/Month pillar lookup.
     #[serde(default)]
     pub unknown_time: bool,
+    /// Whether to apply the solar Equation of Time (apparent minus mean solar time)
+    /// on top of longitude correction when computing Day/Hour pillars.
+    #[serde(default)]
+    pub use_equation_of_time: bool,
 }
 
 impl SajuInput {
@@ -69,6 +73,7 @@ impl SajuInput {
             gender: eon_core::Gender::Male, // Default Male
             birth_utc: None,
             unknown_time: false,
+            use_equation_of_time: false,
         }
     }
 
@@ -98,6 +103,7 @@ impl SajuInput {
             gender: eon_core::Gender::Male,
             birth_utc: None,
             unknown_time: false,
+            use_equation_of_time: false,
         }
     }
 
@@ -126,6 +132,7 @@ impl SajuInput {
             gender: eon_core::Gender::Male,
             birth_utc: None,
             unknown_time: false,
+            use_equation_of_time: false,
         }
     }
 
@@ -165,6 +172,7 @@ impl SajuInput {
             gender: eon_core::Gender::Male,
             birth_utc: None,
             unknown_time: false,
+            use_equation_of_time: false,
         }
     }
 
@@ -195,6 +203,12 @@ impl SajuInput {
     /// Sets night rat hour option
     pub fn with_night_rat_hour(mut self, use_night_rat: bool) -> Self {
         self.use_night_rat_hour = use_night_rat;
+        self
+    }
+
+    /// Sets solar Equation of Time correction option (apparent minus mean solar time)
+    pub fn with_equation_of_time(mut self, use_eot: bool) -> Self {
+        self.use_equation_of_time = use_eot;
         self
     }
 }
@@ -269,7 +283,13 @@ impl FourPillars {
 
         // 2. Regional time correction (True Solar Time calculation) - for Day/Hour pillars
         let lon_correction = input.get_longitude_correction_minutes();
-        let (adj_year, adj_month, adj_day, adj_hour, _adj_minute) = if lon_correction != 0 {
+        let eot_correction = if input.use_equation_of_time {
+            eon_core::equation_of_time_minutes(dt_absolute_utc.naive_utc()).round() as i32
+        } else {
+            0
+        };
+        let total_correction = lon_correction + eot_correction;
+        let (adj_year, adj_month, adj_day, adj_hour, _adj_minute) = if total_correction != 0 {
             let dt = NaiveDate::from_ymd_opt(solar_year, solar_month, solar_day)
                 .and_then(|d| d.and_hms_opt(input.hour, input.minute, 0))
                 .ok_or_else(|| {
@@ -279,7 +299,7 @@ impl FourPillars {
                     ))
                 })?;
 
-            let adjusted_dt = dt + Duration::minutes(lon_correction as i64);
+            let adjusted_dt = dt + Duration::minutes(total_correction as i64);
             (
                 adjusted_dt.year(),
                 adjusted_dt.month(),
@@ -620,5 +640,17 @@ mod tests {
         let _ = p.to_string();
         let _ = p.hanja();
         let _ = p.hangul();
+    }
+
+    #[test]
+    fn equation_of_time_can_shift_hour_pillar_at_boundary() {
+        // 2026-11-03 10:50 standard meridian (135°E): EoT is ~+16 min.
+        // Without EoT: 10:50 -> Si hour (巳, 09:00..10:59).
+        // With EoT:    11:06 -> Wu hour (午, 11:00..12:59).
+        let base = SajuInput::new_solar(2026, 11, 3, 10, 50);
+        let p_base = FourPillars::calculate(&base).unwrap();
+        let p_eot = FourPillars::calculate(&base.with_equation_of_time(true)).unwrap();
+        assert_eq!(p_base.hour.unwrap().branch, EarthlyBranch::Si);
+        assert_eq!(p_eot.hour.unwrap().branch, EarthlyBranch::Wu);
     }
 }

@@ -14,73 +14,73 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum StructureType {
-    ///  (食神格)
+    /// Eating God (食神格)
     ShiShen,
-    ///  (傷官格)
+    /// Hurting Officer (傷官格)
     ShangGuan,
-    ///  (偏財格)
+    /// Indirect Wealth (偏財格)
     PianCai,
-    ///  (正財格)
+    /// Direct Wealth (正財格)
     ZhengCai,
-    ///  (偏官格)
+    /// Seven Killings / Indirect Officer (偏官格)
     PianGuan,
-    ///  (正官格)
+    /// Direct Officer (正官格)
     ZhengGuan,
-    ///  (偏印格)
+    /// Indirect Resource (偏印格)
     PianYin,
-    ///  (正印格)
+    /// Direct Resource (正印格)
     ZhengYin,
-    ///  (建祿格) -   
+    /// Prosperity / Jian Lu (建祿格) - month branch holds the Day Master's lush position
     JianLu,
-    ///  (陽刃格) -   ()
+    /// Yang Edge / Yang Ren (陽刃格) - month branch holds the Day Master's blade position
     YangIn,
-    /// / ( )
+    /// Special / Parallel structure (比劫格)
     Special,
 
-    // ---  (從格) ---
-    ///  (眞從兒格) -   
+    // --- True Follower Structures (眞從格) ---
+    /// True Follow Output (眞從兒格) - follows dominant Output element
     JongAh,
-    ///  (眞從財格) -   
+    /// True Follow Wealth (眞從財格) - follows dominant Wealth element
     JongJae,
-    ///  (眞從殺格) -   
+    /// True Follow Officer/Killings (眞從殺格) - follows dominant Officer/Killings element
     JongSal,
-    ///  (眞從强格) -   
+    /// True Follow Resource (眞從强格) - follows dominant Resource element
     JongGang,
-    ///  (眞從旺格) -   
+    /// True Follow Parallel (眞從旺格) - follows dominant Parallel element
     JongWang,
 
-    ///  (假從兒格) -  /   
+    /// Pseudo Follow Output (假從兒格) - slight Day Master support remains
     GaJongAh,
-    ///  (假從財格) -  /   
+    /// Pseudo Follow Wealth (假從財格) - slight Day Master support remains
     GaJongJae,
-    ///  (假從殺格) -  /   
+    /// Pseudo Follow Officer/Killings (假從殺格) - slight Day Master support remains
     GaJongSal,
-    ///  (假從强格) -  //   
+    /// Pseudo Follow Resource (假從强格) - slight weakening influence remains
     GaJongGang,
-    ///  (假從旺格) -  //   
+    /// Pseudo Follow Parallel (假從旺格) - slight weakening influence remains
     GaJongWang,
 
-    ///  (化氣格) -    
+    /// Transformed Qi (化氣格) - Day Master combines and transforms element
     HwaGi,
 
-    ///  (/)
+    /// Generic Follower structure (從格)
     Follower,
-    ///  (專旺格) -    
+    /// Dominant Sovereign structure (專旺格) - chart dominated by the Day Master's element
     SpecialTransformation,
 
-    // ---   5 ---
-    ///  (曲直格 -  )
+    // --- Five Dominant Sovereign Structures (專旺五格) ---
+    /// Wood Sovereign (曲直格)
     GokJik,
-    ///  (炎上格 -  )
+    /// Fire Sovereign (炎上格)
     YeomSang,
-    ///  (稼穡格 -  )
+    /// Earth Sovereign (稼穡格)
     GaSaek,
-    ///  (從革格 -  )
+    /// Metal Sovereign (從革格)
     JongHyeok,
-    ///  (潤下格 -  )
+    /// Water Sovereign (潤下格)
     YoonHa,
 
-    ///  (官殺混雜格)
+    /// Mixed Officers (官殺混雜格)
     GwanSalHonJab,
 }
 

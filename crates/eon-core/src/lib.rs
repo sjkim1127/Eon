@@ -18,7 +18,7 @@ pub mod error;
 pub mod location;
 pub mod timezone;
 
-pub use birth::{timezones, BirthInfo, CalendarType, Gender};
+pub use birth::{equation_of_time_minutes, timezones, BirthInfo, CalendarType, Gender};
 pub use cities::{
     cities, describe as describe_city, distance_km, nearest_city, resolve_city,
     timezone_for_coordinates, CityLookupError, TimezoneSource,

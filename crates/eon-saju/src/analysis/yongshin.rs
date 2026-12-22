@@ -15,13 +15,13 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum YongshinType {
-    ///  (  )
+    /// Eokbu (抑扶): balances Day Master strength
     Eokbu,
-    ///  (  )
+    /// Johu (調候): regulates seasonal temperature and humidity
     Johu,
-    ///  (  )
+    /// Tonggwan (通關): mediates between two clashing elements
     Tonggwan,
-    ///  (   )
+    /// Byeongyak (病藥): cures an excessive/diseased element
     Byeongyak,
 }
 
@@ -66,11 +66,11 @@ pub struct ByeongyakAnalysis {
 pub struct YongshinAnalysis {
     /// Ranked recommendations
     pub recommendations: Vec<RecommendedYongshin>,
-    ///   1
+    /// Top-ranked primary Useful God (用神)
     pub primary: Element,
-    ///   (喜神)
+    /// Assistant / Favorable God (喜神)
     pub assistant: Element,
-    ///     ( )
+    /// Disease/remedy detail when Byeongyak applies
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub byeongyak_detail: Option<ByeongyakAnalysis>,
 }
@@ -282,9 +282,9 @@ impl YongshinAnalysis {
     }
 }
 
-///  ()  (-100 ~ 100)
-/// - :  (Water, Metal, Yin-Earth)
-/// - :  (Fire, Wood, Yang-Earth)
+/// Computes the climate thermal index (`-100..=100`).
+/// - Negative (cold): Water, Metal, Yin-Earth
+/// - Positive (hot): Fire, Wood, Yang-Earth
 pub fn calculate_thermal_index(pillars: &FourPillars, _config: &AnalysisConfig) -> i32 {
     let mut score = 0;
 
@@ -352,9 +352,9 @@ pub fn calculate_thermal_index(pillars: &FourPillars, _config: &AnalysisConfig) 
     score.clamp(-100, 100)
 }
 
-///    (-100 ~ 100)
-/// - :  (Water, Wet-Earth, Wood)
-/// - :  (Fire, Dry-Earth, Metal)
+/// Computes the climate humidity index (`-100..=100`).
+/// - Negative (wet): Water, Wet-Earth, Wood
+/// - Positive (dry): Fire, Dry-Earth, Metal
 pub fn calculate_humidity_index(pillars: &FourPillars, _config: &AnalysisConfig) -> i32 {
     let mut score = 0;
 
@@ -426,7 +426,7 @@ pub fn calculate_humidity_index(pillars: &FourPillars, _config: &AnalysisConfig)
     score.clamp(-100, 100)
 }
 
-///   ( &  2D     )
+/// Selects the climate-balancing Johu Yongshin from thermal and humidity indices.
 fn get_johu_analysis(
     _pillars: &FourPillars,
     thermal: i32,
@@ -523,17 +523,16 @@ fn get_johu_analysis(
     })
 }
 
-///   (     )
+/// Detects a mediating Tonggwan Yongshin when two controlling elements conflict.
 ///
-///   ** **  .
-///      ( 20% )  .
+/// Triggers when both conflicting elements are present (>= 15%) within 20 percentage points.
 fn get_tonggwan_analysis(
     pillars: &FourPillars,
     config: &AnalysisConfig,
 ) -> Option<RecommendedYongshin> {
     let scores = crate::analysis::balance::element_percentages(pillars, config);
 
-    // (1, 2,  , )
+    // (element 1, element 2, mediator, reason)
     let conflicts: [(Element, Element, Element, &str); 5] = [
         (
             Element::Metal,
@@ -571,7 +570,7 @@ fn get_tonggwan_analysis(
         let score1 = scores[elem1.index() as usize];
         let score2 = scores[elem2.index() as usize];
 
-        //     15% ,  20%
+        // Both conflicting elements >= 15%, difference <= 20%
         let min_threshold = 15.0; // Minimum power threshold
         let max_diff = 20.0; // Power difference threshold
 
@@ -581,7 +580,7 @@ fn get_tonggwan_analysis(
                 return Some(RecommendedYongshin {
                     yongshin_type: YongshinType::Tonggwan,
                     element: mediator,
-                    summary: format!("Mediating Yongshin {} resolving conflict between {} and {}", elem1.hangul(), elem2.hangul(), mediator.hangul()),
+                    summary: format!("Mediating Yongshin {} resolving conflict between {} and {}", mediator.hangul(), elem1.hangul(), elem2.hangul()),
                     description: "When two conflicting elements clash evenly, the bridging element is the key to unlocking fortune.".to_string(),
                     reasons: vec![
                         reason.to_string(),
@@ -597,7 +596,7 @@ fn get_tonggwan_analysis(
     None
 }
 
-///   (        )
+/// Detects a Byeongyak (disease-and-remedy) Yongshin when one element dominates the chart.
 fn get_byeongyak_analysis(
     pillars: &FourPillars,
     _strength: &crate::analysis::strength::StrengthAnalysis,

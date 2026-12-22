@@ -2,19 +2,27 @@
 //!
 //! The visible Heavenly Stems and the hidden stems (支藏干) of every Earthly
 //! Branch both contribute. Hidden stems use the root weights from
-//! [`crate::core::config::RootConfig`] (main / middle / remnant), and the month
-//! branch's hidden stems receive the `saryeong_bonus` multiplier to reflect the
-//! classical month-command emphasis (月令). No arbitrary palace weights or
+//! [`crate::core::config::RootConfig`] (main / middle / remnant), and the
+//! currently commanding hidden stem of the month branch (司令, from
+//! [`crate::core::branch_days::SaryeongAnalysis`]) receives the `saryeong_bonus`
+//! multiplier — matching `DeukJi` in [`crate::analysis::strength`]. If Saryeong
+//! cannot be resolved (for example outside the ephemeris range), all month
+//! hidden stems fall back to their base weight. No arbitrary palace weights or
 //! transformation bonuses are applied.
 
+use crate::core::branch_days::SaryeongAnalysis;
 use crate::core::config::AnalysisConfig;
 use crate::core::pillars::FourPillars;
+use crate::core::stem::HeavenlyStem;
 use crate::core::ten_gods::TenGod;
 
 /// Five-element percentages of the stems and hidden stems, in [`Element`] index order.
 pub fn element_percentages(pillars: &FourPillars, config: &AnalysisConfig) -> [f32; 5] {
     let mut counts = [0.0f32; 5];
     let mut total = 0.0f32;
+    let commanding = SaryeongAnalysis::from_pillars(pillars)
+        .ok()
+        .map(|s| s.commanding_stem);
 
     for stem in visible_stems(pillars) {
         counts[stem.element().index() as usize] += 1.0;
@@ -22,8 +30,9 @@ pub fn element_percentages(pillars: &FourPillars, config: &AnalysisConfig) -> [f
     }
     for (branch, is_month) in visible_branches(pillars) {
         let hidden = branch.hidden_stems();
+        let active_command = if is_month { commanding } else { None };
         for (idx, stem) in hidden.iter().enumerate() {
-            let weight = hidden_weight(&hidden, idx, is_month, config);
+            let weight = hidden_weight(&hidden, idx, *stem, active_command, config);
             counts[stem.element().index() as usize] += weight;
             total += weight;
         }
@@ -43,6 +52,9 @@ pub fn ten_god_percentages(pillars: &FourPillars, config: &AnalysisConfig) -> [f
     let day_master = pillars.day_master();
     let mut counts = [0.0f32; 10];
     let mut total = 0.0f32;
+    let commanding = SaryeongAnalysis::from_pillars(pillars)
+        .ok()
+        .map(|s| s.commanding_stem);
 
     for stem in visible_stems(pillars) {
         counts[TenGod::from_stems(day_master, stem).index()] += 1.0;
@@ -50,8 +62,9 @@ pub fn ten_god_percentages(pillars: &FourPillars, config: &AnalysisConfig) -> [f
     }
     for (branch, is_month) in visible_branches(pillars) {
         let hidden = branch.hidden_stems();
+        let active_command = if is_month { commanding } else { None };
         for (idx, stem) in hidden.iter().enumerate() {
-            let weight = hidden_weight(&hidden, idx, is_month, config);
+            let weight = hidden_weight(&hidden, idx, *stem, active_command, config);
             counts[TenGod::from_stems(day_master, *stem).index()] += weight;
             total += weight;
         }
@@ -67,12 +80,13 @@ pub fn ten_god_percentages(pillars: &FourPillars, config: &AnalysisConfig) -> [f
 }
 
 /// Hidden-stem weight matching `DeukJi`: main qi = `main_root`, middle qi =
-/// `middle_root`, remnant qi = `remain_root`; all hidden stems in the month
-/// branch additionally receive `saryeong_bonus`.
+/// `middle_root`, remnant qi = `remain_root`; in the month branch, the stem
+/// currently commanding (司令) receives `saryeong_bonus`.
 fn hidden_weight(
-    hidden: &[crate::core::stem::HeavenlyStem],
+    hidden: &[HeavenlyStem],
     idx: usize,
-    is_month: bool,
+    stem: HeavenlyStem,
+    commanding: Option<HeavenlyStem>,
     config: &AnalysisConfig,
 ) -> f32 {
     let base = if idx == hidden.len() - 1 {
@@ -82,7 +96,7 @@ fn hidden_weight(
     } else {
         config.root.remain_root
     };
-    if is_month {
+    if commanding == Some(stem) {
         base * config.root.saryeong_bonus
     } else {
         base
@@ -142,13 +156,59 @@ mod tests {
         }
         assert!((element_total - 100.0).abs() < 1e-3);
 
-        // Increasing the month-command bonus must change percentages when the month
-        // branch has hidden stems.
+        // Increasing the month-command bonus must boost the commanding stem's element
+        // specifically (not every hidden stem in the month branch).
+        let commanding = SaryeongAnalysis::from_pillars(&pillars)
+            .unwrap()
+            .commanding_stem;
         let mut boosted = config.clone();
         boosted.root.saryeong_bonus = 2.4;
         let base = element_percentages(&pillars, &config);
         let with_bonus = element_percentages(&pillars, &boosted);
         assert_ne!(base, with_bonus);
+        assert!(
+            with_bonus[commanding.element().index() as usize]
+                > base[commanding.element().index() as usize],
+            "commanding stem {:?} must gain share when saryeong_bonus rises",
+            commanding
+        );
+    }
+
+    #[test]
+    fn only_the_commanding_stem_receives_saryeong_bonus() {
+        let mut config = AnalysisConfig::default();
+        config.root.saryeong_bonus = 1.5;
+        let hidden = [HeavenlyStem::Wu, HeavenlyStem::Geng, HeavenlyStem::Bing];
+        assert_eq!(
+            hidden_weight(
+                &hidden,
+                2,
+                HeavenlyStem::Bing,
+                Some(HeavenlyStem::Bing),
+                &config
+            ),
+            1.5
+        );
+        assert_eq!(
+            hidden_weight(
+                &hidden,
+                0,
+                HeavenlyStem::Wu,
+                Some(HeavenlyStem::Bing),
+                &config
+            ),
+            config.root.remain_root
+        );
+        assert_eq!(
+            hidden_weight(
+                &hidden,
+                1,
+                HeavenlyStem::Geng,
+                Some(HeavenlyStem::Bing),
+                &config
+            ),
+            config.root.middle_root
+        );
     }
 
     #[test]

@@ -218,7 +218,7 @@ impl DeukJi {
                 (base_weight, None)
             };
 
-            // (Hidden Stems)
+            // Hidden stems (支藏干)
             let hidden_stems = branch.hidden_stems();
             let mut branch_root_score = 0.0;
             let saryeong = if *name == "month_branch" {
@@ -229,7 +229,7 @@ impl DeukJi {
 
             for (idx, stem) in hidden_stems.iter().enumerate() {
                 if stem.element() == day_element {
-                    //     (: 1.0, : 0.6, : 0.3)
+                    // Hidden-stem position weights (main: 1.0, middle: 0.6, remnant: 0.3)
                     let part_weight = if idx == hidden_stems.len() - 1 {
                         config.root.main_root
                     } else if hidden_stems.len() == 3 && idx == 1 {
@@ -238,7 +238,7 @@ impl DeukJi {
                         config.root.remain_root
                     };
 
-                    // (Commanding)   ( ,  20% )
+                    // Commanding stem (司令) in the month branch receives saryeong_bonus (default +20%)
                     let saryeong_multiplier = if let Some(ref s) = saryeong {
                         if s.commanding_stem == *stem {
                             config.root.saryeong_bonus
@@ -387,13 +387,12 @@ pub struct DeukSe {
 }
 
 impl DeukSe {
-    /// Determine Obtain Power
-    /// + ++  
+    /// Determine Obtain Power (得勢): Parallel + Resource share
     pub fn check(pillars: &FourPillars, config: &AnalysisConfig) -> Self {
         Self::check_with_options(pillars, false, config)
     }
 
-    ///     (Input vs Output   )
+    /// Evaluate Obtain Power from the hidden-stem ten-god distribution
     pub fn check_with_options(
         pillars: &FourPillars,
         _apply_transform: bool,

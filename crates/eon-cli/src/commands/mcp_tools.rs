@@ -189,7 +189,10 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "eon_saju",
             "Four Pillars of Destiny (Saju/BaZi): pillars, day master strength, structure, yongshin and major luck cycles.",
-            with(single(), vec![("night_rat", json!({ "type": "boolean", "description": "Split the Zi hour at midnight (night rat hour)" }))]),
+            with(single(), vec![
+                ("night_rat", json!({ "type": "boolean", "description": "Split the Zi hour at midnight (night rat hour)" })),
+                ("eot", json!({ "type": "boolean", "description": "Apply the solar Equation of Time (apparent minus mean solar time) to True Solar Time" })),
+            ]),
             &["birth"],
         ),
         tool(
@@ -307,6 +310,7 @@ pub fn call(name: &str, args: &Value) -> Option<Result<String, String>> {
             let cmd = SajuCommand {
                 birth: a.birth("", "m")?,
                 night_rat: a.bool("night_rat"),
+                eot: a.bool("eot"),
                 format,
             };
             render(super::saju::execute(&cmd)?, format)
