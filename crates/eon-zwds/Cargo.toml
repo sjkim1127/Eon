@@ -18,7 +18,7 @@ serde.workspace    = true
 thiserror.workspace = true
 
 [dev-dependencies]
-# no extra dev deps needed
+serde_json = { workspace = true }
 
 [features]
 default = []

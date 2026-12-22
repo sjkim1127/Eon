@@ -350,6 +350,7 @@ dependencies = [
  "eon-data",
  "eon-saju",
  "serde",
+ "serde_json",
  "thiserror",
 ]
 

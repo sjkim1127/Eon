@@ -1,0 +1,2032 @@
+{
+  "generator": "scripts/gen_zwds_oracle.mjs",
+  "iztroVersion": "2.7.1",
+  "cases": [
+    {
+      "id": "ref-2004-11-27-m-hai",
+      "year": 2004,
+      "month": 11,
+      "day": 27,
+      "hour": 22,
+      "isMale": true,
+      "fixLeap": false,
+      "lunarDate": "二〇〇四年十月十六",
+      "rawLunarDate": {
+        "lunarYear": 2004,
+        "lunarMonth": 10,
+        "lunarDay": 16,
+        "isLeap": false
+      },
+      "soulBranch": "子",
+      "bodyBranch": "戌",
+      "fiveElementsClass": "水二局",
+      "soulMaster": "貪狼",
+      "bodyMaster": "天梁",
+      "palaces": [
+        {
+          "name": "福德",
+          "stem": "丙",
+          "branch": "寅",
+          "majorStars": []
+        },
+        {
+          "name": "田宅",
+          "stem": "丁",
+          "branch": "卯",
+          "majorStars": []
+        },
+        {
+          "name": "官祿",
+          "stem": "戊",
+          "branch": "辰",
+          "majorStars": [
+            "天同"
+          ]
+        },
+        {
+          "name": "僕役",
+          "stem": "己",
+          "branch": "巳",
+          "majorStars": [
+            "武曲",
+            "破軍"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "庚",
+          "branch": "午",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "辛",
+          "branch": "未",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "壬",
+          "branch": "申",
+          "majorStars": [
+            "天機",
+            "太陰"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "癸",
+          "branch": "酉",
+          "majorStars": [
+            "紫微",
+            "貪狼"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "甲",
+          "branch": "戌",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "乙",
+          "branch": "亥",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "丙",
+          "branch": "子",
+          "majorStars": [
+            "天梁"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "丁",
+          "branch": "丑",
+          "majorStars": [
+            "廉貞",
+            "七殺"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "天同": "辰",
+        "武曲": "巳",
+        "破軍": "巳",
+        "太陽": "午",
+        "天府": "未",
+        "天機": "申",
+        "太陰": "申",
+        "紫微": "酉",
+        "貪狼": "酉",
+        "巨門": "戌",
+        "天相": "亥",
+        "天梁": "子",
+        "廉貞": "丑",
+        "七殺": "丑"
+      }
+    },
+    {
+      "id": "ref-1990-05-15-m-si",
+      "year": 1990,
+      "month": 5,
+      "day": 15,
+      "hour": 10,
+      "isMale": true,
+      "fixLeap": false,
+      "lunarDate": "一九九〇年四月廿一",
+      "rawLunarDate": {
+        "lunarYear": 1990,
+        "lunarMonth": 4,
+        "lunarDay": 21,
+        "isLeap": false
+      },
+      "soulBranch": "子",
+      "bodyBranch": "戌",
+      "fiveElementsClass": "火六局",
+      "soulMaster": "貪狼",
+      "bodyMaster": "火星",
+      "palaces": [
+        {
+          "name": "福德",
+          "stem": "戊",
+          "branch": "寅",
+          "majorStars": [
+            "紫微",
+            "天府"
+          ]
+        },
+        {
+          "name": "田宅",
+          "stem": "己",
+          "branch": "卯",
+          "majorStars": [
+            "太陰"
+          ]
+        },
+        {
+          "name": "官祿",
+          "stem": "庚",
+          "branch": "辰",
+          "majorStars": [
+            "貪狼"
+          ]
+        },
+        {
+          "name": "僕役",
+          "stem": "辛",
+          "branch": "巳",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "壬",
+          "branch": "午",
+          "majorStars": [
+            "廉貞",
+            "天相"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "癸",
+          "branch": "未",
+          "majorStars": [
+            "天梁"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "甲",
+          "branch": "申",
+          "majorStars": [
+            "七殺"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "乙",
+          "branch": "酉",
+          "majorStars": [
+            "天同"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "丙",
+          "branch": "戌",
+          "majorStars": [
+            "武曲"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "丁",
+          "branch": "亥",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "戊",
+          "branch": "子",
+          "majorStars": [
+            "破軍"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "己",
+          "branch": "丑",
+          "majorStars": [
+            "天機"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "紫微": "寅",
+        "天府": "寅",
+        "太陰": "卯",
+        "貪狼": "辰",
+        "巨門": "巳",
+        "廉貞": "午",
+        "天相": "午",
+        "天梁": "未",
+        "七殺": "申",
+        "天同": "酉",
+        "武曲": "戌",
+        "太陽": "亥",
+        "破軍": "子",
+        "天機": "丑"
+      }
+    },
+    {
+      "id": "ref-1990-05-15-f-si",
+      "year": 1990,
+      "month": 5,
+      "day": 15,
+      "hour": 10,
+      "isMale": false,
+      "fixLeap": false,
+      "lunarDate": "一九九〇年四月廿一",
+      "rawLunarDate": {
+        "lunarYear": 1990,
+        "lunarMonth": 4,
+        "lunarDay": 21,
+        "isLeap": false
+      },
+      "soulBranch": "子",
+      "bodyBranch": "戌",
+      "fiveElementsClass": "火六局",
+      "soulMaster": "貪狼",
+      "bodyMaster": "火星",
+      "palaces": [
+        {
+          "name": "福德",
+          "stem": "戊",
+          "branch": "寅",
+          "majorStars": [
+            "紫微",
+            "天府"
+          ]
+        },
+        {
+          "name": "田宅",
+          "stem": "己",
+          "branch": "卯",
+          "majorStars": [
+            "太陰"
+          ]
+        },
+        {
+          "name": "官祿",
+          "stem": "庚",
+          "branch": "辰",
+          "majorStars": [
+            "貪狼"
+          ]
+        },
+        {
+          "name": "僕役",
+          "stem": "辛",
+          "branch": "巳",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "壬",
+          "branch": "午",
+          "majorStars": [
+            "廉貞",
+            "天相"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "癸",
+          "branch": "未",
+          "majorStars": [
+            "天梁"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "甲",
+          "branch": "申",
+          "majorStars": [
+            "七殺"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "乙",
+          "branch": "酉",
+          "majorStars": [
+            "天同"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "丙",
+          "branch": "戌",
+          "majorStars": [
+            "武曲"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "丁",
+          "branch": "亥",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "戊",
+          "branch": "子",
+          "majorStars": [
+            "破軍"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "己",
+          "branch": "丑",
+          "majorStars": [
+            "天機"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "紫微": "寅",
+        "天府": "寅",
+        "太陰": "卯",
+        "貪狼": "辰",
+        "巨門": "巳",
+        "廉貞": "午",
+        "天相": "午",
+        "天梁": "未",
+        "七殺": "申",
+        "天同": "酉",
+        "武曲": "戌",
+        "太陽": "亥",
+        "破軍": "子",
+        "天機": "丑"
+      }
+    },
+    {
+      "id": "ref-1985-02-01-f-zi",
+      "year": 1985,
+      "month": 2,
+      "day": 1,
+      "hour": 0,
+      "isMale": false,
+      "fixLeap": false,
+      "lunarDate": "一九八四年腊月十二",
+      "rawLunarDate": {
+        "lunarYear": 1984,
+        "lunarMonth": 12,
+        "lunarDay": 12,
+        "isLeap": false
+      },
+      "soulBranch": "丑",
+      "bodyBranch": "丑",
+      "fiveElementsClass": "水二局",
+      "soulMaster": "巨門",
+      "bodyMaster": "火星",
+      "palaces": [
+        {
+          "name": "父母",
+          "stem": "丙",
+          "branch": "寅",
+          "majorStars": [
+            "天同",
+            "天梁"
+          ]
+        },
+        {
+          "name": "福德",
+          "stem": "丁",
+          "branch": "卯",
+          "majorStars": [
+            "武曲",
+            "七殺"
+          ]
+        },
+        {
+          "name": "田宅",
+          "stem": "戊",
+          "branch": "辰",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "官祿",
+          "stem": "己",
+          "branch": "巳",
+          "majorStars": []
+        },
+        {
+          "name": "僕役",
+          "stem": "庚",
+          "branch": "午",
+          "majorStars": [
+            "天機"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "辛",
+          "branch": "未",
+          "majorStars": [
+            "紫微",
+            "破軍"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "壬",
+          "branch": "申",
+          "majorStars": []
+        },
+        {
+          "name": "財帛",
+          "stem": "癸",
+          "branch": "酉",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "甲",
+          "branch": "戌",
+          "majorStars": [
+            "太陰"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "乙",
+          "branch": "亥",
+          "majorStars": [
+            "廉貞",
+            "貪狼"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "丙",
+          "branch": "子",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "丁",
+          "branch": "丑",
+          "majorStars": [
+            "天相"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "天同": "寅",
+        "天梁": "寅",
+        "武曲": "卯",
+        "七殺": "卯",
+        "太陽": "辰",
+        "天機": "午",
+        "紫微": "未",
+        "破軍": "未",
+        "天府": "酉",
+        "太陰": "戌",
+        "廉貞": "亥",
+        "貪狼": "亥",
+        "巨門": "子",
+        "天相": "丑"
+      }
+    },
+    {
+      "id": "ref-1978-08-19-m-wu",
+      "year": 1978,
+      "month": 8,
+      "day": 19,
+      "hour": 12,
+      "isMale": true,
+      "fixLeap": false,
+      "lunarDate": "一九七八年七月十六",
+      "rawLunarDate": {
+        "lunarYear": 1978,
+        "lunarMonth": 7,
+        "lunarDay": 16,
+        "isLeap": false
+      },
+      "soulBranch": "寅",
+      "bodyBranch": "寅",
+      "fiveElementsClass": "水二局",
+      "soulMaster": "祿存",
+      "bodyMaster": "火星",
+      "palaces": [
+        {
+          "name": "命宮",
+          "stem": "甲",
+          "branch": "寅",
+          "majorStars": []
+        },
+        {
+          "name": "父母",
+          "stem": "乙",
+          "branch": "卯",
+          "majorStars": []
+        },
+        {
+          "name": "福德",
+          "stem": "丙",
+          "branch": "辰",
+          "majorStars": [
+            "天同"
+          ]
+        },
+        {
+          "name": "田宅",
+          "stem": "丁",
+          "branch": "巳",
+          "majorStars": [
+            "武曲",
+            "破軍"
+          ]
+        },
+        {
+          "name": "官祿",
+          "stem": "戊",
+          "branch": "午",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "僕役",
+          "stem": "己",
+          "branch": "未",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "庚",
+          "branch": "申",
+          "majorStars": [
+            "天機",
+            "太陰"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "辛",
+          "branch": "酉",
+          "majorStars": [
+            "紫微",
+            "貪狼"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "壬",
+          "branch": "戌",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "癸",
+          "branch": "亥",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "甲",
+          "branch": "子",
+          "majorStars": [
+            "天梁"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "乙",
+          "branch": "丑",
+          "majorStars": [
+            "廉貞",
+            "七殺"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "天同": "辰",
+        "武曲": "巳",
+        "破軍": "巳",
+        "太陽": "午",
+        "天府": "未",
+        "天機": "申",
+        "太陰": "申",
+        "紫微": "酉",
+        "貪狼": "酉",
+        "巨門": "戌",
+        "天相": "亥",
+        "天梁": "子",
+        "廉貞": "丑",
+        "七殺": "丑"
+      }
+    },
+    {
+      "id": "ref-1965-12-30-f-you",
+      "year": 1965,
+      "month": 12,
+      "day": 30,
+      "hour": 18,
+      "isMale": false,
+      "fixLeap": false,
+      "lunarDate": "一九六五年腊月初八",
+      "rawLunarDate": {
+        "lunarYear": 1965,
+        "lunarMonth": 12,
+        "lunarDay": 8,
+        "isLeap": false
+      },
+      "soulBranch": "辰",
+      "bodyBranch": "戌",
+      "fiveElementsClass": "金四局",
+      "soulMaster": "廉貞",
+      "bodyMaster": "天機",
+      "palaces": [
+        {
+          "name": "夫妻",
+          "stem": "戊",
+          "branch": "寅",
+          "majorStars": [
+            "天機",
+            "太陰"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "己",
+          "branch": "卯",
+          "majorStars": [
+            "紫微",
+            "貪狼"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "庚",
+          "branch": "辰",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "辛",
+          "branch": "巳",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "福德",
+          "stem": "壬",
+          "branch": "午",
+          "majorStars": [
+            "天梁"
+          ]
+        },
+        {
+          "name": "田宅",
+          "stem": "癸",
+          "branch": "未",
+          "majorStars": [
+            "廉貞",
+            "七殺"
+          ]
+        },
+        {
+          "name": "官祿",
+          "stem": "甲",
+          "branch": "申",
+          "majorStars": []
+        },
+        {
+          "name": "僕役",
+          "stem": "乙",
+          "branch": "酉",
+          "majorStars": []
+        },
+        {
+          "name": "遷移",
+          "stem": "丙",
+          "branch": "戌",
+          "majorStars": [
+            "天同"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "丁",
+          "branch": "亥",
+          "majorStars": [
+            "武曲",
+            "破軍"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "戊",
+          "branch": "子",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "己",
+          "branch": "丑",
+          "majorStars": [
+            "天府"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "天機": "寅",
+        "太陰": "寅",
+        "紫微": "卯",
+        "貪狼": "卯",
+        "巨門": "辰",
+        "天相": "巳",
+        "天梁": "午",
+        "廉貞": "未",
+        "七殺": "未",
+        "天同": "戌",
+        "武曲": "亥",
+        "破軍": "亥",
+        "太陽": "子",
+        "天府": "丑"
+      }
+    },
+    {
+      "id": "ref-2000-01-01-m-yin",
+      "year": 2000,
+      "month": 1,
+      "day": 1,
+      "hour": 4,
+      "isMale": true,
+      "fixLeap": false,
+      "lunarDate": "一九九九年冬月廿五",
+      "rawLunarDate": {
+        "lunarYear": 1999,
+        "lunarMonth": 11,
+        "lunarDay": 25,
+        "isLeap": false
+      },
+      "soulBranch": "戌",
+      "bodyBranch": "寅",
+      "fiveElementsClass": "火六局",
+      "soulMaster": "祿存",
+      "bodyMaster": "天同",
+      "palaces": [
+        {
+          "name": "官祿",
+          "stem": "丙",
+          "branch": "寅",
+          "majorStars": []
+        },
+        {
+          "name": "僕役",
+          "stem": "丁",
+          "branch": "卯",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "戊",
+          "branch": "辰",
+          "majorStars": [
+            "太陰"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "己",
+          "branch": "巳",
+          "majorStars": [
+            "廉貞",
+            "貪狼"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "庚",
+          "branch": "午",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "辛",
+          "branch": "未",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "壬",
+          "branch": "申",
+          "majorStars": [
+            "天同",
+            "天梁"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "癸",
+          "branch": "酉",
+          "majorStars": [
+            "武曲",
+            "七殺"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "甲",
+          "branch": "戌",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "乙",
+          "branch": "亥",
+          "majorStars": []
+        },
+        {
+          "name": "福德",
+          "stem": "丙",
+          "branch": "子",
+          "majorStars": [
+            "天機"
+          ]
+        },
+        {
+          "name": "田宅",
+          "stem": "丁",
+          "branch": "丑",
+          "majorStars": [
+            "紫微",
+            "破軍"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "天府": "卯",
+        "太陰": "辰",
+        "廉貞": "巳",
+        "貪狼": "巳",
+        "巨門": "午",
+        "天相": "未",
+        "天同": "申",
+        "天梁": "申",
+        "武曲": "酉",
+        "七殺": "酉",
+        "太陽": "戌",
+        "天機": "子",
+        "紫微": "丑",
+        "破軍": "丑"
+      }
+    },
+    {
+      "id": "ref-2013-07-15-f-shen",
+      "year": 2013,
+      "month": 7,
+      "day": 15,
+      "hour": 16,
+      "isMale": false,
+      "fixLeap": false,
+      "lunarDate": "二〇一三年六月初八",
+      "rawLunarDate": {
+        "lunarYear": 2013,
+        "lunarMonth": 6,
+        "lunarDay": 8,
+        "isLeap": false
+      },
+      "soulBranch": "亥",
+      "bodyBranch": "卯",
+      "fiveElementsClass": "水二局",
+      "soulMaster": "巨門",
+      "bodyMaster": "天機",
+      "palaces": [
+        {
+          "name": "田宅",
+          "stem": "甲",
+          "branch": "寅",
+          "majorStars": [
+            "太陽",
+            "巨門"
+          ]
+        },
+        {
+          "name": "官祿",
+          "stem": "乙",
+          "branch": "卯",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "僕役",
+          "stem": "丙",
+          "branch": "辰",
+          "majorStars": [
+            "天機",
+            "天梁"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "丁",
+          "branch": "巳",
+          "majorStars": [
+            "紫微",
+            "七殺"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "戊",
+          "branch": "午",
+          "majorStars": []
+        },
+        {
+          "name": "財帛",
+          "stem": "己",
+          "branch": "未",
+          "majorStars": []
+        },
+        {
+          "name": "子女",
+          "stem": "庚",
+          "branch": "申",
+          "majorStars": []
+        },
+        {
+          "name": "夫妻",
+          "stem": "辛",
+          "branch": "酉",
+          "majorStars": [
+            "廉貞",
+            "破軍"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "壬",
+          "branch": "戌",
+          "majorStars": []
+        },
+        {
+          "name": "命宮",
+          "stem": "癸",
+          "branch": "亥",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "甲",
+          "branch": "子",
+          "majorStars": [
+            "天同",
+            "太陰"
+          ]
+        },
+        {
+          "name": "福德",
+          "stem": "乙",
+          "branch": "丑",
+          "majorStars": [
+            "武曲",
+            "貪狼"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "太陽": "寅",
+        "巨門": "寅",
+        "天相": "卯",
+        "天機": "辰",
+        "天梁": "辰",
+        "紫微": "巳",
+        "七殺": "巳",
+        "廉貞": "酉",
+        "破軍": "酉",
+        "天府": "亥",
+        "天同": "子",
+        "太陰": "子",
+        "武曲": "丑",
+        "貪狼": "丑"
+      }
+    },
+    {
+      "id": "ref-2012-06-21-f-shen-kst-cst",
+      "year": 2012,
+      "month": 6,
+      "day": 21,
+      "hour": 16,
+      "isMale": false,
+      "fixLeap": false,
+      "note": "New Moon 2012-06-19 15:02 UTC = 23:02 CST (5-01 on Jun 19) vs 00:02 KST (5-01 on Jun 20)",
+      "lunarDate": "二〇一二年五月初三",
+      "rawLunarDate": {
+        "lunarYear": 2012,
+        "lunarMonth": 5,
+        "lunarDay": 3,
+        "isLeap": false
+      },
+      "soulBranch": "戌",
+      "bodyBranch": "寅",
+      "fiveElementsClass": "金四局",
+      "soulMaster": "祿存",
+      "bodyMaster": "文昌",
+      "palaces": [
+        {
+          "name": "官祿",
+          "stem": "壬",
+          "branch": "寅",
+          "majorStars": []
+        },
+        {
+          "name": "僕役",
+          "stem": "癸",
+          "branch": "卯",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "甲",
+          "branch": "辰",
+          "majorStars": [
+            "太陰"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "乙",
+          "branch": "巳",
+          "majorStars": [
+            "廉貞",
+            "貪狼"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "丙",
+          "branch": "午",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "丁",
+          "branch": "未",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "戊",
+          "branch": "申",
+          "majorStars": [
+            "天同",
+            "天梁"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "己",
+          "branch": "酉",
+          "majorStars": [
+            "武曲",
+            "七殺"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "庚",
+          "branch": "戌",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "辛",
+          "branch": "亥",
+          "majorStars": []
+        },
+        {
+          "name": "福德",
+          "stem": "壬",
+          "branch": "子",
+          "majorStars": [
+            "天機"
+          ]
+        },
+        {
+          "name": "田宅",
+          "stem": "癸",
+          "branch": "丑",
+          "majorStars": [
+            "紫微",
+            "破軍"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "天府": "卯",
+        "太陰": "辰",
+        "廉貞": "巳",
+        "貪狼": "巳",
+        "巨門": "午",
+        "天相": "未",
+        "天同": "申",
+        "天梁": "申",
+        "武曲": "酉",
+        "七殺": "酉",
+        "太陽": "戌",
+        "天機": "子",
+        "紫微": "丑",
+        "破軍": "丑"
+      }
+    },
+    {
+      "id": "ref-2020-03-08-m-mao",
+      "year": 2020,
+      "month": 3,
+      "day": 8,
+      "hour": 6,
+      "isMale": true,
+      "fixLeap": false,
+      "lunarDate": "二〇二〇年二月十五",
+      "rawLunarDate": {
+        "lunarYear": 2020,
+        "lunarMonth": 2,
+        "lunarDay": 15,
+        "isLeap": false
+      },
+      "soulBranch": "子",
+      "bodyBranch": "午",
+      "fiveElementsClass": "火六局",
+      "soulMaster": "貪狼",
+      "bodyMaster": "火星",
+      "palaces": [
+        {
+          "name": "福德",
+          "stem": "戊",
+          "branch": "寅",
+          "majorStars": []
+        },
+        {
+          "name": "田宅",
+          "stem": "己",
+          "branch": "卯",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "官祿",
+          "stem": "庚",
+          "branch": "辰",
+          "majorStars": [
+            "太陰"
+          ]
+        },
+        {
+          "name": "僕役",
+          "stem": "辛",
+          "branch": "巳",
+          "majorStars": [
+            "廉貞",
+            "貪狼"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "壬",
+          "branch": "午",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "癸",
+          "branch": "未",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "甲",
+          "branch": "申",
+          "majorStars": [
+            "天同",
+            "天梁"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "乙",
+          "branch": "酉",
+          "majorStars": [
+            "武曲",
+            "七殺"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "丙",
+          "branch": "戌",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "丁",
+          "branch": "亥",
+          "majorStars": []
+        },
+        {
+          "name": "命宮",
+          "stem": "戊",
+          "branch": "子",
+          "majorStars": [
+            "天機"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "己",
+          "branch": "丑",
+          "majorStars": [
+            "紫微",
+            "破軍"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "天府": "卯",
+        "太陰": "辰",
+        "廉貞": "巳",
+        "貪狼": "巳",
+        "巨門": "午",
+        "天相": "未",
+        "天同": "申",
+        "天梁": "申",
+        "武曲": "酉",
+        "七殺": "酉",
+        "太陽": "戌",
+        "天機": "子",
+        "紫微": "丑",
+        "破軍": "丑"
+      }
+    },
+    {
+      "id": "ref-2024-09-17-f-xu",
+      "year": 2024,
+      "month": 9,
+      "day": 17,
+      "hour": 20,
+      "isMale": false,
+      "fixLeap": false,
+      "lunarDate": "二〇二四年八月十五",
+      "rawLunarDate": {
+        "lunarYear": 2024,
+        "lunarMonth": 8,
+        "lunarDay": 15,
+        "isLeap": false
+      },
+      "soulBranch": "亥",
+      "bodyBranch": "未",
+      "fiveElementsClass": "火六局",
+      "soulMaster": "巨門",
+      "bodyMaster": "文昌",
+      "palaces": [
+        {
+          "name": "田宅",
+          "stem": "丙",
+          "branch": "寅",
+          "majorStars": []
+        },
+        {
+          "name": "官祿",
+          "stem": "丁",
+          "branch": "卯",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "僕役",
+          "stem": "戊",
+          "branch": "辰",
+          "majorStars": [
+            "太陰"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "己",
+          "branch": "巳",
+          "majorStars": [
+            "廉貞",
+            "貪狼"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "庚",
+          "branch": "午",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "辛",
+          "branch": "未",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "壬",
+          "branch": "申",
+          "majorStars": [
+            "天同",
+            "天梁"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "癸",
+          "branch": "酉",
+          "majorStars": [
+            "武曲",
+            "七殺"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "甲",
+          "branch": "戌",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "乙",
+          "branch": "亥",
+          "majorStars": []
+        },
+        {
+          "name": "父母",
+          "stem": "丙",
+          "branch": "子",
+          "majorStars": [
+            "天機"
+          ]
+        },
+        {
+          "name": "福德",
+          "stem": "丁",
+          "branch": "丑",
+          "majorStars": [
+            "紫微",
+            "破軍"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "天府": "卯",
+        "太陰": "辰",
+        "廉貞": "巳",
+        "貪狼": "巳",
+        "巨門": "午",
+        "天相": "未",
+        "天同": "申",
+        "天梁": "申",
+        "武曲": "酉",
+        "七殺": "酉",
+        "太陽": "戌",
+        "天機": "子",
+        "紫微": "丑",
+        "破軍": "丑"
+      }
+    },
+    {
+      "id": "leap-2023-04-05-keep",
+      "year": 2023,
+      "month": 4,
+      "day": 5,
+      "hour": 12,
+      "isMale": true,
+      "fixLeap": false,
+      "lunarDate": "二〇二三年闰二月十五",
+      "rawLunarDate": {
+        "lunarYear": 2023,
+        "lunarMonth": 2,
+        "lunarDay": 15,
+        "isLeap": true
+      },
+      "soulBranch": "酉",
+      "bodyBranch": "酉",
+      "fiveElementsClass": "木三局",
+      "soulMaster": "文曲",
+      "bodyMaster": "天同",
+      "palaces": [
+        {
+          "name": "僕役",
+          "stem": "甲",
+          "branch": "寅",
+          "majorStars": [
+            "武曲",
+            "天相"
+          ]
+        },
+        {
+          "name": "遷移",
+          "stem": "乙",
+          "branch": "卯",
+          "majorStars": [
+            "太陽",
+            "天梁"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "丙",
+          "branch": "辰",
+          "majorStars": [
+            "七殺"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "丁",
+          "branch": "巳",
+          "majorStars": [
+            "天機"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "戊",
+          "branch": "午",
+          "majorStars": [
+            "紫微"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "己",
+          "branch": "未",
+          "majorStars": []
+        },
+        {
+          "name": "兄弟",
+          "stem": "庚",
+          "branch": "申",
+          "majorStars": [
+            "破軍"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "辛",
+          "branch": "酉",
+          "majorStars": []
+        },
+        {
+          "name": "父母",
+          "stem": "壬",
+          "branch": "戌",
+          "majorStars": [
+            "廉貞",
+            "天府"
+          ]
+        },
+        {
+          "name": "福德",
+          "stem": "癸",
+          "branch": "亥",
+          "majorStars": [
+            "太陰"
+          ]
+        },
+        {
+          "name": "田宅",
+          "stem": "甲",
+          "branch": "子",
+          "majorStars": [
+            "貪狼"
+          ]
+        },
+        {
+          "name": "官祿",
+          "stem": "乙",
+          "branch": "丑",
+          "majorStars": [
+            "天同",
+            "巨門"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "武曲": "寅",
+        "天相": "寅",
+        "太陽": "卯",
+        "天梁": "卯",
+        "七殺": "辰",
+        "天機": "巳",
+        "紫微": "午",
+        "破軍": "申",
+        "廉貞": "戌",
+        "天府": "戌",
+        "太陰": "亥",
+        "貪狼": "子",
+        "天同": "丑",
+        "巨門": "丑"
+      }
+    },
+    {
+      "id": "leap-2023-04-06-keep",
+      "year": 2023,
+      "month": 4,
+      "day": 6,
+      "hour": 12,
+      "isMale": true,
+      "fixLeap": false,
+      "lunarDate": "二〇二三年闰二月十六",
+      "rawLunarDate": {
+        "lunarYear": 2023,
+        "lunarMonth": 2,
+        "lunarDay": 16,
+        "isLeap": true
+      },
+      "soulBranch": "酉",
+      "bodyBranch": "酉",
+      "fiveElementsClass": "木三局",
+      "soulMaster": "文曲",
+      "bodyMaster": "天同",
+      "palaces": [
+        {
+          "name": "僕役",
+          "stem": "甲",
+          "branch": "寅",
+          "majorStars": []
+        },
+        {
+          "name": "遷移",
+          "stem": "乙",
+          "branch": "卯",
+          "majorStars": []
+        },
+        {
+          "name": "疾厄",
+          "stem": "丙",
+          "branch": "辰",
+          "majorStars": [
+            "天同"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "丁",
+          "branch": "巳",
+          "majorStars": [
+            "武曲",
+            "破軍"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "戊",
+          "branch": "午",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "己",
+          "branch": "未",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "庚",
+          "branch": "申",
+          "majorStars": [
+            "天機",
+            "太陰"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "辛",
+          "branch": "酉",
+          "majorStars": [
+            "紫微",
+            "貪狼"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "壬",
+          "branch": "戌",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "福德",
+          "stem": "癸",
+          "branch": "亥",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "田宅",
+          "stem": "甲",
+          "branch": "子",
+          "majorStars": [
+            "天梁"
+          ]
+        },
+        {
+          "name": "官祿",
+          "stem": "乙",
+          "branch": "丑",
+          "majorStars": [
+            "廉貞",
+            "七殺"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "天同": "辰",
+        "武曲": "巳",
+        "破軍": "巳",
+        "太陽": "午",
+        "天府": "未",
+        "天機": "申",
+        "太陰": "申",
+        "紫微": "酉",
+        "貪狼": "酉",
+        "巨門": "戌",
+        "天相": "亥",
+        "天梁": "子",
+        "廉貞": "丑",
+        "七殺": "丑"
+      }
+    },
+    {
+      "id": "leap-2023-04-06-split",
+      "year": 2023,
+      "month": 4,
+      "day": 6,
+      "hour": 12,
+      "isMale": true,
+      "fixLeap": true,
+      "lunarDate": "二〇二三年闰二月十六",
+      "rawLunarDate": {
+        "lunarYear": 2023,
+        "lunarMonth": 2,
+        "lunarDay": 16,
+        "isLeap": true
+      },
+      "soulBranch": "戌",
+      "bodyBranch": "戌",
+      "fiveElementsClass": "水二局",
+      "soulMaster": "祿存",
+      "bodyMaster": "天同",
+      "palaces": [
+        {
+          "name": "官祿",
+          "stem": "甲",
+          "branch": "寅",
+          "majorStars": []
+        },
+        {
+          "name": "僕役",
+          "stem": "乙",
+          "branch": "卯",
+          "majorStars": []
+        },
+        {
+          "name": "遷移",
+          "stem": "丙",
+          "branch": "辰",
+          "majorStars": [
+            "天同"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "丁",
+          "branch": "巳",
+          "majorStars": [
+            "武曲",
+            "破軍"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "戊",
+          "branch": "午",
+          "majorStars": [
+            "太陽"
+          ]
+        },
+        {
+          "name": "子女",
+          "stem": "己",
+          "branch": "未",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "庚",
+          "branch": "申",
+          "majorStars": [
+            "天機",
+            "太陰"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "辛",
+          "branch": "酉",
+          "majorStars": [
+            "紫微",
+            "貪狼"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "壬",
+          "branch": "戌",
+          "majorStars": [
+            "巨門"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "癸",
+          "branch": "亥",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "福德",
+          "stem": "甲",
+          "branch": "子",
+          "majorStars": [
+            "天梁"
+          ]
+        },
+        {
+          "name": "田宅",
+          "stem": "乙",
+          "branch": "丑",
+          "majorStars": [
+            "廉貞",
+            "七殺"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "天同": "辰",
+        "武曲": "巳",
+        "破軍": "巳",
+        "太陽": "午",
+        "天府": "未",
+        "天機": "申",
+        "太陰": "申",
+        "紫微": "酉",
+        "貪狼": "酉",
+        "巨門": "戌",
+        "天相": "亥",
+        "天梁": "子",
+        "廉貞": "丑",
+        "七殺": "丑"
+      }
+    },
+    {
+      "id": "late-zi-2024-05-10-f",
+      "year": 2024,
+      "month": 5,
+      "day": 10,
+      "hour": 23,
+      "isMale": false,
+      "fixLeap": false,
+      "lunarDate": "二〇二四年四月初四",
+      "rawLunarDate": {
+        "lunarYear": 2024,
+        "lunarMonth": 4,
+        "lunarDay": 4,
+        "isLeap": false
+      },
+      "soulBranch": "巳",
+      "bodyBranch": "巳",
+      "fiveElementsClass": "木三局",
+      "soulMaster": "武曲",
+      "bodyMaster": "文昌",
+      "palaces": [
+        {
+          "name": "子女",
+          "stem": "丙",
+          "branch": "寅",
+          "majorStars": [
+            "太陽",
+            "巨門"
+          ]
+        },
+        {
+          "name": "夫妻",
+          "stem": "丁",
+          "branch": "卯",
+          "majorStars": [
+            "天相"
+          ]
+        },
+        {
+          "name": "兄弟",
+          "stem": "戊",
+          "branch": "辰",
+          "majorStars": [
+            "天機",
+            "天梁"
+          ]
+        },
+        {
+          "name": "命宮",
+          "stem": "己",
+          "branch": "巳",
+          "majorStars": [
+            "紫微",
+            "七殺"
+          ]
+        },
+        {
+          "name": "父母",
+          "stem": "庚",
+          "branch": "午",
+          "majorStars": []
+        },
+        {
+          "name": "福德",
+          "stem": "辛",
+          "branch": "未",
+          "majorStars": []
+        },
+        {
+          "name": "田宅",
+          "stem": "壬",
+          "branch": "申",
+          "majorStars": []
+        },
+        {
+          "name": "官祿",
+          "stem": "癸",
+          "branch": "酉",
+          "majorStars": [
+            "廉貞",
+            "破軍"
+          ]
+        },
+        {
+          "name": "僕役",
+          "stem": "甲",
+          "branch": "戌",
+          "majorStars": []
+        },
+        {
+          "name": "遷移",
+          "stem": "乙",
+          "branch": "亥",
+          "majorStars": [
+            "天府"
+          ]
+        },
+        {
+          "name": "疾厄",
+          "stem": "丙",
+          "branch": "子",
+          "majorStars": [
+            "天同",
+            "太陰"
+          ]
+        },
+        {
+          "name": "財帛",
+          "stem": "丁",
+          "branch": "丑",
+          "majorStars": [
+            "武曲",
+            "貪狼"
+          ]
+        }
+      ],
+      "majorPositions": {
+        "太陽": "寅",
+        "巨門": "寅",
+        "天相": "卯",
+        "天機": "辰",
+        "天梁": "辰",
+        "紫微": "巳",
+        "七殺": "巳",
+        "廉貞": "酉",
+        "破軍": "酉",
+        "天府": "亥",
+        "天同": "子",
+        "太陰": "子",
+        "武曲": "丑",
+        "貪狼": "丑"
+      }
+    }
+  ]
+}
