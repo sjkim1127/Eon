@@ -186,6 +186,9 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   names, which were silently skipped.
 - Vedic Bhava Lagna and Ghati Lagna advance at 0.25° and 1.25° per minute; both
   ran too fast.
+- Vedic special lagnas start from the Sun at sunrise, as BPHS defines them,
+  rather than from the Sun at birth, and count elapsed seconds instead of whole
+  minutes (a shift of up to about one degree).
 - Western composite charts compute elements, modalities and dominants from the
   composite positions instead of copying the first chart, and keep the house
   cusps and MC in zodiacal order.
