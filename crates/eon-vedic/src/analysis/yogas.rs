@@ -938,9 +938,19 @@ impl YogaEngine {
                 let second_from_moon = ((moon_rasi % 12) + 1).max(1);
                 let twelfth_from_moon = if moon_rasi == 1 { 12 } else { moon_rasi - 1 };
 
-                // Check if any planet (except Sun/Moon) is in 2nd or 12th from Moon
+                // Check if any physical planet (excluding Sun, Moon, Rahu, Ketu)
+                // is in the 2nd or 12th house from Moon.
+                let is_excluded = |planet: VedicPlanet| {
+                    matches!(
+                        planet,
+                        VedicPlanet::Moon
+                            | VedicPlanet::Sun
+                            | VedicPlanet::Rahu
+                            | VedicPlanet::Ketu
+                    )
+                };
                 let has_flanking_planets = chart.planets.iter().any(|p| {
-                    if p.planet == VedicPlanet::Moon || p.planet == VedicPlanet::Sun {
+                    if is_excluded(p.planet) {
                         return false;
                     }
                     p.rasi == second_from_moon || p.rasi == twelfth_from_moon
@@ -952,9 +962,9 @@ impl YogaEngine {
                     // 1. Moon in Kendra (1,4,7,10) from Lagna
                     let is_moon_in_kendra = [1, 4, 7, 10].contains(&moon_pos.house_index);
 
-                    // 2. Planets in Kendra from Moon (BPHS extension)
+                    // 2. Physical planets in Kendra from Moon (BPHS extension)
                     let has_kendra_from_moon = chart.planets.iter().any(|p| {
-                        if p.planet == VedicPlanet::Moon || p.planet == VedicPlanet::Sun {
+                        if is_excluded(p.planet) {
                             return false;
                         }
                         let p_rasi = p.rasi;

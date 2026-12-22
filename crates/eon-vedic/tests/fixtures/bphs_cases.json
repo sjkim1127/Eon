@@ -85,6 +85,17 @@
       "forbid_yoga_names": []
     },
     {
+      "id": "bphs-kemadruma-ignores-rahu-ketu",
+      "source": "BPHS Ch. 37 (shadow planets Rahu/Ketu do not break Kemadruma)",
+      "asc_deg": 0.0,
+      "planets": {
+        "Sun": 150.0, "Moon": 45.0, "Mars": 160.0, "Mercury": 170.0,
+        "Jupiter": 180.0, "Venus": 190.0, "Saturn": 200.0, "Rahu": 240.0, "Ketu": 60.0
+      },
+      "expect_yoga_names": ["Kemadruma"],
+      "forbid_yoga_names": []
+    },
+    {
       "id": "bphs-kemadruma-cancelled-by-kendra-moon",
       "source": "BPHS Ch. 37 (Kemadruma cancelled when Moon is in Kendra from Lagna)",
       "asc_deg": 0.0,

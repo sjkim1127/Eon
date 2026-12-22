@@ -81,6 +81,12 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   displays it.
 
 
+### Fixed
+
+- Vedic `KemadrumaCheck` now excludes the shadow planets `Rahu` and `Ketu`
+  (alongside `Sun` and `Moon`) from both flanking-house and Kendra checks,
+  matching classical BPHS rules.
+
 ### Build and CI
 
 - cargo-deny enforces the dependency policy: permissive licenses only,
