@@ -91,3 +91,42 @@ fn known_time_is_unaffected() {
     assert!(omni.skipped_engines.is_empty());
     assert!(omni.saju.report.pillars.hour.is_some());
 }
+
+#[test]
+fn every_engine_without_a_result_is_reported_once() {
+    let mut lunar = AnalysisInput::new(1990, 5, 15, 10, 30, "Asia/Seoul", 37.5665, 126.978);
+    lunar.is_lunar = true;
+
+    for unknown_time in [false, true] {
+        let input = lunar.clone().with_unknown_time(unknown_time);
+        let omni = facade::analyze_all_synthesized(input, true, None).unwrap();
+
+        let missing: Vec<&str> = [
+            ("Vedic astrology", omni.vedic.is_none()),
+            ("Western astrology", omni.western.is_none()),
+            ("Zi Wei Dou Shu", omni.zwds.is_none()),
+            ("Human Design", omni.human_design.is_none()),
+            ("QiMen DunJia", omni.qimen.is_none()),
+            ("Numerology", omni.numerology.is_none()),
+        ]
+        .into_iter()
+        .filter_map(|(engine, missing)| missing.then_some(engine))
+        .collect();
+        assert!(missing.contains(&"Numerology"));
+
+        let skipped: Vec<&str> = omni
+            .skipped_engines
+            .iter()
+            .map(|s| s.engine.as_str())
+            .collect();
+        assert_eq!(skipped, missing, "unknown_time = {unknown_time}");
+
+        // The reason is the engine's own, not the birth-time text.
+        let numerology = omni.skipped_engines.last().unwrap();
+        assert!(
+            numerology.reason.contains("Gregorian"),
+            "{}",
+            numerology.reason
+        );
+    }
+}
