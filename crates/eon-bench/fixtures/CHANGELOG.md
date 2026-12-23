@@ -24,3 +24,14 @@ lord instead of a repeated full 9-subperiod cycle. This changes the
 are unchanged. Downstream replays that consume the `vedic_dasha` timeline or
 its checksum will see the new trailing sub-period sequence. Blessing is done
 with `EON_BLESS_FIXTURES=vedic-dasha-unified`.
+
+## western-node-axis
+
+The Western natal chart no longer lists an opposition between the True Node and
+the South Node. The South Node is by definition the point opposite the True
+Node, so that aspect was in every chart at zero orb. Only the aspect list of the
+`western` workload changes (all 84 records, one entry fewer each); positions,
+speeds, houses, cusps, angles and every other aspect are unchanged, as are all
+other workloads. Downstream replays that store or hash the Western aspect list
+(for example an ANANKE ledger or digest) will see the difference. Blessing is
+done with `EON_BLESS_FIXTURES=western-node-axis`.

@@ -19,12 +19,6 @@ pub fn analyze_at(
     input: NumerologyAnalysisInput,
     evaluation_time: chrono::DateTime<chrono::Utc>,
 ) -> Result<NumerologyAnalysisOutput, ServiceError> {
-    if input.base.is_lunar {
-        return Err(ServiceError::InvalidInput(
-            "Numerology analysis only supports Gregorian calendar solar dates".to_string(),
-        ));
-    }
-
     if input.base.year <= 0 {
         return Err(ServiceError::InvalidInput(format!(
             "Birth year must be positive: {}",
@@ -38,18 +32,31 @@ pub fn analyze_at(
         ));
     }
 
-    NaiveDate::from_ymd_opt(input.base.year, input.base.month, input.base.day).ok_or_else(
-        || {
-            ServiceError::InvalidInput(format!(
-                "Invalid solar calendar date: {:04}-{:02}-{:02}",
-                input.base.year, input.base.month, input.base.day
-            ))
-        },
-    )?;
+    // Numerology counts the Gregorian date, so a lunar birth date is converted first.
+    let date = if input.base.is_lunar {
+        eon_data::LunarCalendar::to_solar(
+            input.base.year,
+            input.base.month,
+            input.base.day,
+            input.base.is_leap_month,
+        )
+        .map_err(|e| {
+            ServiceError::BirthInfo(format!("Cannot convert lunar date to solar date: {e}"))
+        })?
+    } else {
+        NaiveDate::from_ymd_opt(input.base.year, input.base.month, input.base.day).ok_or_else(
+            || {
+                ServiceError::InvalidInput(format!(
+                    "Invalid solar calendar date: {:04}-{:02}-{:02}",
+                    input.base.year, input.base.month, input.base.day
+                ))
+            },
+        )?
+    };
 
-    let year = input.base.year as u32;
-    let month = input.base.month;
-    let day = input.base.day;
+    let year = date.year() as u32;
+    let month = date.month();
+    let day = date.day();
     // Target date: an explicit month/day gives Personal Month/Day; a bare year gives the
     // Personal Year only; with neither, today's date is used.
     let target = match (input.target_month, input.target_day) {
@@ -87,7 +94,10 @@ pub fn analyze_at(
 
     let meta = AnalysisMeta {
         precision: BirthTimePrecision::Exact,
-        input_time: format!("{:04}-{:02}-{:02}T00:00:00Z", year, month, day),
+        input_time: format!(
+            "{:04}-{:02}-{:02}T00:00:00Z",
+            input.base.year, input.base.month, input.base.day
+        ),
         corrected_time: format!("{:04}-{:02}-{:02}T00:00:00Z", year, month, day),
         is_dst: false,
         dst_offset_hours: None,
@@ -181,13 +191,32 @@ mod tests {
         ));
     }
 
+    /// The numbers come from the Gregorian date of a lunar birth, and the meta shows both dates.
     #[test]
-    fn analyze_rejects_lunar_input_instead_of_silently_mislabeling_it() {
-        let mut base = AnalysisInput::new(2026, 2, 1, 0, 0, "UTC", 0.0, 0.0);
+    fn analyze_converts_a_lunar_birth_date_to_the_gregorian_date() {
+        let input = |month, day, is_lunar| {
+            let mut base =
+                AnalysisInput::new(1988, month, day, 10, 0, "Asia/Seoul", 37.5665, 126.978);
+            base.is_lunar = is_lunar;
+            NumerologyAnalysisInput::new(base, Some("John Doe".to_string()), Some(2026))
+        };
+
+        // Lunar 1988-02-15 is 1988-04-01.
+        let lunar = analyze(input(2, 15, true)).unwrap();
+        let solar = analyze(input(4, 1, false)).unwrap();
+
+        assert_eq!(lunar.result, solar.result);
+        assert_eq!(lunar.meta.input_time, "1988-02-15T00:00:00Z");
+        assert_eq!(lunar.meta.corrected_time, "1988-04-01T00:00:00Z");
+    }
+
+    #[test]
+    fn analyze_rejects_a_lunar_date_that_does_not_exist() {
+        let mut base = AnalysisInput::new(1988, 2, 31, 0, 0, "UTC", 0.0, 0.0);
         base.is_lunar = true;
         let input = NumerologyAnalysisInput::new(base, None, Some(2026));
 
-        assert!(matches!(analyze(input), Err(ServiceError::InvalidInput(_))));
+        assert!(matches!(analyze(input), Err(ServiceError::BirthInfo(_))));
     }
 
     #[test]

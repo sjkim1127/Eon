@@ -78,16 +78,16 @@ pub fn place_month_stars(lunar_month: u32) -> Vec<(ZwdsStar, PalaceIndex)> {
     // (天姚): 丑(11)
     stars.push((ZwdsStar::TianYao, fix_index(11 + m - 1)));
 
-    // (解神): 1,2->申(6), 3,4->酉(7)...
-    let jieshen = fix_index(((lunar_month - 1) / 2) as i32 + 6);
+    // (解神): 1,2->申(6), 3,4->戌(8), two palaces on every two months.
+    let jieshen = fix_index(6 + 2 * ((lunar_month - 1) / 2) as i32);
     stars.push((ZwdsStar::JieShen, jieshen));
 
     // (陰煞): 1->寅(0), 2->子(10)...
     let yinsha = fix_index(-2 * (((lunar_month - 1) % 6) as i32));
     stars.push((ZwdsStar::YinSha, yinsha));
 
-    // (天月):
-    let tianyue_table = [8, 3, 2, 0, 5, 7, 6, 5, 9, 4, 0, 7];
+    // (天月): 戌 巳 辰 寅 未 卯 亥 未 寅 午 戌 寅 for months 1-12.
+    let tianyue_table = [8, 3, 2, 0, 5, 1, 9, 5, 0, 4, 8, 0];
     let tianyue = tianyue_table[(lunar_month as usize - 1) % 12];
     stars.push((ZwdsStar::TianYueStar, tianyue));
 
@@ -142,12 +142,13 @@ pub fn place_day_stars(
 
 /// Places auxiliary stars based on year branch.
 pub fn place_year_branch_stars(year_branch_std_idx: usize) -> Vec<(ZwdsStar, PalaceIndex)> {
-    // ZWDS    (0=寅)
-    let y_zwds = ((year_branch_std_idx + 10) % 12) as i32;
+    // The rules below count the year branch from 子 = 0; only the resulting
+    // palace index is 寅-based.
+    let y = year_branch_std_idx as i32;
     let mut stars = Vec::new();
 
     // (紅鸞): 卯(1)
-    let hongluan = fix_index(1 - y_zwds);
+    let hongluan = fix_index(1 - y);
     stars.push((ZwdsStar::HongLuan, hongluan));
     // (天喜):
     stars.push((ZwdsStar::TianXi, fix_index(hongluan as i32 + 6)));
@@ -175,17 +176,17 @@ pub fn place_year_branch_stars(year_branch_std_idx: usize) -> Vec<(ZwdsStar, Pal
     stars.push((ZwdsStar::GuaSu, guasu));
 
     // (龍池): 辰(2)
-    stars.push((ZwdsStar::LongChi, fix_index(2 + y_zwds)));
+    stars.push((ZwdsStar::LongChi, fix_index(2 + y)));
     // (鳳閣): 戌(8)
-    stars.push((ZwdsStar::FengGe, fix_index(8 - y_zwds)));
+    stars.push((ZwdsStar::FengGe, fix_index(8 - y)));
 
     // (天哭): 午(4)
-    stars.push((ZwdsStar::TianKu, fix_index(4 - y_zwds)));
+    stars.push((ZwdsStar::TianKu, fix_index(4 - y)));
     // (天虛): 午(4)
-    stars.push((ZwdsStar::TianXu, fix_index(4 + y_zwds)));
+    stars.push((ZwdsStar::TianXu, fix_index(4 + y)));
 
-    // (天空): 卯(1)  ( ZWDS  + 1)
-    stars.push((ZwdsStar::TianKong, fix_index(y_zwds + 1)));
+    // (天空): the palace after the year branch (寅-based palace y - 2)
+    stars.push((ZwdsStar::TianKong, fix_index(y - 2 + 1)));
 
     stars
 }
@@ -197,13 +198,14 @@ pub fn place_year_stem_stars(
     soul_idx: PalaceIndex,
     body_idx: PalaceIndex,
 ) -> Vec<(ZwdsStar, PalaceIndex)> {
-    let y_zwds = ((year_branch_std_idx + 10) % 12) as i32;
+    // 天才 and 天壽 count the year branch from 子 = 0.
+    let y = year_branch_std_idx as i32;
     let mut stars = Vec::new();
 
     // (天才):
-    stars.push((ZwdsStar::TianCai, fix_index(soul_idx as i32 + y_zwds)));
+    stars.push((ZwdsStar::TianCai, fix_index(soul_idx as i32 + y)));
     // (天壽):
-    stars.push((ZwdsStar::TianShou, fix_index(body_idx as i32 + y_zwds)));
+    stars.push((ZwdsStar::TianShou, fix_index(body_idx as i32 + y)));
 
     let s_idx = year_stem.index() as usize;
 
@@ -220,4 +222,95 @@ pub fn place_year_stem_stars(
     stars.push((ZwdsStar::TianChu, tianchu_table[s_idx]));
 
     stars
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Palace branches in `PalaceIndex` order (寅 = 0).
+    const PALACE_BRANCHES: [char; 12] = [
+        '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥', '子', '丑',
+    ];
+
+    /// The branch each star occupies for year branches 子 through 亥.
+    fn positions_by_year(
+        star: ZwdsStar,
+        place: impl Fn(usize) -> Vec<(ZwdsStar, usize)>,
+    ) -> String {
+        (0..12)
+            .map(|year_branch| {
+                let (_, palace) = place(year_branch)
+                    .into_iter()
+                    .find(|(placed, _)| *placed == star)
+                    .expect("star is placed");
+                PALACE_BRANCHES[palace]
+            })
+            .collect()
+    }
+
+    #[test]
+    fn year_branch_stars_count_from_zi() {
+        // Written out from the placement rules, which take 子 as the first
+        // year branch; iztro 2.7.1 `src/star/location.ts` uses the same rules.
+        let expected = [
+            (ZwdsStar::HongLuan, "卯寅丑子亥戌酉申未午巳辰"),
+            (ZwdsStar::TianXi, "酉申未午巳辰卯寅丑子亥戌"),
+            (ZwdsStar::LongChi, "辰巳午未申酉戌亥子丑寅卯"),
+            (ZwdsStar::FengGe, "戌酉申未午巳辰卯寅丑子亥"),
+            (ZwdsStar::TianKu, "午巳辰卯寅丑子亥戌酉申未"),
+            (ZwdsStar::TianXu, "午未申酉戌亥子丑寅卯辰巳"),
+            // 天空 is the palace after the year branch itself.
+            (ZwdsStar::TianKong, "丑寅卯辰巳午未申酉戌亥子"),
+        ];
+        let actual =
+            expected.map(|(star, _)| (star, positions_by_year(star, place_year_branch_stars)));
+        assert_eq!(actual, expected.map(|(star, row)| (star, row.to_string())));
+    }
+
+    #[test]
+    fn tiancai_and_tianshou_count_from_zi() {
+        // 命宮 in 寅 and 身宮 in 辰: each star starts there for a 子 year and
+        // moves forward one palace per year branch.
+        let place = |year_branch| place_year_stem_stars(HeavenlyStem::Jia, year_branch, 0, 2);
+        let actual = [
+            positions_by_year(ZwdsStar::TianCai, place),
+            positions_by_year(ZwdsStar::TianShou, place),
+        ];
+        assert_eq!(
+            actual,
+            ["寅卯辰巳午未申酉戌亥子丑", "辰巳午未申酉戌亥子丑寅卯"]
+        );
+    }
+
+    /// The branch `star` occupies for lunar birth months 1 through 12.
+    fn positions_by_month(star: ZwdsStar) -> String {
+        (1..=12)
+            .map(|month| {
+                let (_, palace) = place_month_stars(month)
+                    .into_iter()
+                    .find(|(placed, _)| *placed == star)
+                    .expect("star is placed");
+                PALACE_BRANCHES[palace]
+            })
+            .collect()
+    }
+
+    #[test]
+    fn jie_shen_moves_two_palaces_every_two_months() {
+        // 正二在申, 三四在戌, 五六在子, 七八在寅, 九十在辰, 十一十二在午.
+        assert_eq!(
+            positions_by_month(ZwdsStar::JieShen),
+            "申申戌戌子子寅寅辰辰午午"
+        );
+    }
+
+    #[test]
+    fn tian_yue_follows_the_month_verse() {
+        // 一犬二蛇三在龍, 四虎五羊六兔宮, 七豬八羊九在虎, 十馬冬犬臘寅中.
+        assert_eq!(
+            positions_by_month(ZwdsStar::TianYueStar),
+            "戌巳辰寅未卯亥未寅午戌寅"
+        );
+    }
 }

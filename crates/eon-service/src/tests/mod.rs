@@ -4,6 +4,8 @@ mod evaluation_instant;
 #[cfg(test)]
 mod exposure;
 #[cfg(test)]
+mod handbook_tests;
+#[cfg(test)]
 mod unknown_time_tests;
 
 #[cfg(test)]

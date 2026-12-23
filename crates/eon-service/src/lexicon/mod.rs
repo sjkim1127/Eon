@@ -35,9 +35,13 @@ pub fn build_handbook(
     }
 
     // 2. Vedic symbols
+    let mut vedic_wealth_yoga = false;
+    let vedic_evaluated = vedic.is_some();
     if let Some(vedic) = vedic {
         for yoga in &vedic.report.yogas {
             if let Some(interp) = vedic::interpret_yoga(&yoga.name) {
+                vedic_wealth_yoga |= interp.symbol.starts_with("Dhana Yoga")
+                    || interp.symbol.starts_with("Raja Yoga");
                 symbols.push(interp);
             }
         }
@@ -157,15 +161,18 @@ pub fn build_handbook(
         synthesis_guidelines,
         tactical_dos,
         tactical_donts,
-    ) = synthesis::generate_synthesis(
-        Some(&day_master_name),
-        sun_sign_name,
-        hd_type_str,
-        lp_num,
-        py_num,
-        is_seven_killings_or_intense,
-        has_wealth_yoga_or_structure,
-    );
+    ) = synthesis::generate_synthesis(synthesis::SynthesisInput {
+        day_master: &day_master_name,
+        sun_sign: sun_sign_name,
+        hd_type: hd_type_str,
+        life_path: lp_num,
+        personal_year: py_num,
+        vedic: vedic_evaluated,
+        vedic_wealth_yoga,
+        qimen: qimen.is_some(),
+        is_intense: is_seven_killings_or_intense,
+        has_wealth: has_wealth_yoga_or_structure,
+    });
 
     InterpretationHandbook {
         archetypal_persona,

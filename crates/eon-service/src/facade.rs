@@ -70,6 +70,29 @@ pub fn analyze_transit(input: TransitAnalysisInput) -> Result<TransitAnalysisOut
     crate::services::transit::analyze(input)
 }
 
+/// Entry of `skipped_engines` for an engine that failed with `error`.
+fn skipped_engine(engine: &str, error: &ServiceError) -> SkippedEngine {
+    let reason = match error {
+        ServiceError::BirthTimeRequired(_) => "Birth time of day is unknown; this engine depends on the ascendant, houses or hour-based chart and is not evaluated.".to_string(),
+        other => other.to_string(),
+    };
+    SkippedEngine {
+        engine: engine.to_string(),
+        reason,
+    }
+}
+
+/// The engine's output, or `None` with the failure recorded in `skipped`.
+fn or_skip<T>(
+    engine: &str,
+    result: Result<T, ServiceError>,
+    skipped: &mut Vec<SkippedEngine>,
+) -> Option<T> {
+    result
+        .map_err(|error| skipped.push(skipped_engine(engine, &error)))
+        .ok()
+}
+
 /// All-engine synthesis evaluated at the system clock.
 /// Use [`analyze_all_synthesized_at`] for a deterministic result.
 pub fn analyze_all_synthesized(
@@ -115,30 +138,38 @@ pub fn analyze_all_synthesized_at(
         Err(ServiceError::BirthTimeRequired(_)) if unknown_time => None,
         Err(e) => return Err(e),
     };
-    let western_res = analyze_western(western_in).ok();
-    let zwds_res = analyze_zwds_at(zwds_in, evaluation_time).ok();
-    let hd_res = analyze_human_design(hd_in).ok();
-    let qimen_res = analyze_qimen(qimen_in).ok();
-    let num_res = analyze_numerology_at(num_in, evaluation_time).ok();
-
-    let skipped_engines = if unknown_time {
-        [
-            ("Vedic astrology", vedic.is_none()),
-            ("Western astrology", western_res.is_none()),
-            ("Zi Wei Dou Shu", zwds_res.is_none()),
-            ("Human Design", hd_res.is_none()),
-            ("QiMen DunJia", qimen_res.is_none()),
-        ]
-        .into_iter()
-        .filter(|(_, skipped)| *skipped)
-        .map(|(engine, _)| SkippedEngine {
-            engine: engine.to_string(),
-            reason: "Birth time of day is unknown; this engine depends on the ascendant, houses or hour-based chart and is not evaluated.".to_string(),
-        })
-        .collect()
-    } else {
-        Vec::new()
-    };
+    let mut skipped_engines = Vec::new();
+    if vedic.is_none() {
+        skipped_engines.push(skipped_engine(
+            "Vedic astrology",
+            &ServiceError::BirthTimeRequired("Vedic astrology".to_string()),
+        ));
+    }
+    let western_res = or_skip(
+        "Western astrology",
+        analyze_western(western_in),
+        &mut skipped_engines,
+    );
+    let zwds_res = or_skip(
+        "Zi Wei Dou Shu",
+        analyze_zwds_at(zwds_in, evaluation_time),
+        &mut skipped_engines,
+    );
+    let hd_res = or_skip(
+        "Human Design",
+        analyze_human_design(hd_in),
+        &mut skipped_engines,
+    );
+    let qimen_res = or_skip(
+        "QiMen DunJia",
+        analyze_qimen(qimen_in),
+        &mut skipped_engines,
+    );
+    let num_res = or_skip(
+        "Numerology",
+        analyze_numerology_at(num_in, evaluation_time),
+        &mut skipped_engines,
+    );
 
     let handbook = crate::lexicon::build_handbook(
         &saju,

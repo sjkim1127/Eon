@@ -484,3 +484,402 @@ fn qimen_tool_reads_questions_and_divination_charts() {
     }
     assert!(text_of(&r[2]).contains("Invalid question"));
 }
+
+/// Runs the CLI and returns its JSON output, or the error text on failure.
+fn cli_json(args: &[&str]) -> Result<Value, String> {
+    let out = Command::new(env!("CARGO_BIN_EXE_eon"))
+        .args(args)
+        .output()
+        .expect("run eon");
+    if out.status.success() {
+        Ok(serde_json::from_slice(&out.stdout).expect("JSON output"))
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).into_owned())
+    }
+}
+
+/// The sexagenary year index is (year - 4) mod 60 in astronomical numbering:
+/// -500 gives 36 (庚子) and 500 gives 16 (庚辰), both after Lichun.
+#[test]
+fn bce_births_reach_the_engines_from_the_cli_and_mcp() {
+    let year_pillar = |v: &Value| v["report"]["pillars"]["year"].clone();
+
+    let bce = cli_json(&["saju", "--birth=-0500-06-15 12:00", "--format", "json"]).unwrap();
+    let ce = cli_json(&["saju", "--birth=0500-06-15 12:00", "--format", "json"]).unwrap();
+    assert_eq!(bce["report"]["pillars"]["rawInput"]["year"], -500);
+    assert_eq!(ce["report"]["pillars"]["rawInput"]["year"], 500);
+    assert_eq!(
+        year_pillar(&bce),
+        serde_json::json!({ "stem": "Geng", "branch": "Zi" })
+    );
+    assert_eq!(
+        year_pillar(&ce),
+        serde_json::json!({ "stem": "Geng", "branch": "Chen" })
+    );
+
+    let r = exchange(&[
+        &tool_call(
+            "eon_saju",
+            r#"{"birth":"-0500-06-15 12:00","format":"json"}"#,
+        ),
+        &tool_call("eon_numerology", r#"{"birth":"-0500-06-15"}"#),
+        &tool_call("eon_saju", r#"{"birth":"1990--05-15 10:30"}"#),
+        &call(r#"{"birth":"-0500-06-15 12:00","format":"json"}"#),
+    ]);
+    let mcp: Value = serde_json::from_str(text_of(&r[0])).expect("JSON result");
+    assert_eq!(mcp, bce);
+    // Numerology has no rule for years before 1: an error, not the CE reading.
+    assert_eq!(r[1]["result"]["isError"], true, "{}", r[1]);
+    assert!(text_of(&r[1]).contains("-500"), "{}", text_of(&r[1]));
+    assert_eq!(r[2]["result"]["isError"], true, "{}", r[2]);
+    let all: Value = serde_json::from_str(text_of(&r[3])).expect("JSON result");
+    assert_eq!(all["input"]["year"], -500);
+    assert!(all["numerology"].is_null());
+}
+
+#[test]
+fn wrongly_typed_or_out_of_range_arguments_are_named_in_a_tool_error() {
+    // (tool, extra arguments, argument that must be named, expected type)
+    let cases = [
+        (
+            "eon_western",
+            r#""lat":"40.71","lon":"-74.01""#,
+            "'lat'",
+            "number",
+        ),
+        ("eon_western", r#""lat":40.71,"lon":[1]"#, "'lon'", "number"),
+        ("eon_western", r#""lat":95,"lon":10"#, "'lat'", "number"),
+        ("eon_western", r#""city":5"#, "'city'", "string"),
+        ("eon_western", r#""timezone":9"#, "'timezone'", "string"),
+        (
+            "eon_western",
+            r#""timezone":"UTC","tz":9"#,
+            "'tz'",
+            "string",
+        ),
+        (
+            "eon_western",
+            r#""house_system":1"#,
+            "'house_system'",
+            "string",
+        ),
+        (
+            "eon_western",
+            r#""solar_return":"2027""#,
+            "'solar_return'",
+            "integer",
+        ),
+        (
+            "eon_western",
+            r#""solar_return":2027.5"#,
+            "'solar_return'",
+            "integer",
+        ),
+        ("eon_western", r#""format":true"#, "'format'", "string"),
+        ("eon_saju", r#""lunar":"true""#, "'lunar'", "boolean"),
+        ("eon_saju", r#""night_rat":1"#, "'night_rat'", "boolean"),
+        ("eon_saju", r#""gender":1"#, "'gender'", "string"),
+        ("eon_saju_luck", r#""at":2026"#, "'at'", "string"),
+        (
+            "eon_vedic",
+            r#""target_year":99999999999"#,
+            "'target_year'",
+            "integer",
+        ),
+        (
+            "eon_vedic",
+            r#""target_year":18446744073709551615"#,
+            "'target_year'",
+            "integer",
+        ),
+        (
+            "eon_numerology",
+            r#""target_year":-5"#,
+            "'target_year'",
+            "integer",
+        ),
+        ("eon_human_design", r#""year":"2027""#, "'year'", "integer"),
+        ("eon_qimen", r#""question":{}"#, "'question'", "string"),
+        (
+            "eon_compatibility",
+            r#""partner_birth":"1999-03-08 14:20","partner_lat":"1""#,
+            "'partner_lat'",
+            "number",
+        ),
+        (
+            "eon_compatibility",
+            r#""partner_birth":19990308"#,
+            "'partner_birth'",
+            "string",
+        ),
+        (
+            "eon_human_design_penta",
+            r#""members":"1990-05-15 10:30""#,
+            "'members'",
+            "array of strings",
+        ),
+        (
+            "eon_human_design_penta",
+            r#""members":["1990-05-15 10:30",2,3]"#,
+            "'members'",
+            "array of strings",
+        ),
+        (
+            "eon_analyze",
+            r#""lat":"40.71","lon":"-74.01""#,
+            "'lat'",
+            "number",
+        ),
+        ("eon_analyze", r#""lat":10,"lon":181"#, "'lon'", "number"),
+        ("eon_analyze", r#""city":5"#, "'city'", "string"),
+        ("eon_analyze", r#""gender":1"#, "'gender'", "string"),
+        ("eon_analyze", r#""name":1"#, "'name'", "string"),
+        ("eon_analyze", r#""format":1"#, "'format'", "string"),
+        ("eon_analyze", r#""timezone":9"#, "'timezone'", "string"),
+        ("eon_analyze", r#""lunar":"true""#, "'lunar'", "boolean"),
+        ("eon_analyze", r#""leap":0"#, "'leap'", "boolean"),
+    ];
+    let mut requests: Vec<String> = cases
+        .iter()
+        .map(|(tool, extra, _, _)| {
+            // The Penta tool takes `members` instead of a birth.
+            let birth = match *tool {
+                "eon_human_design_penta" => "",
+                _ => r#""birth":"2004-11-27 22:00","#,
+            };
+            tool_call(tool, &format!("{{{birth}{extra}}}"))
+        })
+        .collect();
+    requests.push(tool_call("eon_saju", r#"{"birth":20041127}"#));
+    requests.push(tool_call("eon_analyze", r#"{"birth":20041127}"#));
+    requests.push(tool_call("eon_saju", r#"["2004-11-27 22:00"]"#));
+    requests.push(tool_call("eon_analyze", r#""2004-11-27 22:00""#));
+
+    let expected: Vec<(&str, &str)> = cases
+        .iter()
+        .map(|(_, _, name, kind)| (*name, *kind))
+        .chain([
+            ("'birth'", "string"),
+            ("'birth'", "string"),
+            ("'arguments'", "object"),
+            ("'arguments'", "object"),
+        ])
+        .collect();
+
+    let r = exchange(&requests.iter().map(String::as_str).collect::<Vec<_>>());
+    assert_eq!(r.len(), expected.len());
+    let mut failures = Vec::new();
+    for ((request, resp), (name, kind)) in requests.iter().zip(&r).zip(expected) {
+        let text = text_of(resp);
+        if resp["result"]["isError"] != true || !text.contains(name) || !text.contains(kind) {
+            let shown: String = text.chars().take(120).collect();
+            failures.push(format!("{request}\n  -> {shown}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// An ignored argument changes the result without notice: `latitude` for `lat` would cast the
+/// chart for the default place.
+#[test]
+fn unknown_argument_names_are_named_in_a_tool_error() {
+    let birth = r#""birth":"2004-11-27 22:00""#;
+    let r = exchange(&[
+        &tool_call(
+            "eon_western",
+            &format!(r#"{{{birth},"latitude":40.71,"longitude":-74.01}}"#),
+        ),
+        &call(&format!(r#"{{{birth},"latitude":40.71}}"#)),
+        &tool_call(
+            "eon_human_design_penta",
+            &format!(
+                r#"{{"members":["1990-05-15 10:30","1988-01-02 08:00","1995-09-30 21:15"],{birth}}}"#
+            ),
+        ),
+    ]);
+    assert_eq!(r.len(), 3);
+    for (resp, name) in r.iter().zip(["'latitude'", "'latitude'", "'birth'"]) {
+        assert!(resp.get("error").is_none(), "protocol error: {resp}");
+        assert_eq!(resp["result"]["isError"], true, "{resp}");
+        assert!(text_of(resp).contains(name), "{}", text_of(resp));
+    }
+    // Every unknown name is reported, with the names the tool does accept.
+    let text = text_of(&r[0]);
+    assert!(text.contains("'longitude'"), "{text}");
+    assert!(text.contains("lat, ") && text.contains("lon, "), "{text}");
+}
+
+#[test]
+fn timezone_aliases_and_the_partner_name_are_accepted() {
+    let r = exchange(&[
+        &tool_call(
+            "eon_compatibility",
+            r#"{"birth":"1990-05-15 10:30","tz":"UTC","partner_birth":"1994-04-04","partner_tz":"UTC","partner_name":"John Doe","system":"numerology"}"#,
+        ),
+        r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#,
+    ]);
+    assert!(r[0]["result"]["isError"].is_null(), "{}", text_of(&r[0]));
+    let compat = r[1]["result"]["tools"]
+        .as_array()
+        .expect("tools")
+        .iter()
+        .find(|t| t["name"] == "eon_compatibility")
+        .expect("eon_compatibility");
+    for name in ["name", "partner_name"] {
+        assert!(
+            compat["inputSchema"]["properties"][name].is_object(),
+            "{name} is not listed"
+        );
+    }
+}
+
+#[test]
+fn null_arguments_mean_not_given_and_integral_numbers_are_integers() {
+    let birth = r#""birth":"2004-11-27 22:00","format":"json""#;
+    let r = exchange(&[
+        &tool_call("eon_western", &format!("{{{birth}}}")),
+        &tool_call(
+            "eon_western",
+            &format!(
+                r#"{{{birth},"lat":null,"lon":null,"city":null,"timezone":null,"lunar":null,"solar_return":null,"house_system":null}}"#
+            ),
+        ),
+        &tool_call(
+            "eon_western",
+            &format!(r#"{{{birth},"lat":40.71,"lon":-74.01}}"#),
+        ),
+        // JSON Schema counts 2027.0 as an integer.
+        &tool_call(
+            "eon_western",
+            &format!(r#"{{{birth},"solar_return":2027}}"#),
+        ),
+        &tool_call(
+            "eon_western",
+            &format!(r#"{{{birth},"solar_return":2027.0}}"#),
+        ),
+        // A null timezone falls through to its `tz` alias.
+        &call(
+            r#"{"birth":"2004-11-27 22:00","timezone":null,"tz":"UTC","lat":null,"format":"json"}"#,
+        ),
+    ]);
+    for resp in &r {
+        assert!(resp["result"]["isError"].is_null(), "{}", text_of(resp));
+    }
+    assert_eq!(text_of(&r[0]), text_of(&r[1]));
+    assert_ne!(text_of(&r[0]), text_of(&r[2]));
+    assert_ne!(text_of(&r[0]), text_of(&r[3]));
+    assert_eq!(text_of(&r[3]), text_of(&r[4]));
+    let all: Value = serde_json::from_str(text_of(&r[5])).expect("JSON result");
+    assert_eq!(all["input"]["timezone"], "UTC");
+}
+
+/// Every rendering of the combined analysis for one birth: `analyze` (agent and markdown),
+/// `prompt`, and the MCP tool in both text formats.
+fn combined_outputs(birth: &str) -> Vec<(&'static str, String)> {
+    let birth_flag = format!("--birth={birth}");
+    let mut outputs = Vec::new();
+    for (label, command) in [
+        ("analyze agent", &["analyze"][..]),
+        ("analyze markdown", &["analyze", "--format", "markdown"][..]),
+        ("prompt", &["prompt"][..]),
+    ] {
+        let mut cli = Command::new(env!("CARGO_BIN_EXE_eon"));
+        cli.args(command).arg(&birth_flag);
+        let out = cli.output().expect("run eon");
+        assert!(out.status.success(), "{label}");
+        outputs.push((label, String::from_utf8(out.stdout).unwrap()));
+    }
+    let request = |format: &str| call(&format!(r#"{{"birth":"{birth}","format":"{format}"}}"#));
+    let r = exchange(&[&request("agent"), &request("markdown")]);
+    outputs.push(("mcp agent", text_of(&r[0]).to_string()));
+    outputs.push(("mcp markdown", text_of(&r[1]).to_string()));
+    outputs
+}
+
+/// The list items under the "engines not evaluated" heading.
+fn skipped_lines(output: &str) -> Vec<&str> {
+    output
+        .lines()
+        .skip_while(|l| !l.to_lowercase().contains("engines not evaluated"))
+        .skip(1)
+        .take_while(|l| l.starts_with("> - "))
+        .collect()
+}
+
+#[test]
+fn combined_text_outputs_name_a_failed_engine_with_its_reason() {
+    // The ephemeris does not reach the design moment of an 1880 birth, so only
+    // Human Design fails.
+    for (label, text) in combined_outputs("1880-05-15 10:30") {
+        let lines = skipped_lines(&text);
+        assert_eq!(lines.len(), 1, "{label}: {lines:?}");
+        assert!(
+            lines[0].contains("Human Design") && lines[0].contains("outside coverage"),
+            "{label}: {lines:?}"
+        );
+    }
+}
+
+#[test]
+fn combined_text_outputs_say_nothing_when_every_engine_ran() {
+    for (label, text) in combined_outputs("1990-05-15 10:30") {
+        assert!(
+            !text.to_lowercase().contains("engines not evaluated"),
+            "{label}"
+        );
+    }
+}
+
+#[test]
+fn skipped_engines_agree_with_the_unknown_birth_time_banner() {
+    for (label, text) in combined_outputs("1990-05-15") {
+        assert!(
+            text.to_lowercase().contains("birth time unknown"),
+            "{label}"
+        );
+        let lines = skipped_lines(&text);
+        for engine in ["Vedic", "Western", "Zi Wei", "Human Design", "QiMen"] {
+            assert!(
+                lines
+                    .iter()
+                    .any(|l| l.contains(engine) && l.contains("Birth time of day is unknown")),
+                "{label}: {engine} missing in {lines:?}"
+            );
+        }
+        assert_eq!(lines.len(), 5, "{label}: {lines:?}");
+    }
+}
+
+/// The text around the decoders must not cite the sources of engines that did not run.
+#[test]
+fn combined_text_outputs_cite_no_source_of_a_skipped_engine() {
+    for (label, text) in combined_outputs("1990-05-15") {
+        for source in ["BPHS", "ZWDS Treatises", "QiMen Treatises", "Verified"] {
+            assert!(!text.contains(source), "{label}: {source} is cited");
+        }
+    }
+}
+
+/// `tools/list` must not promise line fixation while the table behind it is empty.
+#[test]
+fn line_fixation_is_advertised_only_when_the_table_has_data() {
+    let populated = (1..=64).any(|gate| {
+        (1..=6).any(|line| {
+            let entry = eon_human_design::db::get_line_fixation(gate, line);
+            entry.exaltation_planet.is_some() || entry.detriment_planet.is_some()
+        })
+    });
+    let r = exchange(&[r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#]);
+    let description = r[0]["result"]["tools"]
+        .as_array()
+        .expect("tools")
+        .iter()
+        .find(|t| t["name"] == "eon_human_design")
+        .and_then(|t| t["description"].as_str())
+        .expect("eon_human_design description");
+    assert_eq!(
+        description.contains("line fixation"),
+        populated,
+        "{description}"
+    );
+}

@@ -666,6 +666,19 @@ pub fn calculate_arabian_parts(
     ]
 }
 
+/// The two ends of the nodal axis always oppose each other, which says nothing about a chart.
+fn is_node_axis(a: &str, b: &str) -> bool {
+    matches!(
+        (a, b),
+        ("True Node", "South Node") | ("South Node", "True Node")
+    )
+}
+
+/// The South Node is the mirror image of the True Node, so no figure rests on it.
+fn involves_south_node(aspect: &WesternAspectData) -> bool {
+    aspect.body_a_name == "South Node" || aspect.body_b_name == "South Node"
+}
+
 fn has_aspect_between(
     aspects: &[WesternAspectData],
     aspect_type: AspectType,
@@ -674,6 +687,7 @@ fn has_aspect_between(
 ) -> bool {
     aspects.iter().any(|asp| {
         asp.aspect_type == aspect_type
+            && !involves_south_node(asp)
             && ((asp.body_a_name == a && asp.body_b_name == b)
                 || (asp.body_a_name == b && asp.body_b_name == a))
     })
@@ -716,7 +730,7 @@ fn push_apex_patterns(
 ) {
     let name_index = |s: &str| names.iter().position(|&n| n == s);
     for a in aspects {
-        if a.aspect_type != base_type {
+        if a.aspect_type != base_type || involves_south_node(a) {
             continue;
         }
         let p1 = &a.body_a_name;
@@ -785,7 +799,7 @@ fn detect_aspect_patterns_slice(
         ),
     ] {
         for a in aspects {
-            if a.aspect_type != base_type {
+            if a.aspect_type != base_type || involves_south_node(a) {
                 continue;
             }
             let p1 = &a.body_a_name;
@@ -846,6 +860,9 @@ pub fn detect_aspect_patterns(
     }
 
     for a in aspects {
+        if involves_south_node(a) {
+            continue;
+        }
         let mask = match a.aspect_type {
             AspectType::Trine => &mut trine,
             AspectType::Square => &mut square,
@@ -1097,6 +1114,101 @@ pub fn calculate_natal_geometry(
     })
 }
 
+/// Weighted element and modality shares (percent) of a chart with the dominant one of each.
+///
+/// The luminaries weigh 3, personal planets and the two angles 2, outer planets 1.
+fn element_modality_distribution(
+    planets: &[WesternPlanetData],
+    asc: f64,
+    mc: f64,
+) -> (ElementDistribution, ModalityDistribution, String, String) {
+    let mut elements = ElementDistribution::default();
+    let mut modalities = ModalityDistribution::default();
+
+    let weight_mapping = |name: &str| -> f64 {
+        match name {
+            "Sun" | "Moon" => 3.0,
+            "Mercury" | "Venus" | "Mars" | "ASC" | "MC" => 2.0,
+            "Jupiter" | "Saturn" | "Uranus" | "Neptune" | "Pluto" => 1.0,
+            _ => 0.0,
+        }
+    };
+
+    for p in planets {
+        let w = weight_mapping(&p.name);
+        if w > 0.0 {
+            match p.sign_index {
+                0 | 4 | 8 => elements.fire += w,
+                1 | 5 | 9 => elements.earth += w,
+                2 | 6 | 10 => elements.air += w,
+                3 | 7 | 11 => elements.water += w,
+                _ => {}
+            }
+            match p.sign_index {
+                0 | 3 | 6 | 9 => modalities.cardinal += w,
+                1 | 4 | 7 | 10 => modalities.fixed += w,
+                2 | 5 | 8 | 11 => modalities.mutable += w,
+                _ => {}
+            }
+        }
+    }
+
+    let add_point =
+        |long: f64, name: &str, el: &mut ElementDistribution, mo: &mut ModalityDistribution| {
+            let w = weight_mapping(name);
+            let s_idx = (long / 30.0).floor() as usize;
+            match s_idx {
+                0 | 4 | 8 => el.fire += w,
+                1 | 5 | 9 => el.earth += w,
+                2 | 6 | 10 => el.air += w,
+                3 | 7 | 11 => el.water += w,
+                _ => {}
+            }
+            match s_idx {
+                0 | 3 | 6 | 9 => mo.cardinal += w,
+                1 | 4 | 7 | 10 => mo.fixed += w,
+                2 | 5 | 8 | 11 => mo.mutable += w,
+                _ => {}
+            }
+        };
+    add_point(asc, "ASC", &mut elements, &mut modalities);
+    add_point(mc, "MC", &mut elements, &mut modalities);
+
+    let el_total = elements.fire + elements.earth + elements.air + elements.water;
+    if el_total > 0.0 {
+        elements.fire = (elements.fire / el_total) * 100.0;
+        elements.earth = (elements.earth / el_total) * 100.0;
+        elements.air = (elements.air / el_total) * 100.0;
+        elements.water = (elements.water / el_total) * 100.0;
+    }
+
+    let mo_total = modalities.cardinal + modalities.fixed + modalities.mutable;
+    if mo_total > 0.0 {
+        modalities.cardinal = (modalities.cardinal / mo_total) * 100.0;
+        modalities.fixed = (modalities.fixed / mo_total) * 100.0;
+        modalities.mutable = (modalities.mutable / mo_total) * 100.0;
+    }
+
+    let mut el_vec = [
+        ("Fire", elements.fire),
+        ("Earth", elements.earth),
+        ("Air", elements.air),
+        ("Water", elements.water),
+    ];
+    el_vec.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+    let dominant_element = el_vec[0].0.to_string();
+
+    let mut mo_vec = [
+        ("Cardinal", modalities.cardinal),
+        ("Fixed", modalities.fixed),
+        ("Mutable", modalities.mutable),
+    ];
+    mo_vec.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+    let dominant_modality = mo_vec[0].0.to_string();
+
+    (elements, modalities, dominant_element, dominant_modality)
+}
+
 pub fn calculate_western(
     datetime: DateTime<Utc>,
     latitude: f64,
@@ -1168,6 +1280,9 @@ pub fn calculate_western(
         for j in (i + 1)..aspect_bodies.len() {
             let (name_a, long_a, speed_a) = aspect_bodies[i];
             let (name_b, long_b, speed_b) = aspect_bodies[j];
+            if is_node_axis(name_a, name_b) {
+                continue;
+            }
 
             let signed_delta = (long_a - long_b + 540.0).rem_euclid(360.0) - 180.0;
             let angle = signed_delta.abs();
@@ -1195,89 +1310,8 @@ pub fn calculate_western(
     }
 
     // 5. Elemental and modality distribution scoring
-    let mut elements = ElementDistribution::default();
-    let mut modalities = ModalityDistribution::default();
-
-    let weight_mapping = |name: &str| -> f64 {
-        match name {
-            "Sun" | "Moon" => 3.0,
-            "Mercury" | "Venus" | "Mars" | "ASC" | "MC" => 2.0,
-            "Jupiter" | "Saturn" | "Uranus" | "Neptune" | "Pluto" => 1.0,
-            _ => 0.0,
-        }
-    };
-
-    for p in &planets {
-        let w = weight_mapping(&p.name);
-        if w > 0.0 {
-            match p.sign_index {
-                0 | 4 | 8 => elements.fire += w,
-                1 | 5 | 9 => elements.earth += w,
-                2 | 6 | 10 => elements.air += w,
-                3 | 7 | 11 => elements.water += w,
-                _ => {}
-            }
-            match p.sign_index {
-                0 | 3 | 6 | 9 => modalities.cardinal += w,
-                1 | 4 | 7 | 10 => modalities.fixed += w,
-                2 | 5 | 8 | 11 => modalities.mutable += w,
-                _ => {}
-            }
-        }
-    }
-
-    let add_point =
-        |long: f64, name: &str, el: &mut ElementDistribution, mo: &mut ModalityDistribution| {
-            let w = weight_mapping(name);
-            let s_idx = (long / 30.0).floor() as usize;
-            match s_idx {
-                0 | 4 | 8 => el.fire += w,
-                1 | 5 | 9 => el.earth += w,
-                2 | 6 | 10 => el.air += w,
-                3 | 7 | 11 => el.water += w,
-                _ => {}
-            }
-            match s_idx {
-                0 | 3 | 6 | 9 => mo.cardinal += w,
-                1 | 4 | 7 | 10 => mo.fixed += w,
-                2 | 5 | 8 | 11 => mo.mutable += w,
-                _ => {}
-            }
-        };
-    add_point(asc, "ASC", &mut elements, &mut modalities);
-    add_point(mc, "MC", &mut elements, &mut modalities);
-
-    let el_total = elements.fire + elements.earth + elements.air + elements.water;
-    if el_total > 0.0 {
-        elements.fire = (elements.fire / el_total) * 100.0;
-        elements.earth = (elements.earth / el_total) * 100.0;
-        elements.air = (elements.air / el_total) * 100.0;
-        elements.water = (elements.water / el_total) * 100.0;
-    }
-
-    let mo_total = modalities.cardinal + modalities.fixed + modalities.mutable;
-    if mo_total > 0.0 {
-        modalities.cardinal = (modalities.cardinal / mo_total) * 100.0;
-        modalities.fixed = (modalities.fixed / mo_total) * 100.0;
-        modalities.mutable = (modalities.mutable / mo_total) * 100.0;
-    }
-
-    let mut el_vec = [
-        ("Fire", elements.fire),
-        ("Earth", elements.earth),
-        ("Air", elements.air),
-        ("Water", elements.water),
-    ];
-    el_vec.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
-    let dominant_element = el_vec[0].0.to_string();
-
-    let mut mo_vec = [
-        ("Cardinal", modalities.cardinal),
-        ("Fixed", modalities.fixed),
-        ("Mutable", modalities.mutable),
-    ];
-    mo_vec.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
-    let dominant_modality = mo_vec[0].0.to_string();
+    let (elements, modalities, dominant_element, dominant_modality) =
+        element_modality_distribution(&planets, asc, mc);
 
     let asc_sign = (asc / 30.0).floor() as usize;
     let chart_ruler = available_ruler(asc_sign, &planets).to_string();
@@ -1426,6 +1460,11 @@ fn synastry_harmony(inter_aspects: &[WesternAspectData]) -> f64 {
 }
 
 /// Composite Chart (Generates midpoint composite chart between two natal charts)
+///
+/// Every point is the midpoint of the two natal points on the shorter arc. The house cusps and
+/// the MC may instead take the opposite end of that midpoint axis: when corresponding cusps are
+/// about 180 degrees apart, the shorter arc switches sides from one cusp to the next, which would
+/// put the houses out of order. The composite ASC fixes the side for all of them.
 pub fn calculate_composite(
     chart_a: &WesternResult,
     chart_b: &WesternResult,
@@ -1441,7 +1480,31 @@ pub fn calculate_composite(
     };
 
     let comp_asc = midpoint(chart_a.ascendant, chart_b.ascendant);
-    let comp_mc = midpoint(chart_a.midheaven, chart_b.midheaven);
+    // The end of the midpoint axis of `l1` and `l2` that lies nearer to `expected`.
+    let midpoint_near = |l1: f64, l2: f64, expected: f64| -> f64 {
+        let mid = midpoint(l1, l2);
+        if ((mid - expected + 540.0).rem_euclid(360.0) - 180.0).abs() > 90.0 {
+            (mid + 180.0) % 360.0
+        } else {
+            mid
+        }
+    };
+    // A point lies as far ahead of the composite ASC (or cusp 1) as it does on average in the
+    // two natal charts. These averages grow from cusp to cusp, so the houses stay in order.
+    let mean_ahead = |from_a: f64, to_a: f64, from_b: f64, to_b: f64| -> f64 {
+        ((to_a - from_a).rem_euclid(360.0) + (to_b - from_b).rem_euclid(360.0)) / 2.0
+    };
+    let comp_mc = midpoint_near(
+        chart_a.midheaven,
+        chart_b.midheaven,
+        comp_asc
+            + mean_ahead(
+                chart_a.ascendant,
+                chart_a.midheaven,
+                chart_b.ascendant,
+                chart_b.midheaven,
+            ),
+    );
 
     let mut comp_planets = Vec::new();
     for pa in &chart_a.planets {
@@ -1463,11 +1526,26 @@ pub fn calculate_composite(
         }
     }
 
+    // Cusp 1 is the ASC in most house systems and otherwise near it, on either side.
+    let first_a = chart_a.houses[0].cusp_longitude;
+    let first_b = chart_b.houses[0].cusp_longitude;
+    let from_asc = |cusp: f64, asc: f64| (cusp - asc + 540.0).rem_euclid(360.0) - 180.0;
+    let comp_first = midpoint_near(
+        first_a,
+        first_b,
+        comp_asc
+            + (from_asc(first_a, chart_a.ascendant) + from_asc(first_b, chart_b.ascendant)) / 2.0,
+    );
+
     let mut comp_houses = Vec::new();
     for i in 0..12 {
-        let h_a = &chart_a.houses[i];
-        let h_b = &chart_b.houses[i];
-        let mid_cusp = midpoint(h_a.cusp_longitude, h_b.cusp_longitude);
+        let cusp_a = chart_a.houses[i].cusp_longitude;
+        let cusp_b = chart_b.houses[i].cusp_longitude;
+        let mid_cusp = midpoint_near(
+            cusp_a,
+            cusp_b,
+            comp_first + mean_ahead(first_a, cusp_a, first_b, cusp_b),
+        );
         let sign_index = (mid_cusp / 30.0).floor() as usize;
         let degree_in_sign = mid_cusp % 30.0;
 
@@ -1504,6 +1582,9 @@ pub fn calculate_composite(
         for j in (i + 1)..comp_planets.len() {
             let p1 = &comp_planets[i];
             let p2 = &comp_planets[j];
+            if is_node_axis(&p1.name, &p2.name) {
+                continue;
+            }
             let diff = (p1.longitude - p2.longitude).abs();
             let angle = if diff > 180.0 { 360.0 - diff } else { diff };
 
@@ -1525,6 +1606,8 @@ pub fn calculate_composite(
         }
     }
 
+    let (elements, modalities, dominant_element, dominant_modality) =
+        element_modality_distribution(&comp_planets, comp_asc, comp_mc);
     let dignities = calculate_essential_dignities(&comp_planets);
     let house_rulerships = calculate_house_rulerships(&comp_houses, &comp_planets);
     let arabian_parts = calculate_arabian_parts(comp_asc, &comp_planets, &comp_houses, true);
@@ -1534,13 +1617,13 @@ pub fn calculate_composite(
         planets: comp_planets,
         houses: comp_houses,
         aspects: comp_aspects,
-        elements: chart_a.elements.clone(),
-        modalities: chart_a.modalities.clone(),
+        elements,
+        modalities,
         ascendant: comp_asc,
         midheaven: comp_mc,
         chart_ruler: get_sign_ruler((comp_asc / 30.0).floor() as usize).to_string(),
-        dominant_element: chart_a.dominant_element.clone(),
-        dominant_modality: chart_a.dominant_modality.clone(),
+        dominant_element,
+        dominant_modality,
         dignities,
         house_rulerships,
         arabian_parts,
@@ -1861,6 +1944,41 @@ mod tests {
                 "{t}: only {checked} South Node aspects checked"
             );
         }
+    }
+
+    /// The South Node mirrors the True Node: the axis is not an aspect of a
+    /// chart, and no figure may rest on the mirror image.
+    #[test]
+    fn node_axis_is_neither_an_aspect_nor_part_of_a_pattern() {
+        let axis = |a: &WesternAspectData| {
+            let mut names = [a.body_a_name.as_str(), a.body_b_name.as_str()];
+            names.sort_unstable();
+            names == ["South Node", "True Node"]
+        };
+        let on_south_node = |chart: &WesternResult| {
+            chart
+                .aspect_patterns
+                .iter()
+                .filter(|p| p.planets.iter().any(|n| n == "South Node"))
+                .map(|p| format!("{} {:?}", p.name, p.planets))
+                .collect::<Vec<_>>()
+        };
+        // Mercury and Pluto squared the nodal axis on this day, which made
+        // two T-Squares out of the node pair.
+        let t = "1990-05-15T01:30:00Z".parse().unwrap();
+        let natal = calculate_western(t, SN_LAT, SN_LON, 'P').unwrap();
+        let other = calculate_western(direct_node_instant(), SN_LAT, SN_LON, 'P').unwrap();
+        let composite = calculate_composite(&natal, &other).unwrap().composite_chart;
+
+        for (label, chart) in [("natal", &natal), ("composite", &composite)] {
+            assert!(!chart.aspects.iter().any(axis), "{label}");
+            assert_eq!(on_south_node(chart), Vec::<String>::new(), "{label}");
+        }
+        // Contacts of other bodies with the South Node are still listed.
+        assert!(natal
+            .aspects
+            .iter()
+            .any(|a| a.body_a_name == "South Node" || a.body_b_name == "South Node"));
     }
 
     #[test]

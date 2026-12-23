@@ -39,6 +39,7 @@ pub fn run(cmd: PromptCommand) -> Result<()> {
         omni.qimen.as_ref(),
         omni.numerology.as_ref(),
         Some(&omni.handbook),
+        &omni.skipped_engines,
     );
 
     println!("{}", text);

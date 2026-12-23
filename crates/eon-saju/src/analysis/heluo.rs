@@ -214,8 +214,8 @@ pub fn get_king_wen_index(upper: u8, lower: u8) -> u8 {
         (2, 2) => 2,  // 坤
         (1, 3) => 3,  // 屯
         (8, 1) => 4,  // 蒙
-        (6, 1) => 5,  // 需
-        (1, 6) => 6,  // 訟
+        (1, 6) => 5,  // 需
+        (6, 1) => 6,  // 訟
         (2, 1) => 7,  // 師
         (1, 2) => 8,  // 比
         (4, 6) => 9,  // 小畜
@@ -685,11 +685,11 @@ pub fn get_najia_for_line(upper: u8, lower: u8, line_idx: u8) -> (HeavenlyStem, 
 pub fn get_se_ying_yao(hexagram_index: u8) -> (u8, u8) {
     let se = match hexagram_index {
         1 | 2 | 29 | 30 | 51 | 52 | 57 | 58 => 6,
-        9 | 16 | 24 | 44 | 47 | 56 | 60 => 1,
-        3 | 13 | 19 | 33 | 37 | 40 | 45 | 46 | 50 => 2,
-        7 | 8 | 11 | 12 | 14 | 17 | 18 | 31 | 32 | 41 | 42 | 54 | 53 | 63 | 64 => 3,
-        4 | 5 | 6 | 20 | 25 | 26 | 27 | 28 | 34 | 35 | 36 | 38 | 39 | 49 | 59 | 61 | 62 => 4,
-        10 | 15 | 21 | 22 | 23 | 43 | 48 | 55 => 5,
+        9 | 16 | 22 | 24 | 44 | 47 | 56 | 60 => 1,
+        3 | 19 | 26 | 33 | 37 | 40 | 45 | 50 => 2,
+        7 | 8 | 11 | 12 | 13 | 14 | 17 | 18 | 31 | 32 | 41 | 42 | 54 | 53 | 63 | 64 => 3,
+        4 | 5 | 6 | 20 | 25 | 27 | 28 | 34 | 35 | 36 | 38 | 39 | 46 | 49 | 61 | 62 => 4,
+        10 | 15 | 21 | 23 | 43 | 48 | 55 | 59 => 5,
         _ => 6,
     };
     let ying = if se <= 3 { se + 3 } else { se - 3 };
@@ -841,5 +841,101 @@ mod tests {
         assert_eq!(res.pre_natal_hexagram, 50); // Ding (火風鼎)
         assert_eq!(res.post_natal_hexagram, 9); // XiaoChu (風天小畜)
         assert_eq!(res.yuan_dang_yao, 5);
+    }
+
+    /// Upper then lower trigram of hexagrams 1 through 64 in King Wen order.
+    const KING_WEN_TRIGRAMS: &str = "\
+        乾乾 坤坤 坎震 艮坎 坎乾 乾坎 坤坎 坎坤 \
+        巽乾 乾兌 坤乾 乾坤 乾離 離乾 坤艮 震坤 \
+        兌震 艮巽 坤兌 巽坤 離震 艮離 艮坤 坤震 \
+        乾震 艮乾 艮震 兌巽 坎坎 離離 兌艮 震巽 \
+        乾艮 震乾 離坤 坤離 巽離 離兌 坎艮 震坎 \
+        艮兌 巽震 兌乾 乾巽 兌坤 坤巽 兌坎 坎巽 \
+        兌離 離巽 震震 艮艮 巽艮 震兌 震離 離艮 \
+        巽巽 兌兌 巽坎 坎兌 巽兌 震艮 坎離 離坎";
+
+    /// The Luo Shu number this module uses for a trigram.
+    fn trigram_num(name: char) -> u8 {
+        match name {
+            '坎' => 1,
+            '坤' => 2,
+            '震' => 3,
+            '巽' => 4,
+            '乾' => 6,
+            '兌' => 7,
+            '艮' => 8,
+            '離' => 9,
+            _ => panic!("not a trigram: {name}"),
+        }
+    }
+
+    /// King Wen number of six lines (bottom first), from the listing above.
+    fn king_wen_number(lines: [bool; 6]) -> u8 {
+        let position = KING_WEN_TRIGRAMS
+            .split_whitespace()
+            .position(|pair| {
+                let mut trigrams = pair
+                    .chars()
+                    .map(|name| get_trigram_lines(trigram_num(name)));
+                let upper = trigrams.next().unwrap();
+                let lower = trigrams.next().unwrap();
+                lines[..3] == lower && lines[3..] == upper
+            })
+            .expect("the listing holds every hexagram");
+        position as u8 + 1
+    }
+
+    #[test]
+    fn king_wen_table_matches_the_received_order() {
+        let mut wrong = Vec::new();
+        let mut count = 0;
+        for (number, pair) in (1u8..).zip(KING_WEN_TRIGRAMS.split_whitespace()) {
+            let mut nums = pair.chars().map(trigram_num);
+            let actual = get_king_wen_index(nums.next().unwrap(), nums.next().unwrap());
+            if actual != number {
+                wrong.push(format!("{pair}: got {actual}, expected {number}"));
+            }
+            count += 1;
+        }
+        assert_eq!(count, 64);
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn se_and_ying_follow_the_eight_palaces() {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut wrong = Vec::new();
+        let mut check = |lines: [bool; 6], se: u8, ying: u8| {
+            let number = king_wen_number(lines);
+            assert!(seen.insert(number), "hexagram {number} generated twice");
+            let actual = get_se_ying_yao(number);
+            if actual != (se, ying) {
+                wrong.push(format!(
+                    "hexagram {number}: got {actual:?}, expected {:?}",
+                    (se, ying)
+                ));
+            }
+        };
+
+        for palace in "乾兌離震巽坎艮坤".chars() {
+            let [a, b, c] = get_trigram_lines(trigram_num(palace));
+            let mut lines = [a, b, c, a, b, c];
+            check(lines, 6, 3);
+            for (line, ying) in [(1, 4), (2, 5), (3, 6), (4, 1), (5, 2)] {
+                lines[line - 1] = !lines[line - 1];
+                check(lines, line as u8, ying);
+            }
+            // 遊魂: line 4 returns to the palace trigram.
+            lines[3] = !lines[3];
+            check(lines, 4, 1);
+            // 歸魂: the whole lower trigram returns.
+            for line in &mut lines[..3] {
+                *line = !*line;
+            }
+            check(lines, 3, 6);
+        }
+
+        assert_eq!(seen.len(), 64);
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 }

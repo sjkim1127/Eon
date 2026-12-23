@@ -3,11 +3,11 @@
 //!
 //! | Circuit    | Group         | Channels                                                  |
 //! |------------|---------------|-----------------------------------------------------------|
-//! | Tribal     | Ego           | 19-49, 21-45, 26-44, 37-40                                |
-//! | Tribal     | Defense       | 6-59, 27-50, 32-54                                        |
-//! | Individual | Knowing       | 3-60, 12-22, 23-43, 24-61, 28-38, 39-55                   |
-//! | Individual | Centering     | 1-8, 2-14, 25-51                                          |
-//! | Individual | Integration   | 10-20, 10-34, 10-57, 20-34, 20-57, 34-57                  |
+//! | Tribal     | Ego           | 19-49, 21-45, 26-44, 32-54, 37-40                         |
+//! | Tribal     | Defense       | 6-59, 27-50                                               |
+//! | Individual | Knowing       | 1-8, 2-14, 3-60, 12-22, 20-57, 23-43, 24-61, 28-38, 39-55 |
+//! | Individual | Centering     | 10-34, 25-51                                              |
+//! | Individual | Integration   | 10-20, 10-57, 20-34, 34-57                                |
 //! | Collective | Understanding | 4-63, 5-15, 7-31, 9-52, 16-48, 17-62, 18-58               |
 //! | Collective | Sensing       | 11-56, 13-33, 29-46, 30-41, 35-36, 42-53, 47-64           |
 
@@ -101,13 +101,19 @@ impl CircuitGroup {
 pub fn channel_circuit_group(g1: u8, g2: u8) -> Option<CircuitGroup> {
     let pair = if g1 < g2 { (g1, g2) } else { (g2, g1) };
     Some(match pair {
-        (19, 49) | (21, 45) | (26, 44) | (37, 40) => CircuitGroup::Ego,
-        (6, 59) | (27, 50) | (32, 54) => CircuitGroup::Defense,
-        (3, 60) | (12, 22) | (23, 43) | (24, 61) | (28, 38) | (39, 55) => CircuitGroup::Knowing,
-        (1, 8) | (2, 14) | (25, 51) => CircuitGroup::Centering,
-        (10, 20) | (10, 34) | (10, 57) | (20, 34) | (20, 57) | (34, 57) => {
-            CircuitGroup::Integration
-        }
+        (19, 49) | (21, 45) | (26, 44) | (32, 54) | (37, 40) => CircuitGroup::Ego,
+        (6, 59) | (27, 50) => CircuitGroup::Defense,
+        (1, 8)
+        | (2, 14)
+        | (3, 60)
+        | (12, 22)
+        | (20, 57)
+        | (23, 43)
+        | (24, 61)
+        | (28, 38)
+        | (39, 55) => CircuitGroup::Knowing,
+        (10, 34) | (25, 51) => CircuitGroup::Centering,
+        (10, 20) | (10, 57) | (20, 34) | (34, 57) => CircuitGroup::Integration,
         (4, 63) | (5, 15) | (7, 31) | (9, 52) | (16, 48) | (17, 62) | (18, 58) => {
             CircuitGroup::Understanding
         }
@@ -205,21 +211,69 @@ mod tests {
         assert_eq!(classified, 36);
     }
 
+    /// The channel table of pyhd (MIT) and hd-mcp, which agree on every channel.
     #[test]
-    fn group_sizes_match_the_standard_tables() {
-        let count = |g: CircuitGroup| {
-            CHANNELS
-                .iter()
-                .filter(|&&(a, b)| channel_circuit_group(a, b) == Some(g))
-                .count()
-        };
-        assert_eq!(count(CircuitGroup::Ego), 4);
-        assert_eq!(count(CircuitGroup::Defense), 3);
-        assert_eq!(count(CircuitGroup::Knowing), 6);
-        assert_eq!(count(CircuitGroup::Centering), 3);
-        assert_eq!(count(CircuitGroup::Integration), 6);
-        assert_eq!(count(CircuitGroup::Understanding), 7);
-        assert_eq!(count(CircuitGroup::Sensing), 7);
+    fn every_channel_is_in_its_published_group() {
+        use CircuitGroup::*;
+        let table: [(CircuitGroup, &[(u8, u8)]); 7] = [
+            (Ego, &[(19, 49), (21, 45), (26, 44), (32, 54), (37, 40)]),
+            (Defense, &[(6, 59), (27, 50)]),
+            (
+                Knowing,
+                &[
+                    (1, 8),
+                    (2, 14),
+                    (3, 60),
+                    (12, 22),
+                    (20, 57),
+                    (23, 43),
+                    (24, 61),
+                    (28, 38),
+                    (39, 55),
+                ],
+            ),
+            (Centering, &[(10, 34), (25, 51)]),
+            (Integration, &[(10, 20), (10, 57), (20, 34), (34, 57)]),
+            (
+                Understanding,
+                &[
+                    (4, 63),
+                    (5, 15),
+                    (7, 31),
+                    (9, 52),
+                    (16, 48),
+                    (17, 62),
+                    (18, 58),
+                ],
+            ),
+            (
+                Sensing,
+                &[
+                    (11, 56),
+                    (13, 33),
+                    (29, 46),
+                    (30, 41),
+                    (35, 36),
+                    (42, 53),
+                    (47, 64),
+                ],
+            ),
+        ];
+        let mut wrong = Vec::new();
+        for (group, channels) in table {
+            for &(a, b) in channels {
+                if channel_circuit_group(a, b) != Some(group) {
+                    wrong.push(format!(
+                        "{a}-{b}: {:?}, not {group:?}",
+                        channel_circuit_group(a, b)
+                    ));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        let listed: usize = table.iter().map(|(_, channels)| channels.len()).sum();
+        assert_eq!(listed, 36);
+
         // Tribal 7, Individual 15, Collective 14.
         let by = |c: Circuit| {
             CHANNELS
@@ -242,7 +296,7 @@ mod tests {
         assert_eq!(r.dominant_circuit, None, "2-2-1 is a tie");
         assert_eq!(r.group_counts[&CircuitGroup::Knowing], 2);
         assert_eq!(r.group_counts[&CircuitGroup::Sensing], 2);
-        assert_eq!(r.group_counts[&CircuitGroup::Defense], 1);
+        assert_eq!(r.group_counts[&CircuitGroup::Ego], 1);
 
         let r = analyze_circuitry(&[(7, 31), (16, 48), (21, 45)]);
         assert_eq!(r.dominant_circuit, Some(Circuit::Collective));

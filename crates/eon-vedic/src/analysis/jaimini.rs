@@ -259,17 +259,21 @@ impl JaiminiEngine {
             .collect()
     }
 
-    /// Calculate Special Lagnas from BPHS
+    /// Calculate Special Lagnas from BPHS: each starts from the Sun's longitude at sunrise and
+    /// advances with the time elapsed since then.
     pub fn calculate_special_lagnas(chart: &VedicChart) -> Vec<SpecialLagna> {
         let mut results = Vec::new();
 
         let sun_pos = chart.planets.iter().find(|p| p.planet == VedicPlanet::Sun);
         if let (Some(sun), sunrise) = (sun_pos, chart.panchanga.sunrise) {
             let birth_time = chart.panchanga.current_time;
-            let diff_mins = birth_time.signed_duration_since(sunrise).num_minutes() as f64;
+            let diff_mins =
+                birth_time.signed_duration_since(sunrise).num_milliseconds() as f64 / 60_000.0;
+            // Within a day the Sun's motion is linear to about an arcsecond.
+            let sunrise_sun = sun.sidereal_deg - sun.speed * (diff_mins / 1440.0);
 
-            // Bhava Lagna (BL): 1 Rasi (30 deg) per 24 mins (1 Ghati)
-            let bl_long = (sun.sidereal_deg + diff_mins * (30.0 / 24.0)) % 360.0;
+            // Bhava Lagna (BL): 1 Rasi (30 deg) per 120 mins (5 Ghati)
+            let bl_long = (sunrise_sun + diff_mins * (30.0 / 120.0)).rem_euclid(360.0);
             results.push(SpecialLagna {
                 name: "Bhava Lagna (BL)".to_string(),
                 longitude: bl_long,
@@ -277,15 +281,15 @@ impl JaiminiEngine {
             });
 
             // Hora Lagna (HL): 1 Rasi (30 deg) per 60 mins (2.5 Ghati)
-            let hl_long = (sun.sidereal_deg + diff_mins * (30.0 / 60.0)) % 360.0;
+            let hl_long = (sunrise_sun + diff_mins * (30.0 / 60.0)).rem_euclid(360.0);
             results.push(SpecialLagna {
                 name: "Hora Lagna (HL)".to_string(),
                 longitude: hl_long,
                 rasi: (hl_long / 30.0).floor() as u8 + 1,
             });
 
-            // Ghati Lagna (GL): Rate of 1.25 signs per Ghati (24 mins)
-            let gl_long = (sun.sidereal_deg + diff_mins * 1.5625) % 360.0;
+            // Ghati Lagna (GL): 1 Rasi (30 deg) per 24 mins (1 Ghati)
+            let gl_long = (sunrise_sun + diff_mins * (30.0 / 24.0)).rem_euclid(360.0);
             results.push(SpecialLagna {
                 name: "Ghati Lagna (GL)".to_string(),
                 longitude: gl_long,
@@ -624,8 +628,8 @@ impl JaiminiEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::chart::VedicChart;
     use crate::core::chart::VedicPosition;
+    use crate::core::chart::{VedicChart, VedicChartCalculator};
     use crate::core::planets::VedicPlanet;
     use chrono::{TimeZone, Utc};
 
@@ -736,5 +740,75 @@ mod tests {
         let padas = JaiminiEngine::calculate_arudha_padas(&chart);
         let l1_arudha = padas.iter().find(|p| p.house == 1).unwrap();
         assert_eq!(l1_arudha.rasi, 4);
+    }
+
+    /// BPHS: Bhava Lagna advances one sign per 5 ghatis, Hora Lagna one per 2.5 ghatis and
+    /// Ghati Lagna one per ghati (24 minutes), all starting from the Sun at sunrise.
+    #[test]
+    fn special_lagnas_advance_at_the_classical_rates() {
+        // 40 degrees at birth, moving one degree a day.
+        let sun = mock_position(VedicPlanet::Sun, 2, 10.0);
+        let mut chart = mock_chart(vec![sun], 1);
+        let sunrise = Utc.with_ymd_and_hms(2000, 1, 1, 0, 0, 0).unwrap();
+        chart.panchanga.sunrise = sunrise;
+
+        // (ghatis since sunrise, signs advanced by BL, HL, GL)
+        for (ghatis, signs) in [
+            (0, [0.0, 0.0, 0.0]),
+            (5, [1.0, 2.0, 5.0]),
+            (50, [10.0, 20.0, 50.0]),
+        ] {
+            chart.panchanga.current_time = sunrise + Duration::minutes(24 * ghatis);
+            let sun_at_sunrise = 40.0 - (24 * ghatis) as f64 / 1440.0;
+            let lagnas = JaiminiEngine::calculate_special_lagnas(&chart);
+            assert_eq!(lagnas.len(), 3);
+            for (lagna, signs) in lagnas.iter().zip(signs) {
+                let expected = (sun_at_sunrise + signs * 30.0) % 360.0;
+                assert!(
+                    (lagna.longitude - expected).abs() < 1e-9,
+                    "{} after {ghatis} ghatis: {} instead of {expected}",
+                    lagna.name,
+                    lagna.longitude
+                );
+                assert_eq!(lagna.rasi, (expected / 30.0) as u8 + 1, "{}", lagna.name);
+            }
+        }
+    }
+
+    /// Against the ephemeris: the Sun of a chart cast at the sunrise instant plus the
+    /// elapsed time, seconds included.
+    #[test]
+    fn special_lagnas_start_from_the_ephemeris_sun_at_sunrise() {
+        let calculator = VedicChartCalculator::new();
+        let (latitude, longitude) = (37.5665, 126.978);
+        // 19:29:45 local time, about fourteen hours after sunrise.
+        let birth = Utc.with_ymd_and_hms(1990, 5, 15, 10, 29, 45).unwrap();
+        let chart = calculator
+            .calculate_natal(birth, latitude, longitude)
+            .unwrap();
+        let sunrise = chart.panchanga.sunrise;
+        let at_sunrise = calculator
+            .calculate_natal(sunrise, latitude, longitude)
+            .unwrap();
+        let sun = at_sunrise
+            .planets
+            .iter()
+            .find(|p| p.planet == VedicPlanet::Sun)
+            .unwrap()
+            .sidereal_deg;
+        let minutes = (birth - sunrise).num_milliseconds() as f64 / 60_000.0;
+        assert!(minutes > 600.0, "{minutes}");
+
+        for (lagna, rate) in chart.special_lagnas.iter().zip([0.25, 0.5, 1.25]) {
+            let expected = (sun + minutes * rate).rem_euclid(360.0);
+            let error = (lagna.longitude - expected + 540.0).rem_euclid(360.0) - 180.0;
+            assert!(
+                error.abs() < 0.001,
+                "{}: {} instead of {expected}",
+                lagna.name,
+                lagna.longitude
+            );
+        }
+        assert_eq!(chart.special_lagnas.len(), 3);
     }
 }

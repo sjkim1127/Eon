@@ -1,3 +1,4 @@
+use super::skipped_engines_note;
 use eon_service::dto::*;
 
 fn zodiac_sign_name(idx: usize) -> &'static str {
@@ -29,6 +30,7 @@ pub fn format_agent_context(
     qimen: Option<&QimenAnalysisOutput>,
     num: Option<&NumerologyAnalysisOutput>,
     handbook: Option<&InterpretationHandbook>,
+    skipped_engines: &[SkippedEngine],
 ) -> String {
     let mut out = String::new();
 
@@ -86,6 +88,11 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
             solar_correction_str,
         ));
     }
+
+    out.push_str(&skipped_engines_note(
+        "ENGINES NOT EVALUATED (no data below; do not infer their results):",
+        skipped_engines,
+    ));
 
     // 1. Four Pillars of Destiny (Saju / BaZi)
     if let Some(s) = saju {
@@ -328,7 +335,7 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
 
         if !hb.symbols.is_empty() {
             out.push_str("### [A. Pinpoint Classical Symbol Decoders]\n");
-            out.push_str("*Verified classical grounding (ZiPing ZhenQuan, BPHS, ZWDS Treatises, QiMen Treatises, etc.) decoded into modern executive psychology:*\n\n");
+            out.push_str("*Classical grounding of each detected symbol, decoded into modern executive psychology:*\n\n");
             for s in &hb.symbols {
                 out.push_str(&format!("#### {} [{}]\n", s.symbol, s.engine));
                 out.push_str(&format!(

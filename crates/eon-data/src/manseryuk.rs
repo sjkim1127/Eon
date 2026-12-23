@@ -312,4 +312,77 @@ mod tests {
             (2023, 2, 1, true)
         );
     }
+
+    /// Every date in `start..=end` must convert exactly like the computed path.
+    fn assert_matches_computed(start: NaiveDate, end: NaiveDate) {
+        for date in start.iter_days().take_while(|date| *date <= end) {
+            let lunar = LunarCalendar::from_solar(date).unwrap();
+            assert!((1..=30).contains(&lunar.2), "{date}: {lunar:?}");
+            assert_eq!(
+                lunar,
+                LunarCalendar::from_solar_internal(date).unwrap(),
+                "{date}"
+            );
+        }
+    }
+
+    #[test]
+    fn first_cached_lunar_months_match_the_computed_conversion() {
+        let d = |y, m, dd| NaiveDate::from_ymd_opt(y, m, dd).unwrap();
+        assert_matches_computed(d(1949, 12, 15), d(1950, 2, 20));
+    }
+
+    #[test]
+    fn last_cached_lunar_months_match_the_computed_conversion() {
+        let d = |y, m, dd| NaiveDate::from_ymd_opt(y, m, dd).unwrap();
+        assert_matches_computed(d(2050, 11, 10), d(2051, 1, 20));
+    }
+
+    /// No lunar month of 2051 starts in the cache, so nothing may be read from it.
+    #[test]
+    fn dates_after_the_last_cached_month_have_a_valid_lunar_day() {
+        let d = |y, m, dd| NaiveDate::from_ymd_opt(y, m, dd).unwrap();
+        // Korean Lunar New Year 2051 is 2051-02-11.
+        assert_eq!(
+            LunarCalendar::from_solar(d(2051, 2, 11)).unwrap(),
+            (2051, 1, 1, false)
+        );
+        for date in d(2051, 1, 1)
+            .iter_days()
+            .take_while(|date| *date <= d(2052, 1, 31))
+        {
+            assert_eq!(GlobalCache::get_lunar_date(date), None, "{date}");
+            let lunar = LunarCalendar::from_solar(date).unwrap();
+            assert!((1..=30).contains(&lunar.2), "{date}: {lunar:?}");
+        }
+    }
+
+    #[test]
+    fn to_solar_works_across_the_cache_edges() {
+        let d = |y, m, dd| NaiveDate::from_ymd_opt(y, m, dd).unwrap();
+        // Lunar New Year: 1950-02-17 and 2051-02-11.
+        assert_eq!(
+            LunarCalendar::to_solar(1950, 1, 1, false).unwrap(),
+            d(1950, 2, 17)
+        );
+        assert_eq!(
+            LunarCalendar::to_solar(2051, 1, 1, false).unwrap(),
+            d(2051, 2, 11)
+        );
+        for date in [
+            d(1950, 1, 2),
+            d(1950, 1, 17),
+            d(1950, 1, 18),
+            d(2050, 12, 31),
+            d(2051, 1, 20),
+            d(2051, 3, 15),
+        ] {
+            let (y, m, day, leap) = LunarCalendar::from_solar_internal(date).unwrap();
+            assert_eq!(
+                LunarCalendar::to_solar(y, m, day, leap).ok(),
+                Some(date),
+                "{y}-{m}-{day}"
+            );
+        }
+    }
 }

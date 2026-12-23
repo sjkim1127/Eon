@@ -2,6 +2,7 @@ use eon_core::birth::{BirthInfo, Gender};
 use eon_saju::core::stem::HeavenlyStem;
 use eon_zwds::{
     build_chart, collisions_zihua::*, monthly_daily::*, transformations::get_sihua_stars,
+    types::ZwdsStar,
 };
 
 fn get_test_birth_info() -> BirthInfo {
@@ -51,4 +52,29 @@ fn test_monthly_and_daily_luck_calculation() {
     let date = chrono::NaiveDate::from_ymd_opt(2024, 5, 20).unwrap();
     let liuri_date = calculate_liuri_from_solar_date(liuyue.palace_idx, 15, date);
     assert_eq!(liuri_date.day, 15);
+}
+
+#[test]
+fn year_branch_stars_sit_in_their_classical_palaces() {
+    // 庚午 year, 命宮 子, 身宮 戌.
+    let chart = build_chart(&get_test_birth_info()).unwrap();
+    let expected = [
+        (ZwdsStar::HongLuan, "酉"),
+        (ZwdsStar::TianXi, "卯"),
+        (ZwdsStar::LongChi, "戌"),
+        (ZwdsStar::FengGe, "辰"),
+        (ZwdsStar::TianKu, "子"),
+        (ZwdsStar::TianXu, "子"),
+        (ZwdsStar::TianCai, "午"),
+        (ZwdsStar::TianShou, "辰"),
+    ];
+    let actual = expected.map(|(star, _)| {
+        let palace = chart
+            .palaces
+            .iter()
+            .find(|palace| palace.stars.iter().any(|placed| placed.star == star))
+            .expect("star is placed");
+        (star, palace.earthly_branch.as_str())
+    });
+    assert_eq!(actual, expected);
 }

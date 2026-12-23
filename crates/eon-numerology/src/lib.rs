@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::str::FromStr;
+use unicode_normalization::UnicodeNormalization;
 
 /// Letter-to-number table used for the name based numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -284,6 +285,33 @@ pub fn reduce_number(mut num: u32, preserve_master: bool) -> u8 {
     num as u8
 }
 
+/// Rewrites a name so that every Latin letter in it is a plain A-Z letter.
+///
+/// Letters with diacritics become their base letter, whether they arrive precomposed or
+/// decomposed. Letters without a Unicode decomposition follow the Unicode CLDR `Latin-ASCII`
+/// transliteration (`ø` = O, `ß` = SS, `æ` = AE, `þ` = TH, ...). Everything else, including other
+/// scripts, is kept and carries no number.
+fn latin_base_letters(name: &str) -> String {
+    let mut plain = String::with_capacity(name.len());
+    for ch in name.nfd() {
+        match ch {
+            'ß' | 'ẞ' => plain.push_str("SS"),
+            'Æ' | 'æ' => plain.push_str("AE"),
+            'Œ' | 'œ' => plain.push_str("OE"),
+            'Þ' | 'þ' => plain.push_str("TH"),
+            'Ø' | 'ø' => plain.push('O'),
+            'Ł' | 'ł' => plain.push('L'),
+            'Đ' | 'đ' | 'Ð' | 'ð' => plain.push('D'),
+            'Ħ' | 'ħ' => plain.push('H'),
+            'Ŧ' | 'ŧ' => plain.push('T'),
+            'Ŋ' | 'ŋ' => plain.push('N'),
+            'ı' => plain.push('I'),
+            _ => plain.push(ch),
+        }
+    }
+    plain
+}
+
 /// Converts a letter to Pythagorean Numerology number (1..=9)
 pub fn letter_value(ch: char) -> u8 {
     match ch.to_ascii_uppercase() {
@@ -421,6 +449,8 @@ pub fn calculate_numerology_ext(
     let mut soul_sum = 0u32;
     let mut pers_sum = 0u32;
     let mut counts = [0u32; 9];
+    let name_latin = name_latin.map(latin_base_letters);
+    let name_latin = name_latin.as_deref();
     if let Some(name) = name_latin {
         for ch in name.chars() {
             let val = system.letter_value(ch);

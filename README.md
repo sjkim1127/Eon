@@ -292,6 +292,7 @@ Add Eon to your `claude_desktop_config.json`:
     - `birth` (string, required): e.g. `"1990-05-15 10:30"`
     - `gender` (string, optional): `"m"` or `"f"` (default: `"m"`)
     - `name` (string, optional): English name for Numerology
+    - `lunar`, `leap`, `city`, `lat`, `lon`, `timezone` (optional): as for the tools below
     - `format` (string, optional): `"agent"` (default), `"json"`, or `"markdown"`
 
 Single-engine and relationship tools. All take `birth` (plus the optional `gender`, `lunar`, `leap`,
@@ -313,6 +314,9 @@ Single-engine and relationship tools. All take `birth` (plus the optional `gende
 
 Date parameters (`at`, `transit_at`, `progress_to`) are `YYYY-MM-DD[ HH:MM]` in the birth timezone,
 or an RFC 3339 timestamp.
+
+Every tool rejects an argument name that its input schema does not list, so a misspelt name cannot
+silently change the chart. `tz` is accepted for `timezone`.
 
 ---
 

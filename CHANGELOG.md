@@ -59,6 +59,13 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Changed
 
+- `eon_service::lexicon::synthesis::generate_synthesis` takes a `SynthesisInput`
+  that says which engines ran, in place of seven positional arguments.
+- Numerology converts a lunar birth date (`--lunar`, `--leap`) to the Gregorian
+  date instead of rejecting it; `meta.inputTime` keeps the lunar date and
+  `meta.correctedTime` holds the converted one.
+- The `eon_human_design` MCP tool no longer advertises line fixation: the
+  exaltation and detriment table is empty, so no chart carries it.
 - `eon-vedic` `KalaChakraDasha` (`prediction::kalachakra`) now implements the
   canonical BPHS Ch. 46 12-pada Savya/Apasavya sequences (`100`/`85`/`83`/`86`
   year Paramayush totals), Deha/Jeeva assignments, Gati jump classification
@@ -149,6 +156,63 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 - Vedic `KemadrumaCheck` now excludes the shadow planets `Rahu` and `Ketu`
   (alongside `Sun` and `Moon`) from both flanking-house and Kendra checks,
   matching classical BPHS rules.
+- `eon-zwds` counts the year branch from 子 when placing 紅鸞, 天喜, 龍池, 鳳閣,
+  天哭, 天虛, 天才 and 天壽; all eight were two palaces off in every chart.
+- `eon-zwds` places 解神 two palaces on every two lunar months (months 3 to 12
+  were wrong) and 天月 by the classical month verse (months 6, 7, 9, 11 and 12
+  were wrong).
+- He Luo (`eon_saju::analysis::heluo`): the King Wen numbers of 需 (5) and 訟
+  (6) were swapped, and 世/應 were wrong for 同人, 賁, 大畜, 升 and 渙.
+- Saju transit (`eon transit`): yearly and monthly luck follow the solar term in
+  force at the instant, so the year changes at 立春 and the month at each 節.
+  `yearlyLuck.year` is the solar-term year, `monthlyLucks` lists its twelve
+  months 寅 to 丑 (February to the next January), and each month is labelled with
+  the calendar month of its opening term. A solar year that starts before the
+  ephemeris range is an error.
+- Saju transit honours an unknown birth time and no longer reports relations
+  with the noon placeholder hour pillar.
+- Saju 命宮 and 身宮 follow the classical counting rules. Eon placed 命宮 three
+  palaces off and 身宮 opposite, apart from eight hard-coded month and hour pairs
+  (`supplementaryPillars.meta.formulaVersion` is now 2.0).
+- The combined analysis lists every engine without a result in `skippedEngines`
+  with its reason, and the agent and markdown outputs (`eon analyze`,
+  `eon prompt`, `eon_analyze`) name those engines.
+- The interpretation handbook no longer substitutes 1 for a missing numerology
+  Life Path or Personal Year, which changed the persona and the timing advice.
+- The interpretation handbook names only the engines that produced a result,
+  claims Vedic Dhana/Raja Yogas only when one was found, and gives the Human
+  Design decision directive only with a Human Design chart. The agent output no
+  longer calls the decoder sources verified or lists sources of skipped engines.
+- CLI and MCP birth dates keep a leading minus as a negative astronomical year
+  (`-0500` is 501 BCE) instead of dropping it; dates with empty or extra parts
+  are errors.
+- MCP tools reject an argument of the wrong JSON type or out of range with an
+  error that names it, instead of ignoring it (string coordinates silently
+  produced a Seoul chart). `null` means the argument is not given.
+- MCP tools reject an argument name that their input schema does not list, which
+  was ignored (`latitude` for `lat` silently produced a Seoul chart). `tz` and
+  `partner_tz` stay accepted, and `eon_compatibility` now lists `partner_name`.
+- Lunar calendar: solar dates from 2051-01-13 to 2051-12-31 converted to invalid
+  lunar days and 2051 lunar dates could not be converted back;
+  `ManseryukCache::get_term_index_at` returns `None` before the first cached
+  term instead of 立春.
+- Numerology counts Latin letters with diacritics and ß, æ, œ, þ, ø, ł and đ in
+  names, which were silently skipped.
+- Vedic Bhava Lagna and Ghati Lagna advance at 0.25° and 1.25° per minute; both
+  ran too fast.
+- Vedic special lagnas start from the Sun at sunrise, as BPHS defines them,
+  rather than from the Sun at birth, and count elapsed seconds instead of whole
+  minutes (a shift of up to about one degree).
+- Human Design circuit groups: 1-8, 2-14 and 20-57 are Knowing, 10-34 is
+  Centering and 32-54 is Ego, which changes the circuitry group counts and the
+  dominant group.
+- Western composite charts compute elements, modalities and dominants from the
+  composite positions instead of copying the first chart, and keep the house
+  cusps and MC in zodiacal order.
+- Western natal and composite charts no longer list the True Node opposite the
+  South Node, and no aspect pattern rests on the South Node, which had produced
+  T-Squares out of the node pair (fixtures entry `western-node-axis`). Contacts
+  of other bodies with the South Node are still listed.
 
 ### Build and CI
 

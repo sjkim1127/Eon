@@ -206,6 +206,9 @@ pub fn get_incarnation_cross_name(sun_gate: u8, angle: &str) -> String {
     }
 }
 
+/// Exaltation and detriment planets of a gate line.
+///
+/// The table is not populated: every line returns no planet, so charts carry no fixation.
 pub fn get_line_fixation(gate: u8, line: u8) -> ExaltationDetriment {
     match (gate, line) {
         (1, 1) => ExaltationDetriment {

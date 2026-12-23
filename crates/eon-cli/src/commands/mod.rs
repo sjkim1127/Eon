@@ -135,7 +135,9 @@ impl PartnerArgs {
 
 #[derive(Args, Debug, Clone)]
 pub struct BirthArgs {
-    /// Birth datetime: 'YYYY-MM-DD HH:MM' or 'YYYY-MM-DD' (e.g. '1990-05-15 10:30')
+    /// Birth datetime: 'YYYY-MM-DD HH:MM' or 'YYYY-MM-DD' (e.g. '1990-05-15 10:30').
+    /// Years before 1 use astronomical numbering (0 is 1 BCE, -500 is 501 BCE) and need
+    /// the '=' form: --birth='-0500-06-15 12:00'
     #[arg(short, long)]
     pub birth: String,
 
@@ -210,28 +212,7 @@ impl BirthArgs {
             (raw, "12:00")
         };
 
-        let date_seps = ['-', '.', '/'];
-        let parts: Vec<&str> = date_part
-            .split(|c| date_seps.contains(&c))
-            .filter(|s| !s.is_empty())
-            .collect();
-
-        if parts.len() != 3 {
-            return Err(anyhow!(
-                "Invalid date format: '{}'. Expected 'YYYY-MM-DD [HH:MM]'",
-                self.birth
-            ));
-        }
-
-        let year: i32 = parts[0]
-            .parse()
-            .map_err(|_| anyhow!("Invalid year: {}", parts[0]))?;
-        let month: u32 = parts[1]
-            .parse()
-            .map_err(|_| anyhow!("Invalid month: {}", parts[1]))?;
-        let day: u32 = parts[2]
-            .parse()
-            .map_err(|_| anyhow!("Invalid day: {}", parts[2]))?;
+        let (year, month, day) = parse_date(date_part, &self.birth)?;
 
         if !(1..=12).contains(&month) {
             return Err(anyhow!("Invalid month: {}. Month must be 1-12", month));
@@ -301,6 +282,37 @@ impl BirthArgs {
             unknown_time: !self.has_explicit_time(),
         })
     }
+}
+
+/// Splits `[-]YYYY-MM-DD` (separators `-`, `.` or `/`) into year, month and day.
+///
+/// A leading minus belongs to the year, which uses astronomical numbering in the
+/// proleptic Gregorian calendar like every engine: 0 is 1 BCE and -500 is 501 BCE.
+/// Empty or extra parts are errors. `birth` is the whole input, for the message.
+fn parse_date(date: &str, birth: &str) -> Result<(i32, u32, u32)> {
+    let (sign, digits) = match date.strip_prefix('-') {
+        Some(rest) => ("-", rest),
+        None => ("", date),
+    };
+    let parts: Vec<&str> = digits.split(['-', '.', '/']).collect();
+    let [year, month, day] = parts[..] else {
+        return Err(invalid_date(birth));
+    };
+    if [year, month, day].iter().any(|part| part.is_empty()) {
+        return Err(invalid_date(birth));
+    }
+    let year = format!("{sign}{year}");
+    Ok((
+        year.parse().map_err(|_| anyhow!("Invalid year: {year}"))?,
+        month
+            .parse()
+            .map_err(|_| anyhow!("Invalid month: {month}"))?,
+        day.parse().map_err(|_| anyhow!("Invalid day: {day}"))?,
+    ))
+}
+
+fn invalid_date(birth: &str) -> anyhow::Error {
+    anyhow!("Invalid date format: '{birth}'. Expected 'YYYY-MM-DD [HH:MM]'")
 }
 
 /// Explicit coordinates further than this from the named city are treated as
@@ -566,5 +578,61 @@ mod tests {
                 .unwrap()
                 .unknown_time
         );
+    }
+
+    fn birth(text: &str) -> BirthArgs {
+        BirthArgs {
+            birth: text.to_string(),
+            gender: "m".to_string(),
+            city: None,
+            lat: None,
+            lon: None,
+            tz: None,
+            lunar: false,
+            leap: false,
+            name: None,
+        }
+    }
+
+    #[test]
+    fn leading_minus_is_a_negative_astronomical_year() {
+        for (text, expected) in [
+            ("-0500-01-02 12:00", (-500, 1, 2)),
+            ("-500-01-02", (-500, 1, 2)),
+            ("  -2999/06/15T08:30 ", (-2999, 6, 15)),
+            ("-0001.12.31", (-1, 12, 31)),
+            // Year 0 exists in astronomical numbering (1 BCE).
+            ("0000-06-15", (0, 6, 15)),
+            ("0500-01-02", (500, 1, 2)),
+        ] {
+            let input = birth(text)
+                .to_analysis_input()
+                .unwrap_or_else(|e| panic!("{text}: {e}"));
+            assert_eq!((input.year, input.month, input.day), expected, "{text}");
+        }
+    }
+
+    #[test]
+    fn malformed_dates_are_rejected_instead_of_reinterpreted() {
+        for text in [
+            "1990--05-15",
+            "1990-05--15",
+            "1990-05-15-",
+            "--0500-01-02",
+            "/1990/05/15",
+            "1990-05-15-01",
+            "-0500-01",
+            "-+500-01-02",
+            "-05-15 10:30",
+            "-",
+            "",
+        ] {
+            let result = birth(text).to_analysis_input();
+            assert!(
+                result.is_err(),
+                "{text:?} was read as {:?}",
+                result.map(|i| (i.year, i.month, i.day))
+            );
+        }
     }
 }

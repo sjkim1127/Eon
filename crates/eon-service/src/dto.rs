@@ -609,12 +609,12 @@ pub struct SynthesizedOmniAnalysis {
     pub qimen: Option<QimenAnalysisOutput>,
     pub numerology: Option<NumerologyAnalysisOutput>,
     pub handbook: InterpretationHandbook,
-    /// Engines that were not run, with the reason (e.g. unknown birth time)
+    /// Every engine without a result, with the reason (e.g. unknown birth time)
     #[serde(default)]
     pub skipped_engines: Vec<SkippedEngine>,
 }
 
-/// An engine that was intentionally not evaluated, with the reason why.
+/// An engine that produced no result, with the reason why.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SkippedEngine {

@@ -1,3 +1,4 @@
+use super::skipped_engines_note;
 use eon_service::dto::*;
 
 #[allow(clippy::too_many_arguments)]
@@ -11,6 +12,7 @@ pub fn format_markdown_report(
     qimen: Option<&QimenAnalysisOutput>,
     num: Option<&NumerologyAnalysisOutput>,
     handbook: Option<&InterpretationHandbook>,
+    skipped_engines: &[SkippedEngine],
 ) -> String {
     let mut md = String::new();
 
@@ -68,6 +70,11 @@ Major Luck start age assumes a noon birth.\n\n",
             solar_str
         ));
     }
+
+    md.push_str(&skipped_engines_note(
+        "Engines not evaluated:",
+        skipped_engines,
+    ));
 
     if let Some(s) = saju {
         md.push_str("## 1. Four Pillars of Destiny (Saju / BaZi)\n");

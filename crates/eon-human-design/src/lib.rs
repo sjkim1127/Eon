@@ -69,7 +69,7 @@ pub struct HdPlanetData {
     pub tone: u8,
     pub base: u8,
     /// Line exaltation / detriment of this activation (`db::get_line_fixation`); only set when
-    /// the table holds a planet for the line.
+    /// the table holds a planet for the line, which it currently does for none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fixation: Option<LineFixation>,
 }
@@ -966,7 +966,7 @@ mod tests {
         assert_eq!(group_of((30, 41)), CircuitGroup::Sensing);
         assert_eq!(group_of((23, 43)), CircuitGroup::Knowing);
         assert_eq!(group_of((24, 61)), CircuitGroup::Knowing);
-        assert_eq!(group_of((32, 54)), CircuitGroup::Defense);
+        assert_eq!(group_of((32, 54)), CircuitGroup::Ego);
         assert_eq!(c.circuit_counts[&Circuit::Collective], 2);
         assert_eq!(c.circuit_counts[&Circuit::Individual], 2);
         assert_eq!(c.circuit_counts[&Circuit::Tribal], 1);

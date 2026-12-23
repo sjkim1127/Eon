@@ -1,11 +1,59 @@
 use crate::birth::prepare_birth_context;
 use crate::context::{calculate_current_age, resolve_analysis_local_datetime};
-use crate::dto::{AnalysisMeta, TransitAnalysisInput, TransitAnalysisOutput};
+use crate::dto::{AnalysisMeta, BirthTimePrecision, TransitAnalysisInput, TransitAnalysisOutput};
 use crate::error::ServiceError;
+use chrono::{DateTime, Datelike, TimeZone, Utc};
+use eon_astro::{AstroEngine, AstroError};
 use eon_core::Gender;
 use eon_saju::analysis::major_luck::MajorLuckAnalysis;
 use eon_saju::analysis::periodic_luck::{MonthlyLuck, YearlyLuck};
 use eon_saju::core::pillars::{FourPillars, SajuInput};
+
+/// Solar-term year containing `at` (it starts at Lichun) and the index of the
+/// solar-term month within it (0 = 寅 from Lichun … 11 = 丑 from Xiaohan).
+///
+/// The year is derived from the month, so both always change together at Lichun.
+fn solar_year_and_month_index(at: DateTime<Utc>) -> Result<(i32, usize), ServiceError> {
+    let astro_error = |e: AstroError| ServiceError::Transit(e.to_string());
+    let engine = AstroEngine::new();
+    let mut month = engine.get_solar_term_index(at).map_err(astro_error)? / 2;
+    // Term instants are rounded to whole seconds, so the longitude can still be a
+    // hair short of the term at its published instant. The new month includes it.
+    let next_month = (month + 1) % 12;
+    let next_start = engine
+        .find_solar_term_time(at, next_month * 2)
+        .map_err(astro_error)?;
+    if next_start <= at {
+        month = next_month;
+    }
+    let month_index = usize::from(month);
+    // In January and February the 子 and 丑 months still belong to the previous solar year.
+    let before_lichun = at.month() <= 2 && month_index >= 10;
+    Ok((at.year() - i32::from(before_lichun), month_index))
+}
+
+/// The twelve solar-term months of `solar_year`, 寅 to 丑. Each is labelled with
+/// the calendar month its opening solar term falls in: February to the next January.
+///
+/// Fails when the solar year begins before the ephemeris does.
+fn solar_year_months(
+    solar_year: i32,
+    pillars: &FourPillars,
+) -> Result<Vec<MonthlyLuck>, ServiceError> {
+    // `MonthlyLuck::calculate` evaluates mid-month and panics outside the ephemeris.
+    let first_month = Utc
+        .with_ymd_and_hms(solar_year, 2, 15, 12, 0, 0)
+        .single()
+        .ok_or_else(|| ServiceError::Transit(format!("Unsupported year: {solar_year}")))?;
+    MonthlyLuck::try_month_ganzi_at(first_month)
+        .map_err(|e| ServiceError::Transit(e.to_string()))?;
+
+    Ok((2..=12)
+        .map(|month| (solar_year, month))
+        .chain([(solar_year + 1, 1)])
+        .map(|(year, month)| MonthlyLuck::calculate(year, month, pillars))
+        .collect())
+}
 
 pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, ServiceError> {
     let gender = if input.base.is_male {
@@ -29,7 +77,11 @@ pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, Ser
     )
     .with_birth_utc(birth_utc)
     .with_gender(gender)
-    .with_night_rat_hour(input.base.use_night_rat_hour);
+    .with_night_rat_hour(input.base.use_night_rat_hour)
+    .with_unknown_time(matches!(
+        input.base.precision,
+        BirthTimePrecision::UnknownTimeNoonProxy
+    ));
 
     let pillars = FourPillars::calculate(&saju_input)
         .map_err(|e| ServiceError::Saju(format!("Four Pillars calculation failed: {}", e)))?;
@@ -37,12 +89,11 @@ pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, Ser
     // Determine analysis local datetime
     let (cy, cm, cd, ch) = resolve_analysis_local_datetime(&input.current)?;
 
-    // Calculate Yearly / Monthly Luck
-    let yearly_luck = YearlyLuck::calculate(cy, &pillars);
-    let monthly_luck = MonthlyLuck::calculate(cy, cm, &pillars);
-    let monthly_lucks: Vec<MonthlyLuck> = (1..=12)
-        .map(|m| MonthlyLuck::calculate(cy, m, &pillars))
-        .collect();
+    // Yearly / Monthly Luck of the solar-term year and month in force at the instant
+    let (solar_year, month_index) = solar_year_and_month_index(input.current.now_utc)?;
+    let yearly_luck = YearlyLuck::calculate(solar_year, &pillars);
+    let monthly_lucks = solar_year_months(solar_year, &pillars)?;
+    let monthly_luck = monthly_lucks[month_index].clone();
 
     // Calculate Daily / Hourly Luck
     let daily_luck = eon_saju::analysis::periodic_luck::DailyLuck::calculate(cy, cm, cd, &pillars);
@@ -93,7 +144,6 @@ pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, Ser
 mod tests {
     use super::*;
     use crate::dto::{AnalysisInput, SajuAnalysisInput};
-    use chrono::{TimeZone, Utc};
     use eon_saju::analysis::major_luck::MajorLuck;
     use eon_saju::core::branch::EarthlyBranch;
     use eon_saju::core::ganzi::GanZi;
@@ -145,5 +195,156 @@ mod tests {
         ))
         .expect("transit");
         assert!(out.current_major_luck.is_none());
+    }
+
+    /// Luck cycles of a fixed birth at a local (Asia/Seoul) or RFC 3339 instant.
+    fn transit_at(at: &str) -> TransitAnalysisOutput {
+        let at = crate::birth::parse_instant(at, "Asia/Seoul").expect("instant");
+        transit_at_utc(at)
+    }
+
+    fn transit_at_utc(at: chrono::DateTime<Utc>) -> TransitAnalysisOutput {
+        analyze(TransitAnalysisInput::new(
+            saju_input(1990, 5, 15, 10, 30),
+            Some(at),
+        ))
+        .expect("transit")
+    }
+
+    // Lichun 2026 is 2026-02-04 05:02 KST: 乙巳 before, 丙午 after.
+    #[test]
+    fn year_luck_changes_at_lichun() {
+        let yi_si = GanZi::new(HeavenlyStem::Yi, EarthlyBranch::Si);
+        let bing_wu = GanZi::new(HeavenlyStem::Bing, EarthlyBranch::Wu);
+        for (at, year, ganzi) in [
+            ("2025-12-31", 2025, yi_si),
+            ("2026-01-15", 2025, yi_si),
+            ("2026-02-04 05:01", 2025, yi_si),
+            ("2026-02-04 05:03", 2026, bing_wu),
+            ("2026-12-31", 2026, bing_wu),
+        ] {
+            let out = transit_at(at);
+            assert_eq!(
+                (out.yearly_luck.year, out.yearly_luck.ganzi),
+                (year, ganzi),
+                "year luck at {at}"
+            );
+        }
+    }
+
+    // Jie instants (KST): Xiaohan 2026-01-05 17:23, Lichun 02-04 05:02, Jingzhe 03-05 22:59.
+    // The 寅 month of a 乙 year is 戊寅 and of a 丙 year 庚寅 (五虎遁).
+    #[test]
+    fn month_luck_changes_at_the_jie_terms() {
+        use EarthlyBranch as B;
+        use HeavenlyStem as S;
+        for (at, year, month, ganzi) in [
+            ("2026-01-03", 2025, 12, GanZi::new(S::Wu, B::Zi)),
+            ("2026-01-15", 2026, 1, GanZi::new(S::Ji, B::Chou)),
+            ("2026-02-04 05:01", 2026, 1, GanZi::new(S::Ji, B::Chou)),
+            ("2026-02-04 05:03", 2026, 2, GanZi::new(S::Geng, B::Yin)),
+            ("2026-03-02", 2026, 2, GanZi::new(S::Geng, B::Yin)),
+            ("2026-03-05 22:57", 2026, 2, GanZi::new(S::Geng, B::Yin)),
+            ("2026-03-05 23:00", 2026, 3, GanZi::new(S::Xin, B::Mao)),
+        ] {
+            let luck = transit_at(at).monthly_luck;
+            assert_eq!(
+                (luck.year, luck.month, luck.ganzi),
+                (year, month, ganzi),
+                "month luck at {at}"
+            );
+        }
+    }
+
+    #[test]
+    fn luck_changes_on_the_exact_solar_term_instant() {
+        let engine = eon_astro::AstroEngine::new();
+        let january = Utc.with_ymd_and_hms(2026, 1, 10, 0, 0, 0).unwrap();
+        let second = chrono::Duration::seconds(1);
+
+        let lichun = engine.find_solar_term_time(january, 0).unwrap();
+        let before = transit_at_utc(lichun - second);
+        let on = transit_at_utc(lichun);
+        assert_eq!(before.yearly_luck.year, 2025);
+        assert_eq!(before.monthly_luck.ganzi.branch, EarthlyBranch::Chou);
+        assert_eq!(on.yearly_luck.year, 2026);
+        assert_eq!(on.monthly_luck.ganzi.branch, EarthlyBranch::Yin);
+
+        let jingzhe = engine.find_solar_term_time(january, 2).unwrap();
+        let before = transit_at_utc(jingzhe - second);
+        let on = transit_at_utc(jingzhe);
+        assert_eq!(before.monthly_luck.ganzi.branch, EarthlyBranch::Yin);
+        assert_eq!(on.monthly_luck.ganzi.branch, EarthlyBranch::Mao);
+    }
+
+    #[test]
+    fn month_list_covers_the_solar_year_of_the_year_luck() {
+        for (at, first_year, first_stem) in [
+            ("2026-01-15", 2025, HeavenlyStem::Wu),
+            ("2026-02-10", 2026, HeavenlyStem::Geng),
+        ] {
+            let out = transit_at(at);
+            let first = GanZi::new(first_stem, EarthlyBranch::Yin);
+            let expected: Vec<_> = (0..12)
+                .map(|i| {
+                    let (year, month) = if i == 11 {
+                        (first_year + 1, 1)
+                    } else {
+                        (first_year, i + 2)
+                    };
+                    (
+                        year,
+                        month,
+                        GanZi::from_index(first.index() as i32 + i as i32),
+                    )
+                })
+                .collect();
+            let listed: Vec<_> = out
+                .monthly_lucks
+                .iter()
+                .map(|l| (l.year, l.month, l.ganzi))
+                .collect();
+            assert_eq!(listed, expected, "month list at {at}");
+            assert_eq!(out.yearly_luck.year, first_year);
+            assert!(listed.contains(&(
+                out.monthly_luck.year,
+                out.monthly_luck.month,
+                out.monthly_luck.ganzi
+            )));
+        }
+    }
+
+    #[test]
+    fn solar_year_starting_before_the_ephemeris_is_an_error() {
+        // January -3100 is supported, but its solar year began in February -3101.
+        let at = Utc.with_ymd_and_hms(-3100, 1, 10, 3, 0, 0).unwrap();
+        let result = analyze(TransitAnalysisInput::new(
+            saju_input(1990, 5, 15, 10, 30),
+            Some(at),
+        ));
+        assert!(matches!(result, Err(ServiceError::Transit(_))));
+    }
+
+    #[test]
+    fn daily_luck_follows_the_local_calendar_day() {
+        let out = transit_at("2026-01-15");
+        let d = &out.daily_luck;
+        assert_eq!((d.year, d.month, d.day), (2026, 1, 15));
+    }
+
+    #[test]
+    fn unknown_birth_time_has_no_hour_pillar_influence() {
+        let mut birth = saju_input(1990, 5, 15, 12, 0).base;
+        birth.unknown_time = true;
+        // 子 days and years clash with the 午 hour a noon placeholder would give.
+        let at = crate::birth::parse_instant("2032-06-15", "Asia/Seoul").unwrap();
+        let out = analyze(TransitAnalysisInput::new(
+            SajuAnalysisInput::new(birth, true, false, None),
+            Some(at),
+        ))
+        .expect("transit");
+        let json = serde_json::to_string(&out).unwrap();
+        assert!(!json.contains("hour_stem"), "{json}");
+        assert!(!json.contains("hour_branch"), "{json}");
     }
 }
