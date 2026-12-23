@@ -609,12 +609,12 @@
 <a href=#609 id=609 data-nosnippet>609</a>    <span class="kw">pub </span>qimen: <span class="prelude-ty">Option</span>&lt;QimenAnalysisOutput&gt;,
 <a href=#610 id=610 data-nosnippet>610</a>    <span class="kw">pub </span>numerology: <span class="prelude-ty">Option</span>&lt;NumerologyAnalysisOutput&gt;,
 <a href=#611 id=611 data-nosnippet>611</a>    <span class="kw">pub </span>handbook: InterpretationHandbook,
-<a href=#612 id=612 data-nosnippet>612</a>    <span class="doccomment">/// Engines that were not run, with the reason (e.g. unknown birth time)
+<a href=#612 id=612 data-nosnippet>612</a>    <span class="doccomment">/// Every engine without a result, with the reason (e.g. unknown birth time)
 <a href=#613 id=613 data-nosnippet>613</a>    </span><span class="attr">#[serde(default)]
 <a href=#614 id=614 data-nosnippet>614</a>    </span><span class="kw">pub </span>skipped_engines: Vec&lt;SkippedEngine&gt;,
 <a href=#615 id=615 data-nosnippet>615</a>}
 <a href=#616 id=616 data-nosnippet>616</a>
-<a href=#617 id=617 data-nosnippet>617</a><span class="doccomment">/// An engine that was intentionally not evaluated, with the reason why.
+<a href=#617 id=617 data-nosnippet>617</a><span class="doccomment">/// An engine that produced no result, with the reason why.
 <a href=#618 id=618 data-nosnippet>618</a></span><span class="attr">#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 <a href=#619 id=619 data-nosnippet>619</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
 <a href=#620 id=620 data-nosnippet>620</a></span><span class="kw">pub struct </span>SkippedEngine {

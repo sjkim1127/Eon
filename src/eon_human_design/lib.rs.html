@@ -69,7 +69,7 @@
 <a href=#69 id=69 data-nosnippet>69</a>    <span class="kw">pub </span>tone: u8,
 <a href=#70 id=70 data-nosnippet>70</a>    <span class="kw">pub </span>base: u8,
 <a href=#71 id=71 data-nosnippet>71</a>    <span class="doccomment">/// Line exaltation / detriment of this activation (`db::get_line_fixation`); only set when
-<a href=#72 id=72 data-nosnippet>72</a>    /// the table holds a planet for the line.
+<a href=#72 id=72 data-nosnippet>72</a>    /// the table holds a planet for the line, which it currently does for none.
 <a href=#73 id=73 data-nosnippet>73</a>    </span><span class="attr">#[serde(default, skip_serializing_if = <span class="string">"Option::is_none"</span>)]
 <a href=#74 id=74 data-nosnippet>74</a>    </span><span class="kw">pub </span>fixation: <span class="prelude-ty">Option</span>&lt;LineFixation&gt;,
 <a href=#75 id=75 data-nosnippet>75</a>}
@@ -966,7 +966,7 @@
 <a href=#966 id=966 data-nosnippet>966</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">30</span>, <span class="number">41</span>)), CircuitGroup::Sensing);
 <a href=#967 id=967 data-nosnippet>967</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">23</span>, <span class="number">43</span>)), CircuitGroup::Knowing);
 <a href=#968 id=968 data-nosnippet>968</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">24</span>, <span class="number">61</span>)), CircuitGroup::Knowing);
-<a href=#969 id=969 data-nosnippet>969</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">32</span>, <span class="number">54</span>)), CircuitGroup::Defense);
+<a href=#969 id=969 data-nosnippet>969</a>        <span class="macro">assert_eq!</span>(group_of((<span class="number">32</span>, <span class="number">54</span>)), CircuitGroup::Ego);
 <a href=#970 id=970 data-nosnippet>970</a>        <span class="macro">assert_eq!</span>(c.circuit_counts[<span class="kw-2">&amp;</span>Circuit::Collective], <span class="number">2</span>);
 <a href=#971 id=971 data-nosnippet>971</a>        <span class="macro">assert_eq!</span>(c.circuit_counts[<span class="kw-2">&amp;</span>Circuit::Individual], <span class="number">2</span>);
 <a href=#972 id=972 data-nosnippet>972</a>        <span class="macro">assert_eq!</span>(c.circuit_counts[<span class="kw-2">&amp;</span>Circuit::Tribal], <span class="number">1</span>);

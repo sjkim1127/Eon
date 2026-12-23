@@ -312,5 +312,78 @@
 <a href=#312 id=312 data-nosnippet>312</a>            (<span class="number">2023</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="bool-val">true</span>)
 <a href=#313 id=313 data-nosnippet>313</a>        );
 <a href=#314 id=314 data-nosnippet>314</a>    }
-<a href=#315 id=315 data-nosnippet>315</a>}
+<a href=#315 id=315 data-nosnippet>315</a>
+<a href=#316 id=316 data-nosnippet>316</a>    <span class="doccomment">/// Every date in `start..=end` must convert exactly like the computed path.
+<a href=#317 id=317 data-nosnippet>317</a>    </span><span class="kw">fn </span>assert_matches_computed(start: NaiveDate, end: NaiveDate) {
+<a href=#318 id=318 data-nosnippet>318</a>        <span class="kw">for </span>date <span class="kw">in </span>start.iter_days().take_while(|date| <span class="kw-2">*</span>date &lt;= end) {
+<a href=#319 id=319 data-nosnippet>319</a>            <span class="kw">let </span>lunar = LunarCalendar::from_solar(date).unwrap();
+<a href=#320 id=320 data-nosnippet>320</a>            <span class="macro">assert!</span>((<span class="number">1</span>..=<span class="number">30</span>).contains(<span class="kw-2">&amp;</span>lunar.<span class="number">2</span>), <span class="string">"{date}: {lunar:?}"</span>);
+<a href=#321 id=321 data-nosnippet>321</a>            <span class="macro">assert_eq!</span>(
+<a href=#322 id=322 data-nosnippet>322</a>                lunar,
+<a href=#323 id=323 data-nosnippet>323</a>                LunarCalendar::from_solar_internal(date).unwrap(),
+<a href=#324 id=324 data-nosnippet>324</a>                <span class="string">"{date}"
+<a href=#325 id=325 data-nosnippet>325</a>            </span>);
+<a href=#326 id=326 data-nosnippet>326</a>        }
+<a href=#327 id=327 data-nosnippet>327</a>    }
+<a href=#328 id=328 data-nosnippet>328</a>
+<a href=#329 id=329 data-nosnippet>329</a>    <span class="attr">#[test]
+<a href=#330 id=330 data-nosnippet>330</a>    </span><span class="kw">fn </span>first_cached_lunar_months_match_the_computed_conversion() {
+<a href=#331 id=331 data-nosnippet>331</a>        <span class="kw">let </span>d = |y, m, dd| NaiveDate::from_ymd_opt(y, m, dd).unwrap();
+<a href=#332 id=332 data-nosnippet>332</a>        assert_matches_computed(d(<span class="number">1949</span>, <span class="number">12</span>, <span class="number">15</span>), d(<span class="number">1950</span>, <span class="number">2</span>, <span class="number">20</span>));
+<a href=#333 id=333 data-nosnippet>333</a>    }
+<a href=#334 id=334 data-nosnippet>334</a>
+<a href=#335 id=335 data-nosnippet>335</a>    <span class="attr">#[test]
+<a href=#336 id=336 data-nosnippet>336</a>    </span><span class="kw">fn </span>last_cached_lunar_months_match_the_computed_conversion() {
+<a href=#337 id=337 data-nosnippet>337</a>        <span class="kw">let </span>d = |y, m, dd| NaiveDate::from_ymd_opt(y, m, dd).unwrap();
+<a href=#338 id=338 data-nosnippet>338</a>        assert_matches_computed(d(<span class="number">2050</span>, <span class="number">11</span>, <span class="number">10</span>), d(<span class="number">2051</span>, <span class="number">1</span>, <span class="number">20</span>));
+<a href=#339 id=339 data-nosnippet>339</a>    }
+<a href=#340 id=340 data-nosnippet>340</a>
+<a href=#341 id=341 data-nosnippet>341</a>    <span class="doccomment">/// No lunar month of 2051 starts in the cache, so nothing may be read from it.
+<a href=#342 id=342 data-nosnippet>342</a>    </span><span class="attr">#[test]
+<a href=#343 id=343 data-nosnippet>343</a>    </span><span class="kw">fn </span>dates_after_the_last_cached_month_have_a_valid_lunar_day() {
+<a href=#344 id=344 data-nosnippet>344</a>        <span class="kw">let </span>d = |y, m, dd| NaiveDate::from_ymd_opt(y, m, dd).unwrap();
+<a href=#345 id=345 data-nosnippet>345</a>        <span class="comment">// Korean Lunar New Year 2051 is 2051-02-11.
+<a href=#346 id=346 data-nosnippet>346</a>        </span><span class="macro">assert_eq!</span>(
+<a href=#347 id=347 data-nosnippet>347</a>            LunarCalendar::from_solar(d(<span class="number">2051</span>, <span class="number">2</span>, <span class="number">11</span>)).unwrap(),
+<a href=#348 id=348 data-nosnippet>348</a>            (<span class="number">2051</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="bool-val">false</span>)
+<a href=#349 id=349 data-nosnippet>349</a>        );
+<a href=#350 id=350 data-nosnippet>350</a>        <span class="kw">for </span>date <span class="kw">in </span>d(<span class="number">2051</span>, <span class="number">1</span>, <span class="number">1</span>)
+<a href=#351 id=351 data-nosnippet>351</a>            .iter_days()
+<a href=#352 id=352 data-nosnippet>352</a>            .take_while(|date| <span class="kw-2">*</span>date &lt;= d(<span class="number">2052</span>, <span class="number">1</span>, <span class="number">31</span>))
+<a href=#353 id=353 data-nosnippet>353</a>        {
+<a href=#354 id=354 data-nosnippet>354</a>            <span class="macro">assert_eq!</span>(GlobalCache::get_lunar_date(date), <span class="prelude-val">None</span>, <span class="string">"{date}"</span>);
+<a href=#355 id=355 data-nosnippet>355</a>            <span class="kw">let </span>lunar = LunarCalendar::from_solar(date).unwrap();
+<a href=#356 id=356 data-nosnippet>356</a>            <span class="macro">assert!</span>((<span class="number">1</span>..=<span class="number">30</span>).contains(<span class="kw-2">&amp;</span>lunar.<span class="number">2</span>), <span class="string">"{date}: {lunar:?}"</span>);
+<a href=#357 id=357 data-nosnippet>357</a>        }
+<a href=#358 id=358 data-nosnippet>358</a>    }
+<a href=#359 id=359 data-nosnippet>359</a>
+<a href=#360 id=360 data-nosnippet>360</a>    <span class="attr">#[test]
+<a href=#361 id=361 data-nosnippet>361</a>    </span><span class="kw">fn </span>to_solar_works_across_the_cache_edges() {
+<a href=#362 id=362 data-nosnippet>362</a>        <span class="kw">let </span>d = |y, m, dd| NaiveDate::from_ymd_opt(y, m, dd).unwrap();
+<a href=#363 id=363 data-nosnippet>363</a>        <span class="comment">// Lunar New Year: 1950-02-17 and 2051-02-11.
+<a href=#364 id=364 data-nosnippet>364</a>        </span><span class="macro">assert_eq!</span>(
+<a href=#365 id=365 data-nosnippet>365</a>            LunarCalendar::to_solar(<span class="number">1950</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="bool-val">false</span>).unwrap(),
+<a href=#366 id=366 data-nosnippet>366</a>            d(<span class="number">1950</span>, <span class="number">2</span>, <span class="number">17</span>)
+<a href=#367 id=367 data-nosnippet>367</a>        );
+<a href=#368 id=368 data-nosnippet>368</a>        <span class="macro">assert_eq!</span>(
+<a href=#369 id=369 data-nosnippet>369</a>            LunarCalendar::to_solar(<span class="number">2051</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="bool-val">false</span>).unwrap(),
+<a href=#370 id=370 data-nosnippet>370</a>            d(<span class="number">2051</span>, <span class="number">2</span>, <span class="number">11</span>)
+<a href=#371 id=371 data-nosnippet>371</a>        );
+<a href=#372 id=372 data-nosnippet>372</a>        <span class="kw">for </span>date <span class="kw">in </span>[
+<a href=#373 id=373 data-nosnippet>373</a>            d(<span class="number">1950</span>, <span class="number">1</span>, <span class="number">2</span>),
+<a href=#374 id=374 data-nosnippet>374</a>            d(<span class="number">1950</span>, <span class="number">1</span>, <span class="number">17</span>),
+<a href=#375 id=375 data-nosnippet>375</a>            d(<span class="number">1950</span>, <span class="number">1</span>, <span class="number">18</span>),
+<a href=#376 id=376 data-nosnippet>376</a>            d(<span class="number">2050</span>, <span class="number">12</span>, <span class="number">31</span>),
+<a href=#377 id=377 data-nosnippet>377</a>            d(<span class="number">2051</span>, <span class="number">1</span>, <span class="number">20</span>),
+<a href=#378 id=378 data-nosnippet>378</a>            d(<span class="number">2051</span>, <span class="number">3</span>, <span class="number">15</span>),
+<a href=#379 id=379 data-nosnippet>379</a>        ] {
+<a href=#380 id=380 data-nosnippet>380</a>            <span class="kw">let </span>(y, m, day, leap) = LunarCalendar::from_solar_internal(date).unwrap();
+<a href=#381 id=381 data-nosnippet>381</a>            <span class="macro">assert_eq!</span>(
+<a href=#382 id=382 data-nosnippet>382</a>                LunarCalendar::to_solar(y, m, day, leap).ok(),
+<a href=#383 id=383 data-nosnippet>383</a>                <span class="prelude-val">Some</span>(date),
+<a href=#384 id=384 data-nosnippet>384</a>                <span class="string">"{y}-{m}-{day}"
+<a href=#385 id=385 data-nosnippet>385</a>            </span>);
+<a href=#386 id=386 data-nosnippet>386</a>        }
+<a href=#387 id=387 data-nosnippet>387</a>    }
+<a href=#388 id=388 data-nosnippet>388</a>}
 </code></pre></div></section></main></body></html>

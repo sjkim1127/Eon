@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["generate_synthesis"]};
+window.SIDEBAR_ITEMS = {"fn":["generate_synthesis"],"struct":["SynthesisInput"]};
