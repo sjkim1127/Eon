@@ -33,6 +33,26 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 - The handbook no longer reads the Zi Wei Dou Shu star 天福 as 天府.
 - README crate links are relative.
 
+- Western accidental dignity of the seven classical planets after Lilly's
+  table (house, direct or retrograde, speed, oriental or occidental, cazimi,
+  combust and under the beams, partile aspects, besiegement, Regulus, Spica and
+  Algol), with sect and hayz, and mutual receptions by any essential dignity.
+  `eon western`, `eon_western` and `eon analyze` JSON carry
+  `accidentalDignities` and `receptions`.
+- Relocated natal chart: `eon western --relocate-city` or `--relocate-lat` with
+  `--relocate-lon` (`relocate_city`, `relocate_lat`, `relocate_lon` in
+  `eon_western`), and `facade::analyze_western_relocation`.
+- Synastry house overlays (`a_in_b_houses`, `b_in_a_houses`) and contacts with
+  the other's Ascendant and Midheaven (`angle_contacts`). The harmony score is
+  unchanged.
+
+### Changed
+
+- **Breaking:** `SynastryResult` and `WesternAnalysisOutput` gain public
+  fields, and `SynastryResult` is `#[non_exhaustive]`.
+- The text output of `eon western` adds the angles, accidental dignities and
+  receptions.
+
 ### Removed
 
 - **Breaking:** Human Design is gone: the `eon-human-design` crate, the

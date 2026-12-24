@@ -267,6 +267,15 @@ pub fn analyze_numerology_compatibility_at(
     crate::services::numerology::analyze_compatibility_at(a, b, evaluation_time)
 }
 
+/// The natal chart recast for another place (Western astrology).
+pub fn analyze_western_relocation(
+    input: WesternAnalysisInput,
+    latitude: f64,
+    longitude: f64,
+) -> Result<WesternRelocationOutput, ServiceError> {
+    crate::services::western::analyze_relocation(input, latitude, longitude)
+}
+
 /// Synastry and composite chart of two people (Western astrology).
 pub fn analyze_western_synastry(
     a: WesternAnalysisInput,

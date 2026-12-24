@@ -76,6 +76,19 @@ fn options_without_effect_are_errors() {
             range(json!({"lunar_calendar": "chinese"})),
         ),
         ("eon_western", natal(json!({"return_city": "Busan"}))),
+        ("eon_western", natal(json!({"relocate_lat": 10.0}))),
+        (
+            "eon_western",
+            natal(json!({"relocate_city": "Busan", "relocate_lat": 10.0, "relocate_lon": 10.0})),
+        ),
+        (
+            "eon_western",
+            natal(json!({"relocate_lat": 100.0, "relocate_lon": 10.0})),
+        ),
+        (
+            "eon_western",
+            natal(json!({"relocate_city": "Busan", "transit_at": "2027-01-01"})),
+        ),
         ("eon_vedic", natal(json!({"dasha_levels": 3}))),
         ("eon_vedic", natal(json!({"brahma_sign": 3}))),
         (

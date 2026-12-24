@@ -297,6 +297,60 @@ All techniques are tropical and use the VSOP87 / ELP2000 positions of `eon-astro
 - **Primary Directions (`eon_western::primary_directions`)**: Placidus/semi-arc equatorial Direct
   and Converse directions to MC and ASC with Naibod, Ptolemy, and Cardan keys.
 
+## 10a. Accidental Dignity, Reception, House Overlays and Relocation
+
+`eon_western::accidental` covers the seven classical planets of a natal (or relocated) chart. The
+source is William Lilly, *Christian Astrology* (1647): the table of essential dignities (p. 104),
+the definitions on pp. 106-114, the table of fortitudes and debilities (p. 115) and the mean daily
+motions in the planet chapters. Each testimony carries the points of the p. 115 table, and `score`
+is their sum. Essential dignities are not part of it.
+
+| Testimony | Points | Rule |
+| --- | --- | --- |
+| House 1 or 10 / 4, 7, 11 / 2, 5 / 9 / 3 | +5 / +4 / +3 / +2 / +1 | House within 5° before a cusp counts as that house |
+| House 12 / 6, 8 | -5 / -2 | |
+| Direct / retrograde | +4 / -5 | Not for the Sun and Moon |
+| Swift / slow | +2 / -2 | Absolute daily motion against the mean: Saturn 2′01″, Jupiter 4′59″, Mars 31′27″, Sun, Venus, Mercury 59′08″, Moon 13°10′36″ |
+| Saturn, Jupiter, Mars oriental / occidental | +2 / -2 | Oriental: rises before the Sun (behind it in longitude by under 180°) |
+| Venus, Mercury occidental / oriental | +2 / -2 | |
+| Moon waxing (occidental) / waning | +2 / -2 | |
+| Cazimi | +5 | Within 17′ of the Sun |
+| Combust | -5 | Within 8°30′ *and in the Sun's sign* (p. 114) |
+| Under the beams | -4 | Within 17°, neither of the above |
+| Free from combustion and beams | +5 | Beyond 17° |
+| Partile conjunction with Jupiter or Venus / North Node | +5 / +4 | |
+| Partile trine / sextile to Jupiter or Venus | +4 / +3 | |
+| Partile conjunction with Saturn or Mars / South Node | -5 / -4 | |
+| Partile opposition / square of Saturn or Mars | -4 / -3 | |
+| Besieged | -5 | See below |
+| Regulus / Spica | +6 / +5 | See below |
+| Algol | -5 | Within 5° |
+
+- **Partile** (p. 106): both points in the same whole degree of their signs, the signs forming the
+  aspect (Lilly: 9° Aries and 9° Leo make a partile trine).
+- **Besieged** (p. 114): Lilly places the planet "betwixt the bodies" of Saturn and Mars and gives
+  an example within one sign. Eon requires all three in one sign, the planet's longitude between.
+- **Fixed stars**: precessed to the birth date (and shifted with a sidereal zodiac). The table
+  names no orb for Regulus and Spica; Eon takes them as partile.
+- **Cusp allowance**: not applied when every cusp is a sign boundary (Whole Sign).
+- **Sect** follows Ptolemy, *Tetrabiblos* I.7: Sun, Jupiter, Saturn diurnal; Moon, Venus, Mars
+  nocturnal; Mercury diurnal as a morning star and nocturnal as an evening star. A chart is a day
+  chart when the Sun is above the horizon, taken as the half of the zodiac behind the Ascendant.
+- **Hayz** (p. 113): a masculine diurnal planet (Sun, Jupiter, Saturn) by day above the earth in a
+  masculine sign, or a feminine nocturnal one (Moon, Venus) by night under the earth in a feminine
+  sign. Lilly's definition covers neither Mars nor Mercury, which report no value. It has no points.
+- **Reception** (p. 112): two planets each in a dignity of the other, by domicile, exaltation
+  (whole sign), Lilly's triplicity of the chart's day or night (Sun/Jupiter, Venus/Moon,
+  Saturn/Mercury, Mars/Mars), Ptolemaic term or Chaldean face. Mixed receptions are listed with the
+  dignity on each side. `mutualReceptions` of the chart stays the domicile-only list.
+- **Synastry overlay and angle contacts**: each person's planets are placed between the other's
+  house cusps (no 5° allowance), and the five major aspects with their standard orbs are listed
+  between one person's planets and the other's Ascendant and Midheaven. Neither enters the harmony
+  score. In a sidereal comparison each chart keeps the ayanamsa of its own birth.
+- **Relocated chart**: the birth instant is unchanged; houses, angles, day or night and everything
+  derived from them are cast for the other latitude and longitude. The birth timezone still reads
+  the birth time.
+
 ## I Ching casting (`eon-iching`)
 
 - **Lines** are numbered 1 to 6 from the bottom. Three coins: a 背 counts 3 and a 字 counts 2.

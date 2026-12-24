@@ -514,7 +514,7 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "eon_western",
             "Western Astrology Chart",
-            "Western astrology (tropical or sidereal): planets, houses, aspects, patterns, dignities, antiscia, mutual receptions, midpoints. Optionally one technique: secondary progression, transits, solar arc, annual profection, solar, lunar or planetary return, exact transit search over a date range, or eclipse search (pass at most one).",
+            "Western astrology (tropical or sidereal): planets, houses, aspects, patterns, dignities, accidental dignities (Lilly), receptions, antiscia, mutual receptions, midpoints. Optionally one technique: relocated natal chart, secondary progression, transits, solar arc, annual profection, solar, lunar or planetary return, exact transit search over a date range, or eclipse search (pass at most one).",
             with(single(), vec![
                 ("house_system", json!({ "type": "string", "enum": ["Placidus", "Koch", "WholeSign", "Equal", "Porphyry", "Regiomontanus", "Campanus", "Alcabitius", "Morinus", "Topocentric"], "description": "Default Placidus" })),
                 ("progress_to", json!({ "type": "string", "description": "Secondary progression to this date: 'YYYY-MM-DD[ HH:MM]' in the birth timezone, or RFC 3339" })),
@@ -535,6 +535,9 @@ pub fn definitions() -> Vec<Value> {
                 ("eclipse_orb", json!({ "type": "number", "description": "Eclipse conjunction/opposition orb in degrees, 0 to 10, default 3 (an Eon convention)" })),
                 ("planet_return", json!({ "type": "string", "enum": ["mercury", "venus", "mars", "jupiter", "saturn", "chiron"], "description": "Return of this planet to its natal longitude, with every retrograde pass" })),
                 ("return_after", json!({ "type": "string", "description": "With planet_return: first pass at or after this date (default the birth)" })),
+                ("relocate_city", json!({ "type": "string", "description": "Relocated natal chart: the birth instant cast for this city" })),
+                ("relocate_lat", json!({ "type": "number", "minimum": -90, "maximum": 90, "description": "Relocated natal chart: latitude, with relocate_lon instead of relocate_city" })),
+                ("relocate_lon", json!({ "type": "number", "minimum": -180, "maximum": 180, "description": "Relocated natal chart: longitude east, with relocate_lat" })),
             ]),
             &["birth"],
             json!({
@@ -543,7 +546,12 @@ pub fn definitions() -> Vec<Value> {
                     "meta": meta_schema(),
                     // An eclipse search returns a list.
                     "result": { "type": ["object", "array"] },
-                    "targetTime": { "type": "string" }
+                    "targetTime": { "type": "string" },
+                    // Natal and relocated charts only.
+                    "accidentalDignities": { "type": "array" },
+                    "receptions": { "type": "array" },
+                    "latitude": { "type": "number" },
+                    "longitude": { "type": "number" }
                 },
                 "required": ["meta", "result"]
             }),
@@ -654,7 +662,7 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "eon_compatibility",
             "Two-Person Compatibility",
-            "Two-person compatibility across Saju (stems/branches), Vedic (Ashtakoota 36 points, Mangal dosha), Western (synastry + composite), Zi Wei Dou Shu (cross-chart 四化 flights, heuristic) and Numerology (Life Path / Expression / Soul Urge pairs, heuristic; give name and partner_name for the name pairs). Systems that cannot run (e.g. unknown birth time) are reported as skipped.",
+            "Two-person compatibility across Saju (stems/branches), Vedic (Ashtakoota 36 points, Mangal dosha), Western (synastry with house overlays and ASC/MC contacts + composite), Zi Wei Dou Shu (cross-chart 四化 flights, heuristic) and Numerology (Life Path / Expression / Soul Urge pairs, heuristic; give name and partner_name for the name pairs). Systems that cannot run (e.g. unknown birth time) are reported as skipped.",
             with(partnered(), vec![
                 ("system", json!({ "type": "string", "enum": ["all", "saju", "vedic", "western", "zwds", "numerology"], "default": "all" })),
                 ("house_system", json!({ "type": "string", "description": "House system for the Western charts (default Placidus)" })),
@@ -1006,6 +1014,9 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
                 eclipse_orb: a.number("eclipse_orb")?,
                 planet_return: a.str("planet_return")?,
                 return_after: a.str("return_after")?,
+                relocate_city: a.str("relocate_city")?,
+                relocate_lat: a.lat("relocate_lat")?,
+                relocate_lon: a.lon("relocate_lon")?,
                 format,
             };
             let chosen = [
@@ -1018,13 +1029,16 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
                 cmd.profection_at.is_some(),
                 cmd.solar_return.is_some(),
                 cmd.lunar_return_after.is_some(),
+                cmd.relocate_city.is_some()
+                    || cmd.relocate_lat.is_some()
+                    || cmd.relocate_lon.is_some(),
             ]
             .iter()
             .filter(|set| **set)
             .count();
             if chosen > 1 {
                 return Err(anyhow!(
-                    "Use only one of progress_to, transit_at, solar_arc_to, profection_at, solar_return, lunar_return_after, search_transits, search_eclipses, planet_return"
+                    "Use only one of progress_to, transit_at, solar_arc_to, profection_at, solar_return, lunar_return_after, search_transits, search_eclipses, planet_return, relocation (relocate_city or relocate_lat/relocate_lon)"
                 ));
             }
             render(super::western::execute(&cmd)?, format)

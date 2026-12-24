@@ -191,6 +191,24 @@ fn western_part(
             asp.body_a_name, asp.aspect_type, asp.body_b_name, asp.orb
         )?;
     }
+    for (label, overlay) in [
+        ("A's planets in B's houses", &res.synastry.a_in_b_houses),
+        ("B's planets in A's houses", &res.synastry.b_in_a_houses),
+    ] {
+        let placed: Vec<String> = overlay
+            .iter()
+            .map(|o| format!("{} {}", o.planet, o.house_number))
+            .collect();
+        writeln!(t, "{label}: {}", placed.join(", "))?;
+    }
+    writeln!(t, "Contacts with ASC/MC:")?;
+    for asp in &res.synastry.angle_contacts {
+        writeln!(
+            t,
+            "- {} {:?} {} (orb {:.2}°)",
+            asp.body_a_name, asp.aspect_type, asp.body_b_name, asp.orb
+        )?;
+    }
     writeln!(t, "Composite: {}", res.composite.summary)?;
     Ok(Part {
         json: serde_json::to_value(&res)?,

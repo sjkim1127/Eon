@@ -554,6 +554,28 @@ pub struct WesternEclipseOutput {
 pub struct WesternAnalysisOutput {
     pub meta: AnalysisMeta,
     pub result: eon_western::WesternResult,
+    /// Accidental fortitudes and debilities of the seven classical planets.
+    #[serde(default)]
+    pub accidental_dignities: Vec<eon_western::AccidentalDignity>,
+    /// Mutual receptions by any essential dignity.
+    #[serde(default)]
+    pub receptions: Vec<eon_western::DignityReception>,
+}
+
+/// The natal chart of the birth instant cast for another place.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub struct WesternRelocationOutput {
+    /// Meta of the birth, which the relocation does not change.
+    pub meta: AnalysisMeta,
+    /// Degrees north.
+    pub latitude: f64,
+    /// Degrees east.
+    pub longitude: f64,
+    pub result: eon_western::WesternResult,
+    pub accidental_dignities: Vec<eon_western::AccidentalDignity>,
+    pub receptions: Vec<eon_western::DignityReception>,
 }
 
 /// Two-person Western comparison: synastry (inter-chart aspects) and composite chart.

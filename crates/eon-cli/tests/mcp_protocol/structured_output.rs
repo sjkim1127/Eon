@@ -218,6 +218,11 @@ fn variants() -> Vec<(&'static str, Value)> {
             with(json!({"search_eclipses": "2027-01-01", "until": "2028-01-01"})),
         ),
         ("eon_western", with(json!({"planet_return": "mars"}))),
+        ("eon_western", with(json!({"relocate_city": "New York"}))),
+        (
+            "eon_western",
+            with(json!({"relocate_lat": -33.87, "relocate_lon": 151.21})),
+        ),
         (
             "eon_western",
             with(json!({"zodiac": "sidereal", "ayanamsa": "Lahiri"})),

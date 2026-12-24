@@ -15,6 +15,7 @@ use chrono::{DateTime, Utc};
 use eon_astro::{AstroEngine, AstroError};
 use serde::{Deserialize, Serialize};
 
+pub mod accidental;
 pub mod acg;
 pub mod classical;
 pub mod dignities;
@@ -29,6 +30,10 @@ pub mod timing;
 mod transit_search;
 mod zodiac;
 
+pub use accidental::{
+    calculate_accidental_dignities, calculate_receptions, AccidentalCondition, AccidentalDignity,
+    AccidentalTestimony, DignityReception, EssentialDignityKind, Orientation, Sect, SpeedClass,
+};
 pub use acg::{
     calculate_acg_map, find_acg_parans, gmst_degrees, horizon_longitudes, nearest_acg_lines,
     AcgBodyLines, AcgLineKind, AcgMap, AcgParan, AcgProximity, GeoPoint,
@@ -292,13 +297,34 @@ pub struct WesternResult {
     pub sidereal: Option<SiderealInfo>,
 }
 
+/// A planet of one person placed in a house of the other.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[non_exhaustive]
+pub struct HouseOverlay {
+    pub planet: String,
+    /// House 1-12 of the other person's chart.
+    pub house_number: u8,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[non_exhaustive]
 pub struct SynastryResult {
     pub person_a_name: String,
     pub person_b_name: String,
     pub inter_aspects: Vec<WesternAspectData>,
     pub harmony_score: f64,
     pub summary: String,
+    /// Person A's planets in person B's houses.
+    #[serde(default)]
+    pub a_in_b_houses: Vec<HouseOverlay>,
+    /// Person B's planets in person A's houses.
+    #[serde(default)]
+    pub b_in_a_houses: Vec<HouseOverlay>,
+    /// Major aspects between one person's planets and the other's Ascendant
+    /// and Midheaven; person A's point is always `body_a_name`. They do not
+    /// enter `harmony_score`.
+    #[serde(default)]
+    pub angle_contacts: Vec<WesternAspectData>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -1454,7 +1480,86 @@ pub fn calculate_synastry(
         inter_aspects,
         harmony_score,
         summary,
+        a_in_b_houses: house_overlay(chart_a, chart_b),
+        b_in_a_houses: house_overlay(chart_b, chart_a),
+        angle_contacts: angle_contacts(chart_a, chart_b, person_a_name, person_b_name),
     }
+}
+
+/// Each planet of `person` in the houses of `host`.
+fn house_overlay(person: &WesternResult, host: &WesternResult) -> Vec<HouseOverlay> {
+    let cusps: Vec<f64> = host.houses.iter().map(|h| h.cusp_longitude).collect();
+    let Ok(cusps) = <[f64; 12]>::try_from(cusps) else {
+        return Vec::new();
+    };
+    person
+        .planets
+        .iter()
+        .map(|p| HouseOverlay {
+            planet: p.name.clone(),
+            house_number: house_of(p.longitude, &cusps) as u8,
+        })
+        .collect()
+}
+
+/// Major aspects of each person's planets to the other's ASC and MC.
+fn angle_contacts(
+    chart_a: &WesternResult,
+    chart_b: &WesternResult,
+    person_a_name: &str,
+    person_b_name: &str,
+) -> Vec<WesternAspectData> {
+    let planets = |chart: &WesternResult| -> Vec<(String, f64, f64)> {
+        chart
+            .planets
+            .iter()
+            .map(|p| (p.name.clone(), p.longitude, p.speed))
+            .collect()
+    };
+    let angles = |chart: &WesternResult| {
+        vec![
+            ("ASC".to_string(), chart.ascendant, 0.0),
+            ("MC".to_string(), chart.midheaven, 0.0),
+        ]
+    };
+    let mut contacts = Vec::new();
+    for (side_a, side_b) in [
+        (planets(chart_a), angles(chart_b)),
+        (angles(chart_a), planets(chart_b)),
+    ] {
+        for (name_a, long_a, speed_a) in &side_a {
+            for (name_b, long_b, speed_b) in &side_b {
+                let signed_delta = (long_a - long_b + 540.0).rem_euclid(360.0) - 180.0;
+                let angle = signed_delta.abs();
+                for aspect in [
+                    AspectType::Conjunction,
+                    AspectType::Sextile,
+                    AspectType::Square,
+                    AspectType::Trine,
+                    AspectType::Opposition,
+                ] {
+                    let orb = (angle - aspect.angle()).abs();
+                    if orb <= aspect.standard_orb() {
+                        contacts.push(WesternAspectData {
+                            body_a_name: format!("{person_a_name}'s {name_a}"),
+                            body_b_name: format!("{person_b_name}'s {name_b}"),
+                            aspect_type: aspect,
+                            angle_diff: angle,
+                            orb,
+                            dynamics: aspect_dynamics(
+                                angle,
+                                aspect.angle(),
+                                signed_delta,
+                                speed_a - speed_b,
+                            ),
+                            is_major: true,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    contacts
 }
 
 /// Importance of a body in a synastry: luminaries and personal planets weigh the most.

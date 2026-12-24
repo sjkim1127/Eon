@@ -22,6 +22,8 @@ mod unknown_time_tests;
 #[cfg(test)]
 mod vedic_dashas;
 #[cfg(test)]
+mod western_natal;
+#[cfg(test)]
 mod western_search;
 
 #[cfg(test)]

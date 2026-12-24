@@ -157,6 +157,8 @@ eon vedic --birth "1990-05-15 10:30" -f text
 
 # Western Astrology
 eon western --birth "1990-05-15 10:30" --house-system Placidus -f text
+# ... the same birth instant cast for another place (relocated natal chart)
+eon western --birth "1990-05-15 10:30" --relocate-city "New York" -f text
 
 # Zi Wei Dou Shu
 eon zwds --birth "1990-05-15 10:30" --gender m -f text
