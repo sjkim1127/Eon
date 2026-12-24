@@ -289,7 +289,7 @@
 <a href=#289 id=289 data-nosnippet>289</a>            )
 <a href=#290 id=290 data-nosnippet>290</a>        };
 <a href=#291 id=291 data-nosnippet>291</a>        <span class="kw">let </span>out = analyze_compatibility(mk(<span class="string">"Dave"</span>), mk(<span class="string">"John Doe"</span>)).unwrap();
-<a href=#292 id=292 data-nosnippet>292</a>        <span class="macro">assert_eq!</span>(out.compatibility.total_score, <span class="number">69.5</span>);
+<a href=#292 id=292 data-nosnippet>292</a>        <span class="macro">assert_eq!</span>(out.compatibility.life_path.relation, <span class="string">"same-number"</span>);
 <a href=#293 id=293 data-nosnippet>293</a>        <span class="macro">assert_eq!</span>(out.person_a.result.core.expression, <span class="prelude-val">Some</span>(<span class="number">5</span>));
 <a href=#294 id=294 data-nosnippet>294</a>        <span class="macro">assert_eq!</span>(out.person_b.result.core.expression, <span class="prelude-val">Some</span>(<span class="number">8</span>));
 <a href=#295 id=295 data-nosnippet>295</a>

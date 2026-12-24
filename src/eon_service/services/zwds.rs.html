@@ -187,7 +187,7 @@
 <a href=#187 id=187 data-nosnippet>187</a>    })
 <a href=#188 id=188 data-nosnippet>188</a>}
 <a href=#189 id=189 data-nosnippet>189</a>
-<a href=#190 id=190 data-nosnippet>190</a><span class="doccomment">/// Two-person Zi Wei Dou Shu 合盤 (heuristic; see `eon_zwds::compat`).
+<a href=#190 id=190 data-nosnippet>190</a><span class="doccomment">/// Two-person Zi Wei Dou Shu 合盤 (see `eon_zwds::compat`).
 <a href=#191 id=191 data-nosnippet>191</a></span><span class="kw">pub fn </span>analyze_compatibility(
 <a href=#192 id=192 data-nosnippet>192</a>    a: ZwdsAnalysisInput,
 <a href=#193 id=193 data-nosnippet>193</a>    b: ZwdsAnalysisInput,
@@ -257,97 +257,96 @@
 <a href=#257 id=257 data-nosnippet>257</a>        };
 <a href=#258 id=258 data-nosnippet>258</a>        <span class="kw">let </span>r = run();
 <a href=#259 id=259 data-nosnippet>259</a>        <span class="macro">assert_eq!</span>(r, run());
-<a href=#260 id=260 data-nosnippet>260</a>        <span class="macro">assert!</span>((<span class="number">0.0</span>..=<span class="number">100.0</span>).contains(<span class="kw-2">&amp;</span>r.result.harmony_score));
-<a href=#261 id=261 data-nosnippet>261</a>        <span class="macro">assert_eq!</span>(r.result.a_to_b.len(), <span class="number">8</span>);
-<a href=#262 id=262 data-nosnippet>262</a>    }
-<a href=#263 id=263 data-nosnippet>263</a>
-<a href=#264 id=264 data-nosnippet>264</a>    <span class="kw">fn </span>input_1990() -&gt; ZwdsAnalysisInput {
-<a href=#265 id=265 data-nosnippet>265</a>        <span class="kw">let </span>base = AnalysisInput::new(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">10</span>, <span class="number">30</span>, <span class="string">"Asia/Seoul"</span>, <span class="number">37.5665</span>, <span class="number">126.978</span>);
-<a href=#266 id=266 data-nosnippet>266</a>        ZwdsAnalysisInput::new(base, <span class="bool-val">true</span>, <span class="prelude-val">None</span>)
-<a href=#267 id=267 data-nosnippet>267</a>    }
-<a href=#268 id=268 data-nosnippet>268</a>
-<a href=#269 id=269 data-nosnippet>269</a>    <span class="kw">fn </span>instant(text: <span class="kw-2">&amp;</span>str) -&gt; chrono::DateTime&lt;chrono::Utc&gt; {
-<a href=#270 id=270 data-nosnippet>270</a>        <span class="kw">crate</span>::birth::parse_instant(text, <span class="string">"Asia/Seoul"</span>).unwrap()
-<a href=#271 id=271 data-nosnippet>271</a>    }
-<a href=#272 id=272 data-nosnippet>272</a>
-<a href=#273 id=273 data-nosnippet>273</a>    <span class="attr">#[test]
-<a href=#274 id=274 data-nosnippet>274</a>    </span><span class="kw">fn </span>target_time_adds_limit_layers_and_decides_the_year() {
-<a href=#275 id=275 data-nosnippet>275</a>        <span class="kw">let </span><span class="kw-2">mut </span>input = input_1990();
-<a href=#276 id=276 data-nosnippet>276</a>        <span class="comment">// Before the 2026 lunar new year (February 17): the lunar year is still 2025.
-<a href=#277 id=277 data-nosnippet>277</a>        </span>input.target_time = <span class="prelude-val">Some</span>(instant(<span class="string">"2026-02-10 09:00"</span>));
-<a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">let </span>out = analyze(input.clone()).unwrap();
-<a href=#279 id=279 data-nosnippet>279</a>        <span class="kw">let </span>h = out.horoscope.expect(<span class="string">"horoscope"</span>);
-<a href=#280 id=280 data-nosnippet>280</a>        <span class="macro">assert_eq!</span>(h.lunar_year, <span class="number">2025</span>);
-<a href=#281 id=281 data-nosnippet>281</a>        <span class="macro">assert_eq!</span>(out.current_liu_nian.year, <span class="number">2025</span>);
-<a href=#282 id=282 data-nosnippet>282</a>        <span class="macro">assert_eq!</span>(out.minor_limit.unwrap().year, <span class="number">2025</span>);
-<a href=#283 id=283 data-nosnippet>283</a>        <span class="macro">assert_eq!</span>(out.dou_jun.unwrap().year, <span class="number">2025</span>);
-<a href=#284 id=284 data-nosnippet>284</a>        <span class="macro">assert!</span>(out.tong_xian.is_none() &amp;&amp; out.daxian_si_hua.is_some());
-<a href=#285 id=285 data-nosnippet>285</a>
-<a href=#286 id=286 data-nosnippet>286</a>        input.target_year = <span class="prelude-val">Some</span>(<span class="number">2026</span>);
-<a href=#287 id=287 data-nosnippet>287</a>        <span class="macro">assert!</span>(<span class="macro">matches!</span>(analyze(input), <span class="prelude-val">Err</span>(ServiceError::InvalidInput(<span class="kw">_</span>))));
-<a href=#288 id=288 data-nosnippet>288</a>    }
-<a href=#289 id=289 data-nosnippet>289</a>
-<a href=#290 id=290 data-nosnippet>290</a>    <span class="attr">#[test]
-<a href=#291 id=291 data-nosnippet>291</a>    </span><span class="kw">fn </span>childhood_limit_replaces_the_decade_sihua() {
-<a href=#292 id=292 data-nosnippet>292</a>        <span class="kw">let </span><span class="kw-2">mut </span>input = input_1990();
-<a href=#293 id=293 data-nosnippet>293</a>        input.target_year = <span class="prelude-val">Some</span>(<span class="number">1991</span>);
-<a href=#294 id=294 data-nosnippet>294</a>        <span class="kw">let </span>out = analyze(input).unwrap();
-<a href=#295 id=295 data-nosnippet>295</a>        <span class="macro">assert_eq!</span>(out.tong_xian.expect(<span class="string">"童限"</span>).age, <span class="number">2</span>);
-<a href=#296 id=296 data-nosnippet>296</a>        <span class="macro">assert!</span>(out.daxian_si_hua.is_none());
-<a href=#297 id=297 data-nosnippet>297</a>        <span class="macro">assert_eq!</span>(out.current_daxian.index, <span class="number">0</span>);
-<a href=#298 id=298 data-nosnippet>298</a>        <span class="macro">assert!</span>(out.horoscope.is_none());
-<a href=#299 id=299 data-nosnippet>299</a>    }
-<a href=#300 id=300 data-nosnippet>300</a>
-<a href=#301 id=301 data-nosnippet>301</a>    <span class="attr">#[test]
-<a href=#302 id=302 data-nosnippet>302</a>    </span><span class="kw">fn </span>collisions_follow_the_decade_and_year_in_effect() {
-<a href=#303 id=303 data-nosnippet>303</a>        <span class="kw">let </span><span class="kw-2">mut </span>differs_from_first_decade = <span class="bool-val">false</span>;
-<a href=#304 id=304 data-nosnippet>304</a>        <span class="kw">let </span><span class="kw-2">mut </span>triple = <span class="bool-val">false</span>;
-<a href=#305 id=305 data-nosnippet>305</a>        <span class="kw">for </span>year <span class="kw">in </span><span class="number">1991</span>..<span class="number">2090 </span>{
-<a href=#306 id=306 data-nosnippet>306</a>            <span class="kw">let </span><span class="kw-2">mut </span>input = input_1990();
-<a href=#307 id=307 data-nosnippet>307</a>            input.target_year = <span class="prelude-val">Some</span>(year);
-<a href=#308 id=308 data-nosnippet>308</a>            <span class="kw">let </span>out = analyze(input).unwrap();
-<a href=#309 id=309 data-nosnippet>309</a>            <span class="kw">let </span>age = out.chart.nominal_age(year);
-<a href=#310 id=310 data-nosnippet>310</a>            <span class="kw">let </span>in_effect = out
-<a href=#311 id=311 data-nosnippet>311</a>                .tong_xian
-<a href=#312 id=312 data-nosnippet>312</a>                .is_none()
-<a href=#313 id=313 data-nosnippet>313</a>                .then(|| out.chart.daxian_for_age(age))
-<a href=#314 id=314 data-nosnippet>314</a>                .flatten();
-<a href=#315 id=315 data-nosnippet>315</a>            <span class="kw">let </span>collisions = |decade: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>eon_zwds::DaXian&gt;| {
-<a href=#316 id=316 data-nosnippet>316</a>                eon_zwds::collisions_zihua::detect_triple_sihua_collisions(
-<a href=#317 id=317 data-nosnippet>317</a>                    <span class="kw-2">&amp;</span>out.chart.palaces,
-<a href=#318 id=318 data-nosnippet>318</a>                    decade,
-<a href=#319 id=319 data-nosnippet>319</a>                    <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>out.current_liu_nian),
-<a href=#320 id=320 data-nosnippet>320</a>                )
-<a href=#321 id=321 data-nosnippet>321</a>            };
-<a href=#322 id=322 data-nosnippet>322</a>            triple |= out
-<a href=#323 id=323 data-nosnippet>323</a>                .chart
-<a href=#324 id=324 data-nosnippet>324</a>                .collisions
-<a href=#325 id=325 data-nosnippet>325</a>                .iter()
-<a href=#326 id=326 data-nosnippet>326</a>                .any(|c| c.collision_type.starts_with(<span class="string">"Triple"</span>));
-<a href=#327 id=327 data-nosnippet>327</a>            <span class="macro">assert_eq!</span>(out.chart.collisions, collisions(in_effect), <span class="string">"{year}"</span>);
-<a href=#328 id=328 data-nosnippet>328</a>            differs_from_first_decade |=
-<a href=#329 id=329 data-nosnippet>329</a>                in_effect.is_some() &amp;&amp; out.chart.collisions != collisions(out.chart.daxian.first());
-<a href=#330 id=330 data-nosnippet>330</a>        }
-<a href=#331 id=331 data-nosnippet>331</a>        <span class="macro">assert!</span>(differs_from_first_decade);
-<a href=#332 id=332 data-nosnippet>332</a>        <span class="macro">assert!</span>(triple, <span class="string">"three layers of 化忌 never meet"</span>);
-<a href=#333 id=333 data-nosnippet>333</a>    }
-<a href=#334 id=334 data-nosnippet>334</a>
-<a href=#335 id=335 data-nosnippet>335</a>    <span class="attr">#[test]
-<a href=#336 id=336 data-nosnippet>336</a>    </span><span class="kw">fn </span>target_time_reads_the_standard_clock() {
-<a href=#337 id=337 data-nosnippet>337</a>        <span class="comment">// Seoul observed DST (UTC+10) on 1988-07-01; the standard clock is one hour behind.
-<a href=#338 id=338 data-nosnippet>338</a>        </span><span class="kw">let </span>(date, hour) = standard_clock(instant(<span class="string">"1988-07-01 00:30"</span>), <span class="string">"Asia/Seoul"</span>).unwrap();
-<a href=#339 id=339 data-nosnippet>339</a>        <span class="macro">assert_eq!</span>((date.to_string().as_str(), hour), (<span class="string">"1988-06-30"</span>, <span class="number">23</span>));
-<a href=#340 id=340 data-nosnippet>340</a>    }
-<a href=#341 id=341 data-nosnippet>341</a>
-<a href=#342 id=342 data-nosnippet>342</a>    <span class="attr">#[test]
-<a href=#343 id=343 data-nosnippet>343</a>    </span><span class="kw">fn </span>school_reaches_the_chart_and_the_annual_sihua() {
-<a href=#344 id=344 data-nosnippet>344</a>        <span class="kw">let </span><span class="kw-2">mut </span>input = input_1990();
-<a href=#345 id=345 data-nosnippet>345</a>        input.school = eon_zwds::ZwdsSchool::ZhongZhou;
-<a href=#346 id=346 data-nosnippet>346</a>        <span class="comment">// 2030 庚戌: 中州 puts 化科 on 天府.
-<a href=#347 id=347 data-nosnippet>347</a>        </span>input.target_year = <span class="prelude-val">Some</span>(<span class="number">2030</span>);
-<a href=#348 id=348 data-nosnippet>348</a>        <span class="kw">let </span>out = analyze(input).unwrap();
-<a href=#349 id=349 data-nosnippet>349</a>        <span class="macro">assert_eq!</span>(out.chart.options.school, eon_zwds::ZwdsSchool::ZhongZhou);
-<a href=#350 id=350 data-nosnippet>350</a>        <span class="macro">assert_eq!</span>(out.current_liu_nian.si_hua[<span class="number">2</span>], eon_zwds::ZwdsStar::TianFu);
-<a href=#351 id=351 data-nosnippet>351</a>    }
-<a href=#352 id=352 data-nosnippet>352</a>}
+<a href=#260 id=260 data-nosnippet>260</a>        <span class="macro">assert_eq!</span>(r.result.a_to_b.len(), <span class="number">8</span>);
+<a href=#261 id=261 data-nosnippet>261</a>    }
+<a href=#262 id=262 data-nosnippet>262</a>
+<a href=#263 id=263 data-nosnippet>263</a>    <span class="kw">fn </span>input_1990() -&gt; ZwdsAnalysisInput {
+<a href=#264 id=264 data-nosnippet>264</a>        <span class="kw">let </span>base = AnalysisInput::new(<span class="number">1990</span>, <span class="number">5</span>, <span class="number">15</span>, <span class="number">10</span>, <span class="number">30</span>, <span class="string">"Asia/Seoul"</span>, <span class="number">37.5665</span>, <span class="number">126.978</span>);
+<a href=#265 id=265 data-nosnippet>265</a>        ZwdsAnalysisInput::new(base, <span class="bool-val">true</span>, <span class="prelude-val">None</span>)
+<a href=#266 id=266 data-nosnippet>266</a>    }
+<a href=#267 id=267 data-nosnippet>267</a>
+<a href=#268 id=268 data-nosnippet>268</a>    <span class="kw">fn </span>instant(text: <span class="kw-2">&amp;</span>str) -&gt; chrono::DateTime&lt;chrono::Utc&gt; {
+<a href=#269 id=269 data-nosnippet>269</a>        <span class="kw">crate</span>::birth::parse_instant(text, <span class="string">"Asia/Seoul"</span>).unwrap()
+<a href=#270 id=270 data-nosnippet>270</a>    }
+<a href=#271 id=271 data-nosnippet>271</a>
+<a href=#272 id=272 data-nosnippet>272</a>    <span class="attr">#[test]
+<a href=#273 id=273 data-nosnippet>273</a>    </span><span class="kw">fn </span>target_time_adds_limit_layers_and_decides_the_year() {
+<a href=#274 id=274 data-nosnippet>274</a>        <span class="kw">let </span><span class="kw-2">mut </span>input = input_1990();
+<a href=#275 id=275 data-nosnippet>275</a>        <span class="comment">// Before the 2026 lunar new year (February 17): the lunar year is still 2025.
+<a href=#276 id=276 data-nosnippet>276</a>        </span>input.target_time = <span class="prelude-val">Some</span>(instant(<span class="string">"2026-02-10 09:00"</span>));
+<a href=#277 id=277 data-nosnippet>277</a>        <span class="kw">let </span>out = analyze(input.clone()).unwrap();
+<a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">let </span>h = out.horoscope.expect(<span class="string">"horoscope"</span>);
+<a href=#279 id=279 data-nosnippet>279</a>        <span class="macro">assert_eq!</span>(h.lunar_year, <span class="number">2025</span>);
+<a href=#280 id=280 data-nosnippet>280</a>        <span class="macro">assert_eq!</span>(out.current_liu_nian.year, <span class="number">2025</span>);
+<a href=#281 id=281 data-nosnippet>281</a>        <span class="macro">assert_eq!</span>(out.minor_limit.unwrap().year, <span class="number">2025</span>);
+<a href=#282 id=282 data-nosnippet>282</a>        <span class="macro">assert_eq!</span>(out.dou_jun.unwrap().year, <span class="number">2025</span>);
+<a href=#283 id=283 data-nosnippet>283</a>        <span class="macro">assert!</span>(out.tong_xian.is_none() &amp;&amp; out.daxian_si_hua.is_some());
+<a href=#284 id=284 data-nosnippet>284</a>
+<a href=#285 id=285 data-nosnippet>285</a>        input.target_year = <span class="prelude-val">Some</span>(<span class="number">2026</span>);
+<a href=#286 id=286 data-nosnippet>286</a>        <span class="macro">assert!</span>(<span class="macro">matches!</span>(analyze(input), <span class="prelude-val">Err</span>(ServiceError::InvalidInput(<span class="kw">_</span>))));
+<a href=#287 id=287 data-nosnippet>287</a>    }
+<a href=#288 id=288 data-nosnippet>288</a>
+<a href=#289 id=289 data-nosnippet>289</a>    <span class="attr">#[test]
+<a href=#290 id=290 data-nosnippet>290</a>    </span><span class="kw">fn </span>childhood_limit_replaces_the_decade_sihua() {
+<a href=#291 id=291 data-nosnippet>291</a>        <span class="kw">let </span><span class="kw-2">mut </span>input = input_1990();
+<a href=#292 id=292 data-nosnippet>292</a>        input.target_year = <span class="prelude-val">Some</span>(<span class="number">1991</span>);
+<a href=#293 id=293 data-nosnippet>293</a>        <span class="kw">let </span>out = analyze(input).unwrap();
+<a href=#294 id=294 data-nosnippet>294</a>        <span class="macro">assert_eq!</span>(out.tong_xian.expect(<span class="string">"童限"</span>).age, <span class="number">2</span>);
+<a href=#295 id=295 data-nosnippet>295</a>        <span class="macro">assert!</span>(out.daxian_si_hua.is_none());
+<a href=#296 id=296 data-nosnippet>296</a>        <span class="macro">assert_eq!</span>(out.current_daxian.index, <span class="number">0</span>);
+<a href=#297 id=297 data-nosnippet>297</a>        <span class="macro">assert!</span>(out.horoscope.is_none());
+<a href=#298 id=298 data-nosnippet>298</a>    }
+<a href=#299 id=299 data-nosnippet>299</a>
+<a href=#300 id=300 data-nosnippet>300</a>    <span class="attr">#[test]
+<a href=#301 id=301 data-nosnippet>301</a>    </span><span class="kw">fn </span>collisions_follow_the_decade_and_year_in_effect() {
+<a href=#302 id=302 data-nosnippet>302</a>        <span class="kw">let </span><span class="kw-2">mut </span>differs_from_first_decade = <span class="bool-val">false</span>;
+<a href=#303 id=303 data-nosnippet>303</a>        <span class="kw">let </span><span class="kw-2">mut </span>triple = <span class="bool-val">false</span>;
+<a href=#304 id=304 data-nosnippet>304</a>        <span class="kw">for </span>year <span class="kw">in </span><span class="number">1991</span>..<span class="number">2090 </span>{
+<a href=#305 id=305 data-nosnippet>305</a>            <span class="kw">let </span><span class="kw-2">mut </span>input = input_1990();
+<a href=#306 id=306 data-nosnippet>306</a>            input.target_year = <span class="prelude-val">Some</span>(year);
+<a href=#307 id=307 data-nosnippet>307</a>            <span class="kw">let </span>out = analyze(input).unwrap();
+<a href=#308 id=308 data-nosnippet>308</a>            <span class="kw">let </span>age = out.chart.nominal_age(year);
+<a href=#309 id=309 data-nosnippet>309</a>            <span class="kw">let </span>in_effect = out
+<a href=#310 id=310 data-nosnippet>310</a>                .tong_xian
+<a href=#311 id=311 data-nosnippet>311</a>                .is_none()
+<a href=#312 id=312 data-nosnippet>312</a>                .then(|| out.chart.daxian_for_age(age))
+<a href=#313 id=313 data-nosnippet>313</a>                .flatten();
+<a href=#314 id=314 data-nosnippet>314</a>            <span class="kw">let </span>collisions = |decade: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>eon_zwds::DaXian&gt;| {
+<a href=#315 id=315 data-nosnippet>315</a>                eon_zwds::collisions_zihua::detect_triple_sihua_collisions(
+<a href=#316 id=316 data-nosnippet>316</a>                    <span class="kw-2">&amp;</span>out.chart.palaces,
+<a href=#317 id=317 data-nosnippet>317</a>                    decade,
+<a href=#318 id=318 data-nosnippet>318</a>                    <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>out.current_liu_nian),
+<a href=#319 id=319 data-nosnippet>319</a>                )
+<a href=#320 id=320 data-nosnippet>320</a>            };
+<a href=#321 id=321 data-nosnippet>321</a>            triple |= out
+<a href=#322 id=322 data-nosnippet>322</a>                .chart
+<a href=#323 id=323 data-nosnippet>323</a>                .collisions
+<a href=#324 id=324 data-nosnippet>324</a>                .iter()
+<a href=#325 id=325 data-nosnippet>325</a>                .any(|c| c.collision_type.starts_with(<span class="string">"Triple"</span>));
+<a href=#326 id=326 data-nosnippet>326</a>            <span class="macro">assert_eq!</span>(out.chart.collisions, collisions(in_effect), <span class="string">"{year}"</span>);
+<a href=#327 id=327 data-nosnippet>327</a>            differs_from_first_decade |=
+<a href=#328 id=328 data-nosnippet>328</a>                in_effect.is_some() &amp;&amp; out.chart.collisions != collisions(out.chart.daxian.first());
+<a href=#329 id=329 data-nosnippet>329</a>        }
+<a href=#330 id=330 data-nosnippet>330</a>        <span class="macro">assert!</span>(differs_from_first_decade);
+<a href=#331 id=331 data-nosnippet>331</a>        <span class="macro">assert!</span>(triple, <span class="string">"three layers of 化忌 never meet"</span>);
+<a href=#332 id=332 data-nosnippet>332</a>    }
+<a href=#333 id=333 data-nosnippet>333</a>
+<a href=#334 id=334 data-nosnippet>334</a>    <span class="attr">#[test]
+<a href=#335 id=335 data-nosnippet>335</a>    </span><span class="kw">fn </span>target_time_reads_the_standard_clock() {
+<a href=#336 id=336 data-nosnippet>336</a>        <span class="comment">// Seoul observed DST (UTC+10) on 1988-07-01; the standard clock is one hour behind.
+<a href=#337 id=337 data-nosnippet>337</a>        </span><span class="kw">let </span>(date, hour) = standard_clock(instant(<span class="string">"1988-07-01 00:30"</span>), <span class="string">"Asia/Seoul"</span>).unwrap();
+<a href=#338 id=338 data-nosnippet>338</a>        <span class="macro">assert_eq!</span>((date.to_string().as_str(), hour), (<span class="string">"1988-06-30"</span>, <span class="number">23</span>));
+<a href=#339 id=339 data-nosnippet>339</a>    }
+<a href=#340 id=340 data-nosnippet>340</a>
+<a href=#341 id=341 data-nosnippet>341</a>    <span class="attr">#[test]
+<a href=#342 id=342 data-nosnippet>342</a>    </span><span class="kw">fn </span>school_reaches_the_chart_and_the_annual_sihua() {
+<a href=#343 id=343 data-nosnippet>343</a>        <span class="kw">let </span><span class="kw-2">mut </span>input = input_1990();
+<a href=#344 id=344 data-nosnippet>344</a>        input.school = eon_zwds::ZwdsSchool::ZhongZhou;
+<a href=#345 id=345 data-nosnippet>345</a>        <span class="comment">// 2030 庚戌: 中州 puts 化科 on 天府.
+<a href=#346 id=346 data-nosnippet>346</a>        </span>input.target_year = <span class="prelude-val">Some</span>(<span class="number">2030</span>);
+<a href=#347 id=347 data-nosnippet>347</a>        <span class="kw">let </span>out = analyze(input).unwrap();
+<a href=#348 id=348 data-nosnippet>348</a>        <span class="macro">assert_eq!</span>(out.chart.options.school, eon_zwds::ZwdsSchool::ZhongZhou);
+<a href=#349 id=349 data-nosnippet>349</a>        <span class="macro">assert_eq!</span>(out.current_liu_nian.si_hua[<span class="number">2</span>], eon_zwds::ZwdsStar::TianFu);
+<a href=#350 id=350 data-nosnippet>350</a>    }
+<a href=#351 id=351 data-nosnippet>351</a>}
 </code></pre></div></section></main></body></html>
