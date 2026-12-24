@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["BODY_ORDER"],"enum":["ActivationSide","FixingState"],"fn":["apply_line_fixing","harmonic_gates","ordered_bodies"],"struct":["FixingSource","LineFixation"]};

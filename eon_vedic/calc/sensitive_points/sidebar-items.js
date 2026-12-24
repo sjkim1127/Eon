@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["drekkana_22","mrityu_bhaga_check","mrityu_bhaga_degree","navamsa_64"],"struct":["DeathDivision","MrityuBhaga","SensitivePoints"]};

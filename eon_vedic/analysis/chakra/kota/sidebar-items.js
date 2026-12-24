@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["KotaHeading","KotaRing","KotaSegment"],"fn":["kota_position"],"struct":["KotaChakra","KotaTransit"]};

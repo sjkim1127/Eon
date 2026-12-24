@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["almanac","casting","human_design","liuren","numerology","panchanga","qimen","saju","sun_moon","transit","vedic","western","zwds"]};
+window.SIDEBAR_ITEMS = {"mod":["almanac","casting","kp_horary","liuren","numerology","panchanga","qimen","saju","search","sun_moon","transit","vedic","western","zwds"]};

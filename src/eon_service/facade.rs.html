@@ -133,340 +133,334 @@
 <a href=#133 id=133 data-nosnippet>133</a>    });
 <a href=#134 id=134 data-nosnippet>134</a>    <span class="kw">let </span>western_in = WesternAnalysisInput::new(input.clone(), <span class="string">"Placidus"</span>.to_string());
 <a href=#135 id=135 data-nosnippet>135</a>    <span class="kw">let </span>zwds_in = ZwdsAnalysisInput::new(input.clone(), is_male, <span class="prelude-val">None</span>);
-<a href=#136 id=136 data-nosnippet>136</a>    <span class="kw">let </span>hd_in = HumanDesignAnalysisInput::new(input.clone());
-<a href=#137 id=137 data-nosnippet>137</a>    <span class="kw">let </span>qimen_in = QimenAnalysisInput::new(input.clone(), is_male);
-<a href=#138 id=138 data-nosnippet>138</a>    <span class="kw">let </span>num_in = NumerologyAnalysisInput::new(input.clone(), name, <span class="prelude-val">None</span>);
-<a href=#139 id=139 data-nosnippet>139</a>
-<a href=#140 id=140 data-nosnippet>140</a>    <span class="kw">let </span>unknown_time = input.unknown_time;
-<a href=#141 id=141 data-nosnippet>141</a>
-<a href=#142 id=142 data-nosnippet>142</a>    <span class="comment">// Run sequentially on the calling thread: every astronomy engine is sub-millisecond
-<a href=#143 id=143 data-nosnippet>143</a>    // and shares the thread-local ephemeris frame cache for the same birth UTC instant,
-<a href=#144 id=144 data-nosnippet>144</a>    // whereas spawning 7 OS threads pays thread-creation cost and starts cold caches.
-<a href=#145 id=145 data-nosnippet>145</a>    </span><span class="kw">let </span>saju = analyze_saju(saju_in)<span class="question-mark">?</span>;
-<a href=#146 id=146 data-nosnippet>146</a>    <span class="comment">// Vedic is mandatory for a known birth time, but intentionally skipped without one.
-<a href=#147 id=147 data-nosnippet>147</a>    </span><span class="kw">let </span>vedic = <span class="kw">match </span>analyze_vedic(vedic_in) {
-<a href=#148 id=148 data-nosnippet>148</a>        <span class="prelude-val">Ok</span>(v) =&gt; <span class="prelude-val">Some</span>(v),
-<a href=#149 id=149 data-nosnippet>149</a>        <span class="prelude-val">Err</span>(ServiceError::BirthTimeRequired(<span class="kw">_</span>)) <span class="kw">if </span>unknown_time =&gt; <span class="prelude-val">None</span>,
-<a href=#150 id=150 data-nosnippet>150</a>        <span class="prelude-val">Err</span>(e) =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(e),
-<a href=#151 id=151 data-nosnippet>151</a>    };
-<a href=#152 id=152 data-nosnippet>152</a>    <span class="kw">let </span><span class="kw-2">mut </span>skipped_engines = Vec::new();
-<a href=#153 id=153 data-nosnippet>153</a>    <span class="kw">if </span>vedic.is_none() {
-<a href=#154 id=154 data-nosnippet>154</a>        skipped_engines.push(skipped_engine(
-<a href=#155 id=155 data-nosnippet>155</a>            <span class="string">"Vedic astrology"</span>,
-<a href=#156 id=156 data-nosnippet>156</a>            <span class="kw-2">&amp;</span>ServiceError::BirthTimeRequired(<span class="string">"Vedic astrology"</span>.to_string()),
-<a href=#157 id=157 data-nosnippet>157</a>        ));
-<a href=#158 id=158 data-nosnippet>158</a>    }
-<a href=#159 id=159 data-nosnippet>159</a>    <span class="kw">let </span>western_res = or_skip(
-<a href=#160 id=160 data-nosnippet>160</a>        <span class="string">"Western astrology"</span>,
-<a href=#161 id=161 data-nosnippet>161</a>        analyze_western(western_in),
-<a href=#162 id=162 data-nosnippet>162</a>        <span class="kw-2">&amp;mut </span>skipped_engines,
-<a href=#163 id=163 data-nosnippet>163</a>    );
-<a href=#164 id=164 data-nosnippet>164</a>    <span class="kw">let </span>zwds_res = or_skip(
-<a href=#165 id=165 data-nosnippet>165</a>        <span class="string">"Zi Wei Dou Shu"</span>,
-<a href=#166 id=166 data-nosnippet>166</a>        analyze_zwds_at(zwds_in, evaluation_time),
-<a href=#167 id=167 data-nosnippet>167</a>        <span class="kw-2">&amp;mut </span>skipped_engines,
-<a href=#168 id=168 data-nosnippet>168</a>    );
-<a href=#169 id=169 data-nosnippet>169</a>    <span class="kw">let </span>hd_res = or_skip(
-<a href=#170 id=170 data-nosnippet>170</a>        <span class="string">"Human Design"</span>,
-<a href=#171 id=171 data-nosnippet>171</a>        analyze_human_design(hd_in),
-<a href=#172 id=172 data-nosnippet>172</a>        <span class="kw-2">&amp;mut </span>skipped_engines,
-<a href=#173 id=173 data-nosnippet>173</a>    );
-<a href=#174 id=174 data-nosnippet>174</a>    <span class="kw">let </span>qimen_res = or_skip(
-<a href=#175 id=175 data-nosnippet>175</a>        <span class="string">"QiMen DunJia"</span>,
-<a href=#176 id=176 data-nosnippet>176</a>        analyze_qimen(qimen_in),
-<a href=#177 id=177 data-nosnippet>177</a>        <span class="kw-2">&amp;mut </span>skipped_engines,
-<a href=#178 id=178 data-nosnippet>178</a>    );
-<a href=#179 id=179 data-nosnippet>179</a>    <span class="kw">let </span>num_res = or_skip(
-<a href=#180 id=180 data-nosnippet>180</a>        <span class="string">"Numerology"</span>,
-<a href=#181 id=181 data-nosnippet>181</a>        analyze_numerology_at(num_in, evaluation_time),
-<a href=#182 id=182 data-nosnippet>182</a>        <span class="kw-2">&amp;mut </span>skipped_engines,
-<a href=#183 id=183 data-nosnippet>183</a>    );
-<a href=#184 id=184 data-nosnippet>184</a>
-<a href=#185 id=185 data-nosnippet>185</a>    <span class="kw">let </span>handbook = <span class="kw">crate</span>::lexicon::build_handbook(
-<a href=#186 id=186 data-nosnippet>186</a>        <span class="kw-2">&amp;</span>saju,
-<a href=#187 id=187 data-nosnippet>187</a>        vedic.as_ref(),
-<a href=#188 id=188 data-nosnippet>188</a>        western_res.as_ref(),
-<a href=#189 id=189 data-nosnippet>189</a>        zwds_res.as_ref(),
-<a href=#190 id=190 data-nosnippet>190</a>        hd_res.as_ref(),
-<a href=#191 id=191 data-nosnippet>191</a>        qimen_res.as_ref(),
-<a href=#192 id=192 data-nosnippet>192</a>        num_res.as_ref(),
-<a href=#193 id=193 data-nosnippet>193</a>    );
-<a href=#194 id=194 data-nosnippet>194</a>
-<a href=#195 id=195 data-nosnippet>195</a>    <span class="prelude-val">Ok</span>(SynthesizedOmniAnalysis {
-<a href=#196 id=196 data-nosnippet>196</a>        input,
-<a href=#197 id=197 data-nosnippet>197</a>        saju,
-<a href=#198 id=198 data-nosnippet>198</a>        vedic,
-<a href=#199 id=199 data-nosnippet>199</a>        western: western_res,
-<a href=#200 id=200 data-nosnippet>200</a>        zwds: zwds_res,
-<a href=#201 id=201 data-nosnippet>201</a>        human_design: hd_res,
-<a href=#202 id=202 data-nosnippet>202</a>        qimen: qimen_res,
-<a href=#203 id=203 data-nosnippet>203</a>        numerology: num_res,
-<a href=#204 id=204 data-nosnippet>204</a>        handbook,
-<a href=#205 id=205 data-nosnippet>205</a>        skipped_engines,
-<a href=#206 id=206 data-nosnippet>206</a>    })
-<a href=#207 id=207 data-nosnippet>207</a>}
-<a href=#208 id=208 data-nosnippet>208</a>
-<a href=#209 id=209 data-nosnippet>209</a><span class="kw">pub fn </span>analyze_iching(input: SajuAnalysisInput) -&gt; <span class="prelude-ty">Result</span>&lt;IChingAnalysisOutput, ServiceError&gt; {
-<a href=#210 id=210 data-nosnippet>210</a>    <span class="kw">let </span>saju_res = analyze_saju(input.clone())<span class="question-mark">?</span>;
-<a href=#211 id=211 data-nosnippet>211</a>    <span class="kw">let </span>pillars = <span class="kw-2">&amp;</span>saju_res.report.pillars;
-<a href=#212 id=212 data-nosnippet>212</a>    <span class="comment">// The HeLuo era counts Gregorian years; a Julian year is converted first.
-<a href=#213 id=213 data-nosnippet>213</a>    </span><span class="kw">let </span>birth_year = <span class="kw">if </span>input.base.is_julian {
-<a href=#214 id=214 data-nosnippet>214</a>        chrono::Datelike::year(<span class="kw-2">&amp;</span><span class="kw">crate</span>::birth::civil_date(<span class="kw-2">&amp;</span>input.base)<span class="question-mark">?</span>)
-<a href=#215 id=215 data-nosnippet>215</a>    } <span class="kw">else </span>{
-<a href=#216 id=216 data-nosnippet>216</a>        input.base.year
-<a href=#217 id=217 data-nosnippet>217</a>    };
-<a href=#218 id=218 data-nosnippet>218</a>    <span class="kw">let </span>hour_pillar = pillars
-<a href=#219 id=219 data-nosnippet>219</a>        .hour
-<a href=#220 id=220 data-nosnippet>220</a>        .ok_or_else(|| ServiceError::BirthTimeRequired(<span class="string">"I Ching HeLuo"</span>.to_string()))<span class="question-mark">?</span>;
-<a href=#221 id=221 data-nosnippet>221</a>
-<a href=#222 id=222 data-nosnippet>222</a>    <span class="kw">let </span>res = eon_saju::analysis::heluo::calculate_heluo(
-<a href=#223 id=223 data-nosnippet>223</a>        birth_year,
-<a href=#224 id=224 data-nosnippet>224</a>        input.is_male,
-<a href=#225 id=225 data-nosnippet>225</a>        <span class="kw-2">&amp;</span>pillars.year,
-<a href=#226 id=226 data-nosnippet>226</a>        <span class="kw-2">&amp;</span>pillars.month,
-<a href=#227 id=227 data-nosnippet>227</a>        <span class="kw-2">&amp;</span>pillars.day,
-<a href=#228 id=228 data-nosnippet>228</a>        <span class="kw-2">&amp;</span>hour_pillar,
-<a href=#229 id=229 data-nosnippet>229</a>    );
-<a href=#230 id=230 data-nosnippet>230</a>
-<a href=#231 id=231 data-nosnippet>231</a>    <span class="prelude-val">Ok</span>(IChingAnalysisOutput {
-<a href=#232 id=232 data-nosnippet>232</a>        meta: saju_res.meta,
-<a href=#233 id=233 data-nosnippet>233</a>        hexagram_names: HeLuoHexagramNames::of(<span class="kw-2">&amp;</span>res),
-<a href=#234 id=234 data-nosnippet>234</a>        result: res,
-<a href=#235 id=235 data-nosnippet>235</a>    })
-<a href=#236 id=236 data-nosnippet>236</a>}
-<a href=#237 id=237 data-nosnippet>237</a>
-<a href=#238 id=238 data-nosnippet>238</a><span class="kw">pub fn </span>analyze_western(input: WesternAnalysisInput) -&gt; <span class="prelude-ty">Result</span>&lt;WesternAnalysisOutput, ServiceError&gt; {
-<a href=#239 id=239 data-nosnippet>239</a>    <span class="kw">crate</span>::services::western::analyze(input)
-<a href=#240 id=240 data-nosnippet>240</a>}
-<a href=#241 id=241 data-nosnippet>241</a>
-<a href=#242 id=242 data-nosnippet>242</a><span class="kw">pub fn </span>analyze_human_design(
-<a href=#243 id=243 data-nosnippet>243</a>    input: HumanDesignAnalysisInput,
-<a href=#244 id=244 data-nosnippet>244</a>) -&gt; <span class="prelude-ty">Result</span>&lt;HumanDesignAnalysisOutput, ServiceError&gt; {
-<a href=#245 id=245 data-nosnippet>245</a>    <span class="kw">crate</span>::services::human_design::analyze(input)
-<a href=#246 id=246 data-nosnippet>246</a>}
-<a href=#247 id=247 data-nosnippet>247</a>
-<a href=#248 id=248 data-nosnippet>248</a><span class="kw">pub fn </span>analyze_hd_connection(
-<a href=#249 id=249 data-nosnippet>249</a>    input1: HumanDesignAnalysisInput,
-<a href=#250 id=250 data-nosnippet>250</a>    input2: HumanDesignAnalysisInput,
-<a href=#251 id=251 data-nosnippet>251</a>) -&gt; <span class="prelude-ty">Result</span>&lt;eon_human_design::connection::HumanDesignConnectionResult, ServiceError&gt; {
-<a href=#252 id=252 data-nosnippet>252</a>    <span class="kw">crate</span>::services::human_design::analyze_connection(input1, input2)
-<a href=#253 id=253 data-nosnippet>253</a>}
-<a href=#254 id=254 data-nosnippet>254</a>
-<a href=#255 id=255 data-nosnippet>255</a><span class="kw">pub fn </span>analyze_hd_transit(
-<a href=#256 id=256 data-nosnippet>256</a>    natal_input: HumanDesignAnalysisInput,
-<a href=#257 id=257 data-nosnippet>257</a>    transit_time: chrono::DateTime&lt;chrono::Utc&gt;,
-<a href=#258 id=258 data-nosnippet>258</a>) -&gt; <span class="prelude-ty">Result</span>&lt;eon_human_design::transit::HumanDesignTransitResult, ServiceError&gt; {
-<a href=#259 id=259 data-nosnippet>259</a>    <span class="kw">crate</span>::services::human_design::analyze_transit(natal_input, transit_time)
+<a href=#136 id=136 data-nosnippet>136</a>    <span class="kw">let </span>qimen_in = QimenAnalysisInput::new(input.clone(), is_male);
+<a href=#137 id=137 data-nosnippet>137</a>    <span class="kw">let </span>num_in = NumerologyAnalysisInput::new(input.clone(), name, <span class="prelude-val">None</span>);
+<a href=#138 id=138 data-nosnippet>138</a>
+<a href=#139 id=139 data-nosnippet>139</a>    <span class="kw">let </span>unknown_time = input.unknown_time;
+<a href=#140 id=140 data-nosnippet>140</a>
+<a href=#141 id=141 data-nosnippet>141</a>    <span class="comment">// Run sequentially on the calling thread: every astronomy engine is sub-millisecond
+<a href=#142 id=142 data-nosnippet>142</a>    // and shares the thread-local ephemeris frame cache for the same birth UTC instant,
+<a href=#143 id=143 data-nosnippet>143</a>    // whereas spawning 6 OS threads pays thread-creation cost and starts cold caches.
+<a href=#144 id=144 data-nosnippet>144</a>    </span><span class="kw">let </span>saju = analyze_saju(saju_in)<span class="question-mark">?</span>;
+<a href=#145 id=145 data-nosnippet>145</a>    <span class="comment">// Vedic is mandatory, but intentionally skipped without a birth time and at a
+<a href=#146 id=146 data-nosnippet>146</a>    // pole, where there is no Ascendant.
+<a href=#147 id=147 data-nosnippet>147</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>skipped_engines = Vec::new();
+<a href=#148 id=148 data-nosnippet>148</a>    <span class="kw">let </span>vedic = <span class="kw">match </span>analyze_vedic(vedic_in) {
+<a href=#149 id=149 data-nosnippet>149</a>        <span class="prelude-val">Ok</span>(v) =&gt; <span class="prelude-val">Some</span>(v),
+<a href=#150 id=150 data-nosnippet>150</a>        <span class="prelude-val">Err</span>(e @ ServiceError::BirthTimeRequired(<span class="kw">_</span>)) <span class="kw">if </span>unknown_time =&gt; {
+<a href=#151 id=151 data-nosnippet>151</a>            skipped_engines.push(skipped_engine(<span class="string">"Vedic astrology"</span>, <span class="kw-2">&amp;</span>e));
+<a href=#152 id=152 data-nosnippet>152</a>            <span class="prelude-val">None
+<a href=#153 id=153 data-nosnippet>153</a>        </span>}
+<a href=#154 id=154 data-nosnippet>154</a>        <span class="prelude-val">Err</span>(e) <span class="kw">if </span>input.lat.abs() == <span class="number">90.0 </span>=&gt; {
+<a href=#155 id=155 data-nosnippet>155</a>            skipped_engines.push(skipped_engine(<span class="string">"Vedic astrology"</span>, <span class="kw-2">&amp;</span>e));
+<a href=#156 id=156 data-nosnippet>156</a>            <span class="prelude-val">None
+<a href=#157 id=157 data-nosnippet>157</a>        </span>}
+<a href=#158 id=158 data-nosnippet>158</a>        <span class="prelude-val">Err</span>(e) =&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(e),
+<a href=#159 id=159 data-nosnippet>159</a>    };
+<a href=#160 id=160 data-nosnippet>160</a>    <span class="kw">let </span>western_res = or_skip(
+<a href=#161 id=161 data-nosnippet>161</a>        <span class="string">"Western astrology"</span>,
+<a href=#162 id=162 data-nosnippet>162</a>        analyze_western(western_in),
+<a href=#163 id=163 data-nosnippet>163</a>        <span class="kw-2">&amp;mut </span>skipped_engines,
+<a href=#164 id=164 data-nosnippet>164</a>    );
+<a href=#165 id=165 data-nosnippet>165</a>    <span class="kw">let </span>zwds_res = or_skip(
+<a href=#166 id=166 data-nosnippet>166</a>        <span class="string">"Zi Wei Dou Shu"</span>,
+<a href=#167 id=167 data-nosnippet>167</a>        analyze_zwds_at(zwds_in, evaluation_time),
+<a href=#168 id=168 data-nosnippet>168</a>        <span class="kw-2">&amp;mut </span>skipped_engines,
+<a href=#169 id=169 data-nosnippet>169</a>    );
+<a href=#170 id=170 data-nosnippet>170</a>    <span class="kw">let </span>qimen_res = or_skip(
+<a href=#171 id=171 data-nosnippet>171</a>        <span class="string">"QiMen DunJia"</span>,
+<a href=#172 id=172 data-nosnippet>172</a>        analyze_qimen(qimen_in),
+<a href=#173 id=173 data-nosnippet>173</a>        <span class="kw-2">&amp;mut </span>skipped_engines,
+<a href=#174 id=174 data-nosnippet>174</a>    );
+<a href=#175 id=175 data-nosnippet>175</a>    <span class="kw">let </span>num_res = or_skip(
+<a href=#176 id=176 data-nosnippet>176</a>        <span class="string">"Numerology"</span>,
+<a href=#177 id=177 data-nosnippet>177</a>        analyze_numerology_at(num_in, evaluation_time),
+<a href=#178 id=178 data-nosnippet>178</a>        <span class="kw-2">&amp;mut </span>skipped_engines,
+<a href=#179 id=179 data-nosnippet>179</a>    );
+<a href=#180 id=180 data-nosnippet>180</a>
+<a href=#181 id=181 data-nosnippet>181</a>    <span class="kw">let </span>handbook = <span class="kw">crate</span>::lexicon::build_handbook(
+<a href=#182 id=182 data-nosnippet>182</a>        <span class="kw-2">&amp;</span>saju,
+<a href=#183 id=183 data-nosnippet>183</a>        vedic.as_ref(),
+<a href=#184 id=184 data-nosnippet>184</a>        western_res.as_ref(),
+<a href=#185 id=185 data-nosnippet>185</a>        zwds_res.as_ref(),
+<a href=#186 id=186 data-nosnippet>186</a>        qimen_res.as_ref(),
+<a href=#187 id=187 data-nosnippet>187</a>        num_res.as_ref(),
+<a href=#188 id=188 data-nosnippet>188</a>    );
+<a href=#189 id=189 data-nosnippet>189</a>
+<a href=#190 id=190 data-nosnippet>190</a>    <span class="prelude-val">Ok</span>(SynthesizedOmniAnalysis {
+<a href=#191 id=191 data-nosnippet>191</a>        input,
+<a href=#192 id=192 data-nosnippet>192</a>        saju,
+<a href=#193 id=193 data-nosnippet>193</a>        vedic,
+<a href=#194 id=194 data-nosnippet>194</a>        western: western_res,
+<a href=#195 id=195 data-nosnippet>195</a>        zwds: zwds_res,
+<a href=#196 id=196 data-nosnippet>196</a>        qimen: qimen_res,
+<a href=#197 id=197 data-nosnippet>197</a>        numerology: num_res,
+<a href=#198 id=198 data-nosnippet>198</a>        handbook,
+<a href=#199 id=199 data-nosnippet>199</a>        skipped_engines,
+<a href=#200 id=200 data-nosnippet>200</a>    })
+<a href=#201 id=201 data-nosnippet>201</a>}
+<a href=#202 id=202 data-nosnippet>202</a>
+<a href=#203 id=203 data-nosnippet>203</a><span class="kw">pub fn </span>analyze_iching(input: SajuAnalysisInput) -&gt; <span class="prelude-ty">Result</span>&lt;IChingAnalysisOutput, ServiceError&gt; {
+<a href=#204 id=204 data-nosnippet>204</a>    <span class="kw">let </span>saju_res = analyze_saju(input.clone())<span class="question-mark">?</span>;
+<a href=#205 id=205 data-nosnippet>205</a>    <span class="kw">let </span>pillars = <span class="kw-2">&amp;</span>saju_res.report.pillars;
+<a href=#206 id=206 data-nosnippet>206</a>    <span class="comment">// The HeLuo era counts Gregorian years; a Julian year is converted first.
+<a href=#207 id=207 data-nosnippet>207</a>    </span><span class="kw">let </span>birth_year = <span class="kw">if </span>input.base.is_julian {
+<a href=#208 id=208 data-nosnippet>208</a>        chrono::Datelike::year(<span class="kw-2">&amp;</span><span class="kw">crate</span>::birth::civil_date(<span class="kw-2">&amp;</span>input.base)<span class="question-mark">?</span>)
+<a href=#209 id=209 data-nosnippet>209</a>    } <span class="kw">else </span>{
+<a href=#210 id=210 data-nosnippet>210</a>        input.base.year
+<a href=#211 id=211 data-nosnippet>211</a>    };
+<a href=#212 id=212 data-nosnippet>212</a>    <span class="kw">let </span>hour_pillar = pillars
+<a href=#213 id=213 data-nosnippet>213</a>        .hour
+<a href=#214 id=214 data-nosnippet>214</a>        .ok_or_else(|| ServiceError::BirthTimeRequired(<span class="string">"I Ching HeLuo"</span>.to_string()))<span class="question-mark">?</span>;
+<a href=#215 id=215 data-nosnippet>215</a>
+<a href=#216 id=216 data-nosnippet>216</a>    <span class="kw">let </span>res = eon_saju::analysis::heluo::calculate_heluo(
+<a href=#217 id=217 data-nosnippet>217</a>        birth_year,
+<a href=#218 id=218 data-nosnippet>218</a>        input.is_male,
+<a href=#219 id=219 data-nosnippet>219</a>        <span class="kw-2">&amp;</span>pillars.year,
+<a href=#220 id=220 data-nosnippet>220</a>        <span class="kw-2">&amp;</span>pillars.month,
+<a href=#221 id=221 data-nosnippet>221</a>        <span class="kw-2">&amp;</span>pillars.day,
+<a href=#222 id=222 data-nosnippet>222</a>        <span class="kw-2">&amp;</span>hour_pillar,
+<a href=#223 id=223 data-nosnippet>223</a>    );
+<a href=#224 id=224 data-nosnippet>224</a>
+<a href=#225 id=225 data-nosnippet>225</a>    <span class="prelude-val">Ok</span>(IChingAnalysisOutput {
+<a href=#226 id=226 data-nosnippet>226</a>        meta: saju_res.meta,
+<a href=#227 id=227 data-nosnippet>227</a>        hexagram_names: HeLuoHexagramNames::of(<span class="kw-2">&amp;</span>res),
+<a href=#228 id=228 data-nosnippet>228</a>        result: res,
+<a href=#229 id=229 data-nosnippet>229</a>    })
+<a href=#230 id=230 data-nosnippet>230</a>}
+<a href=#231 id=231 data-nosnippet>231</a>
+<a href=#232 id=232 data-nosnippet>232</a><span class="kw">pub fn </span>analyze_western(input: WesternAnalysisInput) -&gt; <span class="prelude-ty">Result</span>&lt;WesternAnalysisOutput, ServiceError&gt; {
+<a href=#233 id=233 data-nosnippet>233</a>    <span class="kw">crate</span>::services::western::analyze(input)
+<a href=#234 id=234 data-nosnippet>234</a>}
+<a href=#235 id=235 data-nosnippet>235</a>
+<a href=#236 id=236 data-nosnippet>236</a><span class="doccomment">/// Numerology; a missing target date reads the system clock.
+<a href=#237 id=237 data-nosnippet>237</a>/// Use [`analyze_numerology_at`] for a deterministic result.
+<a href=#238 id=238 data-nosnippet>238</a></span><span class="kw">pub fn </span>analyze_numerology(
+<a href=#239 id=239 data-nosnippet>239</a>    input: NumerologyAnalysisInput,
+<a href=#240 id=240 data-nosnippet>240</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NumerologyAnalysisOutput, ServiceError&gt; {
+<a href=#241 id=241 data-nosnippet>241</a>    analyze_numerology_at(input, Utc::now())
+<a href=#242 id=242 data-nosnippet>242</a>}
+<a href=#243 id=243 data-nosnippet>243</a>
+<a href=#244 id=244 data-nosnippet>244</a><span class="doccomment">/// Numerology; a missing target date defaults to the UTC date of `evaluation_time`.
+<a href=#245 id=245 data-nosnippet>245</a></span><span class="kw">pub fn </span>analyze_numerology_at(
+<a href=#246 id=246 data-nosnippet>246</a>    input: NumerologyAnalysisInput,
+<a href=#247 id=247 data-nosnippet>247</a>    evaluation_time: DateTime&lt;Utc&gt;,
+<a href=#248 id=248 data-nosnippet>248</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NumerologyAnalysisOutput, ServiceError&gt; {
+<a href=#249 id=249 data-nosnippet>249</a>    <span class="kw">crate</span>::services::numerology::analyze_at(input, evaluation_time)
+<a href=#250 id=250 data-nosnippet>250</a>}
+<a href=#251 id=251 data-nosnippet>251</a>
+<a href=#252 id=252 data-nosnippet>252</a><span class="doccomment">/// Two-person numerology compatibility (Life Path, Expression and Soul Urge pairs; heuristic).
+<a href=#253 id=253 data-nosnippet>253</a>/// A missing target date reads the system clock; use
+<a href=#254 id=254 data-nosnippet>254</a>/// [`analyze_numerology_compatibility_at`] for a deterministic result.
+<a href=#255 id=255 data-nosnippet>255</a></span><span class="kw">pub fn </span>analyze_numerology_compatibility(
+<a href=#256 id=256 data-nosnippet>256</a>    a: NumerologyAnalysisInput,
+<a href=#257 id=257 data-nosnippet>257</a>    b: NumerologyAnalysisInput,
+<a href=#258 id=258 data-nosnippet>258</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NumerologyCompatibilityOutput, ServiceError&gt; {
+<a href=#259 id=259 data-nosnippet>259</a>    analyze_numerology_compatibility_at(a, b, Utc::now())
 <a href=#260 id=260 data-nosnippet>260</a>}
 <a href=#261 id=261 data-nosnippet>261</a>
-<a href=#262 id=262 data-nosnippet>262</a><span class="kw">pub fn </span>analyze_hd_return(
-<a href=#263 id=263 data-nosnippet>263</a>    natal_input: HumanDesignAnalysisInput,
-<a href=#264 id=264 data-nosnippet>264</a>    return_type: eon_human_design::transit::ReturnType,
-<a href=#265 id=265 data-nosnippet>265</a>    target_year: i32,
-<a href=#266 id=266 data-nosnippet>266</a>) -&gt; <span class="prelude-ty">Result</span>&lt;eon_human_design::transit::HumanDesignTransitResult, ServiceError&gt; {
-<a href=#267 id=267 data-nosnippet>267</a>    <span class="kw">crate</span>::services::human_design::calculate_return(natal_input, return_type, target_year)
-<a href=#268 id=268 data-nosnippet>268</a>}
-<a href=#269 id=269 data-nosnippet>269</a>
-<a href=#270 id=270 data-nosnippet>270</a><span class="kw">pub fn </span>analyze_hd_penta(
-<a href=#271 id=271 data-nosnippet>271</a>    inputs: Vec&lt;HumanDesignAnalysisInput&gt;,
-<a href=#272 id=272 data-nosnippet>272</a>) -&gt; <span class="prelude-ty">Result</span>&lt;eon_human_design::penta::PentaResult, ServiceError&gt; {
-<a href=#273 id=273 data-nosnippet>273</a>    <span class="kw">crate</span>::services::human_design::analyze_penta(inputs)
-<a href=#274 id=274 data-nosnippet>274</a>}
-<a href=#275 id=275 data-nosnippet>275</a>
-<a href=#276 id=276 data-nosnippet>276</a><span class="doccomment">/// Numerology; a missing target date reads the system clock.
-<a href=#277 id=277 data-nosnippet>277</a>/// Use [`analyze_numerology_at`] for a deterministic result.
-<a href=#278 id=278 data-nosnippet>278</a></span><span class="kw">pub fn </span>analyze_numerology(
-<a href=#279 id=279 data-nosnippet>279</a>    input: NumerologyAnalysisInput,
-<a href=#280 id=280 data-nosnippet>280</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NumerologyAnalysisOutput, ServiceError&gt; {
-<a href=#281 id=281 data-nosnippet>281</a>    analyze_numerology_at(input, Utc::now())
-<a href=#282 id=282 data-nosnippet>282</a>}
-<a href=#283 id=283 data-nosnippet>283</a>
-<a href=#284 id=284 data-nosnippet>284</a><span class="doccomment">/// Numerology; a missing target date defaults to the UTC date of `evaluation_time`.
-<a href=#285 id=285 data-nosnippet>285</a></span><span class="kw">pub fn </span>analyze_numerology_at(
-<a href=#286 id=286 data-nosnippet>286</a>    input: NumerologyAnalysisInput,
-<a href=#287 id=287 data-nosnippet>287</a>    evaluation_time: DateTime&lt;Utc&gt;,
-<a href=#288 id=288 data-nosnippet>288</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NumerologyAnalysisOutput, ServiceError&gt; {
-<a href=#289 id=289 data-nosnippet>289</a>    <span class="kw">crate</span>::services::numerology::analyze_at(input, evaluation_time)
-<a href=#290 id=290 data-nosnippet>290</a>}
-<a href=#291 id=291 data-nosnippet>291</a>
-<a href=#292 id=292 data-nosnippet>292</a><span class="doccomment">/// Two-person numerology compatibility (Life Path, Expression and Soul Urge pairs; heuristic).
-<a href=#293 id=293 data-nosnippet>293</a>/// A missing target date reads the system clock; use
-<a href=#294 id=294 data-nosnippet>294</a>/// [`analyze_numerology_compatibility_at`] for a deterministic result.
-<a href=#295 id=295 data-nosnippet>295</a></span><span class="kw">pub fn </span>analyze_numerology_compatibility(
-<a href=#296 id=296 data-nosnippet>296</a>    a: NumerologyAnalysisInput,
-<a href=#297 id=297 data-nosnippet>297</a>    b: NumerologyAnalysisInput,
-<a href=#298 id=298 data-nosnippet>298</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NumerologyCompatibilityOutput, ServiceError&gt; {
-<a href=#299 id=299 data-nosnippet>299</a>    analyze_numerology_compatibility_at(a, b, Utc::now())
-<a href=#300 id=300 data-nosnippet>300</a>}
-<a href=#301 id=301 data-nosnippet>301</a>
-<a href=#302 id=302 data-nosnippet>302</a><span class="doccomment">/// Two-person numerology compatibility; a missing target date defaults to the
-<a href=#303 id=303 data-nosnippet>303</a>/// UTC date of `evaluation_time`.
-<a href=#304 id=304 data-nosnippet>304</a></span><span class="kw">pub fn </span>analyze_numerology_compatibility_at(
-<a href=#305 id=305 data-nosnippet>305</a>    a: NumerologyAnalysisInput,
-<a href=#306 id=306 data-nosnippet>306</a>    b: NumerologyAnalysisInput,
-<a href=#307 id=307 data-nosnippet>307</a>    evaluation_time: DateTime&lt;Utc&gt;,
-<a href=#308 id=308 data-nosnippet>308</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NumerologyCompatibilityOutput, ServiceError&gt; {
-<a href=#309 id=309 data-nosnippet>309</a>    <span class="kw">crate</span>::services::numerology::analyze_compatibility_at(a, b, evaluation_time)
-<a href=#310 id=310 data-nosnippet>310</a>}
-<a href=#311 id=311 data-nosnippet>311</a>
-<a href=#312 id=312 data-nosnippet>312</a><span class="doccomment">/// Synastry and composite chart of two people (Western astrology).
-<a href=#313 id=313 data-nosnippet>313</a></span><span class="kw">pub fn </span>analyze_western_synastry(
-<a href=#314 id=314 data-nosnippet>314</a>    a: WesternAnalysisInput,
-<a href=#315 id=315 data-nosnippet>315</a>    b: WesternAnalysisInput,
-<a href=#316 id=316 data-nosnippet>316</a>    name_a: <span class="kw-2">&amp;</span>str,
-<a href=#317 id=317 data-nosnippet>317</a>    name_b: <span class="kw-2">&amp;</span>str,
-<a href=#318 id=318 data-nosnippet>318</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternSynastryOutput, ServiceError&gt; {
-<a href=#319 id=319 data-nosnippet>319</a>    <span class="kw">crate</span>::services::western::analyze_synastry(a, b, name_a, name_b)
-<a href=#320 id=320 data-nosnippet>320</a>}
-<a href=#321 id=321 data-nosnippet>321</a>
-<a href=#322 id=322 data-nosnippet>322</a><span class="doccomment">/// Secondary progression of a natal chart to `target_time` (Western astrology).
-<a href=#323 id=323 data-nosnippet>323</a></span><span class="kw">pub fn </span>analyze_western_progression(
-<a href=#324 id=324 data-nosnippet>324</a>    input: WesternAnalysisInput,
-<a href=#325 id=325 data-nosnippet>325</a>    target_time: chrono::DateTime&lt;chrono::Utc&gt;,
-<a href=#326 id=326 data-nosnippet>326</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternProgressionOutput, ServiceError&gt; {
-<a href=#327 id=327 data-nosnippet>327</a>    <span class="kw">crate</span>::services::western::analyze_progression(input, target_time)
-<a href=#328 id=328 data-nosnippet>328</a>}
-<a href=#329 id=329 data-nosnippet>329</a>
-<a href=#330 id=330 data-nosnippet>330</a><span class="doccomment">/// Two-person Saju compatibility from classical stem and branch relations.
-<a href=#331 id=331 data-nosnippet>331</a></span><span class="kw">pub fn </span>analyze_saju_compatibility(
-<a href=#332 id=332 data-nosnippet>332</a>    a: SajuAnalysisInput,
-<a href=#333 id=333 data-nosnippet>333</a>    b: SajuAnalysisInput,
-<a href=#334 id=334 data-nosnippet>334</a>) -&gt; <span class="prelude-ty">Result</span>&lt;SajuCompatibilityOutput, ServiceError&gt; {
-<a href=#335 id=335 data-nosnippet>335</a>    <span class="kw">crate</span>::services::saju::analyze_compatibility(a, b)
-<a href=#336 id=336 data-nosnippet>336</a>}
-<a href=#337 id=337 data-nosnippet>337</a>
-<a href=#338 id=338 data-nosnippet>338</a><span class="doccomment">/// Transits: the sky at `target_time` over the natal chart (Western astrology).
-<a href=#339 id=339 data-nosnippet>339</a></span><span class="kw">pub fn </span>analyze_western_transit(
-<a href=#340 id=340 data-nosnippet>340</a>    input: WesternAnalysisInput,
-<a href=#341 id=341 data-nosnippet>341</a>    target_time: chrono::DateTime&lt;chrono::Utc&gt;,
-<a href=#342 id=342 data-nosnippet>342</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternTransitOutput, ServiceError&gt; {
-<a href=#343 id=343 data-nosnippet>343</a>    <span class="kw">crate</span>::services::western::analyze_transit(input, target_time)
-<a href=#344 id=344 data-nosnippet>344</a>}
-<a href=#345 id=345 data-nosnippet>345</a>
-<a href=#346 id=346 data-nosnippet>346</a><span class="doccomment">/// Solar return of calendar `year`; `relocation` is an optional (lat, lon) for the return chart.
-<a href=#347 id=347 data-nosnippet>347</a></span><span class="kw">pub fn </span>analyze_western_solar_return(
-<a href=#348 id=348 data-nosnippet>348</a>    input: WesternAnalysisInput,
-<a href=#349 id=349 data-nosnippet>349</a>    year: i32,
-<a href=#350 id=350 data-nosnippet>350</a>    relocation: <span class="prelude-ty">Option</span>&lt;(f64, f64)&gt;,
-<a href=#351 id=351 data-nosnippet>351</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternReturnOutput, ServiceError&gt; {
-<a href=#352 id=352 data-nosnippet>352</a>    <span class="kw">crate</span>::services::western::analyze_solar_return(input, year, relocation)
-<a href=#353 id=353 data-nosnippet>353</a>}
-<a href=#354 id=354 data-nosnippet>354</a>
-<a href=#355 id=355 data-nosnippet>355</a><span class="doccomment">/// First lunar return on or after `after`; `relocation` is an optional (lat, lon).
-<a href=#356 id=356 data-nosnippet>356</a></span><span class="kw">pub fn </span>analyze_western_lunar_return(
-<a href=#357 id=357 data-nosnippet>357</a>    input: WesternAnalysisInput,
-<a href=#358 id=358 data-nosnippet>358</a>    after: chrono::DateTime&lt;chrono::Utc&gt;,
-<a href=#359 id=359 data-nosnippet>359</a>    relocation: <span class="prelude-ty">Option</span>&lt;(f64, f64)&gt;,
-<a href=#360 id=360 data-nosnippet>360</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternReturnOutput, ServiceError&gt; {
-<a href=#361 id=361 data-nosnippet>361</a>    <span class="kw">crate</span>::services::western::analyze_lunar_return(input, after, relocation)
-<a href=#362 id=362 data-nosnippet>362</a>}
-<a href=#363 id=363 data-nosnippet>363</a>
-<a href=#364 id=364 data-nosnippet>364</a><span class="doccomment">/// Solar arc directions to `target_time`.
-<a href=#365 id=365 data-nosnippet>365</a></span><span class="kw">pub fn </span>analyze_western_solar_arc(
-<a href=#366 id=366 data-nosnippet>366</a>    input: WesternAnalysisInput,
-<a href=#367 id=367 data-nosnippet>367</a>    target_time: chrono::DateTime&lt;chrono::Utc&gt;,
-<a href=#368 id=368 data-nosnippet>368</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternSolarArcOutput, ServiceError&gt; {
-<a href=#369 id=369 data-nosnippet>369</a>    <span class="kw">crate</span>::services::western::analyze_solar_arc(input, target_time)
-<a href=#370 id=370 data-nosnippet>370</a>}
-<a href=#371 id=371 data-nosnippet>371</a>
-<a href=#372 id=372 data-nosnippet>372</a><span class="doccomment">/// Annual profection at `target_time`.
-<a href=#373 id=373 data-nosnippet>373</a></span><span class="kw">pub fn </span>analyze_western_profection(
-<a href=#374 id=374 data-nosnippet>374</a>    input: WesternAnalysisInput,
-<a href=#375 id=375 data-nosnippet>375</a>    target_time: chrono::DateTime&lt;chrono::Utc&gt;,
-<a href=#376 id=376 data-nosnippet>376</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternProfectionOutput, ServiceError&gt; {
-<a href=#377 id=377 data-nosnippet>377</a>    <span class="kw">crate</span>::services::western::analyze_profection(input, target_time)
-<a href=#378 id=378 data-nosnippet>378</a>}
-<a href=#379 id=379 data-nosnippet>379</a>
-<a href=#380 id=380 data-nosnippet>380</a><span class="doccomment">/// Exact transit hits in `[from, to)` with retrograde pass numbers.
-<a href=#381 id=381 data-nosnippet>381</a></span><span class="kw">pub fn </span>analyze_western_transit_search(
-<a href=#382 id=382 data-nosnippet>382</a>    input: WesternAnalysisInput,
-<a href=#383 id=383 data-nosnippet>383</a>    from: chrono::DateTime&lt;chrono::Utc&gt;,
-<a href=#384 id=384 data-nosnippet>384</a>    to: chrono::DateTime&lt;chrono::Utc&gt;,
-<a href=#385 id=385 data-nosnippet>385</a>    filter: WesternSearchFilter,
-<a href=#386 id=386 data-nosnippet>386</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternTransitSearchOutput, ServiceError&gt; {
-<a href=#387 id=387 data-nosnippet>387</a>    <span class="kw">crate</span>::services::western_search::transit_search(input, from, to, filter)
-<a href=#388 id=388 data-nosnippet>388</a>}
-<a href=#389 id=389 data-nosnippet>389</a>
-<a href=#390 id=390 data-nosnippet>390</a><span class="doccomment">/// Solar and lunar eclipses in `[from, to)` with contacts to the natal points.
-<a href=#391 id=391 data-nosnippet>391</a></span><span class="kw">pub fn </span>analyze_western_eclipses(
-<a href=#392 id=392 data-nosnippet>392</a>    input: WesternAnalysisInput,
-<a href=#393 id=393 data-nosnippet>393</a>    from: chrono::DateTime&lt;chrono::Utc&gt;,
-<a href=#394 id=394 data-nosnippet>394</a>    to: chrono::DateTime&lt;chrono::Utc&gt;,
-<a href=#395 id=395 data-nosnippet>395</a>    orb: <span class="prelude-ty">Option</span>&lt;f64&gt;,
-<a href=#396 id=396 data-nosnippet>396</a>    points: Vec&lt;String&gt;,
-<a href=#397 id=397 data-nosnippet>397</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternEclipseOutput, ServiceError&gt; {
-<a href=#398 id=398 data-nosnippet>398</a>    <span class="kw">crate</span>::services::western_search::eclipses(input, from, to, orb, points)
+<a href=#262 id=262 data-nosnippet>262</a><span class="doccomment">/// Two-person numerology compatibility; a missing target date defaults to the
+<a href=#263 id=263 data-nosnippet>263</a>/// UTC date of `evaluation_time`.
+<a href=#264 id=264 data-nosnippet>264</a></span><span class="kw">pub fn </span>analyze_numerology_compatibility_at(
+<a href=#265 id=265 data-nosnippet>265</a>    a: NumerologyAnalysisInput,
+<a href=#266 id=266 data-nosnippet>266</a>    b: NumerologyAnalysisInput,
+<a href=#267 id=267 data-nosnippet>267</a>    evaluation_time: DateTime&lt;Utc&gt;,
+<a href=#268 id=268 data-nosnippet>268</a>) -&gt; <span class="prelude-ty">Result</span>&lt;NumerologyCompatibilityOutput, ServiceError&gt; {
+<a href=#269 id=269 data-nosnippet>269</a>    <span class="kw">crate</span>::services::numerology::analyze_compatibility_at(a, b, evaluation_time)
+<a href=#270 id=270 data-nosnippet>270</a>}
+<a href=#271 id=271 data-nosnippet>271</a>
+<a href=#272 id=272 data-nosnippet>272</a><span class="doccomment">/// The natal chart recast for another place (Western astrology).
+<a href=#273 id=273 data-nosnippet>273</a></span><span class="kw">pub fn </span>analyze_western_relocation(
+<a href=#274 id=274 data-nosnippet>274</a>    input: WesternAnalysisInput,
+<a href=#275 id=275 data-nosnippet>275</a>    latitude: f64,
+<a href=#276 id=276 data-nosnippet>276</a>    longitude: f64,
+<a href=#277 id=277 data-nosnippet>277</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternRelocationOutput, ServiceError&gt; {
+<a href=#278 id=278 data-nosnippet>278</a>    <span class="kw">crate</span>::services::western::analyze_relocation(input, latitude, longitude)
+<a href=#279 id=279 data-nosnippet>279</a>}
+<a href=#280 id=280 data-nosnippet>280</a>
+<a href=#281 id=281 data-nosnippet>281</a><span class="doccomment">/// Synastry and composite chart of two people (Western astrology).
+<a href=#282 id=282 data-nosnippet>282</a></span><span class="kw">pub fn </span>analyze_western_synastry(
+<a href=#283 id=283 data-nosnippet>283</a>    a: WesternAnalysisInput,
+<a href=#284 id=284 data-nosnippet>284</a>    b: WesternAnalysisInput,
+<a href=#285 id=285 data-nosnippet>285</a>    name_a: <span class="kw-2">&amp;</span>str,
+<a href=#286 id=286 data-nosnippet>286</a>    name_b: <span class="kw-2">&amp;</span>str,
+<a href=#287 id=287 data-nosnippet>287</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternSynastryOutput, ServiceError&gt; {
+<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw">crate</span>::services::western::analyze_synastry(a, b, name_a, name_b)
+<a href=#289 id=289 data-nosnippet>289</a>}
+<a href=#290 id=290 data-nosnippet>290</a>
+<a href=#291 id=291 data-nosnippet>291</a><span class="doccomment">/// Secondary progression of a natal chart to `target_time` (Western astrology).
+<a href=#292 id=292 data-nosnippet>292</a></span><span class="kw">pub fn </span>analyze_western_progression(
+<a href=#293 id=293 data-nosnippet>293</a>    input: WesternAnalysisInput,
+<a href=#294 id=294 data-nosnippet>294</a>    target_time: chrono::DateTime&lt;chrono::Utc&gt;,
+<a href=#295 id=295 data-nosnippet>295</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternProgressionOutput, ServiceError&gt; {
+<a href=#296 id=296 data-nosnippet>296</a>    <span class="kw">crate</span>::services::western::analyze_progression(input, target_time)
+<a href=#297 id=297 data-nosnippet>297</a>}
+<a href=#298 id=298 data-nosnippet>298</a>
+<a href=#299 id=299 data-nosnippet>299</a><span class="doccomment">/// Two-person Saju compatibility from classical stem and branch relations.
+<a href=#300 id=300 data-nosnippet>300</a></span><span class="kw">pub fn </span>analyze_saju_compatibility(
+<a href=#301 id=301 data-nosnippet>301</a>    a: SajuAnalysisInput,
+<a href=#302 id=302 data-nosnippet>302</a>    b: SajuAnalysisInput,
+<a href=#303 id=303 data-nosnippet>303</a>) -&gt; <span class="prelude-ty">Result</span>&lt;SajuCompatibilityOutput, ServiceError&gt; {
+<a href=#304 id=304 data-nosnippet>304</a>    <span class="kw">crate</span>::services::saju::analyze_compatibility(a, b)
+<a href=#305 id=305 data-nosnippet>305</a>}
+<a href=#306 id=306 data-nosnippet>306</a>
+<a href=#307 id=307 data-nosnippet>307</a><span class="doccomment">/// Transits: the sky at `target_time` over the natal chart (Western astrology).
+<a href=#308 id=308 data-nosnippet>308</a></span><span class="kw">pub fn </span>analyze_western_transit(
+<a href=#309 id=309 data-nosnippet>309</a>    input: WesternAnalysisInput,
+<a href=#310 id=310 data-nosnippet>310</a>    target_time: chrono::DateTime&lt;chrono::Utc&gt;,
+<a href=#311 id=311 data-nosnippet>311</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternTransitOutput, ServiceError&gt; {
+<a href=#312 id=312 data-nosnippet>312</a>    <span class="kw">crate</span>::services::western::analyze_transit(input, target_time)
+<a href=#313 id=313 data-nosnippet>313</a>}
+<a href=#314 id=314 data-nosnippet>314</a>
+<a href=#315 id=315 data-nosnippet>315</a><span class="doccomment">/// Solar return of calendar `year`; `relocation` is an optional (lat, lon) for the return chart.
+<a href=#316 id=316 data-nosnippet>316</a></span><span class="kw">pub fn </span>analyze_western_solar_return(
+<a href=#317 id=317 data-nosnippet>317</a>    input: WesternAnalysisInput,
+<a href=#318 id=318 data-nosnippet>318</a>    year: i32,
+<a href=#319 id=319 data-nosnippet>319</a>    relocation: <span class="prelude-ty">Option</span>&lt;(f64, f64)&gt;,
+<a href=#320 id=320 data-nosnippet>320</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternReturnOutput, ServiceError&gt; {
+<a href=#321 id=321 data-nosnippet>321</a>    <span class="kw">crate</span>::services::western::analyze_solar_return(input, year, relocation)
+<a href=#322 id=322 data-nosnippet>322</a>}
+<a href=#323 id=323 data-nosnippet>323</a>
+<a href=#324 id=324 data-nosnippet>324</a><span class="doccomment">/// First lunar return on or after `after`; `relocation` is an optional (lat, lon).
+<a href=#325 id=325 data-nosnippet>325</a></span><span class="kw">pub fn </span>analyze_western_lunar_return(
+<a href=#326 id=326 data-nosnippet>326</a>    input: WesternAnalysisInput,
+<a href=#327 id=327 data-nosnippet>327</a>    after: chrono::DateTime&lt;chrono::Utc&gt;,
+<a href=#328 id=328 data-nosnippet>328</a>    relocation: <span class="prelude-ty">Option</span>&lt;(f64, f64)&gt;,
+<a href=#329 id=329 data-nosnippet>329</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternReturnOutput, ServiceError&gt; {
+<a href=#330 id=330 data-nosnippet>330</a>    <span class="kw">crate</span>::services::western::analyze_lunar_return(input, after, relocation)
+<a href=#331 id=331 data-nosnippet>331</a>}
+<a href=#332 id=332 data-nosnippet>332</a>
+<a href=#333 id=333 data-nosnippet>333</a><span class="doccomment">/// Solar arc directions to `target_time`.
+<a href=#334 id=334 data-nosnippet>334</a></span><span class="kw">pub fn </span>analyze_western_solar_arc(
+<a href=#335 id=335 data-nosnippet>335</a>    input: WesternAnalysisInput,
+<a href=#336 id=336 data-nosnippet>336</a>    target_time: chrono::DateTime&lt;chrono::Utc&gt;,
+<a href=#337 id=337 data-nosnippet>337</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternSolarArcOutput, ServiceError&gt; {
+<a href=#338 id=338 data-nosnippet>338</a>    <span class="kw">crate</span>::services::western::analyze_solar_arc(input, target_time)
+<a href=#339 id=339 data-nosnippet>339</a>}
+<a href=#340 id=340 data-nosnippet>340</a>
+<a href=#341 id=341 data-nosnippet>341</a><span class="doccomment">/// Annual profection at `target_time`.
+<a href=#342 id=342 data-nosnippet>342</a></span><span class="kw">pub fn </span>analyze_western_profection(
+<a href=#343 id=343 data-nosnippet>343</a>    input: WesternAnalysisInput,
+<a href=#344 id=344 data-nosnippet>344</a>    target_time: chrono::DateTime&lt;chrono::Utc&gt;,
+<a href=#345 id=345 data-nosnippet>345</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternProfectionOutput, ServiceError&gt; {
+<a href=#346 id=346 data-nosnippet>346</a>    <span class="kw">crate</span>::services::western::analyze_profection(input, target_time)
+<a href=#347 id=347 data-nosnippet>347</a>}
+<a href=#348 id=348 data-nosnippet>348</a>
+<a href=#349 id=349 data-nosnippet>349</a><span class="doccomment">/// Exact transit hits in `[from, to)` with retrograde pass numbers.
+<a href=#350 id=350 data-nosnippet>350</a></span><span class="kw">pub fn </span>analyze_western_transit_search(
+<a href=#351 id=351 data-nosnippet>351</a>    input: WesternAnalysisInput,
+<a href=#352 id=352 data-nosnippet>352</a>    from: chrono::DateTime&lt;chrono::Utc&gt;,
+<a href=#353 id=353 data-nosnippet>353</a>    to: chrono::DateTime&lt;chrono::Utc&gt;,
+<a href=#354 id=354 data-nosnippet>354</a>    filter: WesternSearchFilter,
+<a href=#355 id=355 data-nosnippet>355</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternTransitSearchOutput, ServiceError&gt; {
+<a href=#356 id=356 data-nosnippet>356</a>    <span class="kw">crate</span>::services::western_search::transit_search(input, from, to, filter)
+<a href=#357 id=357 data-nosnippet>357</a>}
+<a href=#358 id=358 data-nosnippet>358</a>
+<a href=#359 id=359 data-nosnippet>359</a><span class="doccomment">/// Solar and lunar eclipses in `[from, to)` with contacts to the natal points.
+<a href=#360 id=360 data-nosnippet>360</a></span><span class="kw">pub fn </span>analyze_western_eclipses(
+<a href=#361 id=361 data-nosnippet>361</a>    input: WesternAnalysisInput,
+<a href=#362 id=362 data-nosnippet>362</a>    from: chrono::DateTime&lt;chrono::Utc&gt;,
+<a href=#363 id=363 data-nosnippet>363</a>    to: chrono::DateTime&lt;chrono::Utc&gt;,
+<a href=#364 id=364 data-nosnippet>364</a>    orb: <span class="prelude-ty">Option</span>&lt;f64&gt;,
+<a href=#365 id=365 data-nosnippet>365</a>    points: Vec&lt;String&gt;,
+<a href=#366 id=366 data-nosnippet>366</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternEclipseOutput, ServiceError&gt; {
+<a href=#367 id=367 data-nosnippet>367</a>    <span class="kw">crate</span>::services::western_search::eclipses(input, from, to, orb, points)
+<a href=#368 id=368 data-nosnippet>368</a>}
+<a href=#369 id=369 data-nosnippet>369</a>
+<a href=#370 id=370 data-nosnippet>370</a><span class="doccomment">/// First return of Mercury, Venus, Mars, Jupiter, Saturn or Chiron at or after
+<a href=#371 id=371 data-nosnippet>371</a>/// `after` (default: the birth); `relocation` is an optional (lat, lon).
+<a href=#372 id=372 data-nosnippet>372</a></span><span class="kw">pub fn </span>analyze_western_planet_return(
+<a href=#373 id=373 data-nosnippet>373</a>    input: WesternAnalysisInput,
+<a href=#374 id=374 data-nosnippet>374</a>    planet: <span class="kw-2">&amp;</span>str,
+<a href=#375 id=375 data-nosnippet>375</a>    after: <span class="prelude-ty">Option</span>&lt;chrono::DateTime&lt;chrono::Utc&gt;&gt;,
+<a href=#376 id=376 data-nosnippet>376</a>    relocation: <span class="prelude-ty">Option</span>&lt;(f64, f64)&gt;,
+<a href=#377 id=377 data-nosnippet>377</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternReturnOutput, ServiceError&gt; {
+<a href=#378 id=378 data-nosnippet>378</a>    <span class="kw">crate</span>::services::western_search::planet_return(input, planet, after, relocation)
+<a href=#379 id=379 data-nosnippet>379</a>}
+<a href=#380 id=380 data-nosnippet>380</a>
+<a href=#381 id=381 data-nosnippet>381</a><span class="doccomment">/// Sunrise, sunset, moonrise, moonset, meridian transits and twilight of one
+<a href=#382 id=382 data-nosnippet>382</a>/// local civil day.
+<a href=#383 id=383 data-nosnippet>383</a></span><span class="kw">pub fn </span>analyze_sun_moon(input: SunMoonInput) -&gt; <span class="prelude-ty">Result</span>&lt;SunMoonOutput, ServiceError&gt; {
+<a href=#384 id=384 data-nosnippet>384</a>    <span class="kw">crate</span>::services::sun_moon::analyze(input)
+<a href=#385 id=385 data-nosnippet>385</a>}
+<a href=#386 id=386 data-nosnippet>386</a>
+<a href=#387 id=387 data-nosnippet>387</a><span class="doccomment">/// The calendar date in `timezone` at `instant`.
+<a href=#388 id=388 data-nosnippet>388</a></span><span class="kw">pub fn </span>local_date_at(
+<a href=#389 id=389 data-nosnippet>389</a>    instant: DateTime&lt;Utc&gt;,
+<a href=#390 id=390 data-nosnippet>390</a>    timezone: <span class="kw-2">&amp;</span>str,
+<a href=#391 id=391 data-nosnippet>391</a>) -&gt; <span class="prelude-ty">Result</span>&lt;chrono::NaiveDate, ServiceError&gt; {
+<a href=#392 id=392 data-nosnippet>392</a>    <span class="kw">crate</span>::services::sun_moon::local_date_at(instant, timezone)
+<a href=#393 id=393 data-nosnippet>393</a>}
+<a href=#394 id=394 data-nosnippet>394</a>
+<a href=#395 id=395 data-nosnippet>395</a><span class="doccomment">/// Casts a hexagram and returns it with its derived hexagrams, texts and, on request, the
+<a href=#396 id=396 data-nosnippet>396</a>/// 梅花易數 and 六爻 readings.
+<a href=#397 id=397 data-nosnippet>397</a></span><span class="kw">pub fn </span>analyze_casting(input: CastingAnalysisInput) -&gt; <span class="prelude-ty">Result</span>&lt;CastingAnalysisOutput, ServiceError&gt; {
+<a href=#398 id=398 data-nosnippet>398</a>    <span class="kw">crate</span>::services::casting::analyze(input)
 <a href=#399 id=399 data-nosnippet>399</a>}
 <a href=#400 id=400 data-nosnippet>400</a>
-<a href=#401 id=401 data-nosnippet>401</a><span class="doccomment">/// First return of Mercury, Venus, Mars, Jupiter, Saturn or Chiron at or after
-<a href=#402 id=402 data-nosnippet>402</a>/// `after` (default: the birth); `relocation` is an optional (lat, lon).
-<a href=#403 id=403 data-nosnippet>403</a></span><span class="kw">pub fn </span>analyze_western_planet_return(
-<a href=#404 id=404 data-nosnippet>404</a>    input: WesternAnalysisInput,
-<a href=#405 id=405 data-nosnippet>405</a>    planet: <span class="kw-2">&amp;</span>str,
-<a href=#406 id=406 data-nosnippet>406</a>    after: <span class="prelude-ty">Option</span>&lt;chrono::DateTime&lt;chrono::Utc&gt;&gt;,
-<a href=#407 id=407 data-nosnippet>407</a>    relocation: <span class="prelude-ty">Option</span>&lt;(f64, f64)&gt;,
-<a href=#408 id=408 data-nosnippet>408</a>) -&gt; <span class="prelude-ty">Result</span>&lt;WesternReturnOutput, ServiceError&gt; {
-<a href=#409 id=409 data-nosnippet>409</a>    <span class="kw">crate</span>::services::western_search::planet_return(input, planet, after, relocation)
-<a href=#410 id=410 data-nosnippet>410</a>}
-<a href=#411 id=411 data-nosnippet>411</a>
-<a href=#412 id=412 data-nosnippet>412</a><span class="doccomment">/// Sunrise, sunset, moonrise, moonset, meridian transits and twilight of one
-<a href=#413 id=413 data-nosnippet>413</a>/// local civil day.
-<a href=#414 id=414 data-nosnippet>414</a></span><span class="kw">pub fn </span>analyze_sun_moon(input: SunMoonInput) -&gt; <span class="prelude-ty">Result</span>&lt;SunMoonOutput, ServiceError&gt; {
-<a href=#415 id=415 data-nosnippet>415</a>    <span class="kw">crate</span>::services::sun_moon::analyze(input)
-<a href=#416 id=416 data-nosnippet>416</a>}
-<a href=#417 id=417 data-nosnippet>417</a>
-<a href=#418 id=418 data-nosnippet>418</a><span class="doccomment">/// The calendar date in `timezone` at `instant`.
-<a href=#419 id=419 data-nosnippet>419</a></span><span class="kw">pub fn </span>local_date_at(
-<a href=#420 id=420 data-nosnippet>420</a>    instant: DateTime&lt;Utc&gt;,
-<a href=#421 id=421 data-nosnippet>421</a>    timezone: <span class="kw-2">&amp;</span>str,
-<a href=#422 id=422 data-nosnippet>422</a>) -&gt; <span class="prelude-ty">Result</span>&lt;chrono::NaiveDate, ServiceError&gt; {
-<a href=#423 id=423 data-nosnippet>423</a>    <span class="kw">crate</span>::services::sun_moon::local_date_at(instant, timezone)
-<a href=#424 id=424 data-nosnippet>424</a>}
-<a href=#425 id=425 data-nosnippet>425</a>
-<a href=#426 id=426 data-nosnippet>426</a><span class="doccomment">/// Casts a hexagram and returns it with its derived hexagrams, texts and, on request, the
-<a href=#427 id=427 data-nosnippet>427</a>/// 梅花易數 and 六爻 readings.
-<a href=#428 id=428 data-nosnippet>428</a></span><span class="kw">pub fn </span>analyze_casting(input: CastingAnalysisInput) -&gt; <span class="prelude-ty">Result</span>&lt;CastingAnalysisOutput, ServiceError&gt; {
-<a href=#429 id=429 data-nosnippet>429</a>    <span class="kw">crate</span>::services::casting::analyze(input)
+<a href=#401 id=401 data-nosnippet>401</a><span class="doccomment">/// Looks up one hexagram by King Wen number, Chinese name or symbol.
+<a href=#402 id=402 data-nosnippet>402</a></span><span class="kw">pub fn </span>hexagram_reference(
+<a href=#403 id=403 data-nosnippet>403</a>    query: <span class="kw-2">&amp;</span>str,
+<a href=#404 id=404 data-nosnippet>404</a>    texts: TextSelection,
+<a href=#405 id=405 data-nosnippet>405</a>) -&gt; <span class="prelude-ty">Result</span>&lt;HexagramReference, ServiceError&gt; {
+<a href=#406 id=406 data-nosnippet>406</a>    <span class="kw">crate</span>::services::casting::reference(query, texts)
+<a href=#407 id=407 data-nosnippet>407</a>}
+<a href=#408 id=408 data-nosnippet>408</a>
+<a href=#409 id=409 data-nosnippet>409</a><span class="doccomment">/// KP horary chart of a number from 1 to 249. Never reads the clock.
+<a href=#410 id=410 data-nosnippet>410</a></span><span class="kw">pub fn </span>analyze_kp_horary(input: KpHoraryInput) -&gt; <span class="prelude-ty">Result</span>&lt;KpHoraryOutput, ServiceError&gt; {
+<a href=#411 id=411 data-nosnippet>411</a>    <span class="kw">crate</span>::services::kp_horary::analyze(input)
+<a href=#412 id=412 data-nosnippet>412</a>}
+<a href=#413 id=413 data-nosnippet>413</a>
+<a href=#414 id=414 data-nosnippet>414</a><span class="doccomment">/// Panchanga and muhurta windows of one day at a place. Never reads the clock.
+<a href=#415 id=415 data-nosnippet>415</a></span><span class="kw">pub fn </span>analyze_panchanga(input: PanchangaInput) -&gt; <span class="prelude-ty">Result</span>&lt;PanchangaOutput, ServiceError&gt; {
+<a href=#416 id=416 data-nosnippet>416</a>    <span class="kw">crate</span>::services::panchanga::analyze(input)
+<a href=#417 id=417 data-nosnippet>417</a>}
+<a href=#418 id=418 data-nosnippet>418</a>
+<a href=#419 id=419 data-nosnippet>419</a><span class="doccomment">/// Natal Moon (nakshatra 1..=27, rasi 1..=12) of a birth with a known time.
+<a href=#420 id=420 data-nosnippet>420</a></span><span class="kw">pub fn </span>natal_moon(birth: <span class="kw-2">&amp;</span>AnalysisInput, ayanamsa: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(u8, u8), ServiceError&gt; {
+<a href=#421 id=421 data-nosnippet>421</a>    <span class="kw">crate</span>::services::panchanga::natal_moon(birth, ayanamsa)
+<a href=#422 id=422 data-nosnippet>422</a>}
+<a href=#423 id=423 data-nosnippet>423</a>
+<a href=#424 id=424 data-nosnippet>424</a><span class="doccomment">/// The wall clock time in `timezone` at `instant`, with the offset in force.
+<a href=#425 id=425 data-nosnippet>425</a></span><span class="kw">pub fn </span>local_time_at(
+<a href=#426 id=426 data-nosnippet>426</a>    instant: DateTime&lt;Utc&gt;,
+<a href=#427 id=427 data-nosnippet>427</a>    timezone: <span class="kw-2">&amp;</span>str,
+<a href=#428 id=428 data-nosnippet>428</a>) -&gt; <span class="prelude-ty">Result</span>&lt;chrono::DateTime&lt;chrono::FixedOffset&gt;, ServiceError&gt; {
+<a href=#429 id=429 data-nosnippet>429</a>    <span class="kw">crate</span>::services::panchanga::local_time_at(instant, timezone)
 <a href=#430 id=430 data-nosnippet>430</a>}
 <a href=#431 id=431 data-nosnippet>431</a>
-<a href=#432 id=432 data-nosnippet>432</a><span class="doccomment">/// Looks up one hexagram by King Wen number, Chinese name or symbol.
-<a href=#433 id=433 data-nosnippet>433</a></span><span class="kw">pub fn </span>hexagram_reference(
-<a href=#434 id=434 data-nosnippet>434</a>    query: <span class="kw-2">&amp;</span>str,
-<a href=#435 id=435 data-nosnippet>435</a>    texts: TextSelection,
-<a href=#436 id=436 data-nosnippet>436</a>) -&gt; <span class="prelude-ty">Result</span>&lt;HexagramReference, ServiceError&gt; {
-<a href=#437 id=437 data-nosnippet>437</a>    <span class="kw">crate</span>::services::casting::reference(query, texts)
-<a href=#438 id=438 data-nosnippet>438</a>}
-<a href=#439 id=439 data-nosnippet>439</a>
-<a href=#440 id=440 data-nosnippet>440</a><span class="doccomment">/// Panchanga and muhurta windows of one day at a place. Never reads the clock.
-<a href=#441 id=441 data-nosnippet>441</a></span><span class="kw">pub fn </span>analyze_panchanga(input: PanchangaInput) -&gt; <span class="prelude-ty">Result</span>&lt;PanchangaOutput, ServiceError&gt; {
-<a href=#442 id=442 data-nosnippet>442</a>    <span class="kw">crate</span>::services::panchanga::analyze(input)
-<a href=#443 id=443 data-nosnippet>443</a>}
-<a href=#444 id=444 data-nosnippet>444</a>
-<a href=#445 id=445 data-nosnippet>445</a><span class="doccomment">/// Natal Moon (nakshatra 1..=27, rasi 1..=12) of a birth with a known time.
-<a href=#446 id=446 data-nosnippet>446</a></span><span class="kw">pub fn </span>natal_moon(birth: <span class="kw-2">&amp;</span>AnalysisInput, ayanamsa: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;(u8, u8), ServiceError&gt; {
-<a href=#447 id=447 data-nosnippet>447</a>    <span class="kw">crate</span>::services::panchanga::natal_moon(birth, ayanamsa)
-<a href=#448 id=448 data-nosnippet>448</a>}
-<a href=#449 id=449 data-nosnippet>449</a>
-<a href=#450 id=450 data-nosnippet>450</a><span class="doccomment">/// The wall clock time in `timezone` at `instant`, with the offset in force.
-<a href=#451 id=451 data-nosnippet>451</a></span><span class="kw">pub fn </span>local_time_at(
-<a href=#452 id=452 data-nosnippet>452</a>    instant: DateTime&lt;Utc&gt;,
-<a href=#453 id=453 data-nosnippet>453</a>    timezone: <span class="kw-2">&amp;</span>str,
-<a href=#454 id=454 data-nosnippet>454</a>) -&gt; <span class="prelude-ty">Result</span>&lt;chrono::DateTime&lt;chrono::FixedOffset&gt;, ServiceError&gt; {
-<a href=#455 id=455 data-nosnippet>455</a>    <span class="kw">crate</span>::services::panchanga::local_time_at(instant, timezone)
-<a href=#456 id=456 data-nosnippet>456</a>}
-<a href=#457 id=457 data-nosnippet>457</a>
-<a href=#458 id=458 data-nosnippet>458</a><span class="doccomment">/// The daily almanac (黃曆) of a range of dates.
-<a href=#459 id=459 data-nosnippet>459</a></span><span class="kw">pub fn </span>analyze_almanac(input: AlmanacInput) -&gt; <span class="prelude-ty">Result</span>&lt;AlmanacOutput, ServiceError&gt; {
-<a href=#460 id=460 data-nosnippet>460</a>    <span class="kw">crate</span>::services::almanac::analyze(input)
-<a href=#461 id=461 data-nosnippet>461</a>}
-<a href=#462 id=462 data-nosnippet>462</a>
-<a href=#463 id=463 data-nosnippet>463</a><span class="doccomment">/// The dates of a range that meet the criteria (擇日).
-<a href=#464 id=464 data-nosnippet>464</a></span><span class="kw">pub fn </span>select_dates(input: DateSelectionInput) -&gt; <span class="prelude-ty">Result</span>&lt;DateSelectionOutput, ServiceError&gt; {
-<a href=#465 id=465 data-nosnippet>465</a>    <span class="kw">crate</span>::services::almanac::select(input)
-<a href=#466 id=466 data-nosnippet>466</a>}
-<a href=#467 id=467 data-nosnippet>467</a>
-<a href=#468 id=468 data-nosnippet>468</a><span class="doccomment">/// Da Liu Ren board of the moment in `input`.
-<a href=#469 id=469 data-nosnippet>469</a></span><span class="kw">pub fn </span>analyze_liuren(input: LiurenAnalysisInput) -&gt; <span class="prelude-ty">Result</span>&lt;LiurenAnalysisOutput, ServiceError&gt; {
-<a href=#470 id=470 data-nosnippet>470</a>    <span class="kw">crate</span>::services::liuren::analyze_liuren(input)
-<a href=#471 id=471 data-nosnippet>471</a>}
+<a href=#432 id=432 data-nosnippet>432</a><span class="doccomment">/// The daily almanac (黃曆) of a range of dates.
+<a href=#433 id=433 data-nosnippet>433</a></span><span class="kw">pub fn </span>analyze_almanac(input: AlmanacInput) -&gt; <span class="prelude-ty">Result</span>&lt;AlmanacOutput, ServiceError&gt; {
+<a href=#434 id=434 data-nosnippet>434</a>    <span class="kw">crate</span>::services::almanac::analyze(input)
+<a href=#435 id=435 data-nosnippet>435</a>}
+<a href=#436 id=436 data-nosnippet>436</a>
+<a href=#437 id=437 data-nosnippet>437</a><span class="doccomment">/// The dates of a range that meet the criteria (擇日).
+<a href=#438 id=438 data-nosnippet>438</a></span><span class="kw">pub fn </span>select_dates(input: DateSelectionInput) -&gt; <span class="prelude-ty">Result</span>&lt;DateSelectionOutput, ServiceError&gt; {
+<a href=#439 id=439 data-nosnippet>439</a>    <span class="kw">crate</span>::services::almanac::select(input)
+<a href=#440 id=440 data-nosnippet>440</a>}
+<a href=#441 id=441 data-nosnippet>441</a>
+<a href=#442 id=442 data-nosnippet>442</a><span class="doccomment">/// Da Liu Ren board of the moment in `input`.
+<a href=#443 id=443 data-nosnippet>443</a></span><span class="kw">pub fn </span>analyze_liuren(input: LiurenAnalysisInput) -&gt; <span class="prelude-ty">Result</span>&lt;LiurenAnalysisOutput, ServiceError&gt; {
+<a href=#444 id=444 data-nosnippet>444</a>    <span class="kw">crate</span>::services::liuren::analyze_liuren(input)
+<a href=#445 id=445 data-nosnippet>445</a>}
+<a href=#446 id=446 data-nosnippet>446</a>
+<a href=#447 id=447 data-nosnippet>447</a><span class="doccomment">/// Birth instants that give a set of Four Pillars.
+<a href=#448 id=448 data-nosnippet>448</a></span><span class="kw">pub fn </span>search_saju(input: SajuSearchInput) -&gt; <span class="prelude-ty">Result</span>&lt;SajuSearchOutput, ServiceError&gt; {
+<a href=#449 id=449 data-nosnippet>449</a>    <span class="kw">crate</span>::services::search::search_saju(input)
+<a href=#450 id=450 data-nosnippet>450</a>}
+<a href=#451 id=451 data-nosnippet>451</a>
+<a href=#452 id=452 data-nosnippet>452</a><span class="doccomment">/// Birth dates and hours that give a Zi Wei Dou Shu chart with the wanted features.
+<a href=#453 id=453 data-nosnippet>453</a></span><span class="kw">pub fn </span>search_zwds(input: ZwdsSearchInput) -&gt; <span class="prelude-ty">Result</span>&lt;ZwdsSearchOutput, ServiceError&gt; {
+<a href=#454 id=454 data-nosnippet>454</a>    <span class="kw">crate</span>::services::search::search_zwds(input)
+<a href=#455 id=455 data-nosnippet>455</a>}
+<a href=#456 id=456 data-nosnippet>456</a>
+<a href=#457 id=457 data-nosnippet>457</a><span class="doccomment">/// Places matching a name.
+<a href=#458 id=458 data-nosnippet>458</a></span><span class="kw">pub fn </span>search_cities(input: CitySearchInput) -&gt; <span class="prelude-ty">Result</span>&lt;CitySearchOutput, ServiceError&gt; {
+<a href=#459 id=459 data-nosnippet>459</a>    <span class="kw">crate</span>::services::search::search_cities(input)
+<a href=#460 id=460 data-nosnippet>460</a>}
+<a href=#461 id=461 data-nosnippet>461</a>
+<a href=#462 id=462 data-nosnippet>462</a><span class="doccomment">/// Solar to lunar or lunar to solar conversion (Korean or Chinese rules).
+<a href=#463 id=463 data-nosnippet>463</a></span><span class="kw">pub fn </span>convert_calendar(input: CalendarInput) -&gt; <span class="prelude-ty">Result</span>&lt;CalendarOutput, ServiceError&gt; {
+<a href=#464 id=464 data-nosnippet>464</a>    <span class="kw">crate</span>::services::search::convert_calendar(input)
+<a href=#465 id=465 data-nosnippet>465</a>}
 </code></pre></div></section></main></body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["calendar","city","definitions","limit","props","result_schema","saju","year","zwds"]};

@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["ChannelType"],"fn":["channel_info","channel_name","channel_type","gate_center","gate_info","gate_name"],"struct":["ChannelInfo","GateInfo"]};

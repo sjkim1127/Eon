@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DIVISION_COUNT","MAX_LATITUDE"],"fn":["division","divisions"],"struct":["KpDivision","KpHoraryChart"]};

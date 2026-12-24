@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ElementPhase","StarPhase"],"struct":["PalaceStrength","QimenStrength","StemStage"]};

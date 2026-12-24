@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["SbcMotion","VedhaDirection"],"fn":["grid","vedha_cells"],"struct":["SarvatobhadraChakra","SbcCell","SbcNatalStar","SbcTransit"]};

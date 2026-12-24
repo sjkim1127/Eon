@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["execute","render_text","run"],"struct":["KpHoraryCommand"]};

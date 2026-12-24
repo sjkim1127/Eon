@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["PillarQueryError"],"fn":["parse_ganzi"],"struct":["PillarCandidate","PillarQuery"]};

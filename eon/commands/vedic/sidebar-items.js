@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["category_counts","date","execute","run","sign","write_dashas","write_sign_dasha"],"struct":["VedicCommand"]};
+window.SIDEBAR_ITEMS = {"fn":["category_counts","date","execute","or_none","run","sensitive_lines","sign","write_dashas","write_sign_dasha"],"struct":["VedicCommand"]};

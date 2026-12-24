@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["AccidentalCondition","EssentialDignityKind","Orientation","Sect","SpeedClass"],"fn":["calculate_accidental_dignities","calculate_receptions"],"struct":["AccidentalDignity","AccidentalTestimony","DignityReception"]};

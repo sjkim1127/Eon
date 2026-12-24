@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["kota","sarvatobhadra"],"struct":["Nakshatra28"]};
