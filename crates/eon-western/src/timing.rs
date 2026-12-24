@@ -2,16 +2,18 @@
 //! returns, solar arc directions and annual profections.
 
 use crate::techniques::{natal_points, Point};
+use crate::zodiac::{calculate_western_in, position_in, zodiac_offset, ChartFrame, Zodiac};
 use crate::{
-    aspect_dynamics, calculate_western, is_angle_between, AspectType, WesternAspectData,
-    WesternError, WesternResult,
+    aspect_dynamics, is_angle_between, AspectType, WesternAspectData, WesternError, WesternResult,
 };
-use chrono::{DateTime, Duration, Utc};
-use eon_astro::AstroEngine;
+use chrono::{DateTime, Duration, TimeDelta, Utc};
+use eon_astro::{find_longitude_crossings, scan_profile, AstroEngine, AstroError};
 use serde::{Deserialize, Serialize};
 
 /// Days per tropical year, used for the "one year of life = one step" scalings.
 const YEAR_DAYS: f64 = 365.2425;
+/// Days per sidereal year, the interval of precession-corrected solar returns.
+const SIDEREAL_YEAR_DAYS: f64 = 365.256_36;
 /// Mean daily motion of the Moon (degrees per day), used only to seed the lunar return search.
 const MOON_MEAN_MOTION: f64 = 13.176_358;
 
@@ -116,9 +118,30 @@ pub fn calculate_transits(
     target_time: DateTime<Utc>,
     house_sys: char,
 ) -> Result<TransitResult, WesternError> {
-    let natal = calculate_western(birth_time, lat, lon, house_sys)?;
+    calculate_transits_in(
+        birth_time,
+        lat,
+        lon,
+        target_time,
+        ChartFrame::tropical(house_sys),
+    )
+}
+
+/// [`calculate_transits`] in a house system and zodiac.
+pub fn calculate_transits_in(
+    birth_time: DateTime<Utc>,
+    lat: f64,
+    lon: f64,
+    target_time: DateTime<Utc>,
+    frame: ChartFrame,
+) -> Result<TransitResult, WesternError> {
+    let natal = calculate_western_in(birth_time, lat, lon, frame)?;
     // Houses of the transit chart are not used; only its planet positions matter.
-    let sky = calculate_western(target_time, lat, lon, 'W')?;
+    let sky_frame = ChartFrame {
+        house_system: 'W',
+        ..frame
+    };
+    let sky = calculate_western_in(target_time, lat, lon, sky_frame)?;
 
     let planets: Vec<TransitPlanetData> = sky
         .planets
@@ -156,18 +179,39 @@ pub fn calculate_transits(
 pub enum ReturnKind {
     Solar,
     Lunar,
+    Mercury,
+    Venus,
+    Mars,
+    Jupiter,
+    Saturn,
+    Chiron,
+}
+
+/// One pass of a planet over its natal longitude.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ReturnPass {
+    pub time: DateTime<Utc>,
+    pub retrograde: bool,
+    /// Degrees per day.
+    pub speed: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ReturnResult {
     pub kind: ReturnKind,
-    /// The instant the Sun (or Moon) is back on its natal longitude
+    /// The instant the body is back on its natal longitude
     pub exact_time: DateTime<Utc>,
     pub natal_chart: WesternResult,
     /// Chart of the return moment, cast for the requested location
     pub return_chart: WesternResult,
     /// Return-chart planets to natal planets/angles, tightest orb first
     pub aspects_to_natal: Vec<WesternAspectData>,
+    /// 1-based index of `exact_time` in `passes` (planetary returns).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pass: Option<u8>,
+    /// Every pass of the returning series (planetary returns).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub passes: Vec<ReturnPass>,
 }
 
 /// Solar return of the calendar `year` (the Sun back on its natal longitude near the birthday).
@@ -181,15 +225,41 @@ pub fn calculate_solar_return(
     return_lon: f64,
     house_sys: char,
 ) -> Result<ReturnResult, WesternError> {
+    calculate_solar_return_in(
+        birth_time,
+        birth_lat,
+        birth_lon,
+        year,
+        return_lat,
+        return_lon,
+        ChartFrame::tropical(house_sys),
+    )
+}
+
+/// [`calculate_solar_return`] in a house system and zodiac.
+pub fn calculate_solar_return_in(
+    birth_time: DateTime<Utc>,
+    birth_lat: f64,
+    birth_lon: f64,
+    year: i32,
+    return_lat: f64,
+    return_lon: f64,
+    frame: ChartFrame,
+) -> Result<ReturnResult, WesternError> {
     use chrono::Datelike;
-    let years = year - birth_time.year();
-    if years <= 0 {
+    if year <= birth_time.year() {
         return Err(WesternError::InvalidInput(
             "a solar return needs a year after the birth year".to_string(),
         ));
     }
+    if year > 9999 {
+        return Err(WesternError::InvalidInput(
+            "a solar return year must be 9999 or earlier".to_string(),
+        ));
+    }
+    let years = year - birth_time.year();
 
-    let natal = calculate_western(birth_time, birth_lat, birth_lon, house_sys)?;
+    let natal = calculate_western_in(birth_time, birth_lat, birth_lon, frame)?;
     let natal_sun = natal
         .planets
         .iter()
@@ -197,9 +267,21 @@ pub fn calculate_solar_return(
         .map(|p| p.longitude)
         .unwrap_or(0.0);
 
-    let engine = AstroEngine::new();
-    let start = birth_time + Duration::seconds((f64::from(years) * YEAR_DAYS * 86_400.0) as i64);
-    let exact_time = engine.find_time_for_planet_longitude(start, natal_sun, 0)?;
+    let after_years = |year_days: f64| {
+        birth_time + Duration::seconds((f64::from(years) * year_days * 86_400.0) as i64)
+    };
+    let exact_time = match frame.zodiac {
+        Zodiac::Tropical => AstroEngine::new().find_time_for_planet_longitude(
+            after_years(YEAR_DAYS),
+            natal_sun,
+            0,
+        )?,
+        zodiac @ Zodiac::Sidereal(_) => {
+            let seed = after_years(SIDEREAL_YEAR_DAYS);
+            let margin = TimeDelta::days(10);
+            first_crossing(0, zodiac, natal_sun, seed - margin, seed + margin)?
+        }
+    };
 
     finish_return(
         ReturnKind::Solar,
@@ -207,7 +289,7 @@ pub fn calculate_solar_return(
         exact_time,
         return_lat,
         return_lon,
-        house_sys,
+        frame,
     )
 }
 
@@ -221,13 +303,46 @@ pub fn calculate_lunar_return(
     return_lon: f64,
     house_sys: char,
 ) -> Result<ReturnResult, WesternError> {
-    let natal = calculate_western(birth_time, birth_lat, birth_lon, house_sys)?;
+    calculate_lunar_return_in(
+        birth_time,
+        birth_lat,
+        birth_lon,
+        after,
+        return_lat,
+        return_lon,
+        ChartFrame::tropical(house_sys),
+    )
+}
+
+/// [`calculate_lunar_return`] in a house system and zodiac.
+pub fn calculate_lunar_return_in(
+    birth_time: DateTime<Utc>,
+    birth_lat: f64,
+    birth_lon: f64,
+    after: DateTime<Utc>,
+    return_lat: f64,
+    return_lon: f64,
+    frame: ChartFrame,
+) -> Result<ReturnResult, WesternError> {
+    let natal = calculate_western_in(birth_time, birth_lat, birth_lon, frame)?;
     let natal_moon = natal
         .planets
         .iter()
         .find(|p| p.name == "Moon")
         .map(|p| p.longitude)
         .unwrap_or(0.0);
+
+    if let zodiac @ Zodiac::Sidereal(_) = frame.zodiac {
+        let exact_time = first_crossing(1, zodiac, natal_moon, after, after + TimeDelta::days(31))?;
+        return finish_return(
+            ReturnKind::Lunar,
+            natal,
+            exact_time,
+            return_lat,
+            return_lon,
+            frame,
+        );
+    }
 
     let engine = AstroEngine::new();
     let (current, _) = engine.get_planet_full(after, 1, 256)?;
@@ -247,19 +362,44 @@ pub fn calculate_lunar_return(
         exact_time,
         return_lat,
         return_lon,
-        house_sys,
+        frame,
     )
 }
 
-fn finish_return(
+/// First instant in `[start, end)` at which the Sun or Moon is on `longitude`.
+fn first_crossing(
+    planet_id: i32,
+    zodiac: Zodiac,
+    longitude: f64,
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+) -> Result<DateTime<Utc>, AstroError> {
+    let step = scan_profile(planet_id).map_or(TimeDelta::days(1), |p| p.step);
+    find_longitude_crossings(
+        &mut |t| position_in(t, planet_id, zodiac),
+        &[longitude],
+        start,
+        end,
+        step,
+    )?
+    .first()
+    .map(|c| c.time)
+    .ok_or_else(|| {
+        AstroError::NoConvergence(format!(
+            "no return to {longitude}° between {start} and {end}"
+        ))
+    })
+}
+
+pub(crate) fn finish_return(
     kind: ReturnKind,
     natal: WesternResult,
     exact_time: DateTime<Utc>,
     lat: f64,
     lon: f64,
-    house_sys: char,
+    frame: ChartFrame,
 ) -> Result<ReturnResult, WesternError> {
-    let return_chart = calculate_western(exact_time, lat, lon, house_sys)?;
+    let return_chart = calculate_western_in(exact_time, lat, lon, frame)?;
 
     let moving: Vec<(String, f64, f64)> = return_chart
         .planets
@@ -285,6 +425,8 @@ fn finish_return(
         natal_chart: natal,
         return_chart,
         aspects_to_natal: aspects,
+        pass: None,
+        passes: Vec::new(),
     })
 }
 
@@ -317,7 +459,24 @@ pub fn calculate_solar_arc(
     target_time: DateTime<Utc>,
     house_sys: char,
 ) -> Result<SolarArcResult, WesternError> {
-    let natal = calculate_western(birth_time, lat, lon, house_sys)?;
+    calculate_solar_arc_in(
+        birth_time,
+        lat,
+        lon,
+        target_time,
+        ChartFrame::tropical(house_sys),
+    )
+}
+
+/// [`calculate_solar_arc`] in a house system and zodiac.
+pub fn calculate_solar_arc_in(
+    birth_time: DateTime<Utc>,
+    lat: f64,
+    lon: f64,
+    target_time: DateTime<Utc>,
+    frame: ChartFrame,
+) -> Result<SolarArcResult, WesternError> {
+    let natal = calculate_western_in(birth_time, lat, lon, frame)?;
     let natal_sun = natal
         .planets
         .iter()
@@ -329,6 +488,7 @@ pub fn calculate_solar_arc(
     let progressed_time = birth_time + Duration::seconds((age_years * 86_400.0) as i64);
     let engine = AstroEngine::new();
     let (progressed_sun, _) = engine.get_planet_full(progressed_time, 0, 4 | 256)?;
+    let progressed_sun = progressed_sun - zodiac_offset(progressed_time, frame.zodiac)?;
     let arc_degrees = (progressed_sun - natal_sun).rem_euclid(360.0);
 
     let points = natal_points(&natal.planets, natal.ascendant, natal.midheaven);
@@ -396,12 +556,29 @@ pub fn calculate_profection(
     target_time: DateTime<Utc>,
     house_sys: char,
 ) -> Result<ProfectionResult, WesternError> {
+    calculate_profection_in(
+        birth_time,
+        lat,
+        lon,
+        target_time,
+        ChartFrame::tropical(house_sys),
+    )
+}
+
+/// [`calculate_profection`] in a house system and zodiac.
+pub fn calculate_profection_in(
+    birth_time: DateTime<Utc>,
+    lat: f64,
+    lon: f64,
+    target_time: DateTime<Utc>,
+    frame: ChartFrame,
+) -> Result<ProfectionResult, WesternError> {
     if target_time < birth_time {
         return Err(WesternError::InvalidInput(
             "profection target time is before the birth time".to_string(),
         ));
     }
-    let natal = calculate_western(birth_time, lat, lon, house_sys)?;
+    let natal = calculate_western_in(birth_time, lat, lon, frame)?;
 
     let age =
         ((target_time - birth_time).num_seconds() as f64 / 86_400.0 / YEAR_DAYS).floor() as u32;

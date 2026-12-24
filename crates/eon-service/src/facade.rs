@@ -51,6 +51,12 @@ pub fn analyze_qimen_question(
     input: QimenAnalysisInput,
     question: eon_qimen::analysis::question::QimenQuestion,
 ) -> Result<QimenQuestionOutput, ServiceError> {
+    // The 用神 rules are hour-plate rules.
+    if input.scope != PlateScope::Hour {
+        return Err(ServiceError::InvalidInput(
+            "a QiMen question is read on the hour plate only".to_string(),
+        ));
+    }
     let is_male = input.is_male;
     let output = crate::services::qimen::analyze_qimen(input)?;
     let reading = eon_qimen::analysis::question::read_question(
@@ -115,11 +121,16 @@ pub fn analyze_all_synthesized_at(
     evaluation_time: DateTime<Utc>,
 ) -> Result<SynthesizedOmniAnalysis, ServiceError> {
     let saju_in = SajuAnalysisInput::new(input.clone(), is_male, false, Some(input.unknown_time));
-    let vedic_in = VedicAnalysisInput::new(
+    let mut vedic_in = VedicAnalysisInput::new(
         input.clone(),
         Some(input.unknown_time),
         Some(evaluation_time),
     );
+    vedic_in.gender = Some(if is_male {
+        eon_core::Gender::Male
+    } else {
+        eon_core::Gender::Female
+    });
     let western_in = WesternAnalysisInput::new(input.clone(), "Placidus".to_string());
     let zwds_in = ZwdsAnalysisInput::new(input.clone(), is_male, None);
     let hd_in = HumanDesignAnalysisInput::new(input.clone());
@@ -198,7 +209,12 @@ pub fn analyze_all_synthesized_at(
 pub fn analyze_iching(input: SajuAnalysisInput) -> Result<IChingAnalysisOutput, ServiceError> {
     let saju_res = analyze_saju(input.clone())?;
     let pillars = &saju_res.report.pillars;
-    let birth_year = input.base.year;
+    // The HeLuo era counts Gregorian years; a Julian year is converted first.
+    let birth_year = if input.base.is_julian {
+        chrono::Datelike::year(&crate::birth::civil_date(&input.base)?)
+    } else {
+        input.base.year
+    };
     let hour_pillar = pillars
         .hour
         .ok_or_else(|| ServiceError::BirthTimeRequired("I Ching HeLuo".to_string()))?;
@@ -214,6 +230,7 @@ pub fn analyze_iching(input: SajuAnalysisInput) -> Result<IChingAnalysisOutput, 
 
     Ok(IChingAnalysisOutput {
         meta: saju_res.meta,
+        hexagram_names: HeLuoHexagramNames::of(&res),
         result: res,
     })
 }
@@ -358,4 +375,97 @@ pub fn analyze_western_profection(
     target_time: chrono::DateTime<chrono::Utc>,
 ) -> Result<WesternProfectionOutput, ServiceError> {
     crate::services::western::analyze_profection(input, target_time)
+}
+
+/// Exact transit hits in `[from, to)` with retrograde pass numbers.
+pub fn analyze_western_transit_search(
+    input: WesternAnalysisInput,
+    from: chrono::DateTime<chrono::Utc>,
+    to: chrono::DateTime<chrono::Utc>,
+    filter: WesternSearchFilter,
+) -> Result<WesternTransitSearchOutput, ServiceError> {
+    crate::services::western_search::transit_search(input, from, to, filter)
+}
+
+/// Solar and lunar eclipses in `[from, to)` with contacts to the natal points.
+pub fn analyze_western_eclipses(
+    input: WesternAnalysisInput,
+    from: chrono::DateTime<chrono::Utc>,
+    to: chrono::DateTime<chrono::Utc>,
+    orb: Option<f64>,
+    points: Vec<String>,
+) -> Result<WesternEclipseOutput, ServiceError> {
+    crate::services::western_search::eclipses(input, from, to, orb, points)
+}
+
+/// First return of Mercury, Venus, Mars, Jupiter, Saturn or Chiron at or after
+/// `after` (default: the birth); `relocation` is an optional (lat, lon).
+pub fn analyze_western_planet_return(
+    input: WesternAnalysisInput,
+    planet: &str,
+    after: Option<chrono::DateTime<chrono::Utc>>,
+    relocation: Option<(f64, f64)>,
+) -> Result<WesternReturnOutput, ServiceError> {
+    crate::services::western_search::planet_return(input, planet, after, relocation)
+}
+
+/// Sunrise, sunset, moonrise, moonset, meridian transits and twilight of one
+/// local civil day.
+pub fn analyze_sun_moon(input: SunMoonInput) -> Result<SunMoonOutput, ServiceError> {
+    crate::services::sun_moon::analyze(input)
+}
+
+/// The calendar date in `timezone` at `instant`.
+pub fn local_date_at(
+    instant: DateTime<Utc>,
+    timezone: &str,
+) -> Result<chrono::NaiveDate, ServiceError> {
+    crate::services::sun_moon::local_date_at(instant, timezone)
+}
+
+/// Casts a hexagram and returns it with its derived hexagrams, texts and, on request, the
+/// 梅花易數 and 六爻 readings.
+pub fn analyze_casting(input: CastingAnalysisInput) -> Result<CastingAnalysisOutput, ServiceError> {
+    crate::services::casting::analyze(input)
+}
+
+/// Looks up one hexagram by King Wen number, Chinese name or symbol.
+pub fn hexagram_reference(
+    query: &str,
+    texts: TextSelection,
+) -> Result<HexagramReference, ServiceError> {
+    crate::services::casting::reference(query, texts)
+}
+
+/// Panchanga and muhurta windows of one day at a place. Never reads the clock.
+pub fn analyze_panchanga(input: PanchangaInput) -> Result<PanchangaOutput, ServiceError> {
+    crate::services::panchanga::analyze(input)
+}
+
+/// Natal Moon (nakshatra 1..=27, rasi 1..=12) of a birth with a known time.
+pub fn natal_moon(birth: &AnalysisInput, ayanamsa: Option<&str>) -> Result<(u8, u8), ServiceError> {
+    crate::services::panchanga::natal_moon(birth, ayanamsa)
+}
+
+/// The wall clock time in `timezone` at `instant`, with the offset in force.
+pub fn local_time_at(
+    instant: DateTime<Utc>,
+    timezone: &str,
+) -> Result<chrono::DateTime<chrono::FixedOffset>, ServiceError> {
+    crate::services::panchanga::local_time_at(instant, timezone)
+}
+
+/// The daily almanac (黃曆) of a range of dates.
+pub fn analyze_almanac(input: AlmanacInput) -> Result<AlmanacOutput, ServiceError> {
+    crate::services::almanac::analyze(input)
+}
+
+/// The dates of a range that meet the criteria (擇日).
+pub fn select_dates(input: DateSelectionInput) -> Result<DateSelectionOutput, ServiceError> {
+    crate::services::almanac::select(input)
+}
+
+/// Da Liu Ren board of the moment in `input`.
+pub fn analyze_liuren(input: LiurenAnalysisInput) -> Result<LiurenAnalysisOutput, ServiceError> {
+    crate::services::liuren::analyze_liuren(input)
 }

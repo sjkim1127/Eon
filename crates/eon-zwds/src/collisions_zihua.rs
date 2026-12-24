@@ -1,6 +1,7 @@
 //! Palace Self-Transformation (ZiHua), Triple SiHua Collision, and Borrowed Stars analysis engine
 
-use crate::transformations::get_sihua_stars;
+use crate::chart::ZwdsSchool;
+use crate::transformations::get_sihua_stars_for;
 use crate::types::{
     BorrowedStarsInfo, DaXian, LiuNian, PalaceData, SiHuaType, TripleSihuaCollision, ZiHuaInfo,
     ZwdsStar,
@@ -9,11 +10,16 @@ use eon_saju::core::stem::HeavenlyStem;
 
 /// Detects Self-Transformation (ZiHua) triggered on resident stars by palace stems
 pub fn detect_zi_hua(palaces: &[PalaceData; 12]) -> Vec<ZiHuaInfo> {
+    detect_zi_hua_with(palaces, ZwdsSchool::Standard)
+}
+
+/// [`detect_zi_hua`] with the 四化 table of `school`.
+pub fn detect_zi_hua_with(palaces: &[PalaceData; 12], school: ZwdsSchool) -> Vec<ZiHuaInfo> {
     let mut results = Vec::new();
 
     for p in palaces {
         if let Ok(stem) = parse_stem(&p.heavenly_stem) {
-            let sihua_stars = get_sihua_stars(stem);
+            let sihua_stars = get_sihua_stars_for(stem, school);
             let sihua_types = [
                 SiHuaType::HuaLu,
                 SiHuaType::HuaQuan,
@@ -83,6 +89,16 @@ pub fn detect_triple_sihua_collisions(
     daxian_list: &[DaXian],
     current_liunian: Option<&LiuNian>,
 ) -> Vec<TripleSihuaCollision> {
+    detect_triple_sihua_collisions_with(palaces, daxian_list, current_liunian, ZwdsSchool::Standard)
+}
+
+/// [`detect_triple_sihua_collisions`] with the 四化 table of `school` for the 大限 stem.
+pub fn detect_triple_sihua_collisions_with(
+    palaces: &[PalaceData; 12],
+    daxian_list: &[DaXian],
+    current_liunian: Option<&LiuNian>,
+    school: ZwdsSchool,
+) -> Vec<TripleSihuaCollision> {
     let mut collisions = Vec::new();
 
     if daxian_list.is_empty() {
@@ -117,7 +133,7 @@ pub fn detect_triple_sihua_collisions(
 
         // 2. Check decadal Si Hua
         if let Some(d_stem) = daxian_stem {
-            let d_sihua = get_sihua_stars(d_stem);
+            let d_sihua = get_sihua_stars_for(d_stem, school);
             if p.stars.iter().any(|st| st.star == d_sihua[3]) {
                 huaji_count += 1;
                 stars_involved.push(d_sihua[3]);

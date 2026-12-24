@@ -8,7 +8,7 @@ use crate::types::LunarBirthInfo;
 use chrono::NaiveDate;
 
 // Reuse eon-data calendar module
-use eon_data::LunarCalendar;
+use eon_data::{LunarCalendar, LunarStandard};
 
 /// ZWDS coordinate system branch index (Yin=0)
 ///   (子=0)
@@ -35,11 +35,23 @@ pub fn solar_to_lunar_birth(
     day: u32,
     hour: u32,
 ) -> Result<LunarBirthInfo, ZwdsError> {
+    solar_to_lunar_birth_with(year, month, day, hour, LunarStandard::Korean)
+}
+
+/// [`solar_to_lunar_birth`] in the lunar calendar of `standard`.
+pub fn solar_to_lunar_birth_with(
+    year: i32,
+    month: u32,
+    day: u32,
+    hour: u32,
+    standard: LunarStandard,
+) -> Result<LunarBirthInfo, ZwdsError> {
     let date = NaiveDate::from_ymd_opt(year, month, day)
         .ok_or_else(|| ZwdsError::InvalidBirthDate(format!("{}-{}-{}", year, month, day)))?;
 
     let (lunar_year, lunar_month, lunar_day, is_leap) =
-        LunarCalendar::from_solar(date).map_err(|e| ZwdsError::LunarConversion(e.to_string()))?;
+        LunarCalendar::from_solar_with(date, standard)
+            .map_err(|e| ZwdsError::LunarConversion(e.to_string()))?;
 
     //  : 60
     // (甲子): 4,  (year - 4) % 10

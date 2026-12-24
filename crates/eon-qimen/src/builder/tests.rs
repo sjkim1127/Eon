@@ -67,11 +67,18 @@ fn pan_preserves_nine_palaces_and_eight_plate_permutations() {
             (1..=9).collect::<Vec<_>>()
         );
 
-        assert_eq!(pan.palaces.iter().filter(|p| p.star.is_some()).count(), 9);
+        assert_eq!(pan.palaces.iter().filter(|p| p.star.is_some()).count(), 8);
+        assert_eq!(
+            pan.palaces
+                .iter()
+                .filter(|p| p.lodged_star == Some(Star::Qin))
+                .count(),
+            1
+        );
         assert_eq!(pan.palaces.iter().filter(|p| p.door.is_some()).count(), 8);
         assert_eq!(pan.palaces.iter().filter(|p| p.deity.is_some()).count(), 8);
-        assert!(pan.palaces[4].star.is_some());
-        assert!(pan.palaces[4].heaven_stem.is_some());
+        assert!(pan.palaces[4].star.is_none());
+        assert!(pan.palaces[4].heaven_stem.is_none());
     }
 }
 
@@ -212,9 +219,9 @@ fn earth_plate_lays_wu_ji_geng_xin_ren_gui_ding_bing_yi_in_palace_order() {
 type Row = (
     u8,
     HeavenlyStem,
-    HeavenlyStem,
+    Option<HeavenlyStem>,
     Option<Door>,
-    Star,
+    Option<Star>,
     Option<Deity>,
 );
 
@@ -222,9 +229,17 @@ fn assert_pan(pan: &crate::core::QimenPan, rows: &[Row; 9]) {
     for &(num, earth, heaven, door, star, deity) in rows {
         let p = &pan.palaces[(num - 1) as usize];
         assert_eq!(p.earth_stem, Some(earth), "earth stem of palace {num}");
-        assert_eq!(p.heaven_stem, Some(heaven), "heaven stem of palace {num}");
+        assert_eq!(p.heaven_stem, heaven, "heaven stem of palace {num}");
         assert_eq!(p.door, door, "door of palace {num}");
-        assert_eq!(p.star, Some(star), "star of palace {num}");
+        assert_eq!(p.star, star, "star of palace {num}");
+        // 天禽 and the centre stem ride with 天芮.
+        let rides = star == Some(Star::Rui);
+        assert_eq!(p.lodged_star, rides.then_some(Star::Qin), "palace {num}");
+        assert_eq!(
+            p.lodged_heaven_stem,
+            rides.then(|| pan.palaces[4].earth_stem).flatten(),
+            "palace {num}"
+        );
         assert_eq!(p.deity, deity, "deity of palace {num}");
     }
 }
@@ -252,43 +267,71 @@ fn yang_ju_1_jia_zi_hour_is_the_home_pan() {
     assert_pan(
         &pan,
         &[
-            (1, Wu, Wu, Some(Door::Xiu), Star::Peng, Some(Deity::ZhiFu)),
-            (2, Ji, Ji, Some(Door::Si), Star::Rui, Some(Deity::XuanWu)),
+            (
+                1,
+                Wu,
+                Some(Wu),
+                Some(Door::Xiu),
+                Some(Star::Peng),
+                Some(Deity::ZhiFu),
+            ),
+            (
+                2,
+                Ji,
+                Some(Ji),
+                Some(Door::Si),
+                Some(Star::Rui),
+                Some(Deity::XuanWu),
+            ),
             (
                 3,
                 Geng,
-                Geng,
+                Some(Geng),
                 Some(Door::Shang),
-                Star::Chong,
+                Some(Star::Chong),
                 Some(Deity::TaiYin),
             ),
-            (4, Xin, Xin, Some(Door::Du), Star::Fu, Some(Deity::LiuHe)),
-            (5, Ren, Ren, None, Star::Qin, None),
+            (
+                4,
+                Xin,
+                Some(Xin),
+                Some(Door::Du),
+                Some(Star::Fu),
+                Some(Deity::LiuHe),
+            ),
+            (5, Ren, None, None, None, None),
             (
                 6,
                 Gui,
-                Gui,
+                Some(Gui),
                 Some(Door::Kai),
-                Star::Xin,
+                Some(Star::Xin),
                 Some(Deity::JiuTian),
             ),
             (
                 7,
                 Ding,
-                Ding,
+                Some(Ding),
                 Some(Door::Jing2),
-                Star::Zhu,
+                Some(Star::Zhu),
                 Some(Deity::JiuDi),
             ),
             (
                 8,
                 Bing,
-                Bing,
+                Some(Bing),
                 Some(Door::Sheng),
-                Star::Ren,
+                Some(Star::Ren),
                 Some(Deity::TengShe),
             ),
-            (9, Yi, Yi, Some(Door::Jing), Star::Ying, Some(Deity::BaiHu)),
+            (
+                9,
+                Yi,
+                Some(Yi),
+                Some(Door::Jing),
+                Some(Star::Ying),
+                Some(Deity::BaiHu),
+            ),
         ],
     );
 }
@@ -308,38 +351,66 @@ fn yin_ju_9_bing_yin_hour_rotates_stars_doors_and_deities() {
             (
                 1,
                 Yi,
-                Xin,
+                Some(Xin),
                 Some(Door::Jing2),
-                Star::Xin,
+                Some(Star::Xin),
                 Some(Deity::XuanWu),
             ),
-            (2, Bing, Wu, Some(Door::Du), Star::Ying, Some(Deity::ZhiFu)),
-            (3, Ding, Ji, Some(Door::Xiu), Star::Ren, Some(Deity::LiuHe)),
+            (
+                2,
+                Bing,
+                Some(Wu),
+                Some(Door::Du),
+                Some(Star::Ying),
+                Some(Deity::ZhiFu),
+            ),
+            (
+                3,
+                Ding,
+                Some(Ji),
+                Some(Door::Xiu),
+                Some(Star::Ren),
+                Some(Deity::LiuHe),
+            ),
             (
                 4,
                 Gui,
-                Ding,
+                Some(Ding),
                 Some(Door::Sheng),
-                Star::Chong,
+                Some(Star::Chong),
                 Some(Deity::TaiYin),
             ),
-            (5, Ren, Ren, None, Star::Qin, None),
-            (6, Xin, Geng, Some(Door::Si), Star::Zhu, Some(Deity::JiuDi)),
+            (5, Ren, None, None, None, None),
+            (
+                6,
+                Xin,
+                Some(Geng),
+                Some(Door::Si),
+                Some(Star::Zhu),
+                Some(Deity::JiuDi),
+            ),
             (
                 7,
                 Geng,
-                Bing,
+                Some(Bing),
                 Some(Door::Jing),
-                Star::Rui,
+                Some(Star::Rui),
                 Some(Deity::JiuTian),
             ),
-            (8, Ji, Yi, Some(Door::Kai), Star::Peng, Some(Deity::BaiHu)),
+            (
+                8,
+                Ji,
+                Some(Yi),
+                Some(Door::Kai),
+                Some(Star::Peng),
+                Some(Deity::BaiHu),
+            ),
             (
                 9,
                 Wu,
-                Gui,
+                Some(Gui),
                 Some(Door::Shang),
-                Star::Fu,
+                Some(Star::Fu),
                 Some(Deity::TengShe),
             ),
         ],

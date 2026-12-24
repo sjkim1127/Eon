@@ -7,6 +7,12 @@ use std::fmt;
 use std::str::FromStr;
 use unicode_normalization::UnicodeNormalization;
 
+mod grid;
+mod transits;
+
+pub use grid::{birth_grid, BirthGrid, GridLine, GridLineKind, GridLineStatus};
+pub use transits::{essence_years, EssenceCycles, EssenceYear, LetterTransit, TransitNameParts};
+
 /// Letter-to-number table used for the name based numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -240,6 +246,21 @@ pub struct NumerologyResult {
     /// Name based extras (hidden passion, balance, cornerstone/capstone, missing numbers).
     #[serde(default)]
     pub name_insights: Option<NameInsights>,
+    /// Universal Year of the target date, the same for everyone.
+    #[serde(default)]
+    pub universal_year: u8,
+    /// Universal Month (None when only a target year was given).
+    #[serde(default)]
+    pub universal_month: Option<u8>,
+    /// Universal Day (None when only a target year was given).
+    #[serde(default)]
+    pub universal_day: Option<u8>,
+    /// Letter transits and essence (None without a Latin name).
+    #[serde(default)]
+    pub essence: Option<EssenceCycles>,
+    /// Digit counts and arrows of the birth date.
+    #[serde(default)]
+    pub birth_grid: BirthGrid,
     pub summary_ko: String,
     pub summary_en: String,
 }
@@ -630,6 +651,17 @@ pub fn calculate_numerology_ext(
         (Some(pm), Some(_), Some(d)) => Some(reduce_number(pm as u32 + d, false)),
         _ => None,
     };
+    // Universal cycles: the same reduction, without the birth date.
+    let universal_year = reduce_number(target_year, false);
+    let universal_month = target
+        .month
+        .map(|m| reduce_number(universal_year as u32 + m, false));
+    let universal_day = universal_month
+        .zip(target.day)
+        .map(|(um, d)| reduce_number(um as u32 + d, false));
+
+    let essence =
+        name_latin.and_then(|n| transits::essence_cycles(n, system, (year, month, day), target));
 
     let opt = |v: Option<u8>| {
         v.map(|v| v.to_string())
@@ -715,6 +747,11 @@ pub fn calculate_numerology_ext(
         is_master_life_path,
         karmic_debts,
         name_insights,
+        universal_year,
+        universal_month,
+        universal_day,
+        essence,
+        birth_grid: birth_grid(year, month, day),
         summary_ko,
         summary_en,
     }

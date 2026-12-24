@@ -5,6 +5,7 @@
 
 use crate::analysis::strength::{StrengthAnalysis, StrengthType};
 use crate::analysis::structure::StructureType;
+use crate::analysis::tiaohou::Tiaohou;
 use crate::core::branch::EarthlyBranch;
 use crate::core::config::AnalysisConfig;
 use crate::core::element::Element;
@@ -210,19 +211,14 @@ impl YongshinAnalysis {
                 preferred_stems: None,
             });
 
-            if let Some(mut johu) =
-                get_johu_analysis(pillars, thermal_index, humidity_index, config)
-            {
-                johu.description = format!(
-                    "{} (Note: For follower structures, aligning with momentum takes precedence over climate).",
-                    johu.description
-                );
-                recommendations.push(johu);
-            }
+            let mut johu = get_johu_analysis(pillars, thermal_index, humidity_index);
+            johu.description = format!(
+                "{} (Note: For follower structures, aligning with momentum takes precedence over climate).",
+                johu.description
+            );
+            recommendations.push(johu);
         } else {
-            if let Some(johu) = get_johu_analysis(pillars, thermal_index, humidity_index, config) {
-                recommendations.push(johu);
-            }
+            recommendations.push(get_johu_analysis(pillars, thermal_index, humidity_index));
 
             let (summary, description, reasons) = get_eokbu_explainability(
                 strength,
@@ -266,7 +262,12 @@ impl YongshinAnalysis {
                 YongshinType::Johu => {
                     let t_abs = thermal_index.abs();
                     let h_abs = humidity_index.abs();
-                    if t_abs >= config.thermal.extreme || h_abs >= config.thermal.extreme {
+                    // Johu is always recommended, but it only competes with the others
+                    // when the climate is out of balance.
+                    let unbalanced = t_abs >= CLIMATE_IMBALANCE || h_abs >= CLIMATE_IMBALANCE;
+                    if !unbalanced {
+                        45.0
+                    } else if t_abs >= config.thermal.extreme || h_abs >= config.thermal.extreme {
                         90.0 + (t_abs.max(h_abs) as f32) * 0.1
                     } else if t_abs >= config.thermal.moderate || h_abs >= config.thermal.moderate {
                         65.0
@@ -301,6 +302,9 @@ impl YongshinAnalysis {
         }
     }
 }
+
+/// A thermal or humidity index of this size, either way, marks an unbalanced climate.
+const CLIMATE_IMBALANCE: i32 = 30;
 
 /// Computes the climate thermal index (`-100..=100`).
 /// - Negative (cold): Water, Metal, Yin-Earth
@@ -463,101 +467,42 @@ fn calculate_humidity_index_with_saryeong(
     score.clamp(-100, 100)
 }
 
-/// Selects the climate-balancing Johu Yongshin from thermal and humidity indices.
-fn get_johu_analysis(
-    _pillars: &FourPillars,
-    thermal: i32,
-    humidity: i32,
-    _config: &AnalysisConfig,
-) -> Option<RecommendedYongshin> {
-    use crate::core::stem::HeavenlyStem as S;
-
-    let is_cold = thermal <= -30;
-    let is_hot = thermal >= 30;
-    let is_wet = humidity <= -30;
-    let is_dry = humidity >= 30;
-
-    let mut reasons = vec![
-        format!("Thermal Index: {}", thermal),
-        format!("Humidity Index: {}", humidity),
-    ];
-
-    let (element, summary, desc, preferred) = if is_cold && is_wet {
-        reasons.push("QiongTongBaoJian JoHu: Bing Fire (Sun) priority".to_string());
-        (
-            Element::Fire,
-            "Fire Yongshin (Bing Fire) warming and drying cold/damp chart",
-            "Chart is severely cold and damp; radiant warmth and dry earth are urgently needed.",
-            Some(vec![S::Bing]),
-        )
-    } else if is_hot && is_dry {
-        reasons.push("QiongTongBaoJian JoHu: Gui Water (Rain) priority".to_string());
-        (
-            Element::Water,
-            "Water Yongshin (Gui Water) cooling and moisturizing dry/hot chart",
-            "Chart is severely hot and arid; Gui water and wet earth are urgently needed.",
-            Some(vec![S::Gui, S::Ren]),
-        )
-    } else if is_hot && is_wet {
-        reasons.push("QiongTongBaoJian JoHu: Geng Metal / Gui Water preferred".to_string());
-        (
-            Element::Metal,
-            "Metal Yongshin (Geng Metal / Gui Water) cleansing damp-hot chart",
-            "Chart is hot and damp; Metal and Water energy cleanses and clears heat.",
-            Some(vec![S::Geng, S::Gui]),
-        )
-    } else if is_cold && is_dry {
-        reasons.push("QiongTongBaoJian JoHu: Jia Wood / Bing Fire preferred".to_string());
-        (
-            Element::Wood,
-            "Wood Yongshin (Jia Wood / Bing Fire) enlivening cold-arid chart",
-            "Chart is cold and parched; vitalizing Wood or Fire energy is essential.",
-            Some(vec![S::Jia, S::Bing]),
-        )
-    } else if is_cold {
-        reasons.push("QiongTongBaoJian JoHu: Bing Fire preferred".to_string());
-        (
-            Element::Fire,
-            "Fire Yongshin (Bing Fire) warming cold chart",
-            "Chart energy is cold; thermal elevation via Bing Fire brings prosperity.",
-            Some(vec![S::Bing]),
-        )
-    } else if is_hot {
-        reasons.push("QiongTongBaoJian JoHu: Gui Water preferred".to_string());
-        (
-            Element::Water,
-            "Water Yongshin (Gui Water) cooling arid-hot chart",
-            "Chart energy is scorching; cooling via Gui Water restores flourishing vitality.",
-            Some(vec![S::Gui]),
-        )
-    } else if is_wet {
-        reasons.push("QiongTongBaoJian JoHu: Bing Fire preferred".to_string());
-        (
-            Element::Fire,
-            "Fire Yongshin (Bing Fire) drying damp chart",
-            "Chart holds excess dampness; radiant sun and dry earth disperse stagnation.",
-            Some(vec![S::Bing]),
-        )
-    } else if is_dry {
-        reasons.push("QiongTongBaoJian JoHu: Gui Water preferred".to_string());
-        (
-            Element::Water,
-            "Water Yongshin (Gui Water) moistening dry chart",
-            "Chart is arid; nourishing water restores organic vitality.",
-            Some(vec![S::Gui]),
-        )
+/// The 調候 recommendation: the stems 窮通寶鑑 lists for this day stem and month. The climate
+/// indices are reported as facts; they only weigh on the priority.
+fn get_johu_analysis(pillars: &FourPillars, thermal: i32, humidity: i32) -> RecommendedYongshin {
+    let tiaohou = Tiaohou::from_pillars(pillars);
+    // Every cell of the table names at least one primary stem.
+    let element = tiaohou.primary[0].stem.element();
+    let (day, month) = (tiaohou.day_stem.hanja(), tiaohou.month_branch.hanja());
+    let primary = tiaohou.primary_text();
+    let support = tiaohou.support_text();
+    let half = if tiaohou.after_mid_term {
+        " (after the mid-term)"
     } else {
-        return None;
+        ""
     };
 
-    Some(RecommendedYongshin {
+    RecommendedYongshin {
         yongshin_type: YongshinType::Johu,
         element,
-        summary: summary.to_string(),
-        description: desc.to_string(),
-        reasons,
-        preferred_stems: preferred,
-    })
+        summary: format!("Tiaohou (調候): {primary} ; support {support}"),
+        description: format!(
+            "Stems listed by 窮通寶鑑 for a {day} day master born in the {month} month"
+        ),
+        reasons: vec![
+            format!("窮通寶鑑 {day}日 {month}月{half}: primary {primary}, support {support}"),
+            format!("Thermal Index: {thermal}"),
+            format!("Humidity Index: {humidity}"),
+        ],
+        preferred_stems: Some(
+            tiaohou
+                .primary
+                .iter()
+                .chain(&tiaohou.support)
+                .map(|entry| entry.stem)
+                .collect(),
+        ),
+    }
 }
 
 /// Detects a mediating Tonggwan Yongshin when two controlling elements conflict.
@@ -855,9 +800,7 @@ mod tests {
         assert!(thermal < 0);
         assert!(humidity < 0);
 
-        let johu = get_johu_analysis(&pillars, thermal, humidity, &AnalysisConfig::default());
-        assert!(johu.is_some());
-        let johu = johu.unwrap();
+        let johu = get_johu_analysis(&pillars, thermal, humidity);
         assert_eq!(johu.element, Element::Fire);
         assert!(johu.preferred_stems.is_some());
         assert!(johu

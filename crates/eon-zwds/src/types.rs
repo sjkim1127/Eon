@@ -229,6 +229,32 @@ pub enum ZwdsStar {
     TianGuan,
     /// 天福
     TianFu2, // Avoid name collision with TianFu
+    /// 天德
+    TianDe,
+    /// 月德
+    YueDe,
+    /// 旬空
+    XunKong,
+    /// 截路 (standard school only)
+    JieLu,
+    /// 空亡 (standard school only)
+    KongWang,
+    /// 蜚廉
+    FeiLian,
+    /// 破碎
+    PoSui,
+    /// 天使
+    TianShi,
+    /// 天傷
+    TianShang,
+    /// 年解
+    NianJie,
+    /// 龍德 (中州派 only)
+    LongDe,
+    /// 截空 (中州派 only)
+    JieKong,
+    /// 大耗 (中州派 only)
+    DaHao,
 }
 
 impl ZwdsStar {
@@ -292,6 +318,19 @@ impl ZwdsStar {
             Self::TianChu => "天廚",
             Self::TianGuan => "天官",
             Self::TianFu2 => "天福",
+            Self::TianDe => "天德",
+            Self::YueDe => "月德",
+            Self::XunKong => "旬空",
+            Self::JieLu => "截路",
+            Self::KongWang => "空亡",
+            Self::FeiLian => "蜚廉",
+            Self::PoSui => "破碎",
+            Self::TianShi => "天使",
+            Self::TianShang => "天傷",
+            Self::NianJie => "年解",
+            Self::LongDe => "龍德",
+            Self::JieKong => "截空",
+            Self::DaHao => "大耗",
         }
     }
 
@@ -355,6 +394,19 @@ impl ZwdsStar {
             Self::TianChu => "TianChu",
             Self::TianGuan => "TianGuan",
             Self::TianFu2 => "TianFu2",
+            Self::TianDe => "Tiande",
+            Self::YueDe => "Yuede",
+            Self::XunKong => "Xunkong",
+            Self::JieLu => "Jielu",
+            Self::KongWang => "Kongwang",
+            Self::FeiLian => "Feilian",
+            Self::PoSui => "Posui",
+            Self::TianShi => "Tianshi",
+            Self::TianShang => "Tianshang",
+            Self::NianJie => "Nianjie",
+            Self::LongDe => "Longde",
+            Self::JieKong => "Jiekong",
+            Self::DaHao => "Dahao",
         }
     }
 
@@ -615,6 +667,97 @@ pub struct BorrowedStarsInfo {
     pub borrowed_stars: Vec<ZwdsStar>,
 }
 
+/// Stable identifier of a destiny pattern (格局), serialized in snake_case.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PatternKey {
+    ZiFuChaoYuan,
+    SanQiJiaHui,
+    YangLiangChangLu,
+    JiXiangLiMing,
+    ShiZhongYinYu,
+    ShaGongJieZhao,
+    JiYueTongLiang,
+    ZiFuLianWuXiang,
+    JuRiTongGong,
+    RiYueTongGong,
+    RiYueJiaMing,
+    ShuangLuChaoYuan,
+    BaiGuanChaoGong,
+    LingChangTuoWu,
+    XingJiJiaYin,
+    MaTouDaiJian,
+    FanShuiTaoHua,
+    YangTuoJiaJi,
+    HuoLingJiaMing,
+    JieKongJiaMing,
+    ShuangLuShouMing,
+    JunChenQingHui,
+    ZiFuTongGong,
+    JinYuFuJia,
+    ZiFuJiaMing,
+    JiJuMaoYou,
+    ShanYinChaoGang,
+    JiJuTongLin,
+    JiJuJuMao,
+    RiZhaoLeiMen,
+    RiYueBingMing,
+    RiYueFanBei,
+    RiYueZhaoBi,
+    JinCanGuangHui,
+    RiYueCangHui,
+    DanChiGuiChi,
+    RiYueJiaCai,
+    YueLangTianMen,
+    YueShengCangHai,
+    MingZhuChuHai,
+    WuTanTongXing,
+    XingQiuJiaYin,
+    ShengBuFengShi,
+    XiongSuChaoYuan,
+    FuXiangChaoYuan,
+    HuoTan,
+    LingTan,
+    LiangMaPiaoDang,
+    ShaPoLang,
+    QiShaChaoDou,
+    YingXingRuMiao,
+    ZhongShuiChaoDong,
+    LuShuaiMaKun,
+    LuMaJiaoChi,
+    LuHeYuanYang,
+    MingLuAnLu,
+    LuMaPeiYin,
+    LiangChongHuaGai,
+    FengYunJiHui,
+    YangTuoJiaMing,
+    ZuoYouTongGong,
+    ZuoYouJiaMing,
+    FuBiGongZhu,
+    KuiYueJiaMing,
+    ZuoGuiXiangGui,
+    LuFengLiangSha,
+    WenGuiWenHua,
+    WenXingChaoMing,
+    ChangQuJiaMing,
+    WenXingAnGong,
+    QuanLuShengFeng,
+    KeMingAnLu,
+    KeQuanLuJia,
+    JiaDiDengYong,
+}
+
+/// One star that satisfied a pattern condition, in the palace it actually stands in.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PatternStar {
+    /// Chinese name, e.g. 紫微, 運祿 (flow star) or 大耗.
+    pub name_hanja: String,
+    /// The natal star, or the natal counterpart of a flow star; `None` for a 博士 god.
+    pub star: Option<ZwdsStar>,
+    pub palace_idx: PalaceIndex,
+    pub si_hua: Option<SiHuaType>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DestinyPattern {
     pub name_hanja: String,
@@ -623,6 +766,18 @@ pub struct DestinyPattern {
     pub is_auspicious: bool,
     pub description_korean: String,
     pub description_english: String,
+    #[serde(default)]
+    pub key: Option<PatternKey>,
+    /// Palace (ZWDS index, 寅 = 0) the pattern is read from.
+    #[serde(default)]
+    pub palace_idx: Option<PalaceIndex>,
+    #[serde(default)]
+    pub variant: Option<String>,
+    /// The formation is present but spoiled.
+    #[serde(default)]
+    pub broken: bool,
+    #[serde(default)]
+    pub stars: Vec<PatternStar>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -656,6 +811,9 @@ pub struct ZwdsChart {
     /// Gender the chart was built for (decides the direction of 大限, 長生, 博士 and 小限).
     #[serde(default = "default_is_male")]
     pub is_male: bool,
+    /// School options the chart was built with; limit layers follow them.
+    #[serde(default)]
+    pub options: crate::chart::ZwdsOptions,
 }
 
 fn default_is_male() -> bool {

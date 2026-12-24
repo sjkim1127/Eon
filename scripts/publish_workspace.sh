@@ -5,16 +5,19 @@ set -euo pipefail
 : "${CARGO_REGISTRY_TOKEN:?CARGO_REGISTRY_TOKEN must be set}"
 
 CRATES=(
+  eon-tz
   eon-core
   eon-astro
   eon-data
   eon-saju
+  eon-iching
   eon-vedic
   eon-zwds
   eon-western
   eon-human-design
   eon-numerology
   eon-qimen
+  eon-liuren
   eon-service
   eon-cli
 )

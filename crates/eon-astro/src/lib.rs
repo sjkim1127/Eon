@@ -7,14 +7,27 @@
 //! Public APIs keep Swiss Ephemeris numbering (planet IDs, flag bits,
 //! house-system letters, sidereal modes) so callers are unaffected.
 
+mod ayanamsa;
 mod cheb;
+mod eclipse;
 mod ephemeris;
 mod frame;
 mod lunar;
 mod nutation;
+mod pluto_long;
+mod riseset;
+mod scan;
 mod search;
 mod solar_terms;
 mod vsop87a;
+
+pub use ayanamsa::Ayanamsa;
+pub use eclipse::{find_eclipses, Eclipse, EclipseType, LunarContactTimes};
+pub use riseset::*;
+pub use scan::{
+    body_coverage, find_longitude_crossings, scan_profile, series_ids, LongitudeCrossing,
+    ScanProfile,
+};
 
 use chrono::{DateTime, Datelike, Timelike, Utc};
 
@@ -587,18 +600,17 @@ mod tests {
         }
     }
 
-    /// The analytical Pluto theory only covers 1885-2099 and Chiron's element
-    /// table only 1950-2050: outside those windows the engine must fail rather
-    /// than return an extrapolated position.
+    /// Chiron's element table only covers 1950-2050: outside it the engine
+    /// must fail rather than return an extrapolated position. Pluto leaves its
+    /// 1885-2099 series for the DE441 table instead.
     #[test]
-    fn pluto_and_chiron_fail_outside_their_valid_range() {
+    fn chiron_fails_outside_its_range_and_pluto_does_not() {
         let engine = AstroEngine::new();
         let at = |y| Utc.with_ymd_and_hms(y, 6, 1, 0, 0, 0).unwrap();
 
-        assert!(engine.get_planet_full(at(1884), 9, 256).is_err());
-        assert!(engine.get_planet_full(at(1885), 9, 256).is_ok());
-        assert!(engine.get_planet_full(at(2099), 9, 256).is_ok());
-        assert!(engine.get_planet_full(at(2100), 9, 256).is_err());
+        for year in [1884, 1885, 2099, 2100] {
+            assert!(engine.get_planet_full(at(year), 9, 256).is_ok(), "{year}");
+        }
 
         assert!(engine.get_planet_full(at(1949), 15, 256).is_err());
         assert!(engine.get_planet_full(at(1950), 15, 256).is_ok());
@@ -676,14 +688,19 @@ mod tests {
         }
     }
 
-    /// Before 3100 BCE there is no ephemeris; Pluto stays limited to 1885-2099.
+    /// Before 3100 BCE and after about 6000 CE there is no ephemeris, for
+    /// Pluto as for the other planets.
     #[test]
     fn ancient_window_has_hard_edges() {
         let engine = AstroEngine::new();
         let at = |y| Utc.with_ymd_and_hms(y, 6, 1, 0, 0, 0).unwrap();
         assert!(engine.get_planet_full(at(-3099), 0, 256).is_ok());
         assert!(engine.get_planet_full(at(-3101), 0, 256).is_err());
-        assert!(engine.get_planet_full(at(-2999), 9, 256).is_err());
+        assert!(engine.get_planet_full(at(-2999), 9, 256).is_ok());
+        assert!(engine.get_planet_full(at(-3099), 9, 256).is_ok());
+        assert!(engine.get_planet_full(at(-3101), 9, 0).is_err());
+        assert!(engine.get_planet_full(at(5999), 9, 256).is_ok());
+        assert!(engine.get_planet_full(at(6001), 9, 0).is_err());
         assert!(engine.get_planet_full(at(-2999), 15, 256).is_err());
         // The lunar nodes are served too (Vedic Rahu/Ketu, Western True Node).
         assert!(engine.get_planet_full(at(-2999), 10, 256).is_ok());
@@ -692,6 +709,61 @@ mod tests {
         assert!(engine
             .get_houses(at(-2999), 30.0, 31.2, b'P' as i32)
             .is_ok());
+    }
+
+    /// The UT instant of a Julian Day, to the millisecond.
+    fn at_jd(jd_ut: f64) -> chrono::DateTime<Utc> {
+        let millis = ((jd_ut - 2_440_587.5) * 86_400_000.0).round() as i64;
+        Utc.timestamp_millis_opt(millis).unwrap()
+    }
+
+    /// Reference: JPL Horizons, apparent geocentric ecliptic longitude of date
+    /// (`COMMAND='9'`, quantity 31), UT epochs. Outside 1885-2099 Pluto comes
+    /// from the DE441 table; what differs far from J2000 comes from the
+    /// precession and nutation models every body shares.
+    #[test]
+    fn pluto_outside_the_series_window_matches_jpl_horizons() {
+        let engine = AstroEngine::new();
+        for (jd_ut, jpl) in [
+            (625_863.0, 53.501_186_3),
+            (1_355_876.5, 129.012_652_6),
+            (1_721_425.5, 177.508_882_4),
+            (2_086_302.5, 215.880_821_4),
+            (2_305_599.5, 23.784_804_4),
+            (2_369_916.208_333_333_5, 297.556_723_2),
+            (2_407_850.562_5, 56.829_738_8),
+            (2_409_328.5, 60.921_671_6),
+            (2_488_220.5, 34.640_320_3),
+            (2_506_331.5, 80.800_140_7),
+            (2_816_787.5, 281.254_560_2),
+            (3_547_272.5, 332.371_940_2),
+        ] {
+            for flag in [0, 256] {
+                let (lon, _) = engine.get_planet_full(at_jd(jd_ut), 9, flag).unwrap();
+                // 30" (0.0083°).
+                let diff = arcmin(lon, jpl);
+                assert!(diff <= 0.5, "JD {jd_ut}: {lon} vs {jpl} ({diff:.2}')");
+            }
+        }
+    }
+
+    /// Where the Meeus series and the DE441 table meet (1885.0 plus the light
+    /// time, and 2100.0) the step is a few arcseconds and no speed sample
+    /// straddles the two sources.
+    #[test]
+    fn pluto_sources_meet_without_a_jump() {
+        let engine = AstroEngine::new();
+        for (before, after) in [(2_409_541.50, 2_409_541.55), (2_488_069.95, 2_488_070.05)] {
+            let (a, speed_a) = engine.get_planet_full(at_jd(before), 9, 256).unwrap();
+            let (b, speed_b) = engine.get_planet_full(at_jd(after), 9, 256).unwrap();
+            let motion = 0.5 * (speed_a + speed_b) * (after - before);
+            let step = ((b - a + 180.0).rem_euclid(360.0) - 180.0 - motion).abs() * 3600.0;
+            assert!(step < 5.0, "JD {before}: step of {step:.2}\"");
+            assert!(
+                (speed_a - speed_b).abs() < 1e-4,
+                "JD {before}: speed {speed_a} then {speed_b}"
+            );
+        }
     }
 
     /// Pholus, Ceres, Pallas, Juno and Vesta have no reliable analytical

@@ -1,6 +1,8 @@
 use anyhow::{anyhow, Result};
 use clap::{Args, ValueEnum};
-use eon_numerology::NumerologySystem;
+use eon_numerology::{
+    BirthGrid, EssenceCycles, EssenceYear, GridLineStatus, NumerologyResult, NumerologySystem,
+};
 use eon_service::dto::NumerologyAnalysisInput;
 use eon_service::facade;
 use std::fmt::Write as _;
@@ -25,6 +27,10 @@ impl From<NumerologySystemArg> for NumerologySystem {
 }
 
 #[derive(Args, Debug)]
+#[command(mut_arg("name", |arg| arg.help(
+    "Latin name written 'First [Middle] Last'; hyphenate multi-word first or last names; \
+     leave out suffixes such as Jr"
+)))]
 pub struct NumerologyCommand {
     #[command(flatten)]
     pub birth: BirthArgs,
@@ -40,6 +46,14 @@ pub struct NumerologyCommand {
     /// Letter system for the name numbers: pythagorean (default) or chaldean
     #[arg(long, value_enum, default_value = "pythagorean")]
     pub system: NumerologySystemArg,
+
+    /// First age of a letter-transit and essence table (needs --name)
+    #[arg(long, requires = "essence_to_age", value_parser = clap::value_parser!(u32).range(0..=120))]
+    pub essence_from_age: Option<u32>,
+
+    /// Last age of that table, inclusive
+    #[arg(long, requires = "essence_from_age", value_parser = clap::value_parser!(u32).range(0..=120))]
+    pub essence_to_age: Option<u32>,
 
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
@@ -68,6 +82,8 @@ pub fn execute(cmd: &NumerologyCommand) -> Result<Rendered> {
         let (y, m, d) = parse_target_date(raw)?;
         num_in = num_in.with_target_date(y, m, d);
     }
+    num_in.essence_from_age = cmd.essence_from_age;
+    num_in.essence_to_age = cmd.essence_to_age;
     // Host boundary: without a target date today's date is used.
     let res = facade::analyze_numerology_at(num_in, chrono::Utc::now())?;
 
@@ -100,6 +116,13 @@ pub fn execute(cmd: &NumerologyCommand) -> Result<Rendered> {
     }
     if let Some(d) = res.result.personal_day {
         writeln!(t, "Personal Day Vibration: {d}")?;
+    }
+    writeln!(t, "Universal Year: {}", res.result.universal_year)?;
+    if let Some(m) = res.result.universal_month {
+        writeln!(t, "Universal Month: {m}")?;
+    }
+    if let Some(d) = res.result.universal_day {
+        writeln!(t, "Universal Day: {d}")?;
     }
     if res.result.karmic_debts.is_empty() {
         writeln!(t, "Karmic Debt: none")?;
@@ -138,8 +161,134 @@ pub fn execute(cmd: &NumerologyCommand) -> Result<Rendered> {
     for p in &res.result.pinnacles {
         writeln!(t, "- {}", p.description_en)?;
     }
+    if let Some(essence) = &res.result.essence {
+        write_transits(&mut t, essence)?;
+    }
+    write_grid(&mut t, &res.result.birth_grid)?;
 
     Rendered::new(&res, t)
+}
+
+/// Letter transits and essence: the requested age table, else the target age(s).
+fn write_transits(t: &mut String, essence: &EssenceCycles) -> std::fmt::Result {
+    let rows = if essence.table.is_empty() {
+        &essence.target
+    } else {
+        &essence.table
+    };
+    // A target before the birth has no transit rows.
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let parts = &essence.name_parts;
+    let header: Vec<String> = [
+        ("Physical", Some(&parts.first)),
+        ("Mental", parts.middle.as_ref()),
+        ("Spiritual", parts.last.as_ref()),
+    ]
+    .into_iter()
+    .filter_map(|(plane, name)| name.map(|name| format!("{plane} {name}")))
+    .collect();
+    writeln!(t, "Letter Transits and Essence ({}):", header.join(", "))?;
+    for row in rows {
+        writeln!(
+            t,
+            "- Age {} (from {}): {} -> {}",
+            row.age,
+            row.start_year,
+            transit_letters(row, true),
+            row.display_number()
+        )?;
+    }
+    Ok(())
+}
+
+/// `Physical M 4, Mental R 9, Spiritual R 9` (values optional), absent parts left out.
+fn transit_letters(row: &EssenceYear, with_values: bool) -> String {
+    [
+        ("Physical", Some(&row.physical)),
+        ("Mental", row.mental.as_ref()),
+        ("Spiritual", row.spiritual.as_ref()),
+    ]
+    .into_iter()
+    .filter_map(|(plane, transit)| {
+        transit.map(|x| {
+            if with_values {
+                format!("{plane} {} {}", x.letter, x.value)
+            } else {
+                format!("{plane} {}", x.letter)
+            }
+        })
+    })
+    .collect::<Vec<_>>()
+    .join(", ")
+}
+
+/// Names of the lines with the given status, e.g. `Intellect (3-6-9), Planner (1-2-3)`.
+fn arrows(grid: &BirthGrid, status: GridLineStatus) -> String {
+    let names: Vec<String> = grid
+        .lines
+        .iter()
+        .filter(|line| line.status == status)
+        .map(|line| {
+            let [a, b, c] = line.digits;
+            match &line.arrow_en {
+                Some(name) => format!("{name} ({a}-{b}-{c})"),
+                None => format!("{a}-{b}-{c}"),
+            }
+        })
+        .collect();
+    if names.is_empty() {
+        "none".to_string()
+    } else {
+        names.join(", ")
+    }
+}
+
+fn write_grid(t: &mut String, grid: &BirthGrid) -> std::fmt::Result {
+    writeln!(t, "Birth Grid (rows 3-6-9 / 2-5-8 / 1-4-7):")?;
+    let cell = |digit: usize| match grid.counts[digit - 1] {
+        0 => "-".to_string(),
+        n => digit.to_string().repeat(n as usize),
+    };
+    for [a, b, c] in [[3, 6, 9], [2, 5, 8], [1, 4, 7]] {
+        writeln!(t, "  {:<9}{:<9}{}", cell(a), cell(b), cell(c))?;
+    }
+    writeln!(t, "Arrows: {}", arrows(grid, GridLineStatus::Present))?;
+    writeln!(t, "Empty Arrows: {}", arrows(grid, GridLineStatus::Absent))
+}
+
+/// The universal cycle, letter transit and birth grid lines of the `analyze` reports.
+pub(crate) fn report_lines(result: &NumerologyResult) -> String {
+    let or_dash = |v: Option<u8>| v.map_or("-".to_string(), |v| v.to_string());
+    let mut out = format!(
+        "- **Universal Year / Month / Day**: {} / {} / {}\n",
+        result.universal_year,
+        or_dash(result.universal_month),
+        or_dash(result.universal_day)
+    );
+    let transits: Vec<String> = result
+        .essence
+        .iter()
+        .flat_map(|essence| &essence.target)
+        .map(|row| {
+            format!(
+                "age {}: {} -> Essence {}",
+                row.age,
+                transit_letters(row, false),
+                row.display_number()
+            )
+        })
+        .collect();
+    if !transits.is_empty() {
+        out.push_str(&format!("- **Letter Transits**: {}\n", transits.join("; ")));
+    }
+    out.push_str(&format!(
+        "- **Birth Grid**: arrows {}; empty {}\n",
+        arrows(&result.birth_grid, GridLineStatus::Present),
+        arrows(&result.birth_grid, GridLineStatus::Absent)
+    ));
+    out
 }
 
 pub fn run(cmd: NumerologyCommand) -> Result<()> {

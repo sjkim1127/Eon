@@ -26,13 +26,13 @@ pub fn execute(cmd: &IchingCommand) -> Result<Rendered> {
     writeln!(t, "== I Ching / HeLuo Destiny Hexagrams (河洛理數) ==")?;
     writeln!(
         t,
-        "Pre-natal Hexagram (先天卦): #{}",
-        res.result.pre_natal_hexagram
+        "Pre-natal Hexagram (先天卦): #{} {}",
+        res.result.pre_natal_hexagram, res.hexagram_names.pre_natal
     )?;
     writeln!(
         t,
-        "Post-natal Hexagram (後天卦): #{}",
-        res.result.post_natal_hexagram
+        "Post-natal Hexagram (後天卦): #{} {}",
+        res.result.post_natal_hexagram, res.hexagram_names.post_natal
     )?;
     writeln!(
         t,
@@ -45,10 +45,11 @@ pub fn execute(cmd: &IchingCommand) -> Result<Rendered> {
         "Lifetime Transformation Cycles: {} periods",
         res.result.lifetime_cycles.len()
     )?;
-    for cycle in res.result.lifetime_cycles.iter().take(5) {
+    let cycles = res.result.lifetime_cycles.iter();
+    for (cycle, name) in cycles.zip(&res.hexagram_names.lifetime_cycles).take(5) {
         writeln!(
             t,
-            "- Ages {}~{}: Hexagram #{}",
+            "- Ages {}~{}: Hexagram #{} {name}",
             cycle.start_age, cycle.end_age, cycle.hexagram_index
         )?;
     }

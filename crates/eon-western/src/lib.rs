@@ -3,9 +3,13 @@
 //! Uses the eon-astro ephemeris (VSOP87 / ELP2000) to calculate 10 major planetary bodies, True Node, South Node,
 //! Black Moon Lilith, Chiron, and House Cusps (Placidus, Koch, Whole Sign, Equal House, etc.),
 //! major/minor aspects (applying/separating), Essential Dignities, House Rulership networks, Arabian Parts (Lot of Fortune/Spirit/Eros),
-//! geometric aspect patterns (Grand Trine, T-Square, Grand Cross, Yod, Kite), Synastry, Composite, Secondary Progressions,
+//! geometric aspect patterns (Grand Trine, T-Square, Yod, Grand Cross, Kite, Mystic
+//! Rectangle, Stellium), Synastry, Composite, Secondary Progressions,
 //! transits, solar/lunar returns, solar arc directions, annual profections (`timing`), and antiscia, mutual receptions
 //! and midpoint contacts (`techniques`).
+//!
+//! Date-range searches cover exact transit hits, solar and lunar eclipses and the returns of Mercury, Venus, Mars,
+//! Jupiter, Saturn and Chiron. Charts can be cast in the tropical or a sidereal zodiac ([`ChartFrame`]).
 
 use chrono::{DateTime, Utc};
 use eon_astro::{AstroEngine, AstroError};
@@ -14,11 +18,16 @@ use serde::{Deserialize, Serialize};
 pub mod acg;
 pub mod classical;
 pub mod dignities;
+mod eclipse_search;
 pub mod hellenistic;
 pub mod horary;
+mod patterns;
+mod planet_return;
 pub mod primary_directions;
 pub mod techniques;
 pub mod timing;
+mod transit_search;
+mod zodiac;
 
 pub use acg::{
     calculate_acg_map, find_acg_parans, gmst_degrees, horizon_longitudes, nearest_acg_lines,
@@ -34,6 +43,7 @@ pub use dignities::{
     calculate_extended_lots, calculate_full_essential_dignities, face_ruler, term_ruler,
     triplicity_rulers, FullEssentialDignity, TermSystem,
 };
+pub use eclipse_search::{search_eclipses, EclipseHit, NatalContact};
 pub use hellenistic::{
     analyze_dispositors, calculate_almuten_figuris, calculate_declinations,
     calculate_dodecatemoria, calculate_lunar_phase, calculate_zodiacal_releasing,
@@ -47,6 +57,7 @@ pub use horary::{
     analyze_horary, calculate_solar_conditions, is_moon_void_of_course, HoraryAnalysis,
     HoraryStricture, PerfectionKind, PlanetSolarCondition, SolarCondition,
 };
+pub use planet_return::calculate_planet_return;
 pub use primary_directions::{
     ascensional_difference, calculate_primary_directions, oblique_ascension, AngleSignificator,
     DirectionMode, PrimaryDirectionHit, PrimaryKey,
@@ -56,9 +67,19 @@ pub use techniques::{
     AntisciaKind, MidpointContact, MutualReception,
 };
 pub use timing::{
-    calculate_lunar_return, calculate_profection, calculate_solar_arc, calculate_solar_return,
-    calculate_transits, DirectedPoint, ProfectionResult, ReturnKind, ReturnResult, SolarArcResult,
-    TransitPlanetData, TransitResult,
+    calculate_lunar_return, calculate_lunar_return_in, calculate_profection,
+    calculate_profection_in, calculate_solar_arc, calculate_solar_arc_in, calculate_solar_return,
+    calculate_solar_return_in, calculate_transits, calculate_transits_in, DirectedPoint,
+    ProfectionResult, ReturnKind, ReturnPass, ReturnResult, SolarArcResult, TransitPlanetData,
+    TransitResult,
+};
+pub use transit_search::{
+    natal_targets, search_transits, NatalTarget, TransitHit, TransitQuery, TransitSearchResult,
+    TRANSIT_BODY_IDS,
+};
+pub use zodiac::{
+    calculate_composite_in, calculate_synastry_in, calculate_western_in, BirthPoint, ChartFrame,
+    SiderealInfo, Zodiac,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -221,6 +242,8 @@ pub enum AspectPatternType {
     GrandCross,
     Yod,
     Kite,
+    MysticRectangle,
+    Stellium,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -230,6 +253,12 @@ pub struct AspectPatternData {
     pub name_kr: String,
     pub planets: Vec<String>,
     pub interpretation: String,
+    /// Sign shared by a Stellium, 0 = Aries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sign_index: Option<u8>,
+    /// House 1-12 shared by a Stellium.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub house_number: Option<u8>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -258,6 +287,9 @@ pub struct WesternResult {
     /// Planets and angles sitting on a midpoint (90-degree dial, orb 1 degree), tightest first
     #[serde(default)]
     pub midpoints: Vec<MidpointContact>,
+    /// Ayanamsa of a sidereal chart; absent for a tropical chart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sidereal: Option<SiderealInfo>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -332,8 +364,8 @@ pub fn get_sign_ruler(sign_idx: usize) -> &'static str {
 }
 
 /// Modern ruler of a sign when that body is in `planets`, otherwise its
-/// traditional ruler. Pluto is absent outside 1885-2099, so a Scorpio cusp in
-/// an ancient chart falls back to Mars instead of pointing at a missing body.
+/// traditional ruler, so a cusp never points at a body the chart does not have
+/// (a Scorpio cusp without Pluto falls back to Mars).
 fn available_ruler(sign_idx: usize, planets: &[WesternPlanetData]) -> &'static str {
     let modern = get_sign_ruler(sign_idx);
     if planets.iter().any(|p| p.name == modern) {
@@ -704,6 +736,8 @@ fn build_apex_pattern(kind: AspectPatternType, p1: &str, p2: &str, p3: &str) -> 
                 "In opposition between {} and {}, Apex planet {} introduces square tension driving intense ambition and dynamic breakthrough.",
                 p1, p2, p3
             ),
+            sign_index: None,
+            house_number: None,
         },
         AspectPatternType::Yod => AspectPatternData {
             pattern_type: AspectPatternType::Yod,
@@ -714,6 +748,8 @@ fn build_apex_pattern(kind: AspectPatternType, p1: &str, p2: &str, p3: &str) -> 
                 "With {} and {} forming a 60-degree sextile base, Apex planet {} directs 150-degree quincunx adjustments toward a distinct destined calling.",
                 p1, p2, p3
             ),
+            sign_index: None,
+            house_number: None,
         },
         _ => unreachable!(),
     }
@@ -780,6 +816,8 @@ fn detect_aspect_patterns_slice(
                             "{} - {} - {} form a 120-degree grand trine, promoting harmonious creative flow and natural talents.",
                             p1, p2, p3
                         ),
+                        sign_index: None,
+                        house_number: None,
                     });
                 }
             }
@@ -818,6 +856,7 @@ fn detect_aspect_patterns_slice(
         }
     }
 
+    patterns::push_extended_patterns(&mut patterns, planets, aspects);
     patterns
 }
 
@@ -906,6 +945,8 @@ pub fn detect_aspect_patterns(
                             "{} - {} - {} form a 120-degree grand trine, promoting harmonious creative flow and natural talents.",
                             p1, p2, p3
                         ),
+                        sign_index: None,
+                        house_number: None,
                     });
                 }
             }
@@ -934,6 +975,7 @@ pub fn detect_aspect_patterns(
         AspectPatternType::Yod,
     );
 
+    patterns::push_extended_patterns(&mut patterns, planets, aspects);
     patterns
 }
 
@@ -996,8 +1038,8 @@ pub struct NatalGeometry {
     /// Available bodies in [`NATAL_BODY_IDS`] order, then the South Node.
     pub bodies: Vec<NatalBody>,
     /// Optional bodies skipped because the ephemeris does not cover them at
-    /// this instant (Pluto outside 1885-2099, Chiron outside 1950-2050, and
-    /// the asteroids, which are unavailable).
+    /// this instant (Chiron outside 1950-2050, and the asteroids, which are
+    /// unavailable).
     pub unavailable: Vec<i32>,
     /// House cusps 1-12 in degrees (overridden for Whole Sign / Equal).
     pub cusps: [f64; 12],
@@ -1065,11 +1107,11 @@ pub fn calculate_natal_geometry(
     for id in NATAL_BODY_IDS {
         let (long, speed) = match engine.get_planet_full(datetime, id, flag) {
             Ok(position) => position,
-            // Pluto's analytical theory covers 1885-2099, Chiron is only
-            // tabulated for 1950-2050 and the minor asteroids are unavailable.
-            // Skip them rather than turning an unavailable optional body into
-            // a fake zero-degree planet, so charts outside those windows (back
-            // to 3100 BCE) still compute with the remaining bodies.
+            // Chiron is only tabulated for 1950-2050 and the minor asteroids
+            // are unavailable. Skip them (and Pluto, should the ephemeris refuse
+            // it) rather than turning an unavailable optional body into a fake
+            // zero-degree planet, so charts outside those windows (back to 3100
+            // BCE) still compute with the remaining bodies.
             Err(_) if id == 9 || id >= 15 => {
                 unavailable.push(id);
                 continue;
@@ -1209,6 +1251,60 @@ fn element_modality_distribution(
     (elements, modalities, dominant_element, dominant_modality)
 }
 
+/// Major and minor aspects between `(name, longitude, speed)` bodies, within the
+/// standard orbs.
+fn chart_aspects(aspect_bodies: &[(&str, f64, f64)]) -> Vec<WesternAspectData> {
+    const ASPECT_TYPES: [AspectType; 11] = [
+        AspectType::Conjunction,
+        AspectType::Sextile,
+        AspectType::Square,
+        AspectType::Trine,
+        AspectType::Opposition,
+        AspectType::Semisextile,
+        AspectType::Quincunx,
+        AspectType::Semisquare,
+        AspectType::Sesquiquadrate,
+        AspectType::Quintile,
+        AspectType::Biquintile,
+    ];
+
+    let mut aspects = Vec::with_capacity(64);
+    for i in 0..aspect_bodies.len() {
+        for j in (i + 1)..aspect_bodies.len() {
+            let (name_a, long_a, speed_a) = aspect_bodies[i];
+            let (name_b, long_b, speed_b) = aspect_bodies[j];
+            if is_node_axis(name_a, name_b) {
+                continue;
+            }
+
+            let signed_delta = (long_a - long_b + 540.0).rem_euclid(360.0) - 180.0;
+            let angle = signed_delta.abs();
+
+            for &asp in &ASPECT_TYPES {
+                let target = asp.angle();
+                let orb = (angle - target).abs();
+                if orb <= asp.standard_orb() {
+                    // Calculate Applying / Separating dynamics
+                    let rel_speed = speed_a - speed_b;
+                    let dynamics = aspect_dynamics(angle, target, signed_delta, rel_speed);
+
+                    aspects.push(WesternAspectData {
+                        body_a_name: name_a.to_string(),
+                        body_b_name: name_b.to_string(),
+                        aspect_type: asp,
+                        angle_diff: angle,
+                        orb,
+                        dynamics,
+                        is_major: asp.is_major(),
+                    });
+                }
+            }
+        }
+    }
+
+    aspects
+}
+
 pub fn calculate_western(
     datetime: DateTime<Utc>,
     latitude: f64,
@@ -1254,60 +1350,13 @@ pub fn calculate_western(
     }
 
     // 4. Calculate Major/Minor Aspects and Applying/Separating dynamics
-    const ASPECT_TYPES: [AspectType; 11] = [
-        AspectType::Conjunction,
-        AspectType::Sextile,
-        AspectType::Square,
-        AspectType::Trine,
-        AspectType::Opposition,
-        AspectType::Semisextile,
-        AspectType::Quincunx,
-        AspectType::Semisquare,
-        AspectType::Sesquiquadrate,
-        AspectType::Quintile,
-        AspectType::Biquintile,
-    ];
-
-    let mut aspects = Vec::with_capacity(64);
     let mut aspect_bodies = Vec::with_capacity(planets.len() + 2);
     for p in &planets {
         aspect_bodies.push((p.name.as_str(), p.longitude, p.speed));
     }
     aspect_bodies.push(("ASC", asc, 0.0));
     aspect_bodies.push(("MC", mc, 0.0));
-
-    for i in 0..aspect_bodies.len() {
-        for j in (i + 1)..aspect_bodies.len() {
-            let (name_a, long_a, speed_a) = aspect_bodies[i];
-            let (name_b, long_b, speed_b) = aspect_bodies[j];
-            if is_node_axis(name_a, name_b) {
-                continue;
-            }
-
-            let signed_delta = (long_a - long_b + 540.0).rem_euclid(360.0) - 180.0;
-            let angle = signed_delta.abs();
-
-            for &asp in &ASPECT_TYPES {
-                let target = asp.angle();
-                let orb = (angle - target).abs();
-                if orb <= asp.standard_orb() {
-                    // Calculate Applying / Separating dynamics
-                    let rel_speed = speed_a - speed_b;
-                    let dynamics = aspect_dynamics(angle, target, signed_delta, rel_speed);
-
-                    aspects.push(WesternAspectData {
-                        body_a_name: name_a.to_string(),
-                        body_b_name: name_b.to_string(),
-                        aspect_type: asp,
-                        angle_diff: angle,
-                        orb,
-                        dynamics,
-                        is_major: asp.is_major(),
-                    });
-                }
-            }
-        }
-    }
+    let aspects = chart_aspects(&aspect_bodies);
 
     // 5. Elemental and modality distribution scoring
     let (elements, modalities, dominant_element, dominant_modality) =
@@ -1346,6 +1395,7 @@ pub fn calculate_western(
         antiscia,
         mutual_receptions,
         midpoints,
+        sidereal: None,
     })
 }
 
@@ -1632,6 +1682,7 @@ pub fn calculate_composite(
         antiscia: Vec::new(),
         mutual_receptions: Vec::new(),
         midpoints: Vec::new(),
+        sidereal: zodiac::composite_zodiac(chart_a, chart_b)?,
     };
 
     let summary = "Calculated 360-degree midpoint composite chart between both charts.".to_string();
@@ -1650,7 +1701,24 @@ pub fn calculate_secondary_progression(
     target_time: DateTime<Utc>,
     house_sys: char,
 ) -> Result<ProgressionResult, WesternError> {
-    let birth_chart = calculate_western(birth_time, lat, lon, house_sys)?;
+    calculate_secondary_progression_in(
+        birth_time,
+        lat,
+        lon,
+        target_time,
+        ChartFrame::tropical(house_sys),
+    )
+}
+
+/// [`calculate_secondary_progression`] in a house system and zodiac.
+pub fn calculate_secondary_progression_in(
+    birth_time: DateTime<Utc>,
+    lat: f64,
+    lon: f64,
+    target_time: DateTime<Utc>,
+    frame: ChartFrame,
+) -> Result<ProgressionResult, WesternError> {
+    let birth_chart = calculate_western_in(birth_time, lat, lon, frame)?;
 
     // 1 year = 1 day (365.2425 days per 1-day progression)
     let duration_days = (target_time - birth_time).num_seconds() as f64 / 86400.0;
@@ -1661,7 +1729,7 @@ pub fn calculate_secondary_progression(
     let prog_seconds = (progressed_years * 86400.0) as i64;
     let prog_time = birth_time + Duration::seconds(prog_seconds);
 
-    let progressed_chart = calculate_western(prog_time, lat, lon, house_sys)?;
+    let progressed_chart = calculate_western_in(prog_time, lat, lon, frame)?;
 
     // Transit Aspects: Progressed Planets vs Natal Planets
     let mut active_transit_aspects = Vec::new();
@@ -1708,17 +1776,15 @@ pub fn calculate_secondary_progression(
 mod tests {
     use super::*;
 
-    /// Pluto's theory stops at 1885 and the ephemeris reaches back to 3100 BCE:
-    /// such charts drop Pluto and Chiron but keep every other body, and a
-    /// Scorpio ruler falls back to Mars.
+    /// Pluto's series stops at 1885 and the ephemeris reaches back to 3100 BCE:
+    /// such charts take Pluto from the DE441 table and drop only Chiron.
     #[test]
-    fn charts_outside_the_pluto_window_skip_pluto() {
+    fn charts_outside_the_series_window_keep_pluto_and_skip_chiron() {
         use chrono::TimeZone;
         for year in [1800, -500, -2999] {
             let t = Utc.with_ymd_and_hms(year, 11, 5, 12, 0, 0).unwrap();
             let chart = calculate_western(t, 30.0, 31.2, 'P').unwrap();
             let names: Vec<&str> = chart.planets.iter().map(|p| p.name.as_str()).collect();
-            assert!(!names.contains(&"Pluto"), "{year}: {names:?}");
             assert!(!names.contains(&"Chiron"), "{year}: {names:?}");
             for body in [
                 "Sun",
@@ -1730,11 +1796,13 @@ mod tests {
                 "Saturn",
                 "Uranus",
                 "Neptune",
+                "Pluto",
                 "True Node",
             ] {
                 assert!(names.contains(&body), "{year}: missing {body}");
             }
-            assert_ne!(chart.chart_ruler, "Pluto");
+            // A Scorpio cusp now has its modern ruler.
+            assert_eq!(available_ruler(7, &chart.planets), "Pluto");
         }
         assert_eq!(available_ruler(7, &[]), "Mars");
     }

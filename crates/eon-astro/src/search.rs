@@ -21,7 +21,7 @@
 //!     arithmetic that leaves chrono's range.
 //!   - An epoch outside the ephemeris gives the ephemeris error
 //!     ([`AstroError::FfiError`]). The ephemeris covers about 3100 BCE to
-//!     5999 CE; Pluto covers 1885–2099 and Chiron 1950–2050.
+//!     5999 CE; Pluto covers the same window as the planets and Chiron 1950–2050.
 //!   - No verified crossing within the iteration and scan budgets gives
 //!     [`AstroError::NoConvergence`].
 //!

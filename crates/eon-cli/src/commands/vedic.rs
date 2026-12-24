@@ -1,10 +1,13 @@
 use anyhow::Result;
+use chrono::{DateTime, Utc};
 use clap::Args;
-use eon_service::dto::VedicAnalysisInput;
+use eon_service::dto::{VedicAnalysisInput, VedicAnalysisOutput, VedicExtraDashas};
 use eon_service::facade;
+use eon_vedic::rasi_dashas::RasiDashaPeriod;
 use std::fmt::Write as _;
 
 use super::{BirthArgs, EngineFormat, Rendered};
+use crate::format::agent::zodiac_sign_name;
 
 #[derive(Args, Debug)]
 pub struct VedicCommand {
@@ -23,6 +26,25 @@ pub struct VedicCommand {
     #[arg(long)]
     pub year_type: Option<String>,
 
+    /// Extra dashas, comma separated: shodashottari, dwadashottari,
+    /// panchottari, shatabdika, chaturashiti, dwisaptati, shashtihayani,
+    /// shattrimsha, sthira, drig, sudasa, narayana, shoola, sudarshana,
+    /// applicable (the conditional systems whose condition holds) or all
+    #[arg(long = "dasha", value_delimiter = ',')]
+    pub dashas: Vec<String>,
+
+    /// Depth of the extra dashas: 1, 2 (default) or 3
+    #[arg(long)]
+    pub dasha_levels: Option<u8>,
+
+    /// Years of the Drig dasha: sthira (default) or chara
+    #[arg(long)]
+    pub drig_years: Option<String>,
+
+    /// Sign (1-12) replacing the Brahma graha's sign in the Sthira dasha
+    #[arg(long)]
+    pub brahma_sign: Option<u8>,
+
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
     pub format: EngineFormat,
@@ -31,14 +53,16 @@ pub struct VedicCommand {
 pub fn execute(cmd: &VedicCommand) -> Result<Rendered> {
     let input = cmd.birth.to_analysis_input()?;
     // Host boundary: the report, gochara and default solar-return year are evaluated now.
-    let mut vedic_in = VedicAnalysisInput::new(
-        input.clone(),
-        Some(input.unknown_time),
-        Some(chrono::Utc::now()),
-    );
+    let now = Utc::now();
+    let mut vedic_in = VedicAnalysisInput::new(input.clone(), Some(input.unknown_time), Some(now));
     vedic_in.ayanamsa = cmd.ayanamsa.clone();
     vedic_in.target_year = cmd.target_year;
     vedic_in.year_type = cmd.year_type.clone();
+    vedic_in.dashas = cmd.dashas.clone();
+    vedic_in.dasha_levels = cmd.dasha_levels;
+    vedic_in.drig_years = cmd.drig_years.clone();
+    vedic_in.brahma_sign = cmd.brahma_sign;
+    vedic_in.gender = Some(cmd.birth.parse_gender()?);
     let res = facade::analyze_vedic(vedic_in)?;
 
     let mut t = String::new();
@@ -74,12 +98,161 @@ pub fn execute(cmd: &VedicCommand) -> Result<Rendered> {
             line.join(" ")
         )?;
     }
-    writeln!(t, "Detected Yogas (Total {}):", res.report.yogas.len())?;
+    writeln!(
+        t,
+        "Detected Yogas (Total {}{}):",
+        res.report.yogas.len(),
+        category_counts(&res)
+    )?;
     for y in res.report.yogas.iter().take(5) {
-        writeln!(t, "- {} ({:?}): {}", y.name, y.quality, y.description)?;
+        // Catalog yogas are not scored.
+        let quality = y
+            .quality
+            .as_ref()
+            .map(|q| format!(" ({q:?})"))
+            .unwrap_or_default();
+        writeln!(t, "- {}{quality}: {}", y.name, y.description)?;
     }
+    if let Some(dashas) = &res.dashas {
+        write_dashas(&mut t, dashas, now)?;
+    }
+    let applicable: Vec<&str> = res
+        .conditional_dasha_applicability
+        .iter()
+        .filter(|a| a.applies)
+        .map(|a| a.system.id())
+        .collect();
+    writeln!(
+        t,
+        "Applicable conditional dashas: {}",
+        if applicable.is_empty() {
+            "none".to_string()
+        } else {
+            applicable.join(", ")
+        }
+    )?;
 
     Rendered::new(&res, t)
+}
+
+/// `; Legacy 3, Lunar 2, ...` in order of first appearance.
+fn category_counts(res: &VedicAnalysisOutput) -> String {
+    let mut counts: Vec<(String, usize)> = Vec::new();
+    for yoga in &res.report.yogas {
+        let category = format!("{:?}", yoga.category);
+        match counts.iter_mut().find(|(name, _)| *name == category) {
+            Some((_, count)) => *count += 1,
+            None => counts.push((category, 1)),
+        }
+    }
+    if counts.is_empty() {
+        return String::new();
+    }
+    let parts: Vec<String> = counts
+        .iter()
+        .map(|(name, count)| format!("{name} {count}"))
+        .collect();
+    format!("; {}", parts.join(", "))
+}
+
+fn date(time: DateTime<Utc>) -> String {
+    time.format("%Y-%m-%d").to_string()
+}
+
+fn sign(rasi: u8) -> &'static str {
+    zodiac_sign_name(usize::from(rasi.saturating_sub(1)))
+}
+
+/// One line per requested dasha with the period running at `now`.
+fn write_dashas(t: &mut String, dashas: &VedicExtraDashas, now: DateTime<Utc>) -> Result<()> {
+    for timeline in &dashas.conditional {
+        let condition = if timeline.applies {
+            ""
+        } else {
+            " (condition not met)"
+        };
+        write!(t, "{} dasha{condition}: ", timeline.system.id())?;
+        let running = timeline
+            .periods
+            .iter()
+            .find(|p| p.start_date <= now && now < p.end_date);
+        match running {
+            Some(md) => {
+                write!(
+                    t,
+                    "{:?} ({} to {})",
+                    md.planet,
+                    date(md.start_date),
+                    date(md.end_date)
+                )?;
+                if let Some(ad) = md
+                    .sub_periods
+                    .iter()
+                    .find(|p| p.start_date <= now && now < p.end_date)
+                {
+                    write!(t, ", antardasha {:?}", ad.planet)?;
+                }
+                writeln!(t)?;
+            }
+            None => writeln!(t, "no period running")?,
+        }
+    }
+
+    let sthira = dashas.sthira.as_ref().map(|d| ("sthira", &d.periods));
+    let drig = dashas.drig.as_ref().map(|d| ("drig", d));
+    let sudasa = dashas.sudasa.as_ref().map(|d| ("sudasa", &d.periods));
+    let narayana = dashas.narayana.as_ref().map(|d| ("narayana", d));
+    let shoola = dashas.shoola.as_ref().map(|d| ("shoola", d));
+    for (name, periods) in [sthira, drig, sudasa, narayana, shoola]
+        .into_iter()
+        .flatten()
+    {
+        write_sign_dasha(t, name, periods, now)?;
+    }
+
+    if let Some(year) = &dashas.sudarshana {
+        writeln!(
+            t,
+            "sudarshana dasha: year {} (house {}), lagna {} / moon {} / sun {}",
+            year.completed_age + 1,
+            year.house,
+            sign(year.period.signs.lagna),
+            sign(year.period.signs.moon),
+            sign(year.period.signs.sun)
+        )?;
+    }
+    Ok(())
+}
+
+fn write_sign_dasha(
+    t: &mut String,
+    name: &str,
+    periods: &[RasiDashaPeriod],
+    now: DateTime<Utc>,
+) -> Result<()> {
+    let Some(md) = periods
+        .iter()
+        .find(|p| p.start_time <= now && now < p.end_time)
+    else {
+        writeln!(t, "{name} dasha: no period running")?;
+        return Ok(());
+    };
+    write!(
+        t,
+        "{name} dasha: {} ({} to {})",
+        sign(md.rasi),
+        date(md.start_time),
+        date(md.end_time)
+    )?;
+    if let Some(ad) = md
+        .sub_periods
+        .iter()
+        .find(|p| p.start_time <= now && now < p.end_time)
+    {
+        write!(t, ", antardasha {}", sign(ad.rasi))?;
+    }
+    writeln!(t)?;
+    Ok(())
 }
 
 pub fn run(cmd: VedicCommand) -> Result<()> {

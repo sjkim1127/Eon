@@ -1,3 +1,4 @@
+use crate::calc::muhurta::HORA_ORDER;
 use crate::planets::VedicPlanet;
 use chrono::{DateTime, Datelike, Utc};
 use serde::{Deserialize, Serialize};
@@ -295,19 +296,8 @@ impl PanchangaEngine {
         // 1st Hora = Day Lord
         // 2nd Hora = 6th weekday from current...
 
-        // Correct Sequence for Hora starting from Sunday: Sun, Venus, Mercury, Moon, Saturn, Jupiter, Mars.
-        let hora_seq = [
-            VedicPlanet::Sun,
-            VedicPlanet::Venus,
-            VedicPlanet::Mercury,
-            VedicPlanet::Moon,
-            VedicPlanet::Saturn,
-            VedicPlanet::Jupiter,
-            VedicPlanet::Mars,
-        ];
-
         // Find index of day lord in the sequence
-        let start_idx = hora_seq.iter().position(|&p| p == day_lord).unwrap_or(0);
+        let start_idx = HORA_ORDER.iter().position(|&p| p == day_lord).unwrap_or(0);
 
         let is_day = time >= sunrise && time < sunset;
 
@@ -334,7 +324,7 @@ impl PanchangaEngine {
         let offset = if is_day { hora_idx } else { hora_idx + 12 };
 
         let final_idx = (start_idx + offset) % 7;
-        hora_seq[final_idx]
+        HORA_ORDER[final_idx]
     }
 
     /// Calculate Tribhaga Lords (BPHS Standard)
@@ -496,7 +486,7 @@ impl PanchangaEngine {
         )
     }
 
-    fn get_tithi_name(tithi: u8) -> String {
+    pub(crate) fn get_tithi_name(tithi: u8) -> String {
         let names = [
             "Prathama",
             "Dwitiya",
@@ -552,7 +542,7 @@ impl PanchangaEngine {
         }
     }
 
-    fn get_karana_name(idx: u16) -> String {
+    pub(crate) fn get_karana_name(idx: u16) -> String {
         if idx == 1 {
             return "Kimstughna".to_string();
         }

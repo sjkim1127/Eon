@@ -1,12 +1,17 @@
 use crate::birth::prepare_birth_context;
 use crate::context::{calculate_current_age, resolve_analysis_local_datetime};
-use crate::dto::{AnalysisMeta, BirthTimePrecision, TransitAnalysisInput, TransitAnalysisOutput};
+use crate::dto::{
+    AnalysisMeta, BirthTimePrecision, LuckRepetition, LuckScope, TransitAnalysisInput,
+    TransitAnalysisOutput,
+};
 use crate::error::ServiceError;
 use chrono::{DateTime, Datelike, TimeZone, Utc};
 use eon_astro::{AstroEngine, AstroError};
 use eon_core::Gender;
 use eon_saju::analysis::major_luck::MajorLuckAnalysis;
+use eon_saju::analysis::minor_luck::MinorLuckAnalysis;
 use eon_saju::analysis::periodic_luck::{MonthlyLuck, YearlyLuck};
+use eon_saju::analysis::relationships::repeated_natal_pillars;
 use eon_saju::core::pillars::{FourPillars, SajuInput};
 
 /// Solar-term year containing `at` (it starts at Lichun) and the index of the
@@ -121,6 +126,34 @@ pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, Ser
     .ok()
     .and_then(|analysis| analysis.cycle_at(input.current.now_utc).cloned());
 
+    // 小運 of the solar-term year in force; its age is 虛歲, not the international age.
+    let minor_luck = if input.current.now_utc < birth_utc {
+        None
+    } else {
+        MinorLuckAnalysis::calculate(&pillars, input.base.minor_luck_method)
+            .and_then(|analysis| analysis.for_year(solar_year).cloned())
+    };
+
+    let luck_repetitions = [
+        (
+            LuckScope::Major,
+            current_major_luck.as_ref().map(|l| l.ganzi),
+        ),
+        (LuckScope::Minor, minor_luck.as_ref().map(|l| l.ganzi)),
+    ]
+    .into_iter()
+    .filter_map(|(scope, ganzi)| Some((scope, ganzi?)))
+    .flat_map(|(scope, ganzi)| {
+        repeated_natal_pillars(ganzi, &pillars)
+            .into_iter()
+            .map(move |natal| LuckRepetition {
+                scope,
+                ganzi,
+                natal,
+            })
+    })
+    .collect();
+
     Ok(TransitAnalysisOutput {
         meta: AnalysisMeta {
             precision: input.base.precision,
@@ -129,6 +162,7 @@ pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, Ser
             is_dst: birth_ctx.is_dst,
             dst_offset_hours: birth_ctx.dst_offset_hours,
             analysis_timezone: input.base.base.timezone,
+            input_calendar: birth_ctx.input_calendar,
         },
         yearly_luck,
         monthly_luck,
@@ -137,6 +171,8 @@ pub fn analyze(input: TransitAnalysisInput) -> Result<TransitAnalysisOutput, Ser
         hourly_luck,
         current_age,
         current_major_luck,
+        minor_luck,
+        luck_repetitions,
     })
 }
 
@@ -145,6 +181,8 @@ mod tests {
     use super::*;
     use crate::dto::{AnalysisInput, SajuAnalysisInput};
     use eon_saju::analysis::major_luck::MajorLuck;
+    use eon_saju::analysis::minor_luck::MinorLuckMethod;
+    use eon_saju::analysis::spirit_markers::PillarPosition;
     use eon_saju::core::branch::EarthlyBranch;
     use eon_saju::core::ganzi::GanZi;
     use eon_saju::core::stem::HeavenlyStem;
@@ -311,6 +349,84 @@ mod tests {
                 out.monthly_luck.month,
                 out.monthly_luck.ganzi
             )));
+        }
+    }
+
+    /// Male, born 1990-05-15 10:30: 庚午 辛巳 庚辰 辛巳. 小運 counts from the hour pillar 辛巳
+    /// (age 1 = 壬午) or from 丙寅; age 1 is the solar year 1990.
+    fn minor_luck_at(
+        at: &str,
+        method: MinorLuckMethod,
+    ) -> (Option<(u32, String)>, TransitAnalysisOutput) {
+        let at = crate::birth::parse_instant(at, "Asia/Seoul").expect("instant");
+        let out = analyze(TransitAnalysisInput::new(
+            saju_input(1990, 5, 15, 10, 30).with_minor_luck_method(method),
+            Some(at),
+        ))
+        .expect("transit");
+        let entry = out
+            .minor_luck
+            .as_ref()
+            .map(|luck| (luck.age, luck.ganzi.hanja()));
+        (entry, out)
+    }
+
+    #[test]
+    fn minor_luck_follows_the_solar_year() {
+        use MinorLuckMethod::{FixedStart, HourPillar};
+        for (at, method, expected) in [
+            // 立春 2027 had not come yet.
+            ("2027-01-15", HourPillar, Some((37, "戊午"))),
+            ("2027-03-01", HourPillar, Some((38, "己未"))),
+            ("2027-03-01", FixedStart, Some((38, "癸卯"))),
+            // Before birth, and past the age of 100.
+            ("1990-05-01", HourPillar, None),
+            ("2095-03-01", HourPillar, None),
+        ] {
+            let expected = expected.map(|(age, ganzi): (u32, &str)| (age, ganzi.to_string()));
+            assert_eq!(minor_luck_at(at, method).0, expected, "{at} {method:?}");
+        }
+    }
+
+    #[test]
+    fn repeated_natal_pillars_of_the_luck_cycles_are_listed() {
+        use MinorLuckMethod::{FixedStart, HourPillar};
+        let repeated = |at, method| -> Vec<(LuckScope, String, PillarPosition)> {
+            minor_luck_at(at, method)
+                .1
+                .luck_repetitions
+                .iter()
+                .map(|r| (r.scope, r.ganzi.hanja(), r.natal))
+                .collect()
+        };
+        let minor = |ganzi: &str, natal| (LuckScope::Minor, ganzi.to_string(), natal);
+        assert_eq!(
+            repeated("1994-06-01", FixedStart),
+            [minor("庚午", PillarPosition::Year)]
+        );
+        assert_eq!(
+            repeated("2049-06-01", HourPillar),
+            [
+                minor("辛巳", PillarPosition::Month),
+                minor("辛巳", PillarPosition::Hour)
+            ]
+        );
+        assert_eq!(repeated("2027-03-01", HourPillar), []);
+    }
+
+    #[test]
+    fn hour_pillar_minor_luck_needs_a_birth_time() {
+        let mut birth = saju_input(1990, 5, 15, 12, 0).base;
+        birth.unknown_time = true;
+        let at = crate::birth::parse_instant("2027-03-01", "Asia/Seoul").expect("instant");
+        for (method, evaluated) in [
+            (MinorLuckMethod::HourPillar, false),
+            (MinorLuckMethod::FixedStart, true),
+        ] {
+            let input = SajuAnalysisInput::new(birth.clone(), true, false, None)
+                .with_minor_luck_method(method);
+            let out = analyze(TransitAnalysisInput::new(input, Some(at))).expect("transit");
+            assert_eq!(out.minor_luck.is_some(), evaluated, "{method:?}");
         }
     }
 

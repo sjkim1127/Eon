@@ -36,6 +36,8 @@ pub fn parse_member(spec: &str, default_city: Option<&str>) -> BirthArgs {
         tz: None,
         lunar: false,
         leap: false,
+        julian: false,
+        lunar_calendar: Default::default(),
         name: None,
     }
 }

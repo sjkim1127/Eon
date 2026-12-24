@@ -35,6 +35,21 @@ Changes that can alter results must also pass the cross-platform fixtures
 AGENTS.md §4-4 before blessing new fixtures. Performance changes need
 before/after numbers from `eon-bench` (AGENTS.md §4-3).
 
+## Time zone data
+
+`crates/eon-tz/tz` holds the IANA files of one tzdata release in rearguard form;
+do not edit them by hand. Before a release, check for a newer release at
+<https://www.iana.org/time-zones>. To move to it:
+
+1. Read the `ziguard.awk` of the new archive: the script runs it on the data.
+2. `scripts/update_tzdata.sh <version> <sha256>` (needs network access).
+3. Update the version test in `crates/eon-tz`, the README, the notices and the
+   CHANGELOG (list the zones whose results change).
+
+`scripts/update_tzdata.sh --check <version> <sha256>` verifies that the vendored
+files match the release. The current one is 2026f,
+`01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d`.
+
 ## Tests
 
 - Unit tests live next to the code in `#[cfg(test)] mod tests`.

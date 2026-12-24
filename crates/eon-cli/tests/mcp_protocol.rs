@@ -1,5 +1,16 @@
 //! End-to-end checks of the stdio MCP server (JSON-RPC 2.0).
 
+#[path = "mcp_protocol/input_guards.rs"]
+mod input_guards;
+#[path = "mcp_protocol/protocol_vectors.rs"]
+mod protocol_vectors;
+#[path = "mcp_protocol/structured_output.rs"]
+mod structured_output;
+#[path = "mcp_protocol/support.rs"]
+mod support;
+#[path = "mcp_protocol/zwds.rs"]
+mod zwds;
+
 use serde_json::Value;
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -49,6 +60,49 @@ fn notifications_get_no_reply() {
         r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#,
     ]);
     assert_eq!(r.len(), 1, "only the ping request may be answered");
+}
+
+#[test]
+fn vedic_dashas_are_available_from_the_cli_and_mcp() {
+    let r = exchange(&[
+        &tool_call(
+            "eon_vedic",
+            r#"{"birth":"1990-05-15 10:30","dashas":["sudasa"],"format":"json"}"#,
+        ),
+        &tool_call(
+            "eon_vedic",
+            r#"{"birth":"1990-05-15 10:30","dashas":["all"],"drig_years":"chara","dasha_levels":1}"#,
+        ),
+    ]);
+    let json: Value = serde_json::from_str(text_of(&r[0])).expect("JSON result");
+    assert!(json["dashas"]["sudasa"]["periods"].is_array());
+    assert!(json["dashas"].get("drig").is_none());
+    let text = text_of(&r[1]);
+    for line in ["sthira dasha:", "drig dasha:", "sudarshana dasha:"] {
+        assert!(text.contains(line), "missing {line} in:\n{text}");
+    }
+
+    let out = Command::new(env!("CARGO_BIN_EXE_eon"))
+        .args([
+            "vedic",
+            "--birth",
+            "1990-05-15 10:30",
+            "--dasha",
+            "applicable",
+        ])
+        .args(["-f", "text"])
+        .output()
+        .expect("run eon");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("Applicable conditional dashas:"), "{text}");
+
+    let unknown = cli_json(&["vedic", "--birth", "1990-05-15 10:30", "--dasha", "yogini"]);
+    assert!(unknown.unwrap_err().contains("yogini"));
 }
 
 #[test]
@@ -130,9 +184,16 @@ fn tools_list_exposes_every_engine_and_the_two_person_tools() {
         "eon_human_design",
         "eon_human_design_penta",
         "eon_qimen",
+        "eon_liuren",
         "eon_numerology",
         "eon_iching",
         "eon_compatibility",
+        "eon_rise_set",
+        "eon_cast",
+        "eon_hexagram",
+        "eon_panchanga",
+        "eon_almanac",
+        "eon_select_dates",
     ] {
         assert!(
             names.contains(&expected),
@@ -168,6 +229,130 @@ fn engine_tools_return_text_summaries_and_json_on_request() {
     assert!(r[0]["result"]["isError"].is_null());
     let json: Value = serde_json::from_str(text_of(&r[1])).expect("json format is valid JSON");
     assert!(json["report"]["pillars"].is_object());
+}
+
+#[test]
+fn panchanga_tool_reports_one_day() {
+    let r = exchange(&[
+        &tool_call(
+            "eon_panchanga",
+            r#"{"date":"2024-05-15","lat":28.63576,"lon":77.22445,"timezone":"Asia/Kolkata","janma_nakshatra":10,"format":"json"}"#,
+        ),
+        &tool_call("eon_panchanga", r#"{"janma_rasi":13}"#),
+        &tool_call(
+            "eon_panchanga",
+            r#"{"date":"2024-05-15","at":"2024-05-15 10:00"}"#,
+        ),
+        &tool_call("eon_panchanga", r#"{"birth_city":"Busan"}"#),
+    ]);
+    assert_eq!(r.len(), 4);
+    let json: Value = serde_json::from_str(text_of(&r[0])).expect("json format is valid JSON");
+    assert_eq!(json["day"]["tithis"][0]["name"], "Ashtami");
+    assert_eq!(json["muhurta"]["tarabala"][0]["transitNakshatra"], 9);
+    assert_eq!(json["muhurta"]["choghadiya"].as_array().unwrap().len(), 16);
+    for resp in &r[1..] {
+        assert_eq!(resp["result"]["isError"], true, "{}", text_of(resp));
+    }
+}
+
+#[test]
+fn almanac_and_date_selection_tools() {
+    let r = exchange(&[
+        &tool_call(
+            "eon_almanac",
+            r#"{"date":"2026-12-23","tz":"Asia/Shanghai","format":"json"}"#,
+        ),
+        &tool_call(
+            "eon_select_dates",
+            r#"{"from":"2026-12-01","to":"2026-12-31","timezone":"Asia/Shanghai","activities":["marriage"],"format":"json"}"#,
+        ),
+        &tool_call(
+            "eon_almanac",
+            r#"{"date":"2026-12-23","tz":"Asia/Shanghai","hours":true}"#,
+        ),
+        &tool_call(
+            "eon_select_dates",
+            r#"{"from":"2026-12-01","to":"2026-12-31","activities":[1]}"#,
+        ),
+        &tool_call(
+            "eon_select_dates",
+            r#"{"from":"2026-12-01","to":"2026-12-31","limit":0}"#,
+        ),
+    ]);
+    let almanac: Value = serde_json::from_str(text_of(&r[0])).expect("json");
+    assert_eq!(almanac["days"][0]["officer"], "wei");
+    assert_eq!(almanac["yiJiSource"], "6tail");
+    let selected: Value = serde_json::from_str(text_of(&r[1])).expect("json");
+    assert_eq!(selected["days"].as_array().unwrap().len(), 4);
+    let text = text_of(&r[2]);
+    for line in [
+        "2026-12-23 (Wed)  丙午年 庚子月 辛未日",
+        "危日  勾陳(黑道)  壁宿(吉)  沖乙丑(牛) 煞西",
+        "九星 年一白 月七赤 日八白   冬至 初候 蚯蚓結",
+        "忌 作灶 安門 造橋 開市 安葬",
+        "彭祖 辛不合醬主人不嘗 / 未不服藥毒氣入腸",
+        "子時 戊子",
+    ] {
+        assert!(text.contains(line), "missing {line:?} in\n{text}");
+    }
+    assert!(text_of(&r[3]).contains("array of strings"));
+    assert!(text_of(&r[4]).contains("at least 1"));
+    for refused in &r[3..] {
+        assert_eq!(refused["result"]["isError"], true);
+    }
+}
+
+#[test]
+fn rise_set_tool_reports_one_local_day() {
+    let r = exchange(&[
+        &tool_call(
+            "eon_rise_set",
+            r#"{"date":"2024-03-20","city":"Seoul","format":"json"}"#,
+        ),
+        &tool_call(
+            "eon_rise_set",
+            r#"{"date":"2024-06-21","lat":69.6492,"lon":18.9553,"tz":"Europe/Oslo","disc":"center"}"#,
+        ),
+        &tool_call("eon_rise_set", "{}"),
+        &tool_call("eon_rise_set", r#"{"date":"2024-03-20","disc":"limb"}"#),
+        &tool_call("eon_rise_set", r#"{"horizon_height_m":"high"}"#),
+        &tool_call("eon_rise_set", r#"{"horizon_height_m":-1}"#),
+        &tool_call("eon_rise_set", r#"{"birth":"1990-05-15"}"#),
+    ]);
+    assert_eq!(r.len(), 7);
+    for resp in &r[..3] {
+        assert!(resp["result"]["isError"].is_null(), "{}", text_of(resp));
+    }
+    let day: Value = serde_json::from_str(text_of(&r[0])).expect("json");
+    // astronomy-engine: sunrise 06:35:39 KST.
+    let rise = day["sun"]["rises"][0]["local"].as_str().unwrap();
+    assert!(
+        ("2024-03-20T06:35:29+09:00"..="2024-03-20T06:35:49+09:00").contains(&rise),
+        "{rise}"
+    );
+    assert_eq!(day["sun"]["status"], "crosses");
+
+    let polar = text_of(&r[1]);
+    assert!(
+        polar.starts_with("== Sun and Moon: 2024-06-21 (Europe/Oslo) =="),
+        "{polar}"
+    );
+    assert!(polar.contains("disc: centre"), "{polar}");
+    assert!(polar.contains("Sun   up all day"), "{polar}");
+    assert!(polar.contains("Moon  down all day   transit -"), "{polar}");
+
+    assert!(
+        text_of(&r[2]).contains("(Asia/Seoul)"),
+        "{}",
+        text_of(&r[2])
+    );
+    for (resp, name) in r[3..]
+        .iter()
+        .zip(["disc", "'horizon_height_m'", "height", "'birth'"])
+    {
+        assert_eq!(resp["result"]["isError"], true, "{resp}");
+        assert!(text_of(resp).contains(name), "{}", text_of(resp));
+    }
 }
 
 #[test]
@@ -229,6 +414,59 @@ fn compatibility_skips_time_dependent_systems_without_a_birth_time() {
         text.contains("Saju"),
         "saju does not need the hour:\n{text}"
     );
+}
+
+#[test]
+fn numerology_tool_reports_cycles_essence_and_grid() {
+    let birth =
+        r#""birth":"1962-07-03","name":"Thomas Cruise Mapother","target_date":"2003-07-04""#;
+    let r = exchange(&[
+        &tool_call(
+            "eon_numerology",
+            &format!(r#"{{{birth},"essence_from_age":40,"essence_to_age":41,"format":"text"}}"#),
+        ),
+        &tool_call(
+            "eon_numerology",
+            &format!(r#"{{{birth},"essence_from_age":0,"essence_to_age":121}}"#),
+        ),
+        &tool_call(
+            "eon_numerology",
+            &format!(r#"{{{birth},"essence_from_age":-1,"essence_to_age":5}}"#),
+        ),
+        &tool_call(
+            "eon_numerology",
+            &format!(r#"{{{birth},"essence_from_age":1}}"#),
+        ),
+    ]);
+    let text = text_of(&r[0]);
+    for block in [
+        "Universal Year: 5\nUniversal Month: 3\nUniversal Day: 7\n",
+        "Letter Transits and Essence (Physical THOMAS, Mental CRUISE, Spiritual MAPOTHER):\n\
+         - Age 40 (from 2002): Physical M 4, Mental R 9, Spiritual R 9 -> 22\n\
+         - Age 41 (from 2003): Physical M 4, Mental R 9, Spiritual R 9 -> 22\n",
+        "Birth Grid (rows 3-6-9 / 2-5-8 / 1-4-7):\n  \
+         3        6        9\n  \
+         2        -        -\n  \
+         1        -        7\n\
+         Arrows: Intellect (3-6-9), Planner (1-2-3)\n\
+         Empty Arrows: none",
+    ] {
+        assert!(text.contains(block), "missing {block:?} in\n{text}");
+    }
+    assert!(
+        text_of(&r[1]).contains("essence_to_age"),
+        "{}",
+        text_of(&r[1])
+    );
+    assert!(
+        text_of(&r[2]).contains("essence_from_age"),
+        "{}",
+        text_of(&r[2])
+    );
+    assert!(text_of(&r[3]).contains("both a first and a last age"));
+    for refused in &r[1..] {
+        assert_eq!(refused["result"]["isError"], true);
+    }
 }
 
 #[test]
@@ -436,6 +674,100 @@ fn western_techniques_are_mutually_exclusive_and_validated_through_mcp() {
 }
 
 #[test]
+fn qimen_tool_casts_other_scopes_and_methods() {
+    let base = r#""birth":"2026-12-23 12:00","lat":31.2,"lon":120.0,"tz":"Asia/Shanghai""#;
+    let with = |extra: &str| tool_call("eon_qimen", &format!("{{{base}{extra}}}"));
+    let r = exchange(&[
+        &with(r#","ju_method":"zhirun""#),
+        &with(r#","scope":"day","hidden_stems":"door""#),
+        &with(r#","scope":"year","format":"json""#),
+        &with(r#","scope":"decade""#),
+        &with(r#","ju_method":"maoshan""#),
+        &with(r#","hidden_stems":"none""#),
+        &with(r#","scope":"month","question":"wealth""#),
+    ]);
+
+    let hour = text_of(&r[0]);
+    for needle in [
+        "Plate: hour plate (時家), 置閏, 冬至 中元, 超神 6 days",
+        "2 坤  天壬+丙/地壬+丙",
+        "天芮+天禽",
+        "暗",
+        "[羅網自纏, 蛇入冶爐, 孛亂來臨, 月奇勃格]",
+    ] {
+        assert!(hour.contains(needle), "missing {needle:?} in:\n{hour}");
+    }
+    let day = text_of(&r[1]);
+    for needle in ["Plate: day plate (日家), 冬至 上元", "lead (day)"] {
+        assert!(day.contains(needle), "missing {needle:?} in:\n{day}");
+    }
+    let year: Value = serde_json::from_str(text_of(&r[2])).expect("json output");
+    assert_eq!(year["report"]["pan"]["scope"], "year");
+    assert_eq!(year["report"]["pan"]["juNumber"], 7);
+    assert_eq!(year["report"]["pan"]["juDetail"], Value::Null);
+    for (resp, needle) in r[3..].iter().zip([
+        "Invalid scope",
+        "Invalid ju_method",
+        "Invalid hidden_stems",
+        "hour plate only",
+    ]) {
+        assert_eq!(resp["result"]["isError"], true, "{resp}");
+        assert!(text_of(resp).contains(needle), "{}", text_of(resp));
+    }
+}
+
+#[test]
+fn liuren_tool_casts_and_validates_its_arguments() {
+    let r = exchange(&[
+        &tool_call(
+            "eon_liuren",
+            r#"{"birth":"2024-02-19 13:00","tz":"Asia/Shanghai","lat":31.0,"lon":120.0,"format":"json"}"#,
+        ),
+        &tool_call(
+            "eon_liuren",
+            r#"{"birth":"2024-02-19 13:00","hour_branch":"mao","month_general":"辰","nobleman":"night","nobleman_table":"jia-yang","shehai":"meng-zhong-ji"}"#,
+        ),
+        &tool_call(
+            "eon_liuren",
+            r#"{"birth":"2024-02-19 13:00","month_general":"dragon"}"#,
+        ),
+        &tool_call(
+            "eon_liuren",
+            r#"{"birth":"2024-02-19 13:00","shehai":"deep"}"#,
+        ),
+        &tool_call(
+            "eon_liuren",
+            r#"{"birth":"2024-02-19 13:00","question":"wealth"}"#,
+        ),
+        &tool_call("eon_liuren", r#"{"birth":"2024-02-19"}"#),
+    ]);
+
+    let chart: Value = serde_json::from_str(text_of(&r[0])).unwrap();
+    let branches: Vec<&str> = chart["chart"]["transmissions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["branch"].as_str().unwrap())
+        .collect();
+    assert_eq!(branches, ["You", "Chou", "Si"]);
+    assert_eq!(chart["chart"]["monthGeneral"], "Hai");
+
+    let text = text_of(&r[1]);
+    assert!(text.contains("hour 卯  month general 辰"), "{text}");
+    assert!(text.contains("夜"), "{text}");
+
+    for (response, needle) in r[2..].iter().zip([
+        "month_general",
+        "shehai",
+        "unknown argument 'question'",
+        "Da Liu Ren",
+    ]) {
+        assert_eq!(response["result"]["isError"], true, "{response}");
+        assert!(text_of(response).contains(needle), "{response}");
+    }
+}
+
+#[test]
 fn qimen_tool_reads_questions_and_divination_charts() {
     let r = exchange(&[
         &tool_call(
@@ -537,6 +869,82 @@ fn bce_births_reach_the_engines_from_the_cli_and_mcp() {
     assert!(all["numerology"].is_null());
 }
 
+/// 1990-05-15 10:30, male: hour pillar 辛巳, so 小運 at age 38 (2027) is 己未 from the hour
+/// pillar and 癸卯 from 丙寅.
+#[test]
+fn minor_luck_rule_is_the_same_from_the_cli_and_mcp() {
+    let birth = "1990-05-15 10:30";
+    let saju = |extra: &[&str]| {
+        let mut args = vec!["saju", "--birth", birth, "--format", "json"];
+        args.extend_from_slice(extra);
+        cli_json(&args).unwrap()
+    };
+    let transit = |extra: &[&str]| {
+        let mut args = vec![
+            "transit",
+            "--birth",
+            birth,
+            "--at",
+            "2027-03-01 10:00",
+            "--format",
+            "json",
+        ];
+        args.extend_from_slice(extra);
+        cli_json(&args).unwrap()
+    };
+    let (hour, fixed) = (saju(&[]), saju(&["--minor-luck", "fixed"]));
+    assert_eq!(hour["report"]["minorLuck"]["method"], "hourPillar");
+    assert_eq!(fixed["report"]["minorLuck"]["method"], "fixedStart");
+
+    let (luck_hour, luck_fixed) = (transit(&[]), transit(&["--minor-luck", "fixed"]));
+    for (luck, stem, branch) in [(&luck_hour, "Ji", "Wei"), (&luck_fixed, "Gui", "Mao")] {
+        assert_eq!(luck["minorLuck"]["age"], 38);
+        assert_eq!(luck["minorLuck"]["year"], 2027);
+        assert_eq!(
+            luck["minorLuck"]["ganzi"],
+            serde_json::json!({ "stem": stem, "branch": branch })
+        );
+    }
+
+    let base = r#""birth":"1990-05-15 10:30","format":"json""#;
+    let at = r#""at":"2027-03-01 10:00""#;
+    let r = exchange(&[
+        &tool_call("eon_saju", &format!("{{{base}}}")),
+        &tool_call("eon_saju", &format!(r#"{{{base},"minor_luck":"fixed"}}"#)),
+        &tool_call("eon_saju_luck", &format!("{{{base},{at}}}")),
+        &tool_call(
+            "eon_saju_luck",
+            &format!(r#"{{{base},{at},"minor_luck":"fixed"}}"#),
+        ),
+        &tool_call("eon_saju", &format!(r#"{{{base},"minor_luck":"moon"}}"#)),
+        &tool_call("eon_saju", r#"{"birth":"1990-05-15 10:30"}"#),
+        &tool_call(
+            "eon_saju_luck",
+            r#"{"birth":"1990-05-15 10:30","at":"2027-03-01 10:00"}"#,
+        ),
+    ]);
+    for (response, expected) in r.iter().zip([&hour, &fixed, &luck_hour, &luck_fixed]) {
+        let got: Value = serde_json::from_str(text_of(response)).expect("JSON result");
+        assert_eq!(&got, expected);
+    }
+    assert_eq!(r[4]["result"]["isError"], true, "{}", r[4]);
+    assert!(text_of(&r[4]).contains("minor_luck"), "{}", text_of(&r[4]));
+
+    let summary = text_of(&r[5]);
+    for line in [
+        "TaiYuan / TaiXi: 壬申 / 乙酉",
+        "Tiaohou: ",
+        "Spirit markers: ",
+    ] {
+        assert!(summary.contains(line), "missing {line:?} in:\n{summary}");
+    }
+    assert!(
+        text_of(&r[6]).contains("Minor Luck: 己未 (age 38)"),
+        "{}",
+        text_of(&r[6])
+    );
+}
+
 #[test]
 fn wrongly_typed_or_out_of_range_arguments_are_named_in_a_tool_error() {
     // (tool, extra arguments, argument that must be named, expected type)
@@ -578,8 +986,30 @@ fn wrongly_typed_or_out_of_range_arguments_are_named_in_a_tool_error() {
         ("eon_western", r#""format":true"#, "'format'", "string"),
         ("eon_saju", r#""lunar":"true""#, "'lunar'", "boolean"),
         ("eon_saju", r#""night_rat":1"#, "'night_rat'", "boolean"),
+        ("eon_saju", r#""minor_luck":1"#, "'minor_luck'", "string"),
+        (
+            "eon_saju_luck",
+            r#""minor_luck":true"#,
+            "'minor_luck'",
+            "string",
+        ),
         ("eon_saju", r#""gender":1"#, "'gender'", "string"),
         ("eon_saju_luck", r#""at":2026"#, "'at'", "string"),
+        ("eon_vedic", r#""dashas":"all""#, "'dashas'", "array"),
+        ("eon_vedic", r#""dashas":[1]"#, "'dashas'", "array"),
+        (
+            "eon_vedic",
+            r#""dasha_levels":4"#,
+            "'dasha_levels'",
+            "integer",
+        ),
+        (
+            "eon_vedic",
+            r#""brahma_sign":0"#,
+            "'brahma_sign'",
+            "integer",
+        ),
+        ("eon_vedic", r#""drig_years":1"#, "'drig_years'", "string"),
         (
             "eon_vedic",
             r#""target_year":99999999999"#,
@@ -808,15 +1238,22 @@ fn skipped_lines(output: &str) -> Vec<&str> {
 
 #[test]
 fn combined_text_outputs_name_a_failed_engine_with_its_reason() {
-    // The ephemeris does not reach the design moment of an 1880 birth, so only
-    // Human Design fails.
-    for (label, text) in combined_outputs("1880-05-15 10:30") {
+    // January 3100 BCE: the design moment, about 88 days earlier, precedes the
+    // ephemeris, so Human Design fails; Numerology needs a positive year.
+    for (label, text) in combined_outputs("-3100-01-20 10:30") {
         let lines = skipped_lines(&text);
-        assert_eq!(lines.len(), 1, "{label}: {lines:?}");
-        assert!(
-            lines[0].contains("Human Design") && lines[0].contains("outside coverage"),
-            "{label}: {lines:?}"
-        );
+        assert_eq!(lines.len(), 2, "{label}: {lines:?}");
+        for (engine, reason) in [
+            ("Human Design", "3100 BCE"),
+            ("Numerology", "Birth year must be positive"),
+        ] {
+            assert!(
+                lines
+                    .iter()
+                    .any(|l| l.contains(engine) && l.contains(reason)),
+                "{label}: {engine} missing in {lines:?}"
+            );
+        }
     }
 }
 
@@ -860,15 +1297,9 @@ fn combined_text_outputs_cite_no_source_of_a_skipped_engine() {
     }
 }
 
-/// `tools/list` must not promise line fixation while the table behind it is empty.
+/// `tools/list` advertises line fixation, which every chart carries.
 #[test]
-fn line_fixation_is_advertised_only_when_the_table_has_data() {
-    let populated = (1..=64).any(|gate| {
-        (1..=6).any(|line| {
-            let entry = eon_human_design::db::get_line_fixation(gate, line);
-            entry.exaltation_planet.is_some() || entry.detriment_planet.is_some()
-        })
-    });
+fn line_fixation_is_advertised() {
     let r = exchange(&[r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#]);
     let description = r[0]["result"]["tools"]
         .as_array()
@@ -877,9 +1308,299 @@ fn line_fixation_is_advertised_only_when_the_table_has_data() {
         .find(|t| t["name"] == "eon_human_design")
         .and_then(|t| t["description"].as_str())
         .expect("eon_human_design description");
-    assert_eq!(
-        description.contains("line fixation"),
-        populated,
-        "{description}"
+    assert!(description.contains("line fixation"), "{description}");
+}
+
+fn stdout_of(args: &[&str]) -> String {
+    let out = Command::new(env!("CARGO_BIN_EXE_eon"))
+        .args(args)
+        .output()
+        .expect("run eon");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
     );
+    String::from_utf8(out.stdout).expect("utf-8")
+}
+
+/// The text output of a natal Human Design chart, composed by hand from the reference activations
+/// (JPL DE440s), the name tables and the output format. Chiron's gate 39 is an active gate.
+const HD_TEXT_1990_05_15: &str = "\
+== Human Design ==
+Type: Projector
+Profile: 6/2
+Strategy: To Wait for the Invitation
+Signature: Success
+Not-Self Theme: Bitterness
+Authority: Emotional (감정 권위)
+Defined Centers (Total 7): Head, Ajna, Throat, Self, Root, Spleen, Solar Plexus
+Active Channels (Total 5):
+  13-33 The Prodigal: Self - Throat, Projected
+  23-43 Structuring: Throat - Ajna, Projected
+  24-61 Awareness: Ajna - Head, Projected
+  30-41 Recognition: Solar Plexus - Root, Projected
+  32-54 Transformation: Spleen - Root, Projected
+Active Gates: 1 Self-Expression, 7 The Role of the Self in Interaction, 13 The Listener, \
+15 Extremes, 19 Wanting, 21 The Hunter/Huntress, 22 Openness, 23 Assimilation, \
+24 Rationalization, 29 Perseverance, 30 Feelings, 32 Continuity, 33 Privacy, 38 The Fighter, \
+39 Provocation, 41 Contraction, 43 Insight, 52 Stillness, 54 Drive, 58 Vitality, 61 Mystery
+Dominant Circuit: Mixed (tie)
+  Tribal (부족 회로): 1
+  Individual (개인 회로): 2
+  Collective (집단 회로): 2
+Circuit Groups:
+  Ego / 에고 회로 [Tribal]: 32-54
+  Knowing / 앎의 회로 [Individual]: 23-43, 24-61
+  Sensing / 감각(추상) 회로 [Collective]: 13-33, 30-41
+Line Fixing:
+  Personality Earth 43.6: Exalted (exalted by Personality Sun 23.6)
+  Personality Moon 61.2: Exalted (exalted by Personality Moon 61.2)
+  Personality Saturn 61.5: Exalted (exalted by Personality Saturn 61.5)
+  Design Sun 30.2: Exalted (exalted by Design Sun 30.2)
+  Design Moon 32.5: Exalted (exalted by Design Moon 32.5)
+  Design Venus 61.2: Exalted (exalted by Personality Moon 61.2)
+  Design Saturn 54.6: Exalted (exalted by Design Saturn 54.6)";
+
+#[test]
+fn human_design_text_output() {
+    let text = stdout_of(&[
+        "hd",
+        "--birth",
+        "1990-05-15 01:30",
+        "--tz",
+        "UTC",
+        "-f",
+        "text",
+    ]);
+    assert_eq!(text.trim_end(), HD_TEXT_1990_05_15);
+}
+
+#[test]
+fn human_design_section_of_agent_and_markdown_reports() {
+    for (format, first) in [
+        (
+            "agent",
+            "- **Type**: Projector | **Profile**: 6/2 | **Strategy**: To Wait for the Invitation",
+        ),
+        ("markdown", "- **Chart Type**: Projector | **Profile**: 6/2"),
+    ] {
+        let text = stdout_of(&[
+            "analyze",
+            "--birth",
+            "1990-05-15 01:30",
+            "--tz",
+            "UTC",
+            "--gender",
+            "m",
+            "-f",
+            format,
+        ]);
+        let section = text
+            .split("## 5. Human Design\n")
+            .nth(1)
+            .expect("Human Design section")
+            .split("\n\n")
+            .next()
+            .unwrap_or_default();
+        let lines: Vec<&str> = section.lines().collect();
+        assert!(lines[0].starts_with(first), "{format}: {section}");
+        for expected in [
+            "- **Signature**: Success | **Not-Self Theme**: Bitterness | **Authority**: Emotional",
+            "- **Defined Centers**: 7 (Head, Ajna, Throat, Self, Root, Spleen, Solar Plexus)",
+            "- **Active Channels**: 5 (13-33 The Prodigal, 23-43 Structuring, 24-61 Awareness, \
+             30-41 Recognition, 32-54 Transformation)",
+            "- **Fixed Lines**: Personality Earth 43.6 Exalted, Personality Moon 61.2 Exalted, \
+             Personality Saturn 61.5 Exalted, Design Sun 30.2 Exalted, Design Moon 32.5 Exalted, \
+             Design Venus 61.2 Exalted, Design Saturn 54.6 Exalted",
+        ] {
+            assert!(lines.contains(&expected), "{format}: {section}");
+        }
+    }
+}
+
+/// Every tool that takes a birth takes the calendar it is written in.
+#[test]
+fn schema_advertises_the_julian_and_lunar_calendar_arguments() {
+    let r = exchange(&[r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#]);
+    let tools = r[0]["result"]["tools"].as_array().unwrap();
+    let mut with_birth = 0;
+    for tool in tools {
+        let props = &tool["inputSchema"]["properties"];
+        for prefix in ["", "partner_"] {
+            if props.get(format!("{prefix}birth")).is_none() {
+                continue;
+            }
+            with_birth += 1;
+            let name = &tool["name"];
+            assert_eq!(
+                props[format!("{prefix}julian")]["type"],
+                "boolean",
+                "{name}"
+            );
+            assert_eq!(
+                props[format!("{prefix}lunar_calendar")]["enum"],
+                serde_json::json!(["korean", "chinese"]),
+                "{name}"
+            );
+        }
+    }
+    assert!(with_birth > 10, "{with_birth}");
+}
+
+#[test]
+fn report_headers_name_a_calendar_other_than_the_gregorian() {
+    let cases = [
+        (
+            r#"{"birth":"1642-12-25 12:00","julian":true}"#,
+            "1642-12-25 (Julian calendar; Gregorian 1643-01-04) 12:00",
+        ),
+        (
+            r#"{"birth":"2012-03-11 12:00","lunar":true,"leap":true}"#,
+            "2012-L03-11 (Korean lunar calendar, leap month; Gregorian 2012-05-01) 12:00",
+        ),
+        (
+            r#"{"birth":"2012-04-01 12:00","lunar":true,"leap":true,"lunar_calendar":"chinese"}"#,
+            "2012-L04-01 (Chinese lunar calendar, leap month; Gregorian 2012-05-21) 12:00",
+        ),
+        (
+            r#"{"birth":"1988-02-15 10:00","lunar":true}"#,
+            "1988-02-15 (Korean lunar calendar; Gregorian 1988-04-01) 10:00",
+        ),
+        (r#"{"birth":"1990-05-15 10:30"}"#, "1990-05-15 10:30"),
+    ];
+    for format in ["agent", "markdown"] {
+        let requests: Vec<String> = cases
+            .iter()
+            .map(|(args, _)| {
+                let args = args.trim_end_matches('}');
+                call(&format!(r#"{args},"format":"{format}"}}"#))
+            })
+            .collect();
+        let r = exchange(&requests.iter().map(String::as_str).collect::<Vec<_>>());
+        for (resp, (_, header)) in r.iter().zip(&cases) {
+            let text = text_of(resp);
+            let line = text
+                .lines()
+                .find(|l| l.contains("**Birth**"))
+                .unwrap_or_else(|| panic!("no birth line: {text}"));
+            let expected = match format {
+                "agent" => format!("> **Birth**: {header} ("),
+                _ => format!("**Birth**: {header} |"),
+            };
+            assert!(line.starts_with(&expected), "{line}\nexpected {expected}");
+        }
+    }
+}
+
+#[test]
+fn engine_tools_read_julian_dates_and_check_the_calendar_arguments() {
+    let r = exchange(&[
+        &tool_call(
+            "eon_saju",
+            r#"{"birth":"1564-04-23 12:00","julian":true,"timezone":"Etc/GMT-8","lon":120,"lat":30,"format":"json"}"#,
+        ),
+        &tool_call(
+            "eon_saju",
+            r#"{"birth":"1564-04-23 12:00","julian":true,"lunar":true}"#,
+        ),
+        &tool_call("eon_saju", r#"{"birth":"1901-02-29 12:00","julian":true}"#),
+        &tool_call(
+            "eon_zwds",
+            r#"{"birth":"2012-06-21 10:00","lunar_calendar":"lunisolar"}"#,
+        ),
+    ]);
+    let json: Value = serde_json::from_str(text_of(&r[0])).expect("json");
+    assert_eq!(json["meta"]["inputCalendar"], "julian");
+    assert_eq!(json["meta"]["inputTime"], "1564-04-23 12:00");
+    assert_eq!(json["meta"]["correctedTime"], "1564-05-03 12:00");
+    for (resp, message) in r[1..].iter().zip([
+        "julian and lunar cannot be combined",
+        "Invalid Julian calendar date",
+        "lunar_calendar",
+    ]) {
+        assert_eq!(resp["result"]["isError"], true, "{resp}");
+        assert!(text_of(resp).contains(message), "{}", text_of(resp));
+    }
+}
+
+#[test]
+fn western_searches_returns_and_sidereal_work_through_mcp() {
+    let birth = r#""birth":"1990-05-15 10:30""#;
+    let r = exchange(&[
+        &tool_call(
+            "eon_western",
+            &format!(
+                r#"{{{birth},"search_transits":"2024-06-01","until":"2025-12-01","bodies":"mars","points":"asc","aspects":"conjunction"}}"#
+            ),
+        ),
+        &tool_call(
+            "eon_western",
+            &format!(r#"{{{birth},"search_eclipses":"2018-07-01","until":"2018-08-01"}}"#),
+        ),
+        &tool_call(
+            "eon_western",
+            &format!(r#"{{{birth},"planet_return":"venus","return_after":"1993-01-01"}}"#),
+        ),
+        &tool_call(
+            "eon_western",
+            &format!(r#"{{{birth},"zodiac":"sidereal","ayanamsa":"Lahiri"}}"#),
+        ),
+        &tool_call(
+            "eon_western",
+            &format!(
+                r#"{{{birth},"search_eclipses":"2018-07-01","until":"2018-08-01","format":"json"}}"#
+            ),
+        ),
+    ]);
+    for resp in &r {
+        assert!(resp["result"]["isError"].is_null(), "{}", text_of(resp));
+    }
+    let transits = text_of(&r[0]);
+    assert!(
+        transits.contains("Mars conjunction Natal Ascendant  Leo 05.02  D  pass 1/3"),
+        "{transits}"
+    );
+    let eclipses = text_of(&r[1]);
+    assert!(
+        eclipses.contains("LunarTotal  Aquarius 04.76  opposition Ascendant (orb 0.26)"),
+        "{eclipses}"
+    );
+    assert!(text_of(&r[2]).contains("Pass 1 of 3"), "{}", text_of(&r[2]));
+    assert!(
+        text_of(&r[3]).contains("Zodiac: sidereal (Lahiri ayanamsa)"),
+        "{}",
+        text_of(&r[3])
+    );
+    let eclipses: Value = serde_json::from_str(text_of(&r[4])).expect("JSON");
+    assert!(eclipses["result"].is_array(), "{eclipses}");
+}
+
+#[test]
+fn western_search_options_are_validated_through_mcp() {
+    let birth = r#""birth":"1990-05-15 10:30""#;
+    let r = exchange(&[
+        &tool_call(
+            "eon_western",
+            &format!(r#"{{{birth},"search_transits":"2024-01-01"}}"#),
+        ),
+        &tool_call("eon_western", &format!(r#"{{{birth},"bodies":"mars"}}"#)),
+        &tool_call(
+            "eon_western",
+            &format!(
+                r#"{{{birth},"search_transits":"2024-01-01","planet_return":"mars","until":"2025-01-01"}}"#
+            ),
+        ),
+        &tool_call(
+            "eon_western",
+            &format!(r#"{{{birth},"ayanamsa":"Lahiri"}}"#),
+        ),
+    ]);
+    for (resp, needle) in r
+        .iter()
+        .zip(["--until", "--search-transits", "only one", "sidereal"])
+    {
+        assert_eq!(resp["result"]["isError"], true, "{resp}");
+        assert!(text_of(resp).contains(needle), "{}", text_of(resp));
+    }
 }

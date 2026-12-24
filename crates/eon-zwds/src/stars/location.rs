@@ -2,7 +2,7 @@
 //!
 //! Places LuCun, QingYang, TuoLuo, TianMa, HuoXing, LingXing, DiKong, DiJie, and ~30 minor stars.
 
-use crate::palace::fix_index;
+use crate::palace::{fix_index, std_idx_to_zwds_idx};
 use crate::types::{PalaceIndex, ZwdsStar};
 use eon_saju::core::branch::EarthlyBranch;
 use eon_saju::core::stem::HeavenlyStem;
@@ -188,6 +188,23 @@ pub fn place_year_branch_stars(year_branch_std_idx: usize) -> Vec<(ZwdsStar, Pal
     // (天空): the palace after the year branch (寅-based palace y - 2)
     stars.push((ZwdsStar::TianKong, fix_index(y - 2 + 1)));
 
+    // The tables below give standard branch indices (子 = 0) by year branch 子..亥.
+    let yb = year_branch_std_idx % 12;
+    const FEI_LIAN: [usize; 12] = [8, 9, 10, 5, 6, 7, 2, 3, 4, 11, 0, 1];
+    for (star, std) in [
+        // 天德: 酉 counted forward from 子.
+        (ZwdsStar::TianDe, (9 + yb) % 12),
+        // 月德: 巳 counted forward from 子.
+        (ZwdsStar::YueDe, (5 + yb) % 12),
+        (ZwdsStar::FeiLian, FEI_LIAN[yb]),
+        // 破碎: 巳 丑 酉 repeating.
+        (ZwdsStar::PoSui, [5, 1, 9][yb % 3]),
+        // 年解: 戌 counted backwards.
+        (ZwdsStar::NianJie, (10 + 12 - yb) % 12),
+    ] {
+        stars.push((star, std_idx_to_zwds_idx(std)));
+    }
+
     stars
 }
 
@@ -221,7 +238,52 @@ pub fn place_year_stem_stars(
     let tianchu_table = [3, 4, 10, 3, 4, 6, 0, 4, 7, 9];
     stars.push((ZwdsStar::TianChu, tianchu_table[s_idx]));
 
+    // 截路 (yang member of the 截路空亡 pair) and 空亡 (yin member).
+    stars.push((ZwdsStar::JieLu, std_idx_to_zwds_idx(JIE_LU[s_idx])));
+    stars.push((ZwdsStar::KongWang, std_idx_to_zwds_idx(KONG_WANG[s_idx])));
+
+    // 旬空: of the two branches outside the 旬 of the birth-year ganzhi, the one with the
+    // parity of the year branch. `start` is the branch of the 甲 year opening the 旬.
+    let yb = year_branch_std_idx % 12;
+    let start = (yb + 12 - s_idx) % 12;
+    let first = (start + 10) % 12;
+    let xunkong = if first % 2 == yb % 2 {
+        first
+    } else {
+        (start + 11) % 12
+    };
+    stars.push((ZwdsStar::XunKong, std_idx_to_zwds_idx(xunkong)));
+
     stars
+}
+
+/// 截路 by year stem 甲..癸, as standard branch indices.
+const JIE_LU: [usize; 10] = [8, 6, 4, 2, 0, 8, 6, 4, 2, 0];
+/// 空亡 by year stem 甲..癸, as standard branch indices.
+const KONG_WANG: [usize; 10] = [9, 7, 5, 3, 1, 9, 7, 5, 3, 1];
+
+/// The stars only the 中州派 places: 龍德, 截空 and 大耗.
+pub fn place_zhongzhou_stars(
+    year_stem: HeavenlyStem,
+    year_branch_std_idx: usize,
+) -> Vec<(ZwdsStar, PalaceIndex)> {
+    let yb = year_branch_std_idx % 12;
+    let s_idx = year_stem.index() as usize;
+    // 大耗 by year branch 子..亥: 未午酉申亥戌丑子卯寅巳辰.
+    const DA_HAO: [usize; 12] = [7, 6, 9, 8, 11, 10, 1, 0, 3, 2, 5, 4];
+    let jiekong = if s_idx.is_multiple_of(2) {
+        JIE_LU[s_idx]
+    } else {
+        KONG_WANG[s_idx]
+    };
+    [
+        (ZwdsStar::LongDe, (yb + 7) % 12),
+        (ZwdsStar::JieKong, jiekong),
+        (ZwdsStar::DaHao, DA_HAO[yb]),
+    ]
+    .into_iter()
+    .map(|(star, std)| (star, std_idx_to_zwds_idx(std)))
+    .collect()
 }
 
 #[cfg(test)]

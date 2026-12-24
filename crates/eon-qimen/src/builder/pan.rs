@@ -1,5 +1,5 @@
 use crate::core::elements::{Deity, Door, Palace, Star};
-use crate::core::types::{PalaceState, QimenPan};
+use crate::core::types::{HiddenStemMethod, JuMethod, PalaceState, PlateScope, QimenPan};
 use eon_saju::core::ganzi::GanZi;
 use eon_saju::core::stem::HeavenlyStem;
 
@@ -95,6 +95,50 @@ pub fn get_base_door(palace: u8) -> Door {
 /// Luo Shu Bagua ring order (1-8-3-4-9-2-7-6)
 pub const RING_PALACES: [u8; 8] = [1, 8, 3, 4, 9, 2, 7, 6];
 
+/// Home palace of a door (休 1, 死 2, 傷 3, 杜 4, 開 6, 驚 7, 生 8, 景 9).
+fn door_home_palace(door: Door) -> u8 {
+    match door {
+        Door::Xiu => 1,
+        Door::Si => 2,
+        Door::Shang => 3,
+        Door::Du => 4,
+        Door::Kai => 6,
+        Door::Jing2 => 7,
+        Door::Sheng => 8,
+        Door::Jing => 9,
+    }
+}
+
+const DEITIES_FROM_ZHI_FU: [Deity; 8] = [
+    Deity::ZhiFu,
+    Deity::TengShe,
+    Deity::TaiYin,
+    Deity::LiuHe,
+    Deity::BaiHu,
+    Deity::XuanWu,
+    Deity::JiuDi,
+    Deity::JiuTian,
+];
+
+/// Palace number after `steps` moves from `from`, wrapping in 1..=9.
+fn wrap_palace(from: u8, steps: i32) -> u8 {
+    ((i32::from(from) - 1 + steps).rem_euclid(9) + 1) as u8
+}
+
+/// The centre has no place on the ring and lodges in 坤2.
+fn lodge(palace: u8) -> u8 {
+    if palace == 5 {
+        2
+    } else {
+        palace
+    }
+}
+
+fn ring_index(palace: u8) -> usize {
+    RING_PALACES.iter().position(|&x| x == palace).unwrap_or(0)
+}
+
+/// Hour plate (時家轉盤) with 值使門起 hidden stems.
 pub fn build_qimen_pan(
     time: chrono::DateTime<chrono::Utc>,
     year_pillar: GanZi,
@@ -104,6 +148,35 @@ pub fn build_qimen_pan(
     is_yin_ju: bool,
     ju_number: u8,
 ) -> QimenPan {
+    build_plate(
+        time,
+        [year_pillar, month_pillar, day_pillar, hour_pillar],
+        PlateScope::Hour,
+        is_yin_ju,
+        ju_number,
+        HiddenStemMethod::ZhiShi,
+    )
+}
+
+/// The rotating plate (轉盤) of any scope. `pillars` are year, month, day and hour; the pillar of
+/// `scope` leads the value chief, the value envoy and the hidden stems.
+pub fn build_plate(
+    time: chrono::DateTime<chrono::Utc>,
+    pillars: [GanZi; 4],
+    scope: PlateScope,
+    is_yin_ju: bool,
+    ju_number: u8,
+    hidden: HiddenStemMethod,
+) -> QimenPan {
+    let [year_pillar, month_pillar, day_pillar, hour_pillar] = pillars;
+    let lead = match scope {
+        PlateScope::Hour => hour_pillar,
+        PlateScope::Day => day_pillar,
+        PlateScope::Month => month_pillar,
+        PlateScope::Year => year_pillar,
+    };
+    let step: i32 = if is_yin_ju { -1 } else { 1 };
+
     let mut palaces: Vec<PalaceState> = (1..=9)
         .map(|num| PalaceState {
             palace: Palace::from_u8(num).unwrap(),
@@ -112,178 +185,87 @@ pub fn build_qimen_pan(
             door: None,
             star: None,
             deity: None,
+            lodged_earth_stem: None,
+            lodged_heaven_stem: None,
+            lodged_star: None,
+            hidden_stem: None,
         })
         .collect();
 
-    // 1. Earth Plate distribution
-    let earth_stems = build_earth_plate(is_yin_ju, ju_number);
-    for i in 0..9 {
-        palaces[i].earth_stem = earth_stems[i];
+    let earth = build_earth_plate(is_yin_ju, ju_number);
+    for (palace, stem) in palaces.iter_mut().zip(earth) {
+        palace.earth_stem = stem;
     }
+    let palace_of = |stem: HeavenlyStem| {
+        earth
+            .iter()
+            .position(|&e| e == Some(stem))
+            .map_or(1, |i| i as u8 + 1)
+    };
 
-    // 2. Locate Value Chief (Zhi Fu) and Value Envoy (Zhi Shi)
-    let xun_shou = get_xun_shou(hour_pillar);
+    let xun_yi = get_xun_shou(lead);
+    let sought = if lead.stem == HeavenlyStem::Jia {
+        xun_yi
+    } else {
+        lead.stem
+    };
+    let head = palace_of(xun_yi);
+    let src = lodge(head);
+    let chief_at = lodge(palace_of(sought));
 
-    // Locate palace containing Xun Shou stem on the Earth Plate
-    let mut xun_shou_palace = 1;
-    for i in 0..9 {
-        if palaces[i].earth_stem == Some(xun_shou) {
-            xun_shou_palace = (i + 1) as u8;
-            break;
+    // Stars and heaven plate rotate together; 天禽 and the centre stem ride with 天芮.
+    let shift = (ring_index(chief_at) + 8 - ring_index(src)) % 8;
+    for (i, &origin) in RING_PALACES.iter().enumerate() {
+        let target = &mut palaces[usize::from(RING_PALACES[(i + shift) % 8]) - 1];
+        target.star = Some(get_base_star(origin));
+        target.heaven_stem = earth[usize::from(origin) - 1];
+        if get_base_star(origin) == Star::Rui {
+            target.lodged_star = Some(Star::Qin);
+            target.lodged_heaven_stem = earth[4];
         }
     }
+    palaces[1].lodged_earth_stem = earth[4];
 
-    // If in Center Palace 5, entrust to Kun Palace 2
-    let base_palace_for_chief = if xun_shou_palace == 5 {
-        2
-    } else {
-        xun_shou_palace
-    };
+    // The value envoy counts from the actual 旬首 palace, the centre included; only a landing
+    // on the centre moves to 坤2.
+    let steps = i32::from(lead.index() % 10);
+    let envoy_at = lodge(wrap_palace(head, step * steps));
+    let shift = (ring_index(envoy_at) + 8 - ring_index(src)) % 8;
+    for (i, &origin) in RING_PALACES.iter().enumerate() {
+        palaces[usize::from(RING_PALACES[(i + shift) % 8]) - 1].door = Some(get_base_door(origin));
+    }
 
-    // When Center Palace entrusts to Kun 2, Zhi Fu still takes Center Palace Tian Qin;
-    // Zhi Shi takes the Si Men of Kun 2.
-    let value_chief_star = if xun_shou_palace == 5 {
-        Star::Qin
-    } else {
-        get_base_star(base_palace_for_chief)
-    };
-    let value_envoy_door = get_base_door(xun_shou_palace);
+    // Deities start with the value chief: clockwise in Yang Dun, counter-clockwise in Yin Dun.
+    let chief_ring = ring_index(chief_at) as i32;
+    for (i, deity) in DEITIES_FROM_ZHI_FU.into_iter().enumerate() {
+        let at = (chief_ring + step * i as i32).rem_euclid(8) as usize;
+        palaces[usize::from(RING_PALACES[at]) - 1].deity = Some(deity);
+    }
 
-    // 3. Heaven Plate and Star Plate distribution
-    // Zhi Fu (Star) moves to the palace where the Hour Stem resides on the Earth Plate.
-    let hour_stem = hour_pillar.stem;
-    let target_palace_for_chief = if hour_stem == HeavenlyStem::Jia {
-        // If hour stem is Jia, it hides under Xun Shou.
-        base_palace_for_chief
-    } else {
-        let mut p = 1;
-        for i in 0..9 {
-            if palaces[i].earth_stem == Some(hour_stem) {
-                p = (i + 1) as u8;
-                break;
+    match hidden {
+        HiddenStemMethod::ZhiShi => {
+            // Only the primary earth stem counts for the "same stem" rule.
+            let start = if earth[usize::from(envoy_at) - 1] == Some(sought) {
+                5
+            } else {
+                envoy_at
+            };
+            let k = EARTH_PLATE_ORDER
+                .iter()
+                .position(|&s| s == sought)
+                .unwrap_or(0);
+            for i in 0..9 {
+                let at = wrap_palace(start, step * i as i32);
+                palaces[usize::from(at) - 1].hidden_stem = Some(EARTH_PLATE_ORDER[(k + i) % 9]);
             }
         }
-        if p == 5 {
-            2
-        } else {
-            p
+        HiddenStemMethod::DoorHome => {
+            for palace in &mut palaces {
+                palace.hidden_stem = palace
+                    .door
+                    .and_then(|door| earth[usize::from(door_home_palace(door)) - 1]);
+            }
         }
-    };
-
-    // Outer Ring Index
-    // RING_PALACES = [1, 8, 3, 4, 9, 2, 7, 6]
-    let base_ring_idx = RING_PALACES
-        .iter()
-        .position(|&x| x == base_palace_for_chief)
-        .unwrap_or(0);
-    let target_ring_idx = RING_PALACES
-        .iter()
-        .position(|&x| x == target_palace_for_chief)
-        .unwrap_or(0);
-
-    // Star rotation distance
-    let star_rotation = (target_ring_idx as i32 - base_ring_idx as i32).rem_euclid(8) as usize;
-
-    for i in 0..8 {
-        let original_palace = RING_PALACES[i];
-        let original_star = get_base_star(original_palace);
-
-        // Stems on Earth Plate rotate to Heaven Plate
-        let original_earth_stem = palaces[(original_palace - 1) as usize].earth_stem;
-
-        let new_ring_idx = (i + star_rotation) % 8;
-        let new_palace = RING_PALACES[new_ring_idx];
-
-        palaces[(new_palace - 1) as usize].star = Some(original_star);
-        palaces[(new_palace - 1) as usize].heaven_stem = original_earth_stem;
-    }
-
-    // Center Palace (5) Heaven Plate star/stem remains with Tian Qin
-    palaces[4].star = Some(Star::Qin);
-    palaces[4].heaven_stem = palaces[4].earth_stem;
-
-    // 4. Human Plate (Eight Doors) distribution
-    // Zhi Shi (Door) steps according to Hour Branch.
-    let xun_branch_idx = match get_xun_shou(hour_pillar) {
-        HeavenlyStem::Wu => 0,   // Zi
-        HeavenlyStem::Ji => 10,  // Xu
-        HeavenlyStem::Geng => 8, // Shen
-        HeavenlyStem::Xin => 6,  // Wu
-        HeavenlyStem::Ren => 4,  // Chen
-        HeavenlyStem::Gui => 2,  // Yin
-        _ => 0,
-    };
-    let hour_branch_idx = hour_pillar.branch.index();
-    let steps = (hour_branch_idx as i32 - xun_branch_idx).rem_euclid(12);
-
-    let mut door_target_palace = base_palace_for_chief as i32;
-    if !is_yin_ju {
-        door_target_palace += steps;
-        while door_target_palace > 9 {
-            door_target_palace -= 9;
-        }
-    } else {
-        door_target_palace -= steps;
-        while door_target_palace < 1 {
-            door_target_palace += 9;
-        }
-    }
-    if door_target_palace == 5 {
-        door_target_palace = 2;
-    }
-
-    let base_door_ring_idx = RING_PALACES
-        .iter()
-        .position(|&x| x == base_palace_for_chief)
-        .unwrap_or(0);
-    let target_door_ring_idx = RING_PALACES
-        .iter()
-        .position(|&x| x == door_target_palace as u8)
-        .unwrap_or(0);
-    let door_rotation =
-        (target_door_ring_idx as i32 - base_door_ring_idx as i32).rem_euclid(8) as usize;
-
-    for i in 0..8 {
-        let original_palace = RING_PALACES[i];
-        let original_door = get_base_door(original_palace);
-        let new_ring_idx = (i + door_rotation) % 8;
-        let new_palace = RING_PALACES[new_ring_idx];
-        palaces[(new_palace - 1) as usize].door = Some(original_door);
-    }
-
-    // 5. Deity Plate (Eight Deities) distribution
-    // Zhi Fu deity aligns with the palace containing Heaven Plate Zhi Fu (Star).
-    // Yang Ju rotates clockwise; Yin Ju rotates counterclockwise.
-    let deity_order_yang = [
-        Deity::ZhiFu,
-        Deity::TengShe,
-        Deity::TaiYin,
-        Deity::LiuHe,
-        Deity::BaiHu,
-        Deity::XuanWu,
-        Deity::JiuDi,
-        Deity::JiuTian,
-    ];
-    let deity_order_yin = [
-        Deity::ZhiFu,
-        Deity::JiuTian,
-        Deity::JiuDi,
-        Deity::XuanWu,
-        Deity::BaiHu,
-        Deity::LiuHe,
-        Deity::TaiYin,
-        Deity::TengShe,
-    ];
-    let deities = if !is_yin_ju {
-        &deity_order_yang
-    } else {
-        &deity_order_yin
-    };
-
-    for i in 0..8 {
-        let new_ring_idx = (target_ring_idx + i) % 8;
-        let new_palace = RING_PALACES[new_ring_idx];
-        palaces[(new_palace - 1) as usize].deity = Some(deities[i]);
     }
 
     QimenPan {
@@ -295,7 +277,11 @@ pub fn build_qimen_pan(
         is_yin_ju,
         ju_number,
         palaces,
-        value_chief_star: Some(value_chief_star),
-        value_envoy_door: Some(value_envoy_door),
+        value_chief_star: Some(get_base_star(head)),
+        value_envoy_door: Some(get_base_door(src)),
+        scope,
+        ju_method: JuMethod::ChaiBu,
+        hidden_stem_method: hidden,
+        ju_detail: None,
     }
 }

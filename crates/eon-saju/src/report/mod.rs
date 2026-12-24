@@ -3,9 +3,17 @@
 //! Aggregates various analysis results into a single structured report.
 
 use crate::analysis::{
-    major_luck::MajorLuckAnalysis, relationships::RelationshipAnalysis,
-    spirit_markers::SpiritMarkerAnalysis, strength::StrengthAnalysis, structure::StructureAnalysis,
-    supplementary_pillars::SupplementaryPillars, void::VoidAnalysis, yongshin::YongshinAnalysis,
+    major_luck::MajorLuckAnalysis,
+    minor_luck::MinorLuckAnalysis,
+    pattern_judgement::PatternJudgement,
+    relationships::RelationshipAnalysis,
+    spirit_markers::SpiritMarkerAnalysis,
+    strength::StrengthAnalysis,
+    structure::StructureAnalysis,
+    supplementary_pillars::SupplementaryPillars,
+    tiaohou::{Tiaohou, TiaohouStem},
+    void::VoidAnalysis,
+    yongshin::YongshinAnalysis,
 };
 use crate::core::pillars::FourPillars;
 use crate::core::ten_gods::TenGodAnalysis;
@@ -24,6 +32,13 @@ pub struct SajuReport {
     pub voids: VoidAnalysis,
     pub relationships: RelationshipAnalysis,
     pub supplementary_pillars: SupplementaryPillars,
+    /// 調候 of 窮通寶鑑 for the day stem and month branch
+    pub tiaohou: Tiaohou,
+    /// 子平真詮 judgement of the month pattern; a different school from `structure`
+    pub pattern_judgement: PatternJudgement,
+    /// 小運; set by [`SajuReport::with_minor_luck`]
+    #[serde(default)]
+    pub minor_luck: Option<MinorLuckAnalysis>,
 }
 
 impl SajuReport {
@@ -57,6 +72,8 @@ impl SajuReport {
 
         // Pass shinsal markers explicitly for interpretations and SSOT consistency
         supplementary_pillars.analyze_interpretations(&spirit_markers.aux_shinsals);
+        let tiaohou = Tiaohou::from_pillars(&pillars);
+        let pattern_judgement = PatternJudgement::from_pillars(&pillars);
 
         Self {
             pillars,
@@ -69,11 +86,20 @@ impl SajuReport {
             voids,
             relationships,
             supplementary_pillars,
+            tiaohou,
+            pattern_judgement,
+            minor_luck: None,
         }
     }
 
     pub fn with_major_luck(mut self, major_luck: MajorLuckAnalysis) -> Self {
         self.major_luck = Some(major_luck);
+        self
+    }
+
+    /// Attaches 小運; `None` leaves the report without it.
+    pub fn with_minor_luck(mut self, minor_luck: impl Into<Option<MinorLuckAnalysis>>) -> Self {
+        self.minor_luck = minor_luck.into();
         self
     }
 
@@ -95,6 +121,11 @@ impl SajuReport {
             "- **Taewon (Pregnancy)**: {} ({})\n",
             self.supplementary_pillars.taewon.hanja(),
             self.supplementary_pillars.taewon.hangul()
+        ));
+        md.push_str(&format!(
+            "- **Taixi (胎息)**: {} ({})\n",
+            self.supplementary_pillars.taixi.hanja(),
+            self.supplementary_pillars.taixi.hangul()
         ));
         match (
             &self.supplementary_pillars.myeonggung,
@@ -150,6 +181,20 @@ impl SajuReport {
             self.strength.recommend_yongshin()
         ));
 
+        md.push_str("\n### Tiaohou (調候, 窮通寶鑑)\n");
+        for (label, stems) in [
+            ("Primary", &self.tiaohou.primary),
+            ("Support", &self.tiaohou.support),
+        ] {
+            let listed: Vec<String> = stems.iter().map(tiaohou_stem_line).collect();
+            let listed = if listed.is_empty() {
+                "none".to_string()
+            } else {
+                listed.join("; ")
+            };
+            md.push_str(&format!("- **{label}**: {listed}\n"));
+        }
+
         md.push_str("\n### 4-Deuk Analysis\n");
         md.push_str(&format!(
             "- **Deuk-Ryeong**: {}\n",
@@ -202,6 +247,12 @@ impl SajuReport {
             ));
         }
 
+        md.push_str("\n### Pattern (子平真詮, 成敗救應)\n");
+        md.push_str(&format!("- {}\n", self.pattern_judgement.summary()));
+        if !self.pattern_judgement.hour_known {
+            md.push_str("- Judged on six characters (birth time unknown)\n");
+        }
+
         md.push_str("\n## 4. Spirit Markers (Shensha)\n");
         if self.spirit_markers.mapped_markers.is_empty() {
             md.push_str("- None detected.\n");
@@ -231,7 +282,16 @@ impl SajuReport {
         }
 
         md.push_str("## 5. Relationships (Relationships Analysis)\n");
-        if self.relationships.mapped_relationships.is_empty() {
+        for implied in &self.relationships.implied_branches {
+            md.push_str(&format!("- {implied}\n"));
+        }
+        for repeated in &self.relationships.repetitions {
+            md.push_str(&format!("- {repeated}\n"));
+        }
+        if self.relationships.mapped_relationships.is_empty()
+            && self.relationships.implied_branches.is_empty()
+            && self.relationships.repetitions.is_empty()
+        {
             md.push_str("- No significant relationships detected.\n");
         } else {
             for rel in &self.relationships.mapped_relationships {
@@ -280,6 +340,46 @@ impl SajuReport {
             md.push('\n');
         }
 
+        if let Some(minor) = &self.minor_luck {
+            md.push_str("## 7. Minor Luck (小運)\n");
+            md.push_str(&format!("- **Method**: {:?}\n", minor.method));
+            md.push_str(&format!("- **Direction**: {}\n", minor.direction));
+            md.push_str("\n| Ages | Pillars in age order |\n");
+            md.push_str("|---|---|\n");
+            for decade in minor.cycles.chunks(10) {
+                let pillars: Vec<String> = decade.iter().map(|c| c.ganzi.hanja()).collect();
+                if let (Some(first), Some(last)) = (decade.first(), decade.last()) {
+                    md.push_str(&format!(
+                        "| {}-{} | {} |\n",
+                        first.age,
+                        last.age,
+                        pillars.join(" ")
+                    ));
+                }
+            }
+            md.push('\n');
+        }
+
         md
     }
+}
+
+/// `壬 (shows: none; hidden: Hour)`.
+fn tiaohou_stem_line(entry: &TiaohouStem) -> String {
+    let positions = |list: &[crate::analysis::spirit_markers::PillarPosition]| {
+        if list.is_empty() {
+            "none".to_string()
+        } else {
+            list.iter()
+                .map(|p| p.hangul())
+                .collect::<Vec<_>>()
+                .join(", ")
+        }
+    };
+    format!(
+        "{} (shows: {}; hidden: {})",
+        entry.stem.hanja(),
+        positions(&entry.visible),
+        positions(&entry.hidden)
+    )
 }

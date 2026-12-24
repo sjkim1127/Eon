@@ -4,15 +4,16 @@
 //!   NODE_PATH=/path/to/iztro/node_modules node scripts/gen_zwds_oracle.mjs \
 //!     > crates/eon-zwds/tests/fixtures/iztro_oracle.json
 //!
-//! Note on calendar boundaries: Eon's lunar calendar uses KST (UTC+9), while `iztro` uses CST
-//! (UTC+8). Whenever a New Moon falls in 15:00–16:00 UTC (23:xx CST vs 00:xx KST the next day),
-//! the two calendars differ by 1 lunar day. We verify 100% pure ZWDS parity on every case via
-//! `build_chart_from_lunar`, and full solar→lunar→ZWDS parity on every non-boundary date.
+//! Note on calendar boundaries: Eon's default lunar calendar uses KST (UTC+9), while `iztro`
+//! uses CST (UTC+8). Whenever a New Moon falls in 15:00–16:00 UTC (23:xx CST vs 00:xx KST the
+//! next day), the two calendars differ by 1 lunar day. We verify 100% pure ZWDS parity on every
+//! case via `build_chart_from_lunar`, full solar→lunar→ZWDS parity on every case with the
+//! Chinese calendar, and on every non-boundary date with the Korean one.
 
 use eon_core::birth::{BirthInfo, Gender};
 use eon_zwds::calendar::lunar_to_birth_info;
 use eon_zwds::chart::{
-    build_chart_from_lunar, build_chart_with_options, LeapMonthRule, ZwdsOptions,
+    build_chart_from_lunar, build_chart_with_options, LeapMonthRule, LunarStandard, ZwdsOptions,
 };
 use eon_zwds::types::{FiveElementsClass, ZwdsChart};
 use serde::Deserialize;
@@ -183,6 +184,46 @@ fn matches_iztro_oracle_on_every_lunar_date() {
     }
 }
 
+/// The options that reproduce `iztro`'s school rules for one case.
+fn options_for(c: &OracleCase, lunar_standard: LunarStandard) -> ZwdsOptions {
+    ZwdsOptions {
+        leap_month_rule: if c.fix_leap {
+            LeapMonthRule::SplitAtDay15
+        } else {
+            LeapMonthRule::KeepMonthNumber
+        },
+        // iztro timeIndex 12 shifts late-Zi (23:00-23:59) to the next solar day.
+        late_zi_day_shift: c.hour == 23,
+        lunar_standard,
+        ..ZwdsOptions::default()
+    }
+}
+
+#[test]
+fn matches_iztro_oracle_end_to_end_with_the_chinese_calendar() {
+    let fixture = load_fixture();
+    for c in &fixture.cases {
+        let options = options_for(c, LunarStandard::Chinese);
+        let chart = build_chart_with_options(&birth_for(c), options)
+            .unwrap_or_else(|e| panic!("{}: failed to build chart: {e}", c.id));
+        assert_eq!(
+            (
+                chart.birth_lunar.year,
+                chart.birth_lunar.day,
+                chart.birth_lunar.is_leap_month
+            ),
+            (
+                c.raw_lunar_date.lunar_year,
+                c.raw_lunar_date.lunar_day,
+                c.raw_lunar_date.is_leap
+            ),
+            "{}: lunar date",
+            c.id
+        );
+        assert_matches_iztro(&chart, c);
+    }
+}
+
 #[test]
 fn matches_iztro_oracle_end_to_end_from_solar_dates() {
     let fixture = load_fixture();
@@ -193,15 +234,7 @@ fn matches_iztro_oracle_end_to_end_from_solar_dates() {
 
     for c in &fixture.cases {
         let birth = birth_for(c);
-        let options = ZwdsOptions {
-            leap_month_rule: if c.fix_leap {
-                LeapMonthRule::SplitAtDay15
-            } else {
-                LeapMonthRule::KeepMonthNumber
-            },
-            // iztro timeIndex 12 shifts late-Zi (23:00-23:59) to the next solar day.
-            late_zi_day_shift: c.hour == 23,
-        };
+        let options = options_for(c, LunarStandard::Korean);
         let chart = build_chart_with_options(&birth, options)
             .unwrap_or_else(|e| panic!("{}: failed to build chart: {e}", c.id));
 
@@ -217,3 +250,6 @@ fn matches_iztro_oracle_end_to_end_from_solar_dates() {
         assert_matches_iztro(&chart, c);
     }
 }
+
+#[path = "vectors/brightness.rs"]
+mod brightness;

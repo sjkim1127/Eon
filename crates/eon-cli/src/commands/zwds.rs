@@ -1,10 +1,41 @@
 use anyhow::Result;
-use clap::Args;
-use eon_service::dto::ZwdsAnalysisInput;
+use clap::{Args, ValueEnum};
+use eon_service::dto::{ZwdsAnalysisInput, ZwdsDestinyPattern, ZwdsSchool};
 use eon_service::facade;
 use std::fmt::Write as _;
 
 use super::{BirthArgs, EngineFormat, Rendered};
+
+/// Zi Wei Dou Shu lineage (`--school`).
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum SchoolArg {
+    #[default]
+    Standard,
+    /// 中州派
+    #[value(name = "zhongzhou")]
+    ZhongZhou,
+}
+
+impl From<SchoolArg> for ZwdsSchool {
+    fn from(school: SchoolArg) -> Self {
+        match school {
+            SchoolArg::Standard => Self::Standard,
+            SchoolArg::ZhongZhou => Self::ZhongZhou,
+        }
+    }
+}
+
+/// `name [variant] (broken)` of a destiny pattern.
+pub fn pattern_label(p: &ZwdsDestinyPattern) -> String {
+    let mut label = p.name_english.clone();
+    if let Some(variant) = &p.variant {
+        label.push_str(&format!(" [{variant}]"));
+    }
+    if p.broken {
+        label.push_str(" (broken)");
+    }
+    label
+}
 
 #[derive(Args, Debug)]
 pub struct ZwdsCommand {
@@ -23,6 +54,15 @@ pub struct ZwdsCommand {
     #[arg(long)]
     pub late_zi_day_shift: bool,
 
+    /// Lineage: standard (default) or zhongzhou (中州派 stars, 命主 and four transformations)
+    #[arg(long, value_enum, default_value = "standard")]
+    pub school: SchoolArg,
+
+    /// Show the limit layers (大限, 小限, 流年, 流月, 流日, 流時) at 'YYYY-MM-DD[ HH:MM]' in the birth
+    /// timezone or an RFC 3339 instant; a date alone means 12:00
+    #[arg(long, conflicts_with = "target_year")]
+    pub target_date: Option<String>,
+
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
     pub format: EngineFormat,
@@ -34,6 +74,12 @@ pub fn execute(cmd: &ZwdsCommand) -> Result<Rendered> {
     let mut zwds_in = ZwdsAnalysisInput::new(input, is_male, cmd.target_year);
     zwds_in.leap_month_split = cmd.leap_month_split;
     zwds_in.late_zi_day_shift = cmd.late_zi_day_shift;
+    zwds_in.school = cmd.school.into();
+    zwds_in.target_time = cmd
+        .target_date
+        .as_deref()
+        .map(|text| eon_service::birth::parse_instant(text, &zwds_in.base.timezone))
+        .transpose()?;
     // Host boundary: without --target-year the current year is used.
     let res = facade::analyze_zwds_at(zwds_in, chrono::Utc::now())?;
 
@@ -48,6 +94,9 @@ pub fn execute(cmd: &ZwdsCommand) -> Result<Rendered> {
         body.name.english()
     )?;
     writeln!(t, "Five Elements Bureau: {:?}", res.chart.five_elements)?;
+    if cmd.school == SchoolArg::ZhongZhou {
+        writeln!(t, "School: Zhongzhou (中州派)")?;
+    }
     writeln!(t, "Stars in Life Palace:")?;
     for s in &soul.stars {
         writeln!(t, "- {:?} ({:?})", s.star, s.brightness)?;
@@ -55,15 +104,34 @@ pub fn execute(cmd: &ZwdsCommand) -> Result<Rendered> {
 
     // Current luck periods: 大限 / 流年 / 小限 / 斗君 and the 大限四化.
     let dx = &res.current_daxian;
-    writeln!(
-        t,
-        "Current 大限: ages {}-{} in {}{} ({})",
-        dx.age_start,
-        dx.age_end,
-        dx.stem_hanja,
-        dx.branch_hanja,
-        res.chart.palace_name_at(dx.palace_idx).english()
-    )?;
+    if let Some(tx) = &res.tong_xian {
+        writeln!(
+            t,
+            "童限 (age {}): {}{} in {}",
+            tx.age,
+            tx.stem_hanja,
+            tx.branch_hanja,
+            tx.palace_name.english()
+        )?;
+    }
+    if res.tong_xian.is_none() && res.daxian_si_hua.is_none() {
+        writeln!(t, "Current 大限: none (past the twelfth decade)")?;
+    } else {
+        writeln!(
+            t,
+            "{} 大限: ages {}-{} in {}{} ({})",
+            if res.tong_xian.is_some() {
+                "First"
+            } else {
+                "Current"
+            },
+            dx.age_start,
+            dx.age_end,
+            dx.stem_hanja,
+            dx.branch_hanja,
+            res.chart.palace_name_at(dx.palace_idx).english()
+        )?;
+    }
     if let Some(sh) = &res.daxian_si_hua {
         writeln!(t, "大限四化 (stem {}):", sh.stem_hanja)?;
         for l in &sh.landings {
@@ -114,6 +182,60 @@ pub fn execute(cmd: &ZwdsCommand) -> Result<Rendered> {
         )?;
     }
 
+    if let Some(h) = &res.horoscope {
+        writeln!(
+            t,
+            "Limits at lunar {}-{}{}-{}, hour {} (age {}):",
+            h.lunar_year,
+            if h.is_leap_month { "leap " } else { "" },
+            h.lunar_month,
+            h.lunar_day,
+            h.hour_branch_idx,
+            h.nominal_age
+        )?;
+        let layers = h
+            .decadal
+            .iter()
+            .chain([&h.minor, &h.annual, &h.monthly, &h.daily, &h.hourly]);
+        for layer in layers {
+            writeln!(
+                t,
+                "- {}: {}{} in {}",
+                layer.kind.hanja(),
+                layer.stem_hanja,
+                layer.branch_hanja,
+                layer.palace_name.english()
+            )?;
+            let flights: Vec<String> = layer
+                .landings
+                .iter()
+                .map(|l| {
+                    format!(
+                        "{} {} -> {}",
+                        l.sihua_type.emoji(),
+                        l.star.hanja(),
+                        l.palace_name.english()
+                    )
+                })
+                .collect();
+            writeln!(t, "  四化: {}", flights.join(", "))?;
+            if !layer.flow_stars.is_empty() {
+                let stars: Vec<String> = layer
+                    .flow_stars
+                    .iter()
+                    .map(|s| {
+                        let palace = res.chart.palace_name_at(s.palace_idx);
+                        format!("{} -> {}", s.name_hanja, palace.english())
+                    })
+                    .collect();
+                writeln!(t, "  Flow stars: {}", stars.join(", "))?;
+            }
+            for p in &layer.patterns {
+                writeln!(t, "  Pattern: {}", pattern_label(p))?;
+            }
+        }
+    }
+
     writeln!(t, "Twelve gods (長生 / 博士 / 將前 / 歲前) by palace:")?;
     for p in &res.chart.palaces {
         if let Some(g) = &p.twelve_gods {
@@ -137,7 +259,7 @@ pub fn execute(cmd: &ZwdsCommand) -> Result<Rendered> {
             res.chart.destiny_patterns.len()
         )?;
         for p in &res.chart.destiny_patterns {
-            writeln!(t, "- {}: {}", p.name_english, p.description_english)?;
+            writeln!(t, "- {}: {}", pattern_label(p), p.description_english)?;
         }
     }
 

@@ -1,5 +1,5 @@
 use crate::analysis::insights::{analyze_plate, QimenInsights};
-use crate::core::QimenPan;
+use crate::core::{PlateScope, QimenPan};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -16,6 +16,12 @@ impl QimenAnalysisReport {
     pub fn generate(pan: QimenPan) -> Self {
         let mode = if pan.is_yin_ju { "Yin Dun" } else { "Yang Dun" };
         let ju = pan.ju_number;
+        let scope = match pan.scope {
+            PlateScope::Hour => "Hour",
+            PlateScope::Day => "Day",
+            PlateScope::Month => "Month",
+            PlateScope::Year => "Year",
+        };
         let chief_star = pan
             .value_chief_star
             .map(|star| format!("Chief Star {:?}", star))
@@ -28,8 +34,8 @@ impl QimenAnalysisReport {
         Self {
             pan,
             summary: format!(
-                "QiMen DunJia {} Ju {} — {}, {}",
-                mode, ju, chief_star, envoy_door
+                "QiMen DunJia {} plate, {} Ju {} — {}, {}",
+                scope, mode, ju, chief_star, envoy_door
             ),
             insights,
         }

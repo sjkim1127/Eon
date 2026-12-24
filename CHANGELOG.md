@@ -7,8 +7,171 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+### Fixed (input handling)
+
+- Out-of-range years (solar return, Zi Wei Dou Shu target year, lunar birth year) are errors instead of crashing the CLI or the MCP server. Zi Wei Dou Shu rejects a target year before the lunar birth year and reports no 大限 past the twelfth decade.
+- Options that had no effect are rejected: birth calendar options of date selection without a birth date, `year` without a Human Design return, `return_city` without a return chart, empty search lists, and Vedic dasha options without their dasha.
+- Human Design connection centers serialize in a fixed order. Repeated spirit markers, the empty numerology transit header and sub-second Panchaka Rahita slots are gone.
+
 ### Added
 
+- Numerology letter transits (physical, mental, spiritual) and essence by age,
+  for the target date and, with `eon numerology --essence-from-age` /
+  `--essence-to-age` (`essence_from_age` / `essence_to_age` in
+  `eon_numerology`), as a table of ages.
+- Numerology universal year, month and day.
+- Numerology birth-date grid with the digit counts and its eight lines
+  (arrows).
+- `NumerologyResult` and `NumerologyAnalysisInput` gain public fields, which
+  breaks code that builds them with a struct literal, and the JSON output of
+  `eon numerology` and `eon analyze` grew.
+- QiMen DunJia day, month and year plates (日家, 月家, 年家):
+  `eon qimen --scope day|month|year`, the `scope` argument of `eon_qimen` and
+  `QimenAnalysisInput::with_scope`. 用神 questions stay on the hour plate.
+- QiMen 置閏 (超神, 接氣, 正授, 閏奇) beside 拆補 for the hour plate:
+  `--ju-method zhirun` / `ju_method`; 拆補 stays the default.
+- QiMen hidden stems (暗干) on every plate: `--hidden-stems zhishi|door` /
+  `hidden_stems`.
+- All 81 十干克應 stem pairs (names and auspice class only), reported per palace
+  as `stemPairs`. They add no score; the 11 named formations are unchanged.
+- `eon-qimen` gains public fields on `PalaceState`, `QimenPan`, `PalaceReading`
+  and `QimenInsights`, and `eon-service` on `QimenAnalysisInput` and
+  `QimenAnalysisRequest`, which breaks code that builds them with a struct
+  literal.
+- Western date-range searches: exact transit hits with retrograde pass numbers
+  (`eon western --search-transits FROM --until TO`, filtered by `--bodies`,
+  `--points` and `--aspects`) and solar and lunar eclipses with natal
+  conjunctions and oppositions (`--search-eclipses`, `--eclipse-orb`, an Eon
+  convention). Eclipses give no local visibility, central path or Saros number.
+- Planetary returns of Mercury, Venus, Mars, Jupiter, Saturn and Chiron
+  (`--planet-return`, `--return-after`), listing every pass of the series.
+- Sidereal zodiac for Western charts and techniques (`--zodiac sidereal`,
+  `--ayanamsa FaganBradley|Lahiri|Raman|Krishnamurti`, also on `eon compat`);
+  sidereal returns are precession corrected.
+- Grand Cross, Kite, Mystic Rectangle and Stellium aspect patterns. Charts
+  list more patterns than before (a Grand Cross adds itself to its four
+  T-Squares).
+- The matching `eon_western` and `eon_compatibility` MCP arguments; the
+  `result` of an `eon_western` eclipse search is an array.
+- `eon-astro`: `find_longitude_crossings`, `series_ids`, `scan_profile`,
+  `body_coverage`, `find_eclipses` and `Ayanamsa`.
+- Breaking for downstream Rust code: `AspectPatternType` and `ReturnKind` gain
+  variants, and `AspectPatternData` (`sign_index`, `house_number`),
+  `WesternResult` (`sidereal`), `ReturnResult` (`pass`, `passes`) and
+  `WesternAnalysisInput` (`zodiac`, `ayanamsa`) gain public fields. Tropical
+  JSON gains fields only on Stellium patterns and planetary returns.
+- Human Design line fixing: the exaltation and detriment planets of all 384
+  lines (from gbevin/GatesOfHumanity, Apache-2.0) and, per activation, whether
+  the chart leaves it exalted, in detriment or juxtaposed, harmonic gates
+  included, with the activations that fix it.
+- Human Design signature, gate names, channel names, channel energy types and
+  Korean center names (`signature`, `gate_details`, `channel_details`). The
+  text, agent and markdown outputs print the signature, the not-self theme and
+  the names, and the `eon_human_design` MCP tool advertises line fixation.
+- Da Liu Ren (大六壬), in the new `eon-liuren` crate, `facade::analyze_liuren`,
+  the `eon liuren` command and the `eon_liuren` MCP tool: 天地盤, 四課, 三傳 by
+  the nine methods (九宗門), 天將, 遁干, 旺衰, a basic set of 神煞 and structural
+  課體 names, with options for the 貴人 table, day or night 貴人 and the 涉害
+  rule. It is not part of `analyze`.
+- I Ching casting, in the new `eon-iching` crate, `eon cast`, `eon hexagram`
+  and the `eon_cast` / `eon_hexagram` MCP tools: lines, three coins, explicit
+  seed and 梅花易數 number, sound and date-time casting with 體用; the changed,
+  nuclear, opposite and reverse hexagrams; a 六爻 chart (納甲, 世應, 六親, 六神,
+  伏神, 旬空, 旺衰, 月破, 暗動, 進退神) with 用神 candidates by topic; and the
+  Chinese 周易 and Legge 1882 texts of all 64 hexagrams. Nothing uses the clock
+  or randomness unless a moment or a seed is passed.
+- `eon iching` names its hexagrams: the text output prints `#63 既濟`, and the
+  JSON output (and the `eon_iching` tool) adds `hexagramNames`.
+  `IChingAnalysisOutput` gains the public field `hexagram_names`, which breaks
+  code that builds it with a struct literal.
+- Day panchanga and muhurta windows for any date and place: tithi, nakshatra,
+  yoga and karana with their start and end, amanta and purnimanta lunar month,
+  samvatsara (southern, northern and Barhaspatya), ritu, ayana, moonrise and
+  moonset, Rahu Kalam, Yamaganda, Gulika, Abhijit, Brahma muhurta,
+  Durmuhurta, Varjya, Amrit Kala, Choghadiya, Hora, Panchaka, Panchaka Rahita,
+  Tarabala and Chandrabala. Available as `eon_vedic::day_panchanga` and
+  `eon_vedic::muhurta`, `facade::analyze_panchanga`, the `eon panchanga`
+  command and the `eon_panchanga` MCP tool. The natal chart's panchanga is
+  unchanged.
+- Zi Wei Dou Shu natal stars 天德, 月德, 旬空, 截路, 空亡, 蜚廉, 破碎, 天使, 天傷 and
+  年解.
+- Zi Wei Dou Shu limit layers (`ZwdsChart::horoscope`): 童限 or 大限, 小限, 流年,
+  流月, 流日 and 流時, each with its 命宮, ganzhi, 四化, twelve palace names and
+  flow stars, plus the annual 歲前 / 將前 gods. `eon zwds --target-date`, the
+  `target_date` argument of `eon_zwds`, and `tongXian` / `horoscope` in the
+  output.
+- 中州派 option (`ZwdsSchool::ZhongZhou`, `eon zwds --school zhongzhou`,
+  `school` on `eon_zwds`): 截空, 龍德 and 大耗 replace 截路 and 空亡, 天使 / 天傷
+  swap for 陰男 and 陽女, 歲前 大耗 is 歲破, 命主 follows the birth-year branch,
+  and 四化 科 of 戊 / 庚 / 壬 differs. No printed primary table was read for it.
+- 53 more destiny patterns (74 in total, two of them for limit layers only).
+  Each hit has a `key`, the palace it is read from, an optional `variant`, a
+  `broken` flag and the stars that satisfied it.
+- Daily almanac (黃曆) and date selection (擇日): `eon almanac`,
+  `eon select-dates`, the `eon_almanac` and `eon_select_dates` MCP tools,
+  `facade::analyze_almanac` / `select_dates` and `eon_saju::almanac`. Day
+  officer (建除), 黃道/黑道 deity, 二十八宿, 彭祖百忌, 沖煞, 紫白九星, 七十二候,
+  宜忌 (one compiler's table, labelled `6tail`) and the twelve hours. A solar
+  term counts for the whole civil date of its instant in the chosen timezone.
+- 子平真詮 judgement of the month pattern (取格, 成/敗/救應 and 雜格):
+  `PatternJudgement`, `FourPillars::pattern_judgement`, the
+  `patternJudgement` field of the saju report and a line in the `saju` text and
+  agent outputs. It is a different school from the existing structure analysis,
+  which is unchanged. Code that builds `SajuReport` with a struct literal must
+  add the field.
+- `eon mcp` speaks MCP 2026-07-28 (`server/discover` and stateless requests
+  with the `_meta` envelope) next to the `initialize` revisions 2024-11-05 to
+  2025-11-25.
+- MCP tools have titles and read-only annotations, declare an `outputSchema`,
+  and return `structuredContent` that mirrors the text content.
+- Pluto is now available over the whole planet window (about 3100 BCE to
+  6000 CE). Outside the Meeus series' 1885-2099 it comes from a Chebyshev fit
+  of JPL DE441 (`crates/eon-astro/data/pluto_de441.bin`, 136 KB, reproduced by
+  `scripts/gen_pluto_chebyshev.py`, fit within 0.1"). Results inside 1885-2099
+  are bit-identical; the two sources differ by at most 1.1" at 1885 and about
+  3" at 2100, without blending. As a result, outside 1885-2099:
+  - Human Design works (including transit, return, connection and penta
+    charts) instead of failing;
+  - Western charts include Pluto in planets, aspects, patterns and the element
+    and modality balance, a Scorpio cusp is ruled by Pluto (so the chart ruler
+    and dispositors can change) and `unavailable` no longer contains 9;
+  - longitude and sign-ingress searches work for Pluto.
+- Sun and Moon rise, set, meridian transit and civil/nautical/astronomical
+  twilight: `AstroEngine::find_horizon_crossings`, `find_twilight_crossings`
+  and `find_culminations` (`eon-astro`), `facade::analyze_sun_moon`
+  (`eon-service`), the `eon rise-set` command and the `eon_rise_set` MCP tool.
+  The Vedic natal sunrise is unchanged.
+- Julian calendar birth input: `--julian` (`--partner-julian`), the `julian`
+  argument of the MCP tools and `AnalysisInput::is_julian`. The date is a
+  proleptic Julian date with the year starting on 1 January; it is converted
+  once and every engine reads the Gregorian date. `eon_core::calendar` has the
+  conversions.
+- Chinese lunar calendar: `--lunar-calendar chinese`
+  (`--partner-lunar-calendar`), the `lunar_calendar` MCP argument and
+  `AnalysisInput::lunar_calendar`, for lunar input and Zi Wei Dou Shu
+  (`LunarCalendar::from_solar_with` / `to_solar_with`,
+  `ZwdsOptions::lunar_standard`). Korean stays the default. "Chinese" means the
+  modern astronomical rules on the Beijing meridian, not a reconstruction of
+  historical dynastic calendars.
+- `AnalysisMeta` reports a non-Gregorian input calendar as `inputCalendar`, and
+  the report headers name it next to the Gregorian date.
+- New crate `eon-tz`: IANA tzdata 2026f in rearguard form, compiled in (vendored
+  `chrono-tz` runtime and generator), re-exported as `eon_core::tz`, with
+  `BirthInfo::time_zone`.
+- `eon-vedic`: eight conditional nakshatra dashas
+  (`prediction::conditional`: Shodashottari, Dwadashottari, Panchottari,
+  Shatabdika, Chaturashiti, Dwisaptati, Shashtihayani, Shattrimsha) with their
+  applicability conditions; the Sthira (with the Brahma graha), Drig and Sudasa
+  sign dashas with antardashas; the Sudarshana Chakra year
+  (`prediction::sudarshana`); and the Patyayini dasha of the annual chart
+  (`TajikaReport::patyayini_dasha`).
+- `eon-vedic`: a catalog of 138 classical yogas (`analysis::yoga_catalog`:
+  Nabhasa, Moon, Sun, lagna, named, raja, dhana, daridra and the two sets of
+  bhava yogas), each with a stable id, category and source verse.
+  `YogaEngine::check_yogas_with` takes the native's gender for Mahabhagya.
+- `eon vedic --dasha`, `--dasha-levels`, `--drig-years` and `--brahma-sign`, the
+  matching `eon_vedic` MCP arguments (`dashas`, `dasha_levels`, `drig_years`,
+  `brahma_sign`), and `conditionalDashaApplicability` in every Vedic result.
 - `eon-western` now includes Hellenistic/modern extensions
   (`eon_western::hellenistic`: Zodiacal Releasing L1–L4 with Loosing of the
   Bond, Almuten Figuris, Dodecatemoria, Declinations/OOB, Planetary Hours,
@@ -48,6 +211,20 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 - `eon-qimen` now detects the remaining four of the nine escapes
   (`風遁`, `雲遁`, `龍遁`, `虎遁`), `三詐五假` (`真詐`/`重詐`/`休詐`,
   `天假`/`地假`/`人假`/`神假`/`鬼假`), and `天乙飛宮`/`天乙伏宮`.
+- Saju 胎息 (`SupplementaryPillars::taixi`; `formulaVersion` is now 2.1) and
+  小運 (`analysis::minor_luck`, counted from the hour pillar by default or from
+  丙寅 / 壬申), in the report, in `eon transit` (`minorLuck`) and as
+  `--minor-luck <hour|fixed>` on `eon saju` / `eon transit` (`minor_luck` on the
+  `eon_saju` and `eon_saju_luck` MCP tools).
+- 36 more Saju spirit markers (神煞), from 天德合 and 國印 to 童子煞, 孤鸞 and
+  九醜. Their 吉/凶 level is static and their `reasons` name the rule that
+  matched.
+- 拱 / 夾 (`impliedBranches`) and 伏吟 (`repetitions`) in the Saju relationship
+  analysis, 伏吟 events in yearly, monthly, daily and hourly luck, and
+  `luckRepetitions` for the current major and minor luck.
+- 調候 from 窮通寶鑑 for all ten day stems and twelve months
+  (`analysis::tiaohou`, `SajuReport::tiaohou`), with where each listed stem
+  shows (透干) or hides (藏干) in the chart.
 
 ### Removed
 
@@ -59,13 +236,86 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Changed
 
+- Breaking for Rust users of `eon-human-design`:
+  `ExaltationDetriment.exaltation_planet` and
+  `LineFixation.exaltation_planet` are now `exaltation_planets`,
+  `ExaltationDetriment` no longer implements `Deserialize`, and
+  `LineFixation` and `HumanDesignResult` have new fields, so struct literals
+  must be updated. JSON written by earlier versions still deserializes.
+- `eon hd -f text` lists centers, channels and gates by name, one channel per
+  line, and `Line Fixing` shows only fixed activations. Connection, overlay and
+  `compat` text name channels and centers.
+- Zi Wei Dou Shu output grows: ten more stars per chart (13 new `ZwdsStar`
+  variants), more patterns, and the 身宮 is read by some of them. `機月同梁` can
+  appear twice (with and without the `surround` variant), and `石中隱玉`,
+  `馬頭帶劍` and `陽梁昌祿` now also cover the wider conditions.
+- Breaking for struct literals and exhaustive matches: new fields on
+  `ZwdsOptions` (`school`), `ZwdsChart` (`options`), `DestinyPattern`,
+  `ZwdsAnalysisInput` (`school`, `target_time`) and `ZwdsAnalysisOutput`
+  (`tong_xian`, `horoscope`); new variants in `ZwdsStar`, `SuiQian` and
+  `ZwdsError`.
+- In the 童限 (ages below the bureau number) `daxianSiHua` is now absent and
+  `tongXian` is set; `currentDaxian` is still the first decade, not yet in
+  effect.
+- `eon mcp` answers a client that asks for 2025-03-26 or later with that
+  revision (2025-11-25 for an unknown one) instead of 2024-11-05. The `content`
+  of tool results is unchanged.
+- Time zones now come from tzdata 2026f (rearguard form) instead of the 2025b
+  data of `chrono-tz`. This changes results for births in the affected zones and
+  can alter downstream replays (ANANKE):
+  - 49 zone names give a different offset from 2025b for some instant:
+    - from 20 September 2026: `Africa/Casablanca`, `Africa/El_Aaiun` (+1 to +0);
+    - from 1 November 2026: `America/Edmonton`, `Canada/Mountain`,
+      `America/Inuvik`, `America/Yellowknife` (-7 to -6), `America/Vancouver`,
+      `Canada/Pacific` (-8 to -7), `America/Winnipeg`, `Canada/Central`,
+      `America/Rainy_River` (-6 to -5), and `America/Havana`, `Cuba` (-5 to -4,
+      to March 2027);
+    - 1965-1966 summer time dates: `America/Araguaina`, `America/Bahia`,
+      `America/Belem`, `America/Boa_Vista`, `America/Campo_Grande`,
+      `America/Cuiaba`, `America/Eirunepe`, `America/Fortaleza`,
+      `America/Maceio`, `America/Manaus`, `America/Noronha`,
+      `America/Porto_Acre`, `America/Porto_Velho`, `America/Recife`,
+      `America/Rio_Branco`, `America/Santarem`, `America/Sao_Paulo`,
+      `Brazil/Acre`, `Brazil/DeNoronha`, `Brazil/East`, `Brazil/West`;
+    - 1953-1975: `America/Tijuana`, `America/Ensenada`,
+      `America/Santa_Isabel`, `Mexico/BajaNorte`;
+    - other past dates: `America/Bogota` (May 1992), `Asia/Tehran`, `Iran`
+      (May 1979), `Eire`, `Europe/Dublin` (autumn 1925), and `Europe/Chisinau`,
+      `Europe/Tiraspol` (the hour of each change from 2022);
+    - `CST6CDT`, `EST5EDT`, `MST7MDT` and `PST8PDT` lose their city history
+      (local mean time and local summer time before 30 October 1966).
+  - The rearguard form moves the split between standard and summer time (the
+    total offset is the same) for `Europe/Dublin`, `Africa/Casablanca`,
+    `Africa/El_Aaiun`, `Africa/Windhoek`, `Europe/Prague` and
+    `Europe/Bratislava`. Zi Wei Dou Shu, which reads the standard clock, and
+    `meta.isDst` change there: an Irish winter birth is no longer one hour
+    off. For Casablanca and El Aaiun in 2018-2026 the rearguard form calls +01
+    summer time, so that clock is +00, although Morocco calls +01 its standard
+    time.
+- `BirthInfo::parse_timezone` is deprecated in favour of `time_zone` and is
+  behind the default feature `chrono-tz-compat` of `eon-core`; the workspace
+  crates build without `chrono-tz`.
+- A birth time skipped by a spring-forward change keeps the zone's own standard
+  meridian. It used to fall back to 135° E, which moved true solar time by hours
+  (`2024-03-10 02:30` in New York).
+- A lunar birth takes the standard meridian of its Gregorian date, not of the
+  lunar date's digits.
+- `AnalysisInput`, `AnalysisRequest`, `AnalysisMeta`, `ZwdsOptions`, the CLI's
+  `BirthArgs`/`PartnerArgs` and `PreparedBirthContext` have new public fields;
+  struct literals of these types need them.
+- Library breaking changes in `eon-vedic`: `YogaResult` has the new fields
+  `id`, `category`, `source`, `superseded` and `afflicted`, and its `quality`
+  and `strength_percentage` are `Option`s (catalog yogas are not scored);
+  `YogaType` has the new variant `Classical`; the `YogaCondition` variants of
+  the replaced rules are gone; `RasiDashaPeriod` has the new fields
+  `balance_years` and `sub_periods`. `VedicAnalysisInput`,
+  `VedicAnalysisOutput` and `TajikaReport` in `eon-service` / `eon-vedic` have
+  new fields, so struct literals must be updated.
 - `eon_service::lexicon::synthesis::generate_synthesis` takes a `SynthesisInput`
   that says which engines ran, in place of seven positional arguments.
 - Numerology converts a lunar birth date (`--lunar`, `--leap`) to the Gregorian
   date instead of rejecting it; `meta.inputTime` keeps the lunar date and
   `meta.correctedTime` holds the converted one.
-- The `eon_human_design` MCP tool no longer advertises line fixation: the
-  exaltation and detriment table is empty, so no chart carries it.
 - `eon-vedic` `KalaChakraDasha` (`prediction::kalachakra`) now implements the
   canonical BPHS Ch. 46 12-pada Savya/Apasavya sequences (`100`/`85`/`83`/`86`
   year Paramayush totals), Deha/Jeeva assignments, Gati jump classification
@@ -125,6 +375,13 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   `calculate_all_ganzi_from_datetime`, `calculate_day_ganzi_jdn`) and the
   `MonthlyLuck::month_ganzi_at` year-GanZi fallback. Callers use the precise
   solar-term `try_month_ganzi_at` / `try_day_ganzi` APIs instead.
+- The Saju 調候 (Johu) Yongshin now comes from the 窮通寶鑑 table and is always
+  present, so the primary Yongshin element can differ for charts where Johu
+  outranks the others (a thermal or humidity index of 30 or more).
+- API: `SpiritMarker` has 36 more variants, which breaks exhaustive matches,
+  and new public fields break struct literals of `SupplementaryPillars`,
+  `RelationshipAnalysis`, `SajuReport`, `SajuAnalysisInput`,
+  `SajuAnalysisRequest` and `TransitAnalysisOutput`.
 
 ### Added
 
@@ -149,6 +406,36 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Fixed
 
+- `eon-zwds` brightness in 酉: 太陽 is 平 (was 陷), 太陰 旺 (was 不) and 七殺 旺
+  (was 廟).
+- QiMen DunJia: the centre stem now travels with 天禽 and 天芮, which changes
+  every plate. Palace 5 has no heaven stem or star any more; the palace holding
+  天芮 carries `lodgedStar` and `lodgedHeavenStem`, and palace 2 of the earth
+  plate carries `lodgedEarthStem`. Formations consider the lodged stems, so
+  formations, palace scores and question readings can change.
+- QiMen DunJia: when the 旬首 is in palace 5, the 值使 now counts from 5 instead
+  of 2. This changes the door plate in 96 of the 1,080 ju and pillar
+  combinations.
+- The Grand Trine and Grand Cross interpretations of `eon analyze` were never
+  shown, because the pattern names are spelled with a space.
+- The agent format of `eon analyze` names the bodies of each aspect
+  configuration instead of only its type.
+- `eon mcp` no longer answers notifications or reads a JSON array as a request,
+  answers a message that is not a request with -32600, and survives a line that
+  is not UTF-8 (it used to stop reading).
+- Vedic Chara Dasha years are now counted by the footedness of the sign, and
+  the Scorpio and Aquarius co-lord is chosen by the full order of rules. Chara
+  periods change for many charts.
+- Vedic Narayana Dasha now applies the exaltation (+1) and debilitation (-1)
+  adjustment and no longer clamps the result to 1..=12 years, so periods change.
+- Vedic yoga corrections, which change the reported yogas: Nabhasa yogas count
+  the seven grahas and Sankhya yogas apply only without another Nabhasa yoga;
+  the Ashraya yogas are named Rajju, Musala and Nala; Parivartana is Dainya when
+  a 6th, 8th or 12th lord is involved, else Khala with a 3rd lord, else Maha;
+  Harsha, Sarala and Vimala accept any of the 6th, 8th and 12th houses;
+  Vasumathi needs Mercury, Jupiter and Venus; Sakata is cancelled by a Moon in a
+  kendra; Sunapha and Anapha are not reported together with Durudhara; and
+  Kemadruma follows BPHS 37.11-13.
 - Saju `SaryeongAnalysis::from_pillars` now measures elapsed days from the
   preceding solar-term entry (`get_previous_solar_term_time`) instead of the
   upcoming term (`get_solar_term_time`), fixing a bug where every chart was
@@ -213,6 +500,9 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   South Node, and no aspect pattern rests on the South Node, which had produced
   T-Squares out of the node pair (fixtures entry `western-node-axis`). Contacts
   of other bodies with the South Node are still listed.
+- Saju 天德 was wrong for the 卯, 午, 酉 and 子 months, whose 天德 is a branch
+  (申, 亥, 寅, 巳).
+- Saju 天乙貴人 of a 辛 day or year stem is 寅 and 午, not 丑 and 未.
 
 ### Build and CI
 

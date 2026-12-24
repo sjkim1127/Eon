@@ -4,6 +4,7 @@ use eon_service::dto::{SajuAnalysisInput, TransitAnalysisInput};
 use eon_service::facade;
 use std::fmt::Write as _;
 
+use super::saju::MinorLuckArg;
 use super::{BirthArgs, EngineFormat, Rendered};
 
 #[derive(Args, Debug)]
@@ -18,6 +19,10 @@ pub struct TransitCommand {
     /// Night rat hour option (Zi hour split)
     #[arg(long)]
     pub night_rat: bool,
+
+    /// Rule for 小運 (minor luck)
+    #[arg(long, value_enum, default_value = "hour")]
+    pub minor_luck: MinorLuckArg,
 
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
@@ -37,7 +42,8 @@ pub fn execute(cmd: &TransitCommand) -> Result<Rendered> {
         is_male,
         cmd.night_rat,
         Some(input.unknown_time),
-    );
+    )
+    .with_minor_luck_method(cmd.minor_luck.into());
     let res = facade::analyze_transit(TransitAnalysisInput::new(saju_in, Some(now)))?;
 
     let mut t = String::new();
@@ -56,6 +62,9 @@ pub fn execute(cmd: &TransitCommand) -> Result<Rendered> {
         )?;
     } else {
         writeln!(t, "Major Luck: before first major luck cycle")?;
+    }
+    if let Some(luck) = &res.minor_luck {
+        writeln!(t, "Minor Luck: {} (age {})", luck.ganzi, luck.age)?;
     }
     let y = &res.yearly_luck;
     writeln!(

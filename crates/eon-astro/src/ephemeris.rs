@@ -13,8 +13,10 @@
 //!   2500, 3000 and 3101 BCE, the planets stay within 0.07° (Saturn worst)
 //!   and the Moon within 0.16° (see the `ancient_positions_match_jpl` test).
 //!   Earlier epochs are rejected.
-//! - Pluto uses the Meeus series, valid 1885-2099 (`xalen-ephem` errors
-//!   outside it).
+//! - Pluto uses the Meeus series in 1885-2099 (`xalen-ephem` errors outside
+//!   it) and, everywhere else in the window, a Chebyshev fit of JPL DE441
+//!   (`pluto_long`), with the same light-time, precession, nutation and
+//!   aberration reduction as the other planets.
 //! - Chiron uses osculating elements tabulated for 1950-2050 (checked here;
 //!   measured within ~1' of JPL Horizons inside the window, >1° outside).
 //! - Pholus, Ceres, Pallas, Juno and Vesta are unavailable: `xalen-ephem`
@@ -26,6 +28,7 @@ use xalen_time::{DeltaTModel, JdTT, JdUT1, JulianDay, J2000_JD};
 
 const DELTA_T_MODEL: DeltaTModel = DeltaTModel::StephensonMorrisonHohenkerk2016;
 
+const SE_PLUTO: i32 = 9;
 const SE_CHIRON: i32 = 15;
 
 /// TT Julian Days spanned by `xalen-ephem`'s Chiron element table
@@ -40,7 +43,7 @@ fn is_chiron_epoch_valid(jd_tt: f64) -> bool {
 const VSOP87_START_JD_TT: f64 = J2000_JD - 4000.0 * 365.25;
 
 /// End of `xalen-ephem`'s VSOP87 provider window (TT), J2000 + 4000 Julian years.
-const VSOP87_END_JD_TT: f64 = J2000_JD + 4000.0 * 365.25;
+pub(crate) const VSOP87_END_JD_TT: f64 = J2000_JD + 4000.0 * 365.25;
 
 /// Earliest epoch served (TT), J2000 − 5100 Julian years, about 3100 BCE.
 /// This covers births in 3000 BCE plus a century of margin for searches that
@@ -136,7 +139,7 @@ fn ffi(e: impl std::fmt::Display) -> AstroError {
     AstroError::FfiError(e.to_string())
 }
 
-fn jd_tt(jd_ut: f64) -> f64 {
+pub(crate) fn jd_tt(jd_ut: f64) -> f64 {
     JdUT1(jd_ut).to_tt(&DELTA_T_MODEL).as_f64()
 }
 
@@ -179,6 +182,10 @@ fn ecliptic(jd_ut: f64, planet_id: i32, with_speed: bool) -> Result<[f64; 3], As
         VSOP87_START_JD_TT
     };
 
+    if planet_id == SE_PLUTO {
+        return pluto_ecliptic(jd_ut, jd_tt_early, window_start, with_speed);
+    }
+
     // All 15 frame bodies (Sun, Moon, Mercury–Neptune, Pluto, lunar nodes and
     // apogees, and Chiron) share lazy per-epoch frames and SIMD/Chebyshev paths.
     // Boundary epochs near a window edge take the provider path, which owns
@@ -186,7 +193,6 @@ fn ecliptic(jd_ut: f64, planet_id: i32, with_speed: bool) -> Result<[f64; 3], As
     if crate::frame::is_frame_body(planet_id) {
         let tt = jd_tt(jd_ut);
         let in_frame = match planet_id {
-            9 => crate::frame::is_pluto_frame_epoch(tt),
             15 => crate::frame::is_chiron_frame_epoch(tt),
             _ => tt - 0.5 >= window_start && tt + 0.5 <= VSOP87_END_JD_TT,
         };
@@ -195,6 +201,40 @@ fn ecliptic(jd_ut: f64, planet_id: i32, with_speed: bool) -> Result<[f64; 3], As
         }
     }
     provider_ecliptic(jd_ut, jd_tt_early, planet_id, with_speed)
+}
+
+/// Pluto: the released Meeus series where it yields a position (unchanged
+/// results), the DE441 table everywhere else in the planet window.
+fn pluto_ecliptic(
+    jd_ut: f64,
+    jd_tt_early: f64,
+    window_start: f64,
+    with_speed: bool,
+) -> Result<[f64; 3], AstroError> {
+    let tt = jd_tt(jd_ut);
+    if !crate::pluto_long::series_covers(tt) {
+        let margin = if with_speed { 0.5 } else { 0.0 };
+        if tt - margin < window_start || tt + margin > VSOP87_END_JD_TT {
+            return Err(ffi(format!("Pluto is not available at JD {jd_ut}")));
+        }
+        return crate::frame::apparent(tt, SE_PLUTO, with_speed);
+    }
+    if crate::frame::is_pluto_frame_epoch(tt) {
+        return crate::frame::apparent(tt, SE_PLUTO, with_speed);
+    }
+    // Edge slivers of the series window: position from the provider as before;
+    // the speed, which the provider cannot give for some of these instants,
+    // then comes from the same series.
+    let [lon, lat, _] = provider_ecliptic(jd_ut, jd_tt_early, SE_PLUTO, false)?;
+    let speed = if with_speed {
+        match provider_ecliptic(jd_ut, jd_tt_early, SE_PLUTO, true) {
+            Ok([_, _, speed]) => speed,
+            Err(_) => crate::frame::apparent(tt, SE_PLUTO, true)?[2],
+        }
+    } else {
+        0.0
+    };
+    Ok([lon, lat, speed])
 }
 
 /// The `xalen-ephem` provider path for any body (after the range checks above).

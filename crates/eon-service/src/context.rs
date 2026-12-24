@@ -1,7 +1,7 @@
 use crate::dto::CurrentContext;
 use crate::error::ServiceError;
 use chrono::Datelike;
-use chrono_tz::Tz;
+use eon_core::tz::Tz;
 use std::str::FromStr;
 
 pub fn resolve_analysis_local_date(

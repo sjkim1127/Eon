@@ -1,10 +1,10 @@
 use anyhow::{anyhow, Result};
 use eon_service::facade;
-use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 
-use super::mcp_tools::{reject_unknown_arguments, Args};
+use super::mcp_protocol::{parse_error, Revision, Session};
+use super::mcp_tools::{describe, reject_unknown_arguments, Args, ToolOutput};
 use super::BirthArgs;
 use crate::format::agent::format_agent_context;
 use crate::format::markdown::format_markdown_report;
@@ -12,42 +12,9 @@ use crate::format::markdown::format_markdown_report;
 #[derive(clap::Args, Debug)]
 pub struct McpCommand {}
 
-#[derive(Deserialize)]
-struct JsonRpcRequest {
-    #[allow(dead_code)]
-    jsonrpc: Option<String>,
-    id: Option<Value>,
-    method: String,
-    params: Option<Value>,
-}
-
-#[derive(Serialize)]
-struct JsonRpcResponse {
-    jsonrpc: &'static str,
-    id: Value,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    result: Option<Value>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    error: Option<Value>,
-}
-
-/// A tool-execution failure. MCP reports these inside the tool result (`isError: true`) so the
-/// model can read the message and correct its call, instead of as a protocol-level error.
-fn tool_error(id: Value, message: String) -> JsonRpcResponse {
-    JsonRpcResponse {
-        jsonrpc: "2.0",
-        id,
-        result: Some(json!({
-            "content": [{ "type": "text", "text": message }],
-            "isError": true
-        })),
-        error: None,
-    }
-}
-
 /// The `tools/list` entry of the combined analysis; the per-engine entries are in `mcp_tools`.
 fn analyze_definition() -> Value {
-    json!({
+    let definition = json!({
         "name": "eon_analyze",
         "description": "Execute comprehensive 7-engine destiny analysis (Saju, Vedic, Western, ZWDS, Human Design, QiMen, Numerology).",
         "inputSchema": {
@@ -55,7 +22,7 @@ fn analyze_definition() -> Value {
             "properties": {
                 "birth": {
                     "type": "string",
-                    "description": "Birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A date alone ('1990-05-15') means the birth time is unknown: the Hour pillar and time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) are then not evaluated."
+                    "description": "Birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A solar date is proleptic Gregorian unless julian is true. A date alone ('1990-05-15') means the birth time is unknown: the Hour pillar and time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) are then not evaluated."
                 },
                 "gender": {
                     "type": "string",
@@ -73,6 +40,8 @@ fn analyze_definition() -> Value {
                     "description": "True if the lunar birth month is a leap month (only with lunar=true)",
                     "default": false
                 },
+                "julian": crate::commands::mcp_tools::julian_prop(),
+                "lunar_calendar": crate::commands::mcp_tools::lunar_calendar_prop(),
                 "city": {
                     "type": "string",
                     "description": "Birth city or region for automatic coordinate and timezone resolution (e.g. 'Seoul', 'Busan', 'Tokyo', 'New York', 'London', 'LA')"
@@ -102,10 +71,45 @@ fn analyze_definition() -> Value {
             },
             "required": ["birth"]
         }
+    });
+    describe(
+        definition,
+        "Combined Seven-Engine Analysis",
+        &["agent", "markdown", "json"],
+        analyze_data_schema(),
+    )
+}
+
+/// The `data` of a `format: "json"` result of `eon_analyze`.
+fn analyze_data_schema() -> Value {
+    let object = json!({ "type": "object" });
+    let nullable = json!({ "type": ["object", "null"] });
+    json!({
+        "type": "object",
+        "properties": {
+            "input": object,
+            "saju": object,
+            "vedic": nullable,
+            "western": nullable,
+            "zwds": nullable,
+            "humanDesign": nullable,
+            "qimen": nullable,
+            "numerology": nullable,
+            "handbook": object,
+            "skippedEngines": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": { "engine": { "type": "string" }, "reason": { "type": "string" } },
+                    "required": ["engine", "reason"]
+                }
+            }
+        },
+        "required": ["input", "saju", "vedic", "western", "zwds", "humanDesign", "qimen", "numerology", "handbook", "skippedEngines"]
     })
 }
 
-/// Every tool of `tools/list`: `eon_analyze` first, then the per-engine tools.
+/// Full (latest) definitions of every tool: `eon_analyze` first, then the per-engine tools.
 fn tool_definitions() -> Vec<Value> {
     let mut tools = vec![analyze_definition()];
     tools.extend(crate::commands::mcp_tools::definitions());
@@ -134,218 +138,126 @@ fn analyze_arguments(args: &Value) -> Result<(BirthArgs, String)> {
         tz: timezone.or(tz),
         lunar: a.bool("lunar")?,
         leap: a.bool("leap")?,
+        julian: a.bool("julian")?,
+        lunar_calendar: a.lunar_calendar("lunar_calendar")?,
         name: a.raw_str("name")?,
     };
     Ok((birth, format))
 }
 
-pub fn run(_cmd: McpCommand) -> Result<()> {
-    let stdin = io::stdin();
-    let mut stdout = io::stdout();
-
-    for line in stdin.lock().lines() {
-        let line = match line {
-            Ok(l) => l,
-            Err(_) => break,
-        };
-        let line = line.trim();
-        if line.is_empty() {
-            continue;
+/// The definitions with the members that `revision` does not know removed.
+pub(super) fn tools_for(revision: Revision) -> Vec<Value> {
+    let mut tools = tool_definitions();
+    for tool in tools.iter_mut().filter_map(Value::as_object_mut) {
+        if !revision.has_structured_output() {
+            tool.remove("title");
+            tool.remove("outputSchema");
         }
+        if !revision.has_annotations() {
+            tool.remove("annotations");
+        }
+    }
+    tools
+}
 
-        let req: JsonRpcRequest = match serde_json::from_str(line) {
-            Ok(r) => r,
-            Err(e) => {
-                let err_res = json!({
-                    "jsonrpc": "2.0",
-                    "id": null,
-                    "error": { "code": -32700, "message": format!("Parse error: {}", e) }
-                });
-                writeln!(stdout, "{}", serde_json::to_string(&err_res)?)?;
-                stdout.flush()?;
-                continue;
-            }
+/// The `structuredContent` that mirrors the text block of `output`.
+pub(super) fn structured_content(output: &ToolOutput) -> serde_json::Result<Value> {
+    Ok(if output.format == "json" {
+        let data: Value = serde_json::from_str(&output.text)?;
+        json!({ "format": output.format, "data": data })
+    } else {
+        json!({ "format": output.format, "text": output.text })
+    })
+}
+
+/// Runs a tool. `None`: unknown tool. `Some(Err)`: the message of an `isError` result.
+pub(super) fn call_tool(name: &str, args: &Value) -> Option<Result<ToolOutput, String>> {
+    let definitions = tool_definitions();
+    let tool = definitions.iter().find(|t| t["name"] == name)?;
+    if let Err(e) = reject_unknown_arguments(tool, args) {
+        return Some(Err(format!("Invalid arguments: {e}")));
+    }
+    if name == "eon_analyze" {
+        return Some(analyze(args));
+    }
+    crate::commands::mcp_tools::call(name, args)
+        .map(|outcome| outcome.map_err(|message| format!("Invalid request: {message}")))
+}
+
+/// Runs `eon_analyze`.
+fn analyze(args: &Value) -> Result<ToolOutput, String> {
+    let invalid = |e: anyhow::Error| format!("Invalid arguments: {e}");
+    let failed = |e: &dyn std::fmt::Display| format!("Analysis failed: {e}");
+    let (birth_args, format) = analyze_arguments(args).map_err(invalid)?;
+    let input = birth_args.to_analysis_input().map_err(invalid)?;
+    let is_male = birth_args.is_male().unwrap_or(true);
+    // Host boundary: the tool call is evaluated now.
+    let omni = facade::analyze_all_synthesized_at(
+        input,
+        is_male,
+        birth_args.name.clone(),
+        chrono::Utc::now(),
+    )
+    .map_err(|e| failed(&e))?;
+
+    let (format, text) = match format.as_str() {
+        "json" => (
+            "json",
+            serde_json::to_string_pretty(&omni).map_err(|e| failed(&e))?,
+        ),
+        "markdown" => (
+            "markdown",
+            format_markdown_report(
+                &omni.input,
+                Some(&omni.saju),
+                omni.vedic.as_ref(),
+                omni.western.as_ref(),
+                omni.zwds.as_ref(),
+                omni.human_design.as_ref(),
+                omni.qimen.as_ref(),
+                omni.numerology.as_ref(),
+                Some(&omni.handbook),
+                &omni.skipped_engines,
+            ),
+        ),
+        _ => (
+            "agent",
+            format_agent_context(
+                &omni.input,
+                Some(&omni.saju),
+                omni.vedic.as_ref(),
+                omni.western.as_ref(),
+                omni.zwds.as_ref(),
+                omni.human_design.as_ref(),
+                omni.qimen.as_ref(),
+                omni.numerology.as_ref(),
+                Some(&omni.handbook),
+                &omni.skipped_engines,
+            ),
+        ),
+    };
+    Ok(ToolOutput { format, text })
+}
+
+/// Serves stdin until it ends: one message per line, at most one reply line each.
+pub fn run(_cmd: McpCommand) -> Result<()> {
+    let mut stdin = io::stdin().lock();
+    let mut stdout = io::stdout();
+    let mut session = Session::new();
+    let mut line = Vec::new();
+
+    loop {
+        line.clear();
+        if matches!(stdin.read_until(b'\n', &mut line), Ok(0) | Err(_)) {
+            break;
+        }
+        let reply = match std::str::from_utf8(&line) {
+            Ok(text) => session.handle_line(text),
+            Err(e) => Some(parse_error(e)),
         };
-
-        let req_id = req.id.clone().unwrap_or(Value::Null);
-
-        match req.method.as_str() {
-            "initialize" => {
-                let res = JsonRpcResponse {
-                    jsonrpc: "2.0",
-                    id: req_id,
-                    result: Some(json!({
-                        "protocolVersion": "2024-11-05",
-                        "capabilities": {
-                            "tools": {}
-                        },
-                        "serverInfo": {
-                            "name": "eon-destiny-engine",
-                            "version": env!("CARGO_PKG_VERSION")
-                        }
-                    })),
-                    error: None,
-                };
-                writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                stdout.flush()?;
-            }
-            "notifications/initialized" => {
-                // No-op for notification
-            }
-            "ping" => {
-                let res = JsonRpcResponse {
-                    jsonrpc: "2.0",
-                    id: req_id,
-                    result: Some(json!({})),
-                    error: None,
-                };
-                writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                stdout.flush()?;
-            }
-            "tools/list" => {
-                let res = JsonRpcResponse {
-                    jsonrpc: "2.0",
-                    id: req_id,
-                    result: Some(json!({ "tools": tool_definitions() })),
-                    error: None,
-                };
-                writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                stdout.flush()?;
-            }
-            "tools/call" => {
-                let params = req.params.unwrap_or(Value::Null);
-                let tool_name = params.get("name").and_then(|v| v.as_str()).unwrap_or("");
-                let args = params.get("arguments").cloned().unwrap_or(json!({}));
-
-                if let Some(tool) = tool_definitions().iter().find(|t| t["name"] == tool_name) {
-                    if let Err(e) = reject_unknown_arguments(tool, &args) {
-                        let res = tool_error(req_id, format!("Invalid arguments: {e}"));
-                        writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                        stdout.flush()?;
-                        continue;
-                    }
-                }
-
-                if tool_name == "eon_analyze" {
-                    let (birth_args, format_str) = match analyze_arguments(&args) {
-                        Ok(parsed) => parsed,
-                        Err(e) => {
-                            let res = tool_error(req_id, format!("Invalid arguments: {e}"));
-                            writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                            stdout.flush()?;
-                            continue;
-                        }
-                    };
-
-                    match birth_args.to_analysis_input() {
-                        Ok(input) => {
-                            let is_male = birth_args.is_male().unwrap_or(true);
-                            // Host boundary: the tool call is evaluated now.
-                            match facade::analyze_all_synthesized_at(
-                                input,
-                                is_male,
-                                birth_args.name.clone(),
-                                chrono::Utc::now(),
-                            ) {
-                                Ok(omni) => {
-                                    let content_text = if format_str == "json" {
-                                        serde_json::to_string_pretty(&omni)?
-                                    } else if format_str == "markdown" {
-                                        format_markdown_report(
-                                            &omni.input,
-                                            Some(&omni.saju),
-                                            omni.vedic.as_ref(),
-                                            omni.western.as_ref(),
-                                            omni.zwds.as_ref(),
-                                            omni.human_design.as_ref(),
-                                            omni.qimen.as_ref(),
-                                            omni.numerology.as_ref(),
-                                            Some(&omni.handbook),
-                                            &omni.skipped_engines,
-                                        )
-                                    } else {
-                                        format_agent_context(
-                                            &omni.input,
-                                            Some(&omni.saju),
-                                            omni.vedic.as_ref(),
-                                            omni.western.as_ref(),
-                                            omni.zwds.as_ref(),
-                                            omni.human_design.as_ref(),
-                                            omni.qimen.as_ref(),
-                                            omni.numerology.as_ref(),
-                                            Some(&omni.handbook),
-                                            &omni.skipped_engines,
-                                        )
-                                    };
-
-                                    let res = JsonRpcResponse {
-                                        jsonrpc: "2.0",
-                                        id: req_id,
-                                        result: Some(json!({
-                                            "content": [
-                                                {
-                                                    "type": "text",
-                                                    "text": content_text
-                                                }
-                                            ]
-                                        })),
-                                        error: None,
-                                    };
-                                    writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                                }
-                                Err(err) => {
-                                    let res =
-                                        tool_error(req_id, format!("Analysis failed: {}", err));
-                                    writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                                }
-                            }
-                        }
-                        Err(e) => {
-                            let res = tool_error(req_id, format!("Invalid arguments: {}", e));
-                            writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                        }
-                    }
-                } else if let Some(outcome) = crate::commands::mcp_tools::call(tool_name, &args) {
-                    let res = match outcome {
-                        Ok(text) => JsonRpcResponse {
-                            jsonrpc: "2.0",
-                            id: req_id,
-                            result: Some(json!({ "content": [{ "type": "text", "text": text }] })),
-                            error: None,
-                        },
-                        Err(message) => tool_error(req_id, format!("Invalid request: {message}")),
-                    };
-                    writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                } else {
-                    let res = JsonRpcResponse {
-                        jsonrpc: "2.0",
-                        id: req_id,
-                        result: None,
-                        error: Some(json!({
-                            "code": -32602,
-                            "message": format!("Unknown tool: {}", tool_name)
-                        })),
-                    };
-                    writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                }
-                stdout.flush()?;
-            }
-            _ if req.id.is_none() => {
-                // Unknown notification: JSON-RPC forbids replying to notifications.
-            }
-            _ => {
-                let res = JsonRpcResponse {
-                    jsonrpc: "2.0",
-                    id: req_id,
-                    result: None,
-                    error: Some(json!({
-                        "code": -32601,
-                        "message": format!("Method not found: {}", req.method)
-                    })),
-                };
-                writeln!(stdout, "{}", serde_json::to_string(&res)?)?;
-                stdout.flush()?;
-            }
+        if let Some(reply) = reply {
+            writeln!(stdout, "{}", serde_json::to_string(&reply)?)?;
+            stdout.flush()?;
         }
     }
 

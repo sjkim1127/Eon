@@ -1,10 +1,65 @@
 use anyhow::Result;
-use clap::Args;
+use clap::{Args, ValueEnum};
+use eon_saju::analysis::minor_luck::MinorLuckMethod;
+use eon_saju::analysis::spirit_markers::FoundMarker;
+use eon_saju::analysis::tiaohou::Tiaohou;
 use eon_service::dto::SajuAnalysisInput;
 use eon_service::facade;
 use std::fmt::Write as _;
 
 use super::{BirthArgs, EngineFormat, Rendered};
+
+/// Rule for 小運 (minor luck).
+#[derive(ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MinorLuckArg {
+    /// Count from the hour pillar (三命通會); needs a birth time
+    #[default]
+    Hour,
+    /// Count from 丙寅 forward (male) or from 壬申 backward (female)
+    Fixed,
+}
+
+impl MinorLuckArg {
+    /// Parses the MCP spelling of the rule.
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::from_str(text, false).ok()
+    }
+}
+
+impl From<MinorLuckArg> for MinorLuckMethod {
+    fn from(value: MinorLuckArg) -> Self {
+        match value {
+            MinorLuckArg::Hour => MinorLuckMethod::HourPillar,
+            MinorLuckArg::Fixed => MinorLuckMethod::FixedStart,
+        }
+    }
+}
+
+/// `殺名 Position` for every marker in the chart, in the order of the report.
+fn marker_list(markers: &[FoundMarker]) -> String {
+    // A marker found from two anchors is listed once per position.
+    let mut listed: Vec<String> = Vec::new();
+    for m in markers {
+        let entry = format!("{} {:?}", m.marker.hanja(), m.position);
+        if !listed.contains(&entry) {
+            listed.push(entry);
+        }
+    }
+    if listed.is_empty() {
+        "none".to_string()
+    } else {
+        listed.join(", ")
+    }
+}
+
+/// `<primary> (support <support>)` of 調候.
+pub(crate) fn tiaohou_line(tiaohou: &Tiaohou) -> String {
+    format!(
+        "{} (support {})",
+        tiaohou.primary_text(),
+        tiaohou.support_text()
+    )
+}
 
 #[derive(Args, Debug)]
 pub struct SajuCommand {
@@ -18,6 +73,10 @@ pub struct SajuCommand {
     /// Apply the solar Equation of Time (apparent minus mean solar time) to True Solar Time
     #[arg(long)]
     pub eot: bool,
+
+    /// Rule for 小運 (minor luck)
+    #[arg(long, value_enum, default_value = "hour")]
+    pub minor_luck: MinorLuckArg,
 
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
@@ -33,7 +92,8 @@ pub fn execute(cmd: &SajuCommand) -> Result<Rendered> {
         cmd.night_rat,
         Some(input.unknown_time),
     )
-    .with_equation_of_time(cmd.eot);
+    .with_equation_of_time(cmd.eot)
+    .with_minor_luck_method(cmd.minor_luck.into());
 
     let res = facade::analyze_saju(saju_in)?;
 
@@ -64,7 +124,20 @@ pub fn execute(cmd: &SajuCommand) -> Result<Rendered> {
         res.report.strength.strength_type, res.report.strength.strength_score
     )?;
     writeln!(t, "Structure: {:?}", res.report.structure.structure)?;
+    writeln!(
+        t,
+        "Pattern (子平真詮): {}",
+        res.report.pattern_judgement.summary()
+    )?;
     writeln!(t, "Yongshin (Primary): {:?}", res.report.yongshin.primary)?;
+    let extra = &res.report.supplementary_pillars;
+    writeln!(t, "TaiYuan / TaiXi: {} / {}", extra.taewon, extra.taixi)?;
+    writeln!(t, "Tiaohou: {}", tiaohou_line(&res.report.tiaohou))?;
+    writeln!(
+        t,
+        "Spirit markers: {}",
+        marker_list(&res.report.spirit_markers.markers)
+    )?;
     Rendered::new(&res, t)
 }
 

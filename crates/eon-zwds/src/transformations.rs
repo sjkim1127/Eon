@@ -2,6 +2,7 @@
 //!
 //! Resolves Si Hua star assignments based on natal year Heavenly Stem.
 
+use crate::chart::ZwdsSchool;
 use crate::types::{SiHuaType, ZwdsStar};
 use eon_saju::core::stem::HeavenlyStem;
 
@@ -69,6 +70,20 @@ pub fn get_sihua_stars(year_stem: HeavenlyStem) -> [ZwdsStar; 4] {
             ZwdsStar::TanLang,
         ],
     }
+}
+
+/// [`get_sihua_stars`] in a given school. 中州派 differs from the standard table only in the
+/// 化科 of 戊 (太陽), 庚 (天府) and 壬 (天府).
+pub fn get_sihua_stars_for(year_stem: HeavenlyStem, school: ZwdsSchool) -> [ZwdsStar; 4] {
+    let mut stars = get_sihua_stars(year_stem);
+    if school == ZwdsSchool::ZhongZhou {
+        match year_stem {
+            HeavenlyStem::Wu => stars[2] = ZwdsStar::TaiYang,
+            HeavenlyStem::Geng | HeavenlyStem::Ren => stars[2] = ZwdsStar::TianFu,
+            _ => {}
+        }
+    }
+    stars
 }
 
 /// Check if a star holds a transformation tag.

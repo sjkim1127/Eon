@@ -35,3 +35,17 @@ speeds, houses, cusps, angles and every other aspect are unchanged, as are all
 other workloads. Downstream replays that store or hash the Western aspect list
 (for example an ANANKE ledger or digest) will see the difference. Blessing is
 done with `EON_BLESS_FIXTURES=western-node-axis`.
+
+## pluto-long-range
+
+Pluto is served outside the Meeus series' 1885-2099 window from a fit of JPL
+DE441. Exactly 33 records change: the workloads `ephem_longitude`, `ephem_full`
+and `western` for 11 inputs (all 8 `ancient` ones and `boundary` indices 11,
+16 and 19), the records that showed Pluto as unavailable before. In them
+Pluto's values replace the unavailable marker, and the Western records gain the
+aspects and balances Pluto takes part in (and, with a Scorpio cusp, Pluto as
+ruler). Results inside 1885-2099 are bit-identical, and every `vedic_*` and
+`saju` record stays exact. All other records keep their committed values. It can change downstream replays of charts outside
+1885-2099 (for example an ANANKE ledger or digest); replays of charts inside
+that window are unaffected. Blessing is done with
+`EON_BLESS_FIXTURES=pluto-long-range`.

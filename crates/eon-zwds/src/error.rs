@@ -14,6 +14,9 @@ pub enum ZwdsError {
     #[error("Invalid lunar day: {0}")]
     InvalidLunarDay(u32),
 
+    #[error("Invalid target date: {0}")]
+    InvalidTargetDate(String),
+
     #[error("Internal error: {0}")]
     Internal(String),
 }

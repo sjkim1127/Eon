@@ -1,8 +1,9 @@
 use crate::dto::SymbolInterpretation;
 
 pub fn interpret_aspect_pattern(pattern_name: &str) -> Option<SymbolInterpretation> {
-    let name_lower = pattern_name.to_lowercase();
-    if name_lower.contains("tsquare") || name_lower.contains("t-square") {
+    // Pattern names are spelled with spaces or hyphens ("Grand Trine", "T-Square").
+    let name_lower = pattern_name.to_lowercase().replace([' ', '-'], "");
+    if name_lower.contains("tsquare") {
         Some(SymbolInterpretation {
             engine: "Western Astrology".to_string(),
             symbol: "T-Square Aspect Configuration".to_string(),
@@ -11,7 +12,7 @@ pub fn interpret_aspect_pattern(pattern_name: &str) -> Option<SymbolInterpretati
             shadow_and_caution: "Chronic internal agitation, punitive perfectionism, and recurring friction manifesting in the life sphere governed by the focal planet.".to_string(),
             tactical_remedy: "Consciously activate the empty leg directly opposite the focal planet to vent built-up pressure and cultivate restorative equilibrium.".to_string(),
         })
-    } else if name_lower.contains("grandtrine") || name_lower.contains("grand-trine") {
+    } else if name_lower.contains("grandtrine") {
         Some(SymbolInterpretation {
             engine: "Western Astrology".to_string(),
             symbol: "Grand Trine Aspect Configuration".to_string(),
@@ -20,7 +21,7 @@ pub fn interpret_aspect_pattern(pattern_name: &str) -> Option<SymbolInterpretati
             shadow_and_caution: "Complacent inertia, reliance on effortless talent without grit, and low tolerance for grinding resistance or sustained discipline.".to_string(),
             tactical_remedy: "Impose external deadlines, commercial metrics, and rigorous challenges onto your natural gifts to forge tangible, monetizable outputs.".to_string(),
         })
-    } else if name_lower.contains("grandcross") || name_lower.contains("grand-cross") {
+    } else if name_lower.contains("grandcross") {
         Some(SymbolInterpretation {
             engine: "Western Astrology".to_string(),
             symbol: "Grand Cross Aspect Configuration".to_string(),
@@ -49,5 +50,24 @@ pub fn interpret_aspect_pattern(pattern_name: &str) -> Option<SymbolInterpretati
         })
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::interpret_aspect_pattern;
+
+    #[test]
+    fn pattern_names_with_spaces_and_hyphens_are_found() {
+        for (name, symbol) in [
+            ("T-Square", "T-Square"),
+            ("Grand Trine", "Grand Trine"),
+            ("Grand Cross", "Grand Cross"),
+            ("Stellium", "Stellium"),
+            ("Yod", "Yod"),
+        ] {
+            let found = interpret_aspect_pattern(name).map(|i| i.symbol);
+            assert!(found.is_some_and(|s| s.starts_with(symbol)), "{name}");
+        }
     }
 }

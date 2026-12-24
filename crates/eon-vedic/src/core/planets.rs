@@ -18,6 +18,19 @@ pub enum VedicPlanet {
 }
 
 impl VedicPlanet {
+    /// The nine grahas in the order the classics list them.
+    pub(crate) const GRAHAS: [Self; 9] = [
+        Self::Sun,
+        Self::Moon,
+        Self::Mars,
+        Self::Mercury,
+        Self::Jupiter,
+        Self::Venus,
+        Self::Saturn,
+        Self::Rahu,
+        Self::Ketu,
+    ];
+
     pub fn se_id(&self) -> i32 {
         match self {
             Self::Sun => 0,        // SE_SUN

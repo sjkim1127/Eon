@@ -13,10 +13,11 @@ serde = { workspace = true }
 chrono = { workspace = true }
 thiserror = { workspace = true }
 eon-astro = { workspace = true }
+eon-core = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
-chrono-tz = { workspace = true }
+eon-core = { workspace = true }
 
 [features]
 default = []

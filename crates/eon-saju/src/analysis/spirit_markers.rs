@@ -10,6 +10,7 @@
 //! ###  (凶煞)
 //! - , , , ,  
 
+use crate::analysis::classical_stars::{self, tiande_target, TiandeTarget};
 pub use crate::analysis::shinsal::{calculate_samjae, SamjaeStage};
 use crate::analysis::shinsal::{EvilSpirit, Gilsin, TwelveShinsal};
 use crate::analysis::supplementary_pillars::InterpretationLevel;
@@ -96,6 +97,80 @@ pub enum SpiritMarker {
     Banan,
     /// (六害煞) -   
     Yukhae,
+
+    // === Classical tables (`analysis::classical_stars`) ===
+    /// 天德合: Combination partner of the month's Heavenly Virtue (天德)
+    TiandeHe,
+    /// 月德合: Stem combining with the month's Monthly Virtue (月德)
+    YuedeHe,
+    /// 國印貴人: National Seal branch of the day or year stem
+    Guoyin,
+    /// 飛刃: Branch opposite the day stem's Yang Blade
+    Feiren,
+    /// 血刃: Blood Blade branch of the month
+    Xueren,
+    /// 流霞: Flowing Haze branch of the day stem
+    Liuxia,
+    /// 福星貴人: Lucky Star branch of the day or year stem
+    Fuxing,
+    /// 德秀貴人: Virtue or Excellence stem of the month's trine group
+    Dexiu,
+    /// 天廚貴人: Salary branch of the Eating God of the day or year stem
+    Tianchu,
+    /// 天官貴人: Heavenly Official branch of the day stem
+    Tianguan,
+    /// 詞館: Prosperous branch of the year pillar's NaYin element
+    Ciguan,
+    /// 紅鸞: Red Phoenix branch of the year branch
+    Hongluan,
+    /// 天喜: Branch opposite Red Phoenix
+    Tianxi,
+    /// 勾煞: Hook branch, three steps from the year branch by polarity and gender
+    Gousha,
+    /// 絞煞: Entanglement branch, opposite the Hook
+    Jiaosha,
+    /// 元辰: Branch next to the year branch's opposite, by polarity and gender
+    Yuanchen,
+    /// 喪門: Second branch after the year branch
+    Sangmen,
+    /// 弔客: Second branch before the year branch
+    Diaoke,
+    /// 披麻: Third branch before the year branch
+    Pima,
+    /// 金神: Day or hour pillar is 乙丑, 己巳 or 癸酉
+    Jinshen,
+    /// 進神: Day pillar is one of the four advancing days
+    JinshenAdvance,
+    /// 天赦: Pardon day of the season
+    Tianshe,
+    /// 三奇貴人: Three adjacent stems form a Wonder set
+    Sanqi,
+    /// 四廢: Day pillar is exhausted in this season
+    Sifei,
+    /// 陰差陽錯: One of the twelve yin-yang mismatch days
+    Yinchayangcuo,
+    /// 十惡大敗: Day stem's salary branch falls in the day's void
+    Shiedabai,
+    /// 孤鸞: One of the solitary phoenix days
+    Guluan,
+    /// 天轉: Heaven-turning day of the season
+    Tianzhuan,
+    /// 地轉: Earth-turning day of the season
+    Dizhuan,
+    /// 十靈: One of the ten spirit days
+    Shiling,
+    /// 六秀: One of the six excellence days
+    Liuxiu,
+    /// 八專: One of the eight exclusive days
+    Bazhuan,
+    /// 九醜: One of the nine-uglies days
+    Jiuchou,
+    /// 童子煞: Child Star branch by season or year NaYin (folk rule)
+    Tongzi,
+    /// 拱祿: Day and hour pillars enclose the salary branch
+    Gonglu,
+    /// 隔角: Day and hour branches are separated by one corner
+    Gejiao,
 }
 
 impl SpiritMarker {
@@ -136,6 +211,42 @@ impl SpiritMarker {
             Self::Jangseong => "JangSeong (General Star)",
             Self::Banan => "BanAn (Saddle Star)",
             Self::Yukhae => "YukHae (Six Harms)",
+            Self::TiandeHe => "TiandeHe (Heavenly Virtue Combination)",
+            Self::YuedeHe => "YuedeHe (Monthly Virtue Combination)",
+            Self::Guoyin => "GuoYin (National Seal)",
+            Self::Feiren => "FeiRen (Flying Blade)",
+            Self::Xueren => "XueRen (Blood Blade)",
+            Self::Liuxia => "LiuXia (Flowing Haze)",
+            Self::Fuxing => "FuXing Noble (Lucky Star)",
+            Self::Dexiu => "DeXiu Noble (Virtue and Excellence)",
+            Self::Tianchu => "TianChu Noble (Heavenly Kitchen)",
+            Self::Tianguan => "TianGuan Noble (Heavenly Official)",
+            Self::Ciguan => "CiGuan (Literary Hall)",
+            Self::Hongluan => "HongLuan (Red Phoenix)",
+            Self::Tianxi => "TianXi (Heavenly Joy)",
+            Self::Gousha => "GouSha (Hook)",
+            Self::Jiaosha => "JiaoSha (Entanglement)",
+            Self::Yuanchen => "YuanChen (Primal Star)",
+            Self::Sangmen => "SangMen (Funeral Gate)",
+            Self::Diaoke => "DiaoKe (Condolence Guest)",
+            Self::Pima => "PiMa (Mourning Cloth)",
+            Self::Jinshen => "JinShen (Golden Spirit)",
+            Self::JinshenAdvance => "JinShen (Advancing Spirit)",
+            Self::Tianshe => "TianShe (Heavenly Pardon)",
+            Self::Sanqi => "SanQi Noble (Three Wonders)",
+            Self::Sifei => "SiFei (Seasonal Waste)",
+            Self::Yinchayangcuo => "YinCha YangCuo (Yin-Yang Mismatch)",
+            Self::Shiedabai => "ShiE DaBai (Ten Evils Great Failure)",
+            Self::Guluan => "GuLuan (Solitary Phoenix)",
+            Self::Tianzhuan => "TianZhuan (Heaven Turning)",
+            Self::Dizhuan => "DiZhuan (Earth Turning)",
+            Self::Shiling => "ShiLing (Ten Spirits Day)",
+            Self::Liuxiu => "LiuXiu (Six Excellences Day)",
+            Self::Bazhuan => "BaZhuan (Eight Exclusives)",
+            Self::Jiuchou => "JiuChou (Nine Uglies)",
+            Self::Tongzi => "TongZi (Child Star)",
+            Self::Gonglu => "GongLu (Arched Salary)",
+            Self::Gejiao => "GeJiao (Separated Corner)",
         }
     }
 
@@ -176,6 +287,42 @@ impl SpiritMarker {
             Self::Jangseong => "將星煞",
             Self::Banan => "潘鞍煞",
             Self::Yukhae => "六害煞",
+            Self::TiandeHe => "天德合",
+            Self::YuedeHe => "月德合",
+            Self::Guoyin => "國印貴人",
+            Self::Feiren => "飛刃",
+            Self::Xueren => "血刃",
+            Self::Liuxia => "流霞",
+            Self::Fuxing => "福星貴人",
+            Self::Dexiu => "德秀貴人",
+            Self::Tianchu => "天廚貴人",
+            Self::Tianguan => "天官貴人",
+            Self::Ciguan => "詞館",
+            Self::Hongluan => "紅鸞",
+            Self::Tianxi => "天喜",
+            Self::Gousha => "勾煞",
+            Self::Jiaosha => "絞煞",
+            Self::Yuanchen => "元辰",
+            Self::Sangmen => "喪門",
+            Self::Diaoke => "弔客",
+            Self::Pima => "披麻",
+            Self::Jinshen => "金神",
+            Self::JinshenAdvance => "進神",
+            Self::Tianshe => "天赦",
+            Self::Sanqi => "三奇貴人",
+            Self::Sifei => "四廢",
+            Self::Yinchayangcuo => "陰差陽錯",
+            Self::Shiedabai => "十惡大敗",
+            Self::Guluan => "孤鸞",
+            Self::Tianzhuan => "天轉",
+            Self::Dizhuan => "地轉",
+            Self::Shiling => "十靈",
+            Self::Liuxiu => "六秀",
+            Self::Bazhuan => "八專",
+            Self::Jiuchou => "九醜",
+            Self::Tongzi => "童子煞",
+            Self::Gonglu => "拱祿",
+            Self::Gejiao => "隔角",
         }
     }
 
@@ -194,6 +341,22 @@ impl SpiritMarker {
                 | Self::Xuetang
                 | Self::TianyiMedical
                 | Self::Tianwen
+                | Self::TiandeHe
+                | Self::YuedeHe
+                | Self::Guoyin
+                | Self::Fuxing
+                | Self::Dexiu
+                | Self::Tianchu
+                | Self::Tianguan
+                | Self::Ciguan
+                | Self::Hongluan
+                | Self::Tianxi
+                | Self::JinshenAdvance
+                | Self::Tianshe
+                | Self::Sanqi
+                | Self::Shiling
+                | Self::Liuxiu
+                | Self::Gonglu
         )
     }
 
@@ -242,6 +405,42 @@ impl SpiritMarker {
             Self::Jangseong => "Zenith of professional command and field leadership",
             Self::Banan => "Honorable standing, executive rank, stable prosperity",
             Self::Yukhae => "Alert obstacle resolution, swift contingency management",
+            Self::TiandeHe => "Combination partner of the month's Heavenly Virtue (天德)",
+            Self::YuedeHe => "Stem combining with the month's Monthly Virtue (月德)",
+            Self::Guoyin => "National Seal branch of the day or year stem",
+            Self::Feiren => "Branch opposite the day stem's Yang Blade",
+            Self::Xueren => "Blood Blade branch of the month",
+            Self::Liuxia => "Flowing Haze branch of the day stem",
+            Self::Fuxing => "Lucky Star branch of the day or year stem",
+            Self::Dexiu => "Virtue or Excellence stem of the month's trine group",
+            Self::Tianchu => "Salary branch of the Eating God of the day or year stem",
+            Self::Tianguan => "Heavenly Official branch of the day stem",
+            Self::Ciguan => "Prosperous branch of the year pillar's NaYin element",
+            Self::Hongluan => "Red Phoenix branch of the year branch",
+            Self::Tianxi => "Branch opposite Red Phoenix",
+            Self::Gousha => "Hook branch, three steps from the year branch by polarity and gender",
+            Self::Jiaosha => "Entanglement branch, opposite the Hook",
+            Self::Yuanchen => "Branch next to the year branch's opposite, by polarity and gender",
+            Self::Sangmen => "Second branch after the year branch",
+            Self::Diaoke => "Second branch before the year branch",
+            Self::Pima => "Third branch before the year branch",
+            Self::Jinshen => "Day or hour pillar is 乙丑, 己巳 or 癸酉",
+            Self::JinshenAdvance => "Day pillar is one of the four advancing days",
+            Self::Tianshe => "Pardon day of the season",
+            Self::Sanqi => "Three adjacent stems form a Wonder set",
+            Self::Sifei => "Day pillar is exhausted in this season",
+            Self::Yinchayangcuo => "One of the twelve yin-yang mismatch days",
+            Self::Shiedabai => "Day stem's salary branch falls in the day's void",
+            Self::Guluan => "One of the solitary phoenix days",
+            Self::Tianzhuan => "Heaven-turning day of the season",
+            Self::Dizhuan => "Earth-turning day of the season",
+            Self::Shiling => "One of the ten spirit days",
+            Self::Liuxiu => "One of the six excellence days",
+            Self::Bazhuan => "One of the eight exclusive days",
+            Self::Jiuchou => "One of the nine-uglies days",
+            Self::Tongzi => "Child Star branch by season or year NaYin (folk rule)",
+            Self::Gonglu => "Day and hour pillars enclose the salary branch",
+            Self::Gejiao => "Day and hour branches are separated by one corner",
         }
     }
 }
@@ -454,14 +653,27 @@ impl SpiritMarkerAnalysis {
         }
 
         // ===  (天德貴人) ===
-        if let Some(tiande_stem) = Self::get_tiande_stem(month_branch) {
-            for (stem, pos) in &stems {
-                if *stem == tiande_stem {
-                    markers.push(FoundMarker {
-                        marker: SpiritMarker::Tiande,
-                        position: *pos,
-                        is_stem: true,
-                    });
+        match tiande_target(month_branch) {
+            TiandeTarget::Stem(target) => {
+                for (stem, pos) in &stems {
+                    if *stem == target {
+                        markers.push(FoundMarker {
+                            marker: SpiritMarker::Tiande,
+                            position: *pos,
+                            is_stem: true,
+                        });
+                    }
+                }
+            }
+            TiandeTarget::Branch(target) => {
+                for (branch, pos) in &branches {
+                    if *branch == target {
+                        markers.push(FoundMarker {
+                            marker: SpiritMarker::Tiande,
+                            position: *pos,
+                            is_stem: false,
+                        });
+                    }
                 }
             }
         }
@@ -696,6 +908,10 @@ impl SpiritMarkerAnalysis {
             }
         }
 
+        // 天德合 to 隔角, each with the rule it matched.
+        let classical = classical_stars::detect(pillars);
+        markers.extend(classical.iter().map(|(found, _)| found.clone()));
+
         // /  ( )
         let mut auspicious: Vec<_> = markers
             .iter()
@@ -764,6 +980,29 @@ impl SpiritMarkerAnalysis {
                             _ => {}
                         }
                     }
+                }
+
+                // The classical tables carry a static level and name the rule that fired.
+                if m.marker as u8 > SpiritMarker::Yukhae as u8 {
+                    let (_, basis) = classical
+                        .iter()
+                        .find(|(f, _)| f.marker == m.marker && f.position == m.position)?;
+                    let part = if m.is_stem { "Stem" } else { "Branch" };
+                    return Some(SpiritMarkerDetail {
+                        marker: m.marker,
+                        position: m.position,
+                        is_stem: m.is_stem,
+                        level: if m.marker.is_auspicious() {
+                            InterpretationLevel::Auspicious
+                        } else {
+                            InterpretationLevel::Caution
+                        },
+                        summary: m.marker.hangul().to_string(),
+                        description: m.marker.description().to_string(),
+                        reasons: vec![format!("{} {part}", m.position.hangul()), basis.clone()],
+                        is_clashed,
+                        is_combined,
+                    });
                 }
 
                 let mut level = if m.marker.is_auspicious() {
@@ -1047,7 +1286,8 @@ impl SpiritMarkerAnalysis {
             HeavenlyStem::Jia | HeavenlyStem::Wu => vec![EarthlyBranch::Chou, EarthlyBranch::Wei],
             HeavenlyStem::Yi | HeavenlyStem::Ji => vec![EarthlyBranch::Zi, EarthlyBranch::Shen],
             HeavenlyStem::Bing | HeavenlyStem::Ding => vec![EarthlyBranch::Hai, EarthlyBranch::You],
-            HeavenlyStem::Geng | HeavenlyStem::Xin => vec![EarthlyBranch::Chou, EarthlyBranch::Wei],
+            HeavenlyStem::Geng => vec![EarthlyBranch::Chou, EarthlyBranch::Wei],
+            HeavenlyStem::Xin => vec![EarthlyBranch::Yin, EarthlyBranch::Wu],
             HeavenlyStem::Ren | HeavenlyStem::Gui => vec![EarthlyBranch::Mao, EarthlyBranch::Si],
         }
     }
@@ -1080,7 +1320,7 @@ impl SpiritMarkerAnalysis {
     }
 
     /// Monthly Virtue Noble (月德貴人) - stem derived from month branch
-    fn get_yuede_stem(month_branch: EarthlyBranch) -> HeavenlyStem {
+    pub(crate) fn get_yuede_stem(month_branch: EarthlyBranch) -> HeavenlyStem {
         match month_branch {
             // 寅午戌月 → 丙
             EarthlyBranch::Yin | EarthlyBranch::Wu | EarthlyBranch::Xu => HeavenlyStem::Bing,
@@ -1090,24 +1330,6 @@ impl SpiritMarkerAnalysis {
             EarthlyBranch::Hai | EarthlyBranch::Mao | EarthlyBranch::Wei => HeavenlyStem::Jia,
             // 巳酉丑月 → 庚
             EarthlyBranch::Si | EarthlyBranch::You | EarthlyBranch::Chou => HeavenlyStem::Geng,
-        }
-    }
-
-    /// Heavenly Virtue Noble (天德貴人) - stem derived from month branch
-    fn get_tiande_stem(month_branch: EarthlyBranch) -> Option<HeavenlyStem> {
-        match month_branch {
-            EarthlyBranch::Yin => Some(HeavenlyStem::Ding),
-            EarthlyBranch::Mao => Some(HeavenlyStem::Xin),
-            EarthlyBranch::Chen => Some(HeavenlyStem::Ren),
-            EarthlyBranch::Si => Some(HeavenlyStem::Xin),
-            EarthlyBranch::Wu => Some(HeavenlyStem::Jia),
-            EarthlyBranch::Wei => Some(HeavenlyStem::Gui),
-            EarthlyBranch::Shen => Some(HeavenlyStem::Ren),
-            EarthlyBranch::You => Some(HeavenlyStem::Geng),
-            EarthlyBranch::Xu => Some(HeavenlyStem::Bing),
-            EarthlyBranch::Hai => Some(HeavenlyStem::Yi),
-            EarthlyBranch::Zi => Some(HeavenlyStem::Gui),
-            EarthlyBranch::Chou => Some(HeavenlyStem::Geng),
         }
     }
 

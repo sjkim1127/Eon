@@ -1,7 +1,7 @@
-use super::skipped_engines_note;
+use super::{birth_civil_ymd, birth_date_label, skipped_engines_note};
 use eon_service::dto::*;
 
-fn zodiac_sign_name(idx: usize) -> &'static str {
+pub(crate) fn zodiac_sign_name(idx: usize) -> &'static str {
     match idx % 12 {
         0 => "Aries",
         1 => "Taurus",
@@ -44,11 +44,12 @@ pub fn format_agent_context(
         format!("Coordinates: ({:.4}, {:.4})", input.lat, input.lon)
     };
 
+    let (year, month, day) = birth_civil_ymd(input);
     let std_meridian = eon_core::standard_meridian_from_tz_for(
         &input.timezone,
-        input.year,
-        input.month,
-        input.day,
+        year,
+        month,
+        day,
         input.hour,
         input.minute,
     );
@@ -67,8 +68,10 @@ pub fn format_agent_context(
 
     if input.unknown_time {
         out.push_str(&format!(
-            "> **Birth**: {:04}-{:02}-{:02} (time of day UNKNOWN) ({}) | {}\n\n",
-            input.year, input.month, input.day, input.timezone, loc_str,
+            "> **Birth**: {} (time of day UNKNOWN) ({}) | {}\n\n",
+            birth_date_label(input),
+            input.timezone,
+            loc_str,
         ));
         out.push_str(
             "> **BIRTH TIME UNKNOWN**: The Hour pillar is not evaluated (three-pillar Saju; 得時, 命宮 and 身宮 are omitted). \
@@ -77,10 +80,8 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         );
     } else {
         out.push_str(&format!(
-            "> **Birth**: {:04}-{:02}-{:02} {:02}:{:02} ({}) | {} | {}\n\n",
-            input.year,
-            input.month,
-            input.day,
+            "> **Birth**: {} {:02}:{:02} ({}) | {} | {}\n\n",
+            birth_date_label(input),
             input.hour,
             input.minute,
             input.timezone,
@@ -123,6 +124,18 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
             "- **Structure & Yongshin**: Structure: {:?}, Primary Yongshin: {:?}\n",
             s.report.structure.structure, s.report.yongshin.primary
         ));
+        out.push_str(&format!(
+            "- **Pattern (子平真詮 school; separate from the Structure above, do not merge them)**: {}\n",
+            s.report.pattern_judgement.summary()
+        ));
+        out.push_str(&format!(
+            "- **Fetal Breath (胎息)**: {}\n",
+            s.report.supplementary_pillars.taixi
+        ));
+        out.push_str(&format!(
+            "- **Tiaohou (調候)**: {}\n",
+            crate::commands::saju::tiaohou_line(&s.report.tiaohou)
+        ));
         out.push('\n');
     }
 
@@ -143,10 +156,13 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         if !top_yogas.is_empty() {
             out.push_str("- **Key Yogas**:\n");
             for y in top_yogas {
-                out.push_str(&format!(
-                    "  * **{}** ({:?}): {}\n",
-                    y.name, y.quality, y.description
-                ));
+                // Catalog yogas are not scored.
+                let quality = y
+                    .quality
+                    .as_ref()
+                    .map(|q| format!(" ({q:?})"))
+                    .unwrap_or_default();
+                out.push_str(&format!("  * **{}**{quality}: {}\n", y.name, y.description));
             }
         }
         out.push('\n');
@@ -174,7 +190,7 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
                 .result
                 .aspect_patterns
                 .iter()
-                .map(|p| format!("{:?}", p.pattern_type))
+                .map(|p| format!("{:?} ({})", p.pattern_type, p.planets.join(", ")))
                 .collect();
             out.push_str(&format!(
                 "- **Aspect Configurations**: {}\n",
@@ -188,11 +204,15 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
     if let Some(z) = zwds {
         out.push_str("## 4. Zi Wei Dou Shu (Purple Star Astrology)\n");
         let soul_palace = &z.chart.palaces[z.chart.soul_idx];
-        let stars: Vec<String> = soul_palace
-            .stars
-            .iter()
-            .map(|s| format!("{:?}", s.star))
-            .collect();
+        let named = |major: bool| -> Vec<String> {
+            soul_palace
+                .stars
+                .iter()
+                .filter(|s| s.star.is_main_star() == major)
+                .map(|s| format!("{:?}", s.star))
+                .collect()
+        };
+        let (stars, others) = (named(true), named(false));
         out.push_str(&format!(
             "- **Life Palace**: {} (Major Stars: {})\n",
             soul_palace.name.english(),
@@ -202,6 +222,21 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
                 stars.join(", ")
             }
         ));
+        if !others.is_empty() {
+            out.push_str(&format!(
+                "- **Other Life Palace Stars**: {}\n",
+                others.join(", ")
+            ));
+        }
+        if let Some(tx) = &z.tong_xian {
+            out.push_str(&format!(
+                "- **童限 (age {})**: {}{} in {}\n",
+                tx.age,
+                tx.stem_hanja,
+                tx.branch_hanja,
+                tx.palace_name.english()
+            ));
+        }
         if let (Some(x), Some(d)) = (&z.minor_limit, &z.dou_jun) {
             out.push_str(&format!(
                 "- **Annual markers ({})**: 小限 {}{} in {} (age {}) | 斗君 {} in {}\n",
@@ -238,7 +273,7 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
                 .chart
                 .destiny_patterns
                 .iter()
-                .map(|p| p.name_english.clone())
+                .map(crate::commands::zwds::pattern_label)
                 .collect();
             out.push_str(&format!(
                 "- **Key Formations (Destiny Patterns)**: {}\n",
@@ -251,19 +286,7 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
     // 5. Human Design
     if let Some(h) = hd {
         out.push_str("## 5. Human Design\n");
-        out.push_str(&format!(
-            "- **Type**: {} | **Profile**: {} | **Strategy**: {}\n",
-            h.result.chart_type, h.result.profile, h.result.strategy
-        ));
-        out.push_str(&format!(
-            "- **Defined Centers**: {} ({:?})\n",
-            h.result.defined_centers.len(),
-            h.result.defined_centers
-        ));
-        out.push_str(&format!(
-            "- **Active Channels**: {}\n",
-            h.result.active_channels.len()
-        ));
+        out.push_str(&crate::commands::hd::report_bullets("Type", &h.result));
         out.push('\n');
     }
 
@@ -271,13 +294,14 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
     if let Some(q) = qimen {
         out.push_str("## 6. QiMen DunJia\n");
         out.push_str(&format!(
-            "- **Structure (Ju)**: {} Ju {}\n",
+            "- **Structure (Ju)**: {} Ju {} ({})\n",
             if q.report.pan.is_yin_ju {
                 "Yin Dun (陰遁)"
             } else {
                 "Yang Dun (陽遁)"
             },
-            q.report.pan.ju_number
+            q.report.pan.ju_number,
+            crate::commands::qimen::structure_note(&q.report.pan)
         ));
         if let Some(chief) = &q.report.pan.value_chief_star {
             out.push_str(&format!("- **Chief Star (Zhi Fu)**: {:?}\n", chief));
@@ -318,6 +342,7 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
             "- **Personal Year**: Cycle Vibration {}\n",
             n.result.personal_year
         ));
+        out.push_str(&crate::commands::numerology::report_lines(&n.result));
         out.push('\n');
     }
 

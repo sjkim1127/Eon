@@ -1,3 +1,7 @@
+#[cfg(test)]
+mod almanac;
+#[cfg(test)]
+mod calendar_tests;
 pub mod contract;
 #[cfg(test)]
 mod evaluation_instant;
@@ -6,7 +10,19 @@ mod exposure;
 #[cfg(test)]
 mod handbook_tests;
 #[cfg(test)]
+mod liuren;
+#[cfg(test)]
+mod panchanga;
+#[cfg(test)]
+mod qimen_scopes;
+#[cfg(test)]
+mod sun_moon;
+#[cfg(test)]
 mod unknown_time_tests;
+#[cfg(test)]
+mod vedic_dashas;
+#[cfg(test)]
+mod western_search;
 
 #[cfg(test)]
 mod tests {
@@ -55,6 +71,11 @@ mod tests {
             target_year: None,
             year_type: None,
             ayanamsa: None,
+            dashas: Vec::new(),
+            dasha_levels: None,
+            drig_years: None,
+            brahma_sign: None,
+            gender: None,
         };
 
         let vedic_res = facade::analyze_vedic(vedic_input).expect("Vedic analysis failed");
@@ -99,6 +120,7 @@ mod tests {
                 use_night_rat_hour: false, // Default for oracle
                 use_equation_of_time: false,
                 precision: BirthTimePrecision::Exact,
+                minor_luck_method: Default::default(),
             };
             let saju_res = facade::analyze_saju(saju_input)
                 .unwrap_or_else(|_| panic!("Saju failed for {}", f.id));
@@ -114,6 +136,11 @@ mod tests {
                 target_year: None,
                 year_type: None,
                 ayanamsa: None,
+                dashas: Vec::new(),
+                dasha_levels: None,
+                drig_years: None,
+                brahma_sign: None,
+                gender: None,
             };
             let vedic_res = facade::analyze_vedic(vedic_input)
                 .unwrap_or_else(|_| panic!("Vedic failed for {}", f.id));
@@ -218,6 +245,7 @@ mod tests {
             use_night_rat_hour: false,
             use_equation_of_time: false,
             precision: BirthTimePrecision::Exact,
+            minor_luck_method: Default::default(),
         };
 
         let now_utc = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();

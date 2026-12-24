@@ -1,13 +1,13 @@
 //! Birth Information (BirthInfo) - Historical Timezone & DST Support
 //!
 //! Provides common birth data structures used across all destiny systems.
-//! Utilizes the IANA timezone database (via `chrono-tz`) to automatically
+//! Utilizes the IANA timezone database (via `eon-tz`) to automatically
 //! handle historical daylight saving time (DST) and timezone transitions.
 
 use crate::error::CoreError;
 use crate::location::Location;
 use chrono::{DateTime, Datelike, LocalResult, NaiveDate, NaiveDateTime, NaiveTime, Timelike, Utc};
-use chrono_tz::Tz;
+use eon_tz::{OffsetComponents, Tz};
 use serde::{Deserialize, Serialize};
 
 /// Gender of the individual
@@ -208,12 +208,29 @@ impl BirthInfo {
         self
     }
 
-    /// Parse IANA timezone
-    pub fn parse_timezone(&self) -> Result<Tz, CoreError> {
-        let tz_str = self.timezone.as_deref().unwrap_or(timezones::KOREA);
+    /// The IANA zone of the birth (`Asia/Seoul` when none is set), with tzdata 2026f.
+    pub fn time_zone(&self) -> Result<Tz, CoreError> {
+        let tz_str = self.zone_name();
         tz_str
             .parse::<Tz>()
             .map_err(|_| CoreError::InvalidTimezone(tz_str.to_string()))
+    }
+
+    /// Returns the chrono-tz zone (tzdata 2025b). Eon itself computes with `time_zone()`.
+    #[cfg(feature = "chrono-tz-compat")]
+    #[deprecated(
+        since = "2.4.0",
+        note = "use `time_zone()`; chrono-tz data stops at 2025b"
+    )]
+    pub fn parse_timezone(&self) -> Result<chrono_tz::Tz, CoreError> {
+        let tz_str = self.zone_name();
+        tz_str
+            .parse::<chrono_tz::Tz>()
+            .map_err(|_| CoreError::InvalidTimezone(tz_str.to_string()))
+    }
+
+    fn zone_name(&self) -> &str {
+        self.timezone.as_deref().unwrap_or(timezones::KOREA)
     }
 
     /// Build local NaiveDateTime
@@ -228,7 +245,7 @@ impl BirthInfo {
     /// Convert to UTC DateTime, accounting for historical DST
     pub fn to_utc(&self) -> Result<DateTime<Utc>, CoreError> {
         let naive = self.local_naive_datetime()?;
-        let tz = self.parse_timezone()?;
+        let tz = self.time_zone()?;
 
         use chrono::TimeZone;
         match tz.from_local_datetime(&naive) {
@@ -255,13 +272,12 @@ impl BirthInfo {
             Ok(n) => n,
             Err(_) => return false,
         };
-        let tz = match self.parse_timezone() {
+        let tz = match self.time_zone() {
             Ok(t) => t,
             Err(_) => return false,
         };
 
         use chrono::TimeZone;
-        use chrono_tz::OffsetComponents;
 
         match tz.from_local_datetime(&naive) {
             LocalResult::Single(dt) => dt.offset().dst_offset().num_seconds() > 0,
@@ -275,12 +291,11 @@ impl BirthInfo {
     /// True solar time is derived from the *standard* (non-DST) clock, so this shift must be
     /// removed from the local clock time before applying the longitude correction.
     pub fn dst_offset_minutes(&self) -> i32 {
-        let (Ok(naive), Ok(tz)) = (self.local_naive_datetime(), self.parse_timezone()) else {
+        let (Ok(naive), Ok(tz)) = (self.local_naive_datetime(), self.time_zone()) else {
             return 0;
         };
 
         use chrono::TimeZone;
-        use chrono_tz::OffsetComponents;
 
         let secs = match tz.from_local_datetime(&naive) {
             LocalResult::Single(dt) => dt.offset().dst_offset().num_seconds(),
@@ -306,10 +321,9 @@ impl BirthInfo {
     /// Returns total UTC offset in hours (base + DST)
     pub fn dst_offset_hours(&self) -> Option<f64> {
         let naive = self.local_naive_datetime().ok()?;
-        let tz = self.parse_timezone().ok()?;
+        let tz = self.time_zone().ok()?;
 
         use chrono::TimeZone;
-        use chrono_tz::OffsetComponents;
 
         match tz.from_local_datetime(&naive) {
             LocalResult::Single(dt) => {

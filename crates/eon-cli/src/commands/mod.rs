@@ -1,18 +1,26 @@
 use anyhow::{anyhow, Result};
 use clap::{Args, ValueEnum};
-use eon_service::dto::AnalysisInput;
+use eon_service::dto::{AnalysisInput, LunarStandard};
 
+pub mod almanac;
 pub mod analyze;
+pub mod cast;
 pub mod compat;
 pub mod hd;
+pub mod hexagram;
 pub mod iching;
+pub mod liuren;
 pub mod mcp;
+mod mcp_protocol;
 pub mod mcp_tools;
 pub mod numerology;
+pub mod panchanga;
 pub mod penta;
 pub mod prompt;
 pub mod qimen;
+pub mod rise_set;
 pub mod saju;
+pub mod select_dates;
 pub mod transit;
 pub mod vedic;
 pub mod western;
@@ -42,6 +50,25 @@ pub enum EngineFormat {
     Json,
     #[value(alias = "agent", alias = "markdown")]
     Text,
+}
+
+/// Lunar calendar of `--lunar` input and of Zi Wei Dou Shu (`--lunar-calendar`).
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum LunarCalendarArg {
+    /// Korean calendar (UTC+9)
+    #[default]
+    Korean,
+    /// Modern astronomical rules on the Beijing meridian, not a reconstruction of historical dynastic calendars
+    Chinese,
+}
+
+impl From<LunarCalendarArg> for LunarStandard {
+    fn from(arg: LunarCalendarArg) -> Self {
+        match arg {
+            LunarCalendarArg::Korean => LunarStandard::Korean,
+            LunarCalendarArg::Chinese => LunarStandard::Chinese,
+        }
+    }
 }
 
 /// A command result that can be shown as a compact text summary or as the full JSON.
@@ -112,6 +139,23 @@ pub struct PartnerArgs {
     #[arg(id = "partner_leap", long = "partner-leap")]
     pub leap: bool,
 
+    /// The partner birth date is a proleptic Julian calendar date (year starting 1 January)
+    #[arg(
+        id = "partner_julian",
+        long = "partner-julian",
+        conflicts_with = "partner_lunar"
+    )]
+    pub julian: bool,
+
+    /// Lunar calendar for --partner-lunar input and the partner's Zi Wei Dou Shu chart: korean (UTC+9) or chinese (Beijing)
+    #[arg(
+        id = "partner_lunar_calendar",
+        long = "partner-lunar-calendar",
+        value_enum,
+        default_value = "korean"
+    )]
+    pub lunar_calendar: LunarCalendarArg,
+
     /// Partner full name in English/Latin letters (Numerology compatibility)
     #[arg(id = "partner_name", long = "partner-name")]
     pub name: Option<String>,
@@ -128,6 +172,8 @@ impl PartnerArgs {
             tz: self.tz.clone(),
             lunar: self.lunar,
             leap: self.leap,
+            julian: self.julian,
+            lunar_calendar: self.lunar_calendar,
             name: self.name.clone(),
         }
     }
@@ -170,6 +216,18 @@ pub struct BirthArgs {
     /// Whether the lunar birth month is a leap month
     #[arg(long)]
     pub leap: bool,
+
+    /// The birth date is a proleptic Julian calendar date (year starting 1 January)
+    ///
+    /// Only the birth date is converted; every other date of the command stays Gregorian.
+    /// A dual-dated year such as "1731/2" is the one that starts on 1 January: Washington's
+    /// "11 February 1731/2" is entered as 1732-02-11.
+    #[arg(long, conflicts_with = "lunar")]
+    pub julian: bool,
+
+    /// Lunar calendar for --lunar input and Zi Wei Dou Shu: korean (UTC+9) or chinese (Beijing)
+    #[arg(long = "lunar-calendar", value_enum, default_value = "korean")]
+    pub lunar_calendar: LunarCalendarArg,
 
     /// Full name in English/Latin letters for Numerology
     #[arg(long)]
@@ -280,6 +338,8 @@ impl BirthArgs {
             timezone: tz,
             city: resolved_city,
             unknown_time: !self.has_explicit_time(),
+            is_julian: self.julian,
+            lunar_calendar: self.lunar_calendar.into(),
         })
     }
 }
@@ -492,6 +552,8 @@ mod tests {
             tz: None,
             lunar: false,
             leap: false,
+            julian: false,
+            lunar_calendar: LunarCalendarArg::Korean,
             name: None,
         };
         let input = args.to_analysis_input().unwrap();
@@ -514,6 +576,8 @@ mod tests {
             tz: None,
             lunar: false,
             leap: false,
+            julian: false,
+            lunar_calendar: LunarCalendarArg::Korean,
             name: None,
         };
         assert!(args.to_analysis_input().is_err());
@@ -530,6 +594,8 @@ mod tests {
             tz: None,
             lunar: false,
             leap: false,
+            julian: false,
+            lunar_calendar: LunarCalendarArg::Korean,
             name: None,
         };
         assert!(args.to_analysis_input().is_err());
@@ -546,6 +612,8 @@ mod tests {
             tz: None,
             lunar: false,
             leap: false,
+            julian: false,
+            lunar_calendar: LunarCalendarArg::Korean,
             name: None,
         };
         assert!(args.parse_gender().is_err());
@@ -563,6 +631,8 @@ mod tests {
             tz: None,
             lunar: false,
             leap: false,
+            julian: false,
+            lunar_calendar: LunarCalendarArg::Korean,
             name: None,
         };
         assert!(mk("1990-05-15").to_analysis_input().unwrap().unknown_time);
@@ -590,6 +660,8 @@ mod tests {
             tz: None,
             lunar: false,
             leap: false,
+            julian: false,
+            lunar_calendar: LunarCalendarArg::Korean,
             name: None,
         }
     }

@@ -88,7 +88,7 @@ fn narayana_shoola_dashas_and_dashakoota_work_end_to_end() {
     assert_eq!(narayana.len(), 12);
     assert!(narayana
         .iter()
-        .all(|p| (1..=12).contains(&p.duration_years)));
+        .all(|p| (0..=13).contains(&p.duration_years)));
 
     let shoola = calculate_shoola_dasha(&chart, birth);
     assert_eq!(shoola.len(), 12);

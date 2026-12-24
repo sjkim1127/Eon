@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/eon-tz",
     "crates/eon-core",
     "crates/eon-data",
     "crates/eon-astro",
@@ -11,6 +12,8 @@ members = [
     "crates/eon-human-design",
     "crates/eon-qimen",
     "crates/eon-numerology",
+    "crates/eon-iching",
+    "crates/eon-liuren",
     "crates/eon-service",
     "crates/eon-cli",
     "crates/eon-bench",
@@ -46,7 +49,10 @@ bincode = { version = "2", features = ["serde"] }
 clap = { version = "4.5", features = ["derive", "env"] }
 unicode-normalization = "0.1"
 
-eon-core = { path = "crates/eon-core", version = "=2.3.0" }
+eon-tz = { path = "crates/eon-tz", version = "=2.3.0" }
+# Without chrono-tz-compat (the deprecated `BirthInfo::parse_timezone`), so that
+# no workspace crate links chrono-tz.
+eon-core = { path = "crates/eon-core", version = "=2.3.0", default-features = false }
 eon-data = { path = "crates/eon-data", version = "=2.3.0" }
 eon-astro = { path = "crates/eon-astro", version = "=2.3.0" }
 eon-saju = { path = "crates/eon-saju", version = "=2.3.0" }
@@ -56,6 +62,8 @@ eon-western = { path = "crates/eon-western", version = "=2.3.0" }
 eon-human-design = { path = "crates/eon-human-design", version = "=2.3.0" }
 eon-qimen = { path = "crates/eon-qimen", version = "=2.3.0" }
 eon-numerology = { path = "crates/eon-numerology", version = "=2.3.0" }
+eon-iching = { path = "crates/eon-iching", version = "=2.3.0" }
+eon-liuren = { path = "crates/eon-liuren", version = "=2.3.0" }
 eon-service = { path = "crates/eon-service", version = "=2.3.0" }
 
 [profile.release]

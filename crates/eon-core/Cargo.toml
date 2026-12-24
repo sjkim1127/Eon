@@ -10,9 +10,15 @@ repository.workspace = true
 
 [dependencies]
 chrono.workspace = true
-chrono-tz.workspace = true
+chrono-tz = { workspace = true, optional = true }
+eon-tz.workspace = true
 serde.workspace = true
 thiserror.workspace = true
+
+[features]
+default = ["chrono-tz-compat"]
+# The deprecated `BirthInfo::parse_timezone`, which returns a `chrono_tz::Tz`.
+chrono-tz-compat = ["dep:chrono-tz"]
 
 [lints]
 workspace = true

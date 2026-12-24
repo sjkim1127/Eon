@@ -21,18 +21,18 @@ Evaluates the emergence of Month Branch hidden stems into the Heavenly Stems:
 
 ### JoHu Yongshin (Climate Adjustment)
 
-- **Winter Charts (Hai, Zi, Chou)**: **Fire (火)** is prioritized to warm cold, frozen energy pathways.
-- **Summer Charts (Si, Wu, Wei)**: **Water (水)** is prioritized to cool arid, scorching temperatures.
+- The element is that of the first stem 窮通寶鑑 lists for the day stem in the birth month
+  (see [ANALYSIS.md](ANALYSIS.md)); it is always among the recommendations.
 
 ### Primary Useful God (Yongshin) Finalization
 
-1. When seasonal climate disparity is severe (Winter/Summer), JoHu takes precedence as the primary recommendation.
+1. When the climate is severe (a thermal or humidity index of 40 or more), JoHu takes precedence as the primary recommendation; from 30 it outranks Eokbu.
 2. In moderate or balanced climates, Eokbu serves as the primary recommendation.
 3. Favorable God (Heeshin / Assistant) is designated as the element generating or safeguarding the primary Useful God.
 
 ## 3. Spiritual Stars & Auxiliary Influences
 
-The engine computes 20+ classical stars (Tianyi Noble, Munchang Noble, Kuigang, Hwagae, Yima, etc.), dynamically managed via the `spirit_markers.rs` module.
+The engine computes 70 classical stars (Tianyi Noble, Munchang Noble, Kuigang, Hwagae, Yima, etc.), dynamically managed via the `spirit_markers.rs` module. The tables of the 36 from 天德合 to 隔角 are in `classical_stars.rs`; their 吉/凶 level is static and each names the rule that matched. 童子煞 and 天官貴人 rest on folk verses, and 國印, 血刃, 十靈, 六秀 and 披麻 on permissively licensed implementations (see `THIRD_PARTY_NOTICES.md`).
 
 ## 4. School Conventions & Classical Sources
 
@@ -41,7 +41,7 @@ Where traditional Saju schools disagree, `eon-saju` documents the convention it 
 - **Saryeong (人元司令分野)**: follows the 30-day table from 《子平眞詮評注》 (`支藏人元司令圖表`: 寅/巳/申/亥 7-7-16, 卯/酉/子 10-20, 午 10-9-11, 辰/未/戌/丑 9-3-18). Older 《淵海子平》/《三命通會》 editions differ on some day counts (e.g. 寅 5-5-20).
 - **Structure (格局)**: Ziping month-command projection (《子平眞詮》: main qi → middle qi → remnant qi, JianLu / YangIn priority, primary stem fallback when unprojected).
 - **Strength & Followers (強弱 / 從格)**: aligned with 《滴天髓闡微》 momentum/rooting principles (`polarized_high = 60%`, `polarized_low = 30%`). Note that `火土從兒` (`己未 丁丑 丙戌 戊戌`) resolves to `ShangGuan` (Ziping) rather than `GaJongAh` because its Fire support ratio is `35.2%`.
-- **Climate Balance (調候)**: inspired by 《窮通寶鑑》 (Fire for extreme winter, Water for extreme summer).
+- **Climate Balance (調候)**: the month sections of 《窮通寶鑑》, cell by cell.
 - **Public-domain classical references**:
   - 《子平眞詮》 / 《子平眞詮評注》 — Chinese Text Project (`ctext.org`) / Wikisource (`zh.wikisource.org`)
   - 《滴天髓闡微》 / 《窮通寶鑑》 / 《三命通會》 / 《淵海子平》 — Wikisource / CText public-domain editions

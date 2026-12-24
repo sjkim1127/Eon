@@ -512,7 +512,7 @@ mod tests {
         zones.sort_unstable();
         zones.dedup();
         for z in zones {
-            assert!(z.parse::<chrono_tz::Tz>().is_ok(), "{z}");
+            assert!(z.parse::<eon_tz::Tz>().is_ok(), "{z}");
         }
     }
 
@@ -645,8 +645,8 @@ mod tests {
             (tz.as_str(), src),
             ("Etc/GMT+9", TimezoneSource::NauticalZone)
         );
-        assert!("Etc/GMT+9".parse::<chrono_tz::Tz>().is_ok());
-        assert!("Etc/GMT-12".parse::<chrono_tz::Tz>().is_ok());
+        assert!("Etc/GMT+9".parse::<eon_tz::Tz>().is_ok());
+        assert!("Etc/GMT-12".parse::<eon_tz::Tz>().is_ok());
     }
 
     #[test]

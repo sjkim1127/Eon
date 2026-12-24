@@ -1,7 +1,7 @@
 use crate::planets::VedicPlanet;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TarabalaCategory {
     Janma = 1,    // Danger to self

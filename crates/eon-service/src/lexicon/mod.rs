@@ -38,7 +38,14 @@ pub fn build_handbook(
     let mut vedic_wealth_yoga = false;
     let vedic_evaluated = vedic.is_some();
     if let Some(vedic) = vedic {
-        for yoga in &vedic.report.yogas {
+        // The lexicon reads names, so it takes only the yogas it was written for;
+        // catalog additions would duplicate their symbols.
+        let interpreted = vedic
+            .report
+            .yogas
+            .iter()
+            .filter(|y| y.yoga_type != eon_vedic::yogas::YogaType::Classical);
+        for yoga in interpreted {
             if let Some(interp) = vedic::interpret_yoga(&yoga.name) {
                 vedic_wealth_yoga |= interp.symbol.starts_with("Dhana Yoga")
                     || interp.symbol.starts_with("Raja Yoga");
