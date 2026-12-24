@@ -669,7 +669,7 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "eon_compatibility",
             "Two-Person Compatibility",
-            "Two-person compatibility across Saju (stems/branches), Vedic (Ashtakoota 36 points, Mangal dosha), Western (synastry with house overlays and ASC/MC contacts + composite), Zi Wei Dou Shu (cross-chart 四化 flights, heuristic) and Numerology (Life Path / Expression / Soul Urge pairs, heuristic; give name and partner_name for the name pairs). Systems that cannot run (e.g. unknown birth time) are reported as skipped.",
+            "Two-person compatibility across Saju (stems/branches), Vedic (Ashtakoota 36 points, Mangal dosha), Western (synastry with house overlays and ASC/MC contacts + composite), Zi Wei Dou Shu (cross-chart 四化 flights) and Numerology (Life Path / Expression / Soul Urge pairs; give name and partner_name for the name pairs). Only Vedic has a score (the classical 36 points). Systems that cannot run (e.g. unknown birth time) are reported as skipped.",
             with(partnered(), vec![
                 ("system", json!({ "type": "string", "enum": ["all", "saju", "vedic", "western", "zwds", "numerology"], "default": "all" })),
                 ("house_system", json!({ "type": "string", "description": "House system for the Western charts (default Placidus)" })),

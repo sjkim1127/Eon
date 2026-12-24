@@ -15,7 +15,7 @@ pub enum CompatSystem {
     Saju,
     Vedic,
     Western,
-    /// Life Path / Expression / Soul Urge pairs (heuristic)
+    /// Life Path / Expression / Soul Urge pairs
     Numerology,
     Zwds,
     All,
@@ -30,9 +30,9 @@ pub struct CompatCommand {
     pub partner: PartnerArgs,
 
     /// Which system to compare with: saju (stems/branches), vedic (Ashtakoota 36 points),
-    /// western (synastry + composite), zwds (Zi Wei Dou Shu 合盤,
-    /// heuristic), numerology (heuristic number pairs; use --name and --partner-name for
-    /// Expression/Soul Urge), or all
+    /// western (synastry + composite), zwds (Zi Wei Dou Shu 合盤),
+    /// numerology (number pairs; use --name and --partner-name for Expression/Soul Urge), or all.
+    /// Only vedic has a score
     #[arg(long, value_enum, default_value = "all")]
     pub system: CompatSystem,
 
@@ -175,7 +175,6 @@ fn western_part(
 
     let mut t = String::new();
     writeln!(t, "-- Western (Synastry & Composite) --")?;
-    writeln!(t, "Harmony score: {:.1}", res.synastry.harmony_score)?;
     writeln!(t, "{}", res.synastry.summary)?;
     writeln!(
         t,
@@ -230,12 +229,11 @@ fn numerology_part(a: &BirthArgs, b: &BirthArgs) -> Result<Part> {
     let c = &res.compatibility;
 
     let mut t = String::new();
-    writeln!(t, "-- Numerology (heuristic) --")?;
-    writeln!(t, "Total: {:.1} / 100", c.total_score)?;
-    let pair = |label: &str, p: &eon_numerology::NumberPairScore| {
+    writeln!(t, "-- Numerology --")?;
+    let pair = |label: &str, p: &eon_numerology::NumberPair| {
         format!(
-            "- {label}: {} & {} -> {} ({}) {}\n",
-            p.number_a, p.number_b, p.score, p.relation, p.description_en
+            "- {label}: {} & {} ({}) {}\n",
+            p.number_a, p.number_b, p.relation, p.description_en
         )
     };
     t.push_str(&pair("Life Path", &c.life_path));
@@ -262,8 +260,7 @@ fn zwds_part(a: &BirthArgs, b: &BirthArgs) -> Result<Part> {
     let r = &res.result;
 
     let mut t = String::new();
-    writeln!(t, "-- Zi Wei Dou Shu (合盤, heuristic) --")?;
-    writeln!(t, "Harmony score: {:.1} / 100", r.harmony_score)?;
+    writeln!(t, "-- Zi Wei Dou Shu (合盤) --")?;
     writeln!(t, "{}", r.summary)?;
     for (label, hits) in [("A -> B", &r.a_to_b), ("B -> A", &r.b_to_a)] {
         writeln!(t, "Flying 四化 {label}:")?;

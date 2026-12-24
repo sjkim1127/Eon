@@ -78,7 +78,8 @@ fn western_synastry_and_composite() {
     assert_eq!(out.synastry.person_a_name, "A");
     assert_eq!(out.synastry.person_b_name, "B");
     assert!(!out.synastry.inter_aspects.is_empty());
-    assert!((0.0..=100.0).contains(&out.synastry.harmony_score));
+    let json = serde_json::to_value(&out.synastry).unwrap();
+    assert!(json.get("harmony_score").is_none(), "{json}");
     assert!(!out.composite.composite_chart.planets.is_empty());
 }
 

@@ -481,7 +481,7 @@ pub struct ZwdsAnalysisOutput {
     pub horoscope: Option<eon_zwds::Horoscope>,
 }
 
-/// Zi Wei Dou Shu two-chart comparison (合盤); the score is a heuristic.
+/// Zi Wei Dou Shu two-chart comparison (合盤).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ZwdsCompatibilityOutput {
@@ -746,7 +746,7 @@ pub struct NumerologyAnalysisOutput {
     pub result: eon_numerology::NumerologyResult,
 }
 
-/// Two-person numerology compatibility (see `eon_numerology::compare_numerology`; heuristic).
+/// Two-person numerology comparison (see `eon_numerology::compare_numerology`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NumerologyCompatibilityOutput {

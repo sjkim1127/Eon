@@ -342,20 +342,18 @@ judgment is made.
 
 ## 9. Two-Person Comparisons
 
-- **Western synastry harmony (`SynastryResult::harmony_score`)**: 0-100 balance between supportive
-  (trine, sextile, conjunction) and tense (square, opposition, conjunction involving Mars, Saturn or
-  Pluto) inter-chart aspects. Each aspect is weighted by orb tightness and by the importance of the
-  two bodies (Sun/Moon 3, Mercury/Venus/Mars/Ascendant 2, Jupiter/Saturn 1.5, others 1); the score is
-  `50 + 50 * (supportive - tense) / (supportive + tense)`, or 50 with no aspects. It is a heuristic
-  balance, not a verdict. (Earlier versions added a flat +4/-3 per aspect and saturated at 0 or 100.)
+- **Scores**: only the Vedic Ashtakoota has one. The other comparisons list what the two charts
+  show and give no score or verdict.
+- **Western synastry**: the major inter-chart aspects, house overlays in both directions and
+  contacts with the other person's Ascendant and Midheaven, plus a composite chart.
 - **Vedic Ashtakoota**: scored as groom (male) versus bride (female). `compat` uses the stated
   genders when they differ, otherwise the first person is the groom.
-- **Zi Wei Dou Shu 合盤 (`eon_zwds::compat`)**: heuristic, no canonical score exists. The stems of each
-  person's 命宮 and 夫妻宮 fly their 四化 into the other person's chart (each star lands in the palace
-  that holds it there). Every flight scores `type × palace`: 化祿 +1.0, 化科 +0.75, 化權 +0.5 (supportive),
-  化忌 −1.5 (tense); landing in 命宮/夫妻宮 ×3, 福德宮 ×2, any other palace ×1. The score is
-  `50 + 50 × (supportive − tense) / (supportive + tense)` (50 when nothing lands). Stars shared by the
-  two 命宮/夫妻宮 pairs are listed but not scored.
+- **Zi Wei Dou Shu 合盤 (`eon_zwds::compat`)**: the stems of each person's 命宮 and 夫妻宮 fly their
+  四化 into the other person's chart (each star lands in the palace that holds it there). Stars
+  shared by the two 命宮/夫妻宮 pairs are listed.
+- **Numerology (`eon_numerology::compare_numerology`)**: the Life Path, Expression and Soul Urge
+  pairs, each classified by the temperament groups 1-5-7 / 2-4-8 / 3-6-9 (master numbers by their
+  base digit). The grouping is a modern convention, not a canonical table.
 - **Saju compatibility (`SajuCompatibilityAnalysis`)**: lists the classical stem and branch
   relations found between the two charts: stem/six combinations, stem/branch clashes, self and
   three-branch punishments (cross-chart 寅巳申 / 丑戌未), harms, destructions, cross-chart

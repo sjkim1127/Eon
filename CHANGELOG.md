@@ -7,6 +7,29 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-24
+
+The heuristic compatibility scores are gone. They were Eon's own weightings with no source to
+check them against, and a number out of 100 read like a verdict. The facts they were computed
+from are still reported. The Vedic Ashtakoota (36 points, a classical rule) is unchanged.
+
+### Removed
+
+- **Breaking:** `eon_zwds::compat::ZwdsCompatibility` no longer has `harmony_score`,
+  `supportive` or `tense`, and `CrossSiHuaHit` no longer has `contribution`.
+- **Breaking:** `eon_western::SynastryResult` no longer has `harmony_score`.
+- **Breaking:** `eon_numerology::NumerologyCompatibility` no longer has `total_score`, and the
+  pair type `NumberPairScore` is now `NumberPair`, without `score`.
+- The same keys are gone from the JSON of `eon compat` and the `eon_compatibility` MCP tool
+  (`harmony_score`, `supportive`, `tense`, `contribution`, `totalScore`, `score`).
+
+### Changed
+
+- The `summary` texts of the Zi Wei Dou Shu, Western synastry and numerology comparisons, and
+  their `method_note` / `methodology`, state what was compared instead of a score. The Zi Wei
+  Dou Shu summary now lists every flight into 命宮/夫妻宮, not the three with the largest weight.
+- The text output of `eon compat` no longer prints the scores.
+
 ## [4.0.1] - 2026-12-24
 
 Fixes found by comparing with published rules and other software. Several
@@ -722,7 +745,8 @@ Human Design, QiMen DunJia, numerology and the Destiny Tier synthesis), the
 `eon` CLI and the MCP server. See the
 [release notes](https://github.com/sjkim1127/Eon/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sjkim1127/Eon/compare/v4.0.1...HEAD
+[Unreleased]: https://github.com/sjkim1127/Eon/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/sjkim1127/Eon/compare/v4.0.1...v5.0.0
 [4.0.1]: https://github.com/sjkim1127/Eon/compare/v4.0.0...v4.0.1
 [4.0.0]: https://github.com/sjkim1127/Eon/compare/v3.0.0...v4.0.0
 [3.0.0]: https://github.com/sjkim1127/Eon/compare/v2.3.0...v3.0.0

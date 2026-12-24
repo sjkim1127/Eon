@@ -33,7 +33,7 @@ pub fn analyze_zwds_at(
     crate::services::zwds::analyze_at(input, evaluation_time)
 }
 
-/// Two-person Zi Wei Dou Shu 合盤 (cross-chart 四化 flights and star overlaps; heuristic score).
+/// Two-person Zi Wei Dou Shu 合盤 (cross-chart 四化 flights and star overlaps).
 pub fn analyze_zwds_compatibility(
     a: ZwdsAnalysisInput,
     b: ZwdsAnalysisInput,
@@ -249,7 +249,7 @@ pub fn analyze_numerology_at(
     crate::services::numerology::analyze_at(input, evaluation_time)
 }
 
-/// Two-person numerology compatibility (Life Path, Expression and Soul Urge pairs; heuristic).
+/// Two-person numerology compatibility (Life Path, Expression and Soul Urge pairs).
 /// A missing target date reads the system clock; use
 /// [`analyze_numerology_compatibility_at`] for a deterministic result.
 pub fn analyze_numerology_compatibility(
