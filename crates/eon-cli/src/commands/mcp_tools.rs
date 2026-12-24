@@ -13,12 +13,10 @@ use serde_json::{json, Map, Value};
 
 use super::almanac::AlmanacCommand;
 use super::compat::{CompatCommand, CompatSystem};
-use super::hd::{HdCommand, HdReturn};
 use super::iching::IchingCommand;
 use super::liuren::{parse_branch, LiurenCommand, NoblemanArg, NoblemanTableArg, SheHaiArg};
 use super::numerology::{NumerologyCommand, NumerologySystemArg};
 use super::panchanga::{NatalArgs, PanchangaCommand};
-use super::penta::PentaCommand;
 use super::qimen::QimenCommand;
 use super::rise_set::{DiscArg, RiseSetCommand};
 use super::saju::{MinorLuckArg, SajuCommand};
@@ -278,7 +276,7 @@ fn birth_props(prefix: &str, who: &str, with_name: bool) -> Map<String, Value> {
         "birth",
         json!({
             "type": "string",
-            "description": format!("{who} birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A solar date is proleptic Gregorian unless julian is true. A date alone means the birth time is unknown, which the time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) reject.")
+            "description": format!("{who} birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A solar date is proleptic Gregorian unless julian is true. A date alone means the birth time is unknown, which the time-dependent engines (Vedic, Western, Zi Wei Dou Shu, QiMen) reject.")
         }),
     );
     put(
@@ -583,61 +581,6 @@ pub fn definitions() -> Vec<Value> {
             }),
         ),
         tool(
-            "eon_human_design",
-            "Human Design Chart",
-            "Human Design: type, strategy, signature, not-self theme, authority (incl. Lunar for Reflectors), profile, centers, gates and channels with their names, channel energy types, circuitry (Tribal/Individual/Collective and sub-circuit groups, dominant circuit), line fixation (exaltation, detriment, juxtaposition, including harmonic-gate fixing), incarnation cross; optionally overlay a transit date or a planetary return.",
-            with(single(), vec![
-                ("transit_at", json!({ "type": "string", "description": "Overlay the sky of this date on the natal chart: 'YYYY-MM-DD[ HH:MM]' in the birth timezone, or RFC 3339" })),
-                ("return", json!({ "type": "string", "enum": ["solar", "saturn", "chiron"], "description": "Planetary return chart overlaid on the natal chart" })),
-                ("year", json!({ "type": "integer", "description": "Year of the solar return (required for return=solar)" })),
-            ]),
-            &["birth"],
-            // The natal chart, or a transit or return overlaid on it.
-            json!({
-                "type": "object",
-                "properties": {
-                    "meta": meta_schema(),
-                    "result": object,
-                    "natal_chart": object,
-                    "transit_chart": object,
-                    "composite_connection": object,
-                    "target_date": { "type": "string" },
-                    "is_return": { "type": ["string", "null"] }
-                },
-                "anyOf": [
-                    { "required": ["meta", "result"] },
-                    { "required": ["natal_chart", "transit_chart", "composite_connection", "target_date", "is_return"] }
-                ]
-            }),
-        ),
-        tool(
-            "eon_human_design_penta",
-            "Human Design Penta",
-            "Human Design Penta (group dynamics) for 3 to 5 people.",
-            {
-                let mut m = Map::new();
-                m.insert("members".to_string(), json!({
-                    "type": "array", "minItems": 3, "maxItems": 5,
-                    "items": { "type": "string" },
-                    "description": "Each member as 'YYYY-MM-DD HH:MM' or 'YYYY-MM-DD HH:MM@city'"
-                }));
-                m.insert("city".to_string(), json!({ "type": "string", "description": "Default city for members without '@city'" }));
-                m
-            },
-            &["members"],
-            json!({
-                "type": "object",
-                "properties": {
-                    "participants": { "type": "integer" },
-                    "channels": array,
-                    "fully_defined_channels": { "type": "integer" },
-                    "active_gates": object,
-                    "gaps": array
-                },
-                "required": ["participants", "channels", "fully_defined_channels", "active_gates", "gaps"]
-            }),
-        ),
-        tool(
             "eon_qimen",
             "QiMen DunJia Plate",
             "QiMen DunJia plate: Yin/Yang Dun, Ju, chief star, envoy door, nine palaces with void palaces, horse star, formations and per-palace scores. Cast it for the birth moment, or for any moment (divination chart) with 'at', and optionally read the palaces that stand for a question.",
@@ -711,9 +654,9 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "eon_compatibility",
             "Two-Person Compatibility",
-            "Two-person compatibility across Saju (stems/branches), Vedic (Ashtakoota 36 points, Mangal dosha), Western (synastry + composite), Human Design (connection chart), Zi Wei Dou Shu (cross-chart 四化 flights, heuristic) and Numerology (Life Path / Expression / Soul Urge pairs, heuristic; give name and partner_name for the name pairs). Systems that cannot run (e.g. unknown birth time) are reported as skipped.",
+            "Two-person compatibility across Saju (stems/branches), Vedic (Ashtakoota 36 points, Mangal dosha), Western (synastry + composite), Zi Wei Dou Shu (cross-chart 四化 flights, heuristic) and Numerology (Life Path / Expression / Soul Urge pairs, heuristic; give name and partner_name for the name pairs). Systems that cannot run (e.g. unknown birth time) are reported as skipped.",
             with(partnered(), vec![
-                ("system", json!({ "type": "string", "enum": ["all", "saju", "vedic", "western", "hd", "zwds", "numerology"], "default": "all" })),
+                ("system", json!({ "type": "string", "enum": ["all", "saju", "vedic", "western", "zwds", "numerology"], "default": "all" })),
                 ("house_system", json!({ "type": "string", "description": "House system for the Western charts (default Placidus)" })),
                 ("zodiac", json!({ "type": "string", "enum": ["tropical", "sidereal"], "description": "Zodiac of the Western charts (default tropical)" })),
                 ("ayanamsa", json!({ "type": "string", "enum": ["FaganBradley", "Lahiri", "Raman", "Krishnamurti"], "description": "Ayanamsa of sidereal Western charts (default FaganBradley)" })),
@@ -726,7 +669,6 @@ pub fn definitions() -> Vec<Value> {
                     "saju": object,
                     "vedic": object,
                     "western": object,
-                    "hd": object,
                     "zwds": object,
                     "numerology": object,
                     "skipped": {
@@ -1108,51 +1050,6 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
             };
             render(super::zwds::execute(&cmd)?, format)
         })(),
-        "eon_human_design" => (|| {
-            let format = a.format()?;
-            let return_type = match a.str("return")?.as_deref() {
-                None => None,
-                Some("solar") => Some(HdReturn::Solar),
-                Some("saturn") => Some(HdReturn::Saturn),
-                Some("chiron") => Some(HdReturn::Chiron),
-                Some(other) => {
-                    return Err(anyhow!(
-                        "Invalid return '{other}'. Expected solar, saturn or chiron"
-                    ))
-                }
-            };
-            let cmd = HdCommand {
-                birth: a.birth("", "m")?,
-                transit_at: a.str("transit_at")?,
-                return_type,
-                year: a.i32("year")?,
-                format,
-            };
-            if cmd.transit_at.is_some() && cmd.return_type.is_some() {
-                return Err(anyhow!("Use either 'transit_at' or 'return', not both"));
-            }
-            render(super::hd::execute(&cmd)?, format)
-        })(),
-        "eon_human_design_penta" => (|| {
-            let format = a.format()?;
-            let members = a
-                .get("members")?
-                .ok_or_else(|| anyhow!("missing required argument 'members'"))?;
-            let members = members
-                .as_array()
-                .and_then(|list| {
-                    list.iter()
-                        .map(|v| v.as_str().map(str::to_string))
-                        .collect::<Option<Vec<_>>>()
-                })
-                .ok_or_else(|| wrong_type("members", "an array of strings", members))?;
-            let cmd = PentaCommand {
-                members,
-                city: a.str("city")?,
-                format,
-            };
-            render(super::penta::execute(&cmd)?, format)
-        })(),
         "eon_qimen" => (|| {
             let format = a.format()?;
             let question = match a.str("question")? {
@@ -1286,12 +1183,11 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
                 Some("saju") => CompatSystem::Saju,
                 Some("vedic") => CompatSystem::Vedic,
                 Some("western") => CompatSystem::Western,
-                Some("hd") => CompatSystem::Hd,
                 Some("zwds") => CompatSystem::Zwds,
                 Some("numerology") => CompatSystem::Numerology,
                 Some(other) => {
                     return Err(anyhow!(
-                        "Invalid system '{other}'. Expected all, saju, vedic, western, hd, zwds or numerology"
+                        "Invalid system '{other}'. Expected all, saju, vedic, western, zwds or numerology"
                     ))
                 }
             };

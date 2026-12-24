@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
-description = "Eon: High-Performance CLI & AI Agent Interface for the 7-Engine Destiny Platform"
+description = "Eon: High-Performance CLI & AI Agent Interface for the 6-Engine Destiny Platform"
 repository.workspace = true
 
 [[bin]]
@@ -22,7 +22,6 @@ chrono = { workspace = true }
 
 eon-core = { workspace = true }
 eon-service = { workspace = true }
-eon-human-design = { workspace = true }
 eon-numerology = { workspace = true }
 eon-western = { workspace = true }
 eon-qimen = { workspace = true }

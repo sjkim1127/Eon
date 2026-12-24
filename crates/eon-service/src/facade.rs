@@ -133,7 +133,6 @@ pub fn analyze_all_synthesized_at(
     });
     let western_in = WesternAnalysisInput::new(input.clone(), "Placidus".to_string());
     let zwds_in = ZwdsAnalysisInput::new(input.clone(), is_male, None);
-    let hd_in = HumanDesignAnalysisInput::new(input.clone());
     let qimen_in = QimenAnalysisInput::new(input.clone(), is_male);
     let num_in = NumerologyAnalysisInput::new(input.clone(), name, None);
 
@@ -141,7 +140,7 @@ pub fn analyze_all_synthesized_at(
 
     // Run sequentially on the calling thread: every astronomy engine is sub-millisecond
     // and shares the thread-local ephemeris frame cache for the same birth UTC instant,
-    // whereas spawning 7 OS threads pays thread-creation cost and starts cold caches.
+    // whereas spawning 6 OS threads pays thread-creation cost and starts cold caches.
     let saju = analyze_saju(saju_in)?;
     // Vedic is mandatory for a known birth time, but intentionally skipped without one.
     let vedic = match analyze_vedic(vedic_in) {
@@ -166,11 +165,6 @@ pub fn analyze_all_synthesized_at(
         analyze_zwds_at(zwds_in, evaluation_time),
         &mut skipped_engines,
     );
-    let hd_res = or_skip(
-        "Human Design",
-        analyze_human_design(hd_in),
-        &mut skipped_engines,
-    );
     let qimen_res = or_skip(
         "QiMen DunJia",
         analyze_qimen(qimen_in),
@@ -187,7 +181,6 @@ pub fn analyze_all_synthesized_at(
         vedic.as_ref(),
         western_res.as_ref(),
         zwds_res.as_ref(),
-        hd_res.as_ref(),
         qimen_res.as_ref(),
         num_res.as_ref(),
     );
@@ -198,7 +191,6 @@ pub fn analyze_all_synthesized_at(
         vedic,
         western: western_res,
         zwds: zwds_res,
-        human_design: hd_res,
         qimen: qimen_res,
         numerology: num_res,
         handbook,
@@ -237,40 +229,6 @@ pub fn analyze_iching(input: SajuAnalysisInput) -> Result<IChingAnalysisOutput, 
 
 pub fn analyze_western(input: WesternAnalysisInput) -> Result<WesternAnalysisOutput, ServiceError> {
     crate::services::western::analyze(input)
-}
-
-pub fn analyze_human_design(
-    input: HumanDesignAnalysisInput,
-) -> Result<HumanDesignAnalysisOutput, ServiceError> {
-    crate::services::human_design::analyze(input)
-}
-
-pub fn analyze_hd_connection(
-    input1: HumanDesignAnalysisInput,
-    input2: HumanDesignAnalysisInput,
-) -> Result<eon_human_design::connection::HumanDesignConnectionResult, ServiceError> {
-    crate::services::human_design::analyze_connection(input1, input2)
-}
-
-pub fn analyze_hd_transit(
-    natal_input: HumanDesignAnalysisInput,
-    transit_time: chrono::DateTime<chrono::Utc>,
-) -> Result<eon_human_design::transit::HumanDesignTransitResult, ServiceError> {
-    crate::services::human_design::analyze_transit(natal_input, transit_time)
-}
-
-pub fn analyze_hd_return(
-    natal_input: HumanDesignAnalysisInput,
-    return_type: eon_human_design::transit::ReturnType,
-    target_year: i32,
-) -> Result<eon_human_design::transit::HumanDesignTransitResult, ServiceError> {
-    crate::services::human_design::calculate_return(natal_input, return_type, target_year)
-}
-
-pub fn analyze_hd_penta(
-    inputs: Vec<HumanDesignAnalysisInput>,
-) -> Result<eon_human_design::penta::PentaResult, ServiceError> {
-    crate::services::human_design::analyze_penta(inputs)
 }
 
 /// Numerology; a missing target date reads the system clock.

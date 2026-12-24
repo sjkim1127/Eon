@@ -8,7 +8,6 @@ pub fn format_markdown_report(
     vedic: Option<&VedicAnalysisOutput>,
     western: Option<&WesternAnalysisOutput>,
     zwds: Option<&ZwdsAnalysisOutput>,
-    hd: Option<&HumanDesignAnalysisOutput>,
     qimen: Option<&QimenAnalysisOutput>,
     num: Option<&NumerologyAnalysisOutput>,
     handbook: Option<&InterpretationHandbook>,
@@ -16,7 +15,7 @@ pub fn format_markdown_report(
 ) -> String {
     let mut md = String::new();
 
-    md.push_str("# Eon: 7-Engine Destiny Intelligence Report\n\n");
+    md.push_str("# Eon: 6-Engine Destiny Intelligence Report\n\n");
     let loc_str = if let Some(ref c) = input.city {
         format!(
             "**Location**: {c} (Lat: {:.4}, Lon: {:.4})",
@@ -57,7 +56,7 @@ pub fn format_markdown_report(
         ));
         md.push_str(
             "> **Birth time unknown.** The Hour pillar is not evaluated (three-pillar Saju). \
-Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen DunJia and I Ching depend on the ascendant, houses or an hour-based chart and are not evaluated. \
+Vedic, Western, Zi Wei Dou Shu, QiMen DunJia and I Ching depend on the ascendant, houses or an hour-based chart and are not evaluated. \
 Major Luck start age assumes a noon birth.\n\n",
         );
     } else {
@@ -146,17 +145,8 @@ Major Luck start age assumes a noon birth.\n\n",
         ));
     }
 
-    if let Some(h) = hd {
-        md.push_str("## 5. Human Design\n");
-        md.push_str(&crate::commands::hd::report_bullets(
-            "Chart Type",
-            &h.result,
-        ));
-        md.push('\n');
-    }
-
     if let Some(q) = qimen {
-        md.push_str("## 6. QiMen DunJia\n");
+        md.push_str("## 5. QiMen DunJia\n");
         md.push_str(&format!(
             "- **Chart**: {} Ju {} (9 Palaces Deployed; {})\n\n",
             if q.report.pan.is_yin_ju {
@@ -170,7 +160,7 @@ Major Luck start age assumes a noon birth.\n\n",
     }
 
     if let Some(n) = num {
-        md.push_str("## 7. Pythagorean Numerology\n");
+        md.push_str("## 6. Pythagorean Numerology\n");
         md.push_str(&format!(
             "- **Life Path Number**: **{}**{}\n",
             n.result.core.life_path,

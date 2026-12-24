@@ -2,7 +2,6 @@ pub mod saju;
 
 pub mod almanac;
 pub mod casting;
-pub mod human_design;
 pub mod liuren;
 pub mod numerology;
 pub mod panchanga;

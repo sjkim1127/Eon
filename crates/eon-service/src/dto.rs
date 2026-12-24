@@ -627,26 +627,6 @@ pub struct SajuCompatibilityOutput {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct HumanDesignAnalysisInput {
-    #[serde(flatten)]
-    pub base: AnalysisInput,
-}
-
-impl HumanDesignAnalysisInput {
-    pub fn new(base: AnalysisInput) -> Self {
-        Self { base }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HumanDesignAnalysisOutput {
-    pub meta: AnalysisMeta,
-    pub result: eon_human_design::HumanDesignResult,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct VedicCompatibilityInput {
     pub male: AnalysisInput,
     pub female: AnalysisInput,
@@ -889,7 +869,6 @@ pub struct SynthesizedOmniAnalysis {
     pub vedic: Option<VedicAnalysisOutput>,
     pub western: Option<WesternAnalysisOutput>,
     pub zwds: Option<ZwdsAnalysisOutput>,
-    pub human_design: Option<HumanDesignAnalysisOutput>,
     pub qimen: Option<QimenAnalysisOutput>,
     pub numerology: Option<NumerologyAnalysisOutput>,
     pub handbook: InterpretationHandbook,

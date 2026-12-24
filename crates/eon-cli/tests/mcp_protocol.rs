@@ -181,8 +181,6 @@ fn tools_list_exposes_every_engine_and_the_two_person_tools() {
         "eon_vedic",
         "eon_western",
         "eon_zwds",
-        "eon_human_design",
-        "eon_human_design_penta",
         "eon_qimen",
         "eon_liuren",
         "eon_numerology",
@@ -369,7 +367,7 @@ fn compatibility_tool_runs_a_single_system_and_all() {
     ]);
     assert!(text_of(&r[0]).contains("/ 36"), "{}", text_of(&r[0]));
     let all = text_of(&r[1]);
-    for section in ["Saju", "Vedic", "Western", "Human Design", "Numerology"] {
+    for section in ["Saju", "Vedic", "Western", "Numerology"] {
         assert!(all.contains(section), "missing {section} in:\n{all}");
     }
 }
@@ -519,88 +517,28 @@ fn engine_tool_argument_errors_are_tool_errors() {
             r#"{"birth":"2004-11-27 22:00","house_system":"Bogus"}"#,
         ),
         &tool_call("eon_compatibility", r#"{"birth":"2004-11-27 22:00"}"#),
-        &tool_call(
-            "eon_human_design_penta",
-            r#"{"members":["1990-05-15 10:30"]}"#,
-        ),
-        &tool_call(
-            "eon_human_design",
-            r#"{"birth":"2004-11-27 22:00","return":"solar"}"#,
-        ),
         &tool_call("eon_saju", r#"{"birth":"2004-11-27 22:00","format":"xml"}"#),
     ]);
-    assert_eq!(r.len(), 5);
+    assert_eq!(r.len(), 3);
     for resp in &r {
         assert!(resp.get("error").is_none(), "protocol error: {resp}");
         assert_eq!(resp["result"]["isError"], true, "{resp}");
     }
     assert!(text_of(&r[0]).contains("house system"));
     assert!(text_of(&r[1]).contains("partner_birth"));
-    assert!(text_of(&r[3]).contains("--year"), "{}", text_of(&r[3]));
 }
 
 #[test]
-fn western_progression_and_hd_overlays_work_through_mcp() {
-    let r = exchange(&[
-        &tool_call(
-            "eon_western",
-            r#"{"birth":"2004-11-27 22:00","progress_to":"2027-03-01"}"#,
-        ),
-        &tool_call(
-            "eon_human_design",
-            r#"{"birth":"2004-11-27 22:00","transit_at":"2027-03-01 10:00"}"#,
-        ),
-        &tool_call(
-            "eon_human_design",
-            r#"{"birth":"2004-11-27 22:00","return":"solar","year":2027}"#,
-        ),
-        &tool_call(
-            "eon_human_design_penta",
-            r#"{"members":["1990-05-15 10:30","1988-01-02 08:00@Busan","1995-09-30 21:15"]}"#,
-        ),
-    ]);
+fn western_progression_works_through_mcp() {
+    let r = exchange(&[&tool_call(
+        "eon_western",
+        r#"{"birth":"2004-11-27 22:00","progress_to":"2027-03-01"}"#,
+    )]);
     assert!(
         text_of(&r[0]).contains("Secondary Progression"),
         "{}",
         text_of(&r[0])
     );
-    assert!(text_of(&r[1]).contains("Transit"), "{}", text_of(&r[1]));
-    assert!(
-        text_of(&r[2]).contains("Solar Return"),
-        "{}",
-        text_of(&r[2])
-    );
-    assert!(
-        text_of(&r[3]).contains("Penta (3 members)"),
-        "{}",
-        text_of(&r[3])
-    );
-}
-
-#[test]
-fn human_design_exposes_circuitry_and_lunar_authority_through_mcp() {
-    let r = exchange(&[
-        &tool_call(
-            "eon_human_design",
-            r#"{"birth":"1990-05-15 10:30","format":"text"}"#,
-        ),
-        &tool_call(
-            "eon_human_design",
-            r#"{"birth":"2000-02-23 16:00","tz":"UTC","format":"text"}"#,
-        ),
-        &tool_call(
-            "eon_human_design",
-            r#"{"birth":"1990-05-15 10:30","format":"json"}"#,
-        ),
-    ]);
-    let natal = text_of(&r[0]);
-    assert!(natal.contains("Circuit Groups:"), "{natal}");
-    assert!(natal.contains("Sensing"), "{natal}");
-    let reflector = text_of(&r[1]);
-    assert!(reflector.contains("Authority: Lunar"), "{reflector}");
-    let json = text_of(&r[2]);
-    assert!(json.contains("\"circuitry\""), "{json}");
-    assert!(json.contains("\"authority_ko\""), "{json}");
 }
 
 #[test]
@@ -1028,7 +966,6 @@ fn wrongly_typed_or_out_of_range_arguments_are_named_in_a_tool_error() {
             "'target_year'",
             "integer",
         ),
-        ("eon_human_design", r#""year":"2027""#, "'year'", "integer"),
         ("eon_qimen", r#""question":{}"#, "'question'", "string"),
         (
             "eon_compatibility",
@@ -1041,18 +978,6 @@ fn wrongly_typed_or_out_of_range_arguments_are_named_in_a_tool_error() {
             r#""partner_birth":19990308"#,
             "'partner_birth'",
             "string",
-        ),
-        (
-            "eon_human_design_penta",
-            r#""members":"1990-05-15 10:30""#,
-            "'members'",
-            "array of strings",
-        ),
-        (
-            "eon_human_design_penta",
-            r#""members":["1990-05-15 10:30",2,3]"#,
-            "'members'",
-            "array of strings",
         ),
         (
             "eon_analyze",
@@ -1072,11 +997,7 @@ fn wrongly_typed_or_out_of_range_arguments_are_named_in_a_tool_error() {
     let mut requests: Vec<String> = cases
         .iter()
         .map(|(tool, extra, _, _)| {
-            // The Penta tool takes `members` instead of a birth.
-            let birth = match *tool {
-                "eon_human_design_penta" => "",
-                _ => r#""birth":"2004-11-27 22:00","#,
-            };
+            let birth = r#""birth":"2004-11-27 22:00","#;
             tool_call(tool, &format!("{{{birth}{extra}}}"))
         })
         .collect();
@@ -1120,12 +1041,7 @@ fn unknown_argument_names_are_named_in_a_tool_error() {
             &format!(r#"{{{birth},"latitude":40.71,"longitude":-74.01}}"#),
         ),
         &call(&format!(r#"{{{birth},"latitude":40.71}}"#)),
-        &tool_call(
-            "eon_human_design_penta",
-            &format!(
-                r#"{{"members":["1990-05-15 10:30","1988-01-02 08:00","1995-09-30 21:15"],{birth}}}"#
-            ),
-        ),
+        &tool_call("eon_hexagram", &format!(r#"{{"query":"49",{birth}}}"#)),
     ]);
     assert_eq!(r.len(), 3);
     for (resp, name) in r.iter().zip(["'latitude'", "'latitude'", "'birth'"]) {
@@ -1238,22 +1154,14 @@ fn skipped_lines(output: &str) -> Vec<&str> {
 
 #[test]
 fn combined_text_outputs_name_a_failed_engine_with_its_reason() {
-    // January 3100 BCE: the design moment, about 88 days earlier, precedes the
-    // ephemeris, so Human Design fails; Numerology needs a positive year.
+    // Numerology needs a positive year.
     for (label, text) in combined_outputs("-3100-01-20 10:30") {
         let lines = skipped_lines(&text);
-        assert_eq!(lines.len(), 2, "{label}: {lines:?}");
-        for (engine, reason) in [
-            ("Human Design", "3100 BCE"),
-            ("Numerology", "Birth year must be positive"),
-        ] {
-            assert!(
-                lines
-                    .iter()
-                    .any(|l| l.contains(engine) && l.contains(reason)),
-                "{label}: {engine} missing in {lines:?}"
-            );
-        }
+        assert_eq!(lines.len(), 1, "{label}: {lines:?}");
+        assert!(
+            lines[0].contains("Numerology") && lines[0].contains("Birth year must be positive"),
+            "{label}: {lines:?}"
+        );
     }
 }
 
@@ -1275,7 +1183,7 @@ fn skipped_engines_agree_with_the_unknown_birth_time_banner() {
             "{label}"
         );
         let lines = skipped_lines(&text);
-        for engine in ["Vedic", "Western", "Zi Wei", "Human Design", "QiMen"] {
+        for engine in ["Vedic", "Western", "Zi Wei", "QiMen"] {
             assert!(
                 lines
                     .iter()
@@ -1283,7 +1191,7 @@ fn skipped_engines_agree_with_the_unknown_birth_time_banner() {
                 "{label}: {engine} missing in {lines:?}"
             );
         }
-        assert_eq!(lines.len(), 5, "{label}: {lines:?}");
+        assert_eq!(lines.len(), 4, "{label}: {lines:?}");
     }
 }
 
@@ -1297,20 +1205,6 @@ fn combined_text_outputs_cite_no_source_of_a_skipped_engine() {
     }
 }
 
-/// `tools/list` advertises line fixation, which every chart carries.
-#[test]
-fn line_fixation_is_advertised() {
-    let r = exchange(&[r#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#]);
-    let description = r[0]["result"]["tools"]
-        .as_array()
-        .expect("tools")
-        .iter()
-        .find(|t| t["name"] == "eon_human_design")
-        .and_then(|t| t["description"].as_str())
-        .expect("eon_human_design description");
-    assert!(description.contains("line fixation"), "{description}");
-}
-
 fn stdout_of(args: &[&str]) -> String {
     let out = Command::new(env!("CARGO_BIN_EXE_eon"))
         .args(args)
@@ -1322,101 +1216,6 @@ fn stdout_of(args: &[&str]) -> String {
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8(out.stdout).expect("utf-8")
-}
-
-/// The text output of a natal Human Design chart, composed by hand from the reference activations
-/// (JPL DE440s), the name tables and the output format. Chiron's gate 39 is an active gate.
-const HD_TEXT_1990_05_15: &str = "\
-== Human Design ==
-Type: Projector
-Profile: 6/2
-Strategy: To Wait for the Invitation
-Signature: Success
-Not-Self Theme: Bitterness
-Authority: Emotional (감정 권위)
-Defined Centers (Total 7): Head, Ajna, Throat, Self, Root, Spleen, Solar Plexus
-Active Channels (Total 5):
-  13-33 The Prodigal: Self - Throat, Projected
-  23-43 Structuring: Throat - Ajna, Projected
-  24-61 Awareness: Ajna - Head, Projected
-  30-41 Recognition: Solar Plexus - Root, Projected
-  32-54 Transformation: Spleen - Root, Projected
-Active Gates: 1 Self-Expression, 7 The Role of the Self in Interaction, 13 The Listener, \
-15 Extremes, 19 Wanting, 21 The Hunter/Huntress, 22 Openness, 23 Assimilation, \
-24 Rationalization, 29 Perseverance, 30 Feelings, 32 Continuity, 33 Privacy, 38 The Fighter, \
-39 Provocation, 41 Contraction, 43 Insight, 52 Stillness, 54 Drive, 58 Vitality, 61 Mystery
-Dominant Circuit: Mixed (tie)
-  Tribal (부족 회로): 1
-  Individual (개인 회로): 2
-  Collective (집단 회로): 2
-Circuit Groups:
-  Ego / 에고 회로 [Tribal]: 32-54
-  Knowing / 앎의 회로 [Individual]: 23-43, 24-61
-  Sensing / 감각(추상) 회로 [Collective]: 13-33, 30-41
-Line Fixing:
-  Personality Earth 43.6: Exalted (exalted by Personality Sun 23.6)
-  Personality Moon 61.2: Exalted (exalted by Personality Moon 61.2)
-  Personality Saturn 61.5: Exalted (exalted by Personality Saturn 61.5)
-  Design Sun 30.2: Exalted (exalted by Design Sun 30.2)
-  Design Moon 32.5: Exalted (exalted by Design Moon 32.5)
-  Design Venus 61.2: Exalted (exalted by Personality Moon 61.2)
-  Design Saturn 54.6: Exalted (exalted by Design Saturn 54.6)";
-
-#[test]
-fn human_design_text_output() {
-    let text = stdout_of(&[
-        "hd",
-        "--birth",
-        "1990-05-15 01:30",
-        "--tz",
-        "UTC",
-        "-f",
-        "text",
-    ]);
-    assert_eq!(text.trim_end(), HD_TEXT_1990_05_15);
-}
-
-#[test]
-fn human_design_section_of_agent_and_markdown_reports() {
-    for (format, first) in [
-        (
-            "agent",
-            "- **Type**: Projector | **Profile**: 6/2 | **Strategy**: To Wait for the Invitation",
-        ),
-        ("markdown", "- **Chart Type**: Projector | **Profile**: 6/2"),
-    ] {
-        let text = stdout_of(&[
-            "analyze",
-            "--birth",
-            "1990-05-15 01:30",
-            "--tz",
-            "UTC",
-            "--gender",
-            "m",
-            "-f",
-            format,
-        ]);
-        let section = text
-            .split("## 5. Human Design\n")
-            .nth(1)
-            .expect("Human Design section")
-            .split("\n\n")
-            .next()
-            .unwrap_or_default();
-        let lines: Vec<&str> = section.lines().collect();
-        assert!(lines[0].starts_with(first), "{format}: {section}");
-        for expected in [
-            "- **Signature**: Success | **Not-Self Theme**: Bitterness | **Authority**: Emotional",
-            "- **Defined Centers**: 7 (Head, Ajna, Throat, Self, Root, Spleen, Solar Plexus)",
-            "- **Active Channels**: 5 (13-33 The Prodigal, 23-43 Structuring, 24-61 Awareness, \
-             30-41 Recognition, 32-54 Transformation)",
-            "- **Fixed Lines**: Personality Earth 43.6 Exalted, Personality Moon 61.2 Exalted, \
-             Personality Saturn 61.5 Exalted, Design Sun 30.2 Exalted, Design Moon 32.5 Exalted, \
-             Design Venus 61.2 Exalted, Design Saturn 54.6 Exalted",
-        ] {
-            assert!(lines.contains(&expected), "{format}: {section}");
-        }
-    }
 }
 
 /// Every tool that takes a birth takes the calendar it is written in.

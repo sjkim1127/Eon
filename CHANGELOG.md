@@ -7,6 +7,16 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** Human Design is gone: the `eon-human-design` crate, the
+  `eon hd` and `eon penta` commands, `eon compat --system hd`, the
+  `eon_human_design` and `eon_human_design_penta` MCP tools, and the Human
+  Design types and functions of `eon-service`.
+- `eon analyze` and `eon_analyze` combine six engines. Their JSON has no
+  `humanDesign` key, and the handbook persona and synthesis text no longer use
+  a Human Design type. Published `eon-human-design` versions stay on crates.io.
+
 ## [3.0.0] - 2026-12-24
 
 Major release: the public API of the library crates changed incompatibly. See

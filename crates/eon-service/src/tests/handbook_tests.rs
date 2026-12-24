@@ -32,10 +32,10 @@ fn engines_that_did_not_run_are_not_cited() {
     // Without a birth time only Saju and Numerology produce a result.
     let omni = analyze(birth().with_unknown_time(true));
     assert!(omni.vedic.is_none() && omni.western.is_none());
-    assert!(omni.human_design.is_none() && omni.qimen.is_none());
+    assert!(omni.qimen.is_none());
 
     let text = prose(&omni.handbook);
-    for absent in ["Vedic", "Western", "Human Design", "sacral", "QiMen"] {
+    for absent in ["Vedic", "Western", "QiMen"] {
         assert!(!text.contains(absent), "{absent} is cited in:\n{text}");
     }
     assert!(
@@ -47,15 +47,7 @@ fn engines_that_did_not_run_are_not_cited() {
 #[test]
 fn every_engine_that_ran_is_cited() {
     let text = prose(&analyze(birth()).handbook);
-    for present in [
-        "BaZi",
-        "Vedic",
-        "Western",
-        "Human Design",
-        "sacral",
-        "QiMen",
-        "numerolog",
-    ] {
+    for present in ["BaZi", "Vedic", "Western", "QiMen", "numerolog"] {
         assert!(text.contains(present), "{present} is missing in:\n{text}");
     }
 }
@@ -68,15 +60,7 @@ fn a_vedic_wealth_yoga_is_claimed_only_when_one_was_found() {
     let vedic = omni.vedic.as_mut().expect("Vedic result");
     vedic.report.yogas.clear();
 
-    let handbook = build_handbook(
-        &omni.saju,
-        omni.vedic.as_ref(),
-        None,
-        None,
-        None,
-        None,
-        None,
-    );
+    let handbook = build_handbook(&omni.saju, omni.vedic.as_ref(), None, None, None, None);
     let insight = &handbook.synthesis_guidelines[0].combined_insight;
     assert!(
         !insight.contains("Dhana") && !insight.contains("Raja"),

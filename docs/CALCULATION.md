@@ -56,7 +56,7 @@ When only a date is supplied (`AnalysisInput.unknown_time`, set by the CLI/MCP f
   rolls over at 23:00. Major Luck start age assumes a noon birth and may move by a few months.
   小運 counted from the hour pillar is left out, and the 調候 cells that change at 夏至 or 秋分
   are read for noon.
-- Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen and I Ching (HeLuo) need the ascendant, houses
+- Vedic, Western, Zi Wei Dou Shu, QiMen and I Ching (HeLuo) need the ascendant, houses
   or an hour-based chart and return `BirthTimeRequired`; the omni analysis lists them in
   `skippedEngines`.
 
@@ -296,21 +296,6 @@ All techniques are tropical and use the VSOP87 / ELP2000 positions of `eon-astro
   Station / Ingress event finders.
 - **Primary Directions (`eon_western::primary_directions`)**: Placidus/semi-arc equatorial Direct
   and Converse directions to MC and ASC with Naibod, Ptolemy, and Cardan keys.
-
-## Human Design line fixing
-
-- Each line has up to two exaltation planets and at most one detriment planet
-  (`crates/eon-human-design/src/line_dignities.rs`, see `THIRD_PARTY_NOTICES.md`).
-- A line is fixed by one of those planets when that planet is activated in the line's own gate (any
-  line, the activation itself included) or in a harmonic gate (the other end of a channel). The
-  state is exalted, in detriment, or juxtaposed when both apply.
-- Personality and Design are not distinguished: either side fixes either side.
-- Chiron and the lunar nodes are in no table entry, so they never fix a line; their own lines are
-  evaluated like any other.
-- Line 11.4 takes Venus as a second exaltation planet beside the Moon (GatesOfHumanity). Some
-  other implementations list the Moon only.
-- Temporary fixing across charts (a transit or a partner fixing a natal line) is not computed. A
-  transit or return chart carries the states of its own activations only.
 
 ## I Ching casting (`eon-iching`)
 
