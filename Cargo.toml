@@ -19,7 +19,7 @@ members = [
 ]
 
 [workspace.package]
-version = "4.0.0"
+version = "4.0.1"
 edition = "2021"
 # Minimum supported Rust version: xalen-ephem needs let chains (1.88).
 # CI builds the workspace with this toolchain (msrv job).
@@ -48,21 +48,21 @@ bincode = { version = "2", features = ["serde"] }
 clap = { version = "4.5", features = ["derive", "env"] }
 unicode-normalization = "0.1"
 
-eon-tz = { path = "crates/eon-tz", version = "=4.0.0" }
+eon-tz = { path = "crates/eon-tz", version = "=4.0.1" }
 # Without chrono-tz-compat (the deprecated `BirthInfo::parse_timezone`), so that
 # no workspace crate links chrono-tz.
-eon-core = { path = "crates/eon-core", version = "=4.0.0", default-features = false }
-eon-data = { path = "crates/eon-data", version = "=4.0.0" }
-eon-astro = { path = "crates/eon-astro", version = "=4.0.0" }
-eon-saju = { path = "crates/eon-saju", version = "=4.0.0" }
-eon-vedic = { path = "crates/eon-vedic", version = "=4.0.0" }
-eon-zwds = { path = "crates/eon-zwds", version = "=4.0.0" }
-eon-western = { path = "crates/eon-western", version = "=4.0.0" }
-eon-qimen = { path = "crates/eon-qimen", version = "=4.0.0" }
-eon-numerology = { path = "crates/eon-numerology", version = "=4.0.0" }
-eon-iching = { path = "crates/eon-iching", version = "=4.0.0" }
-eon-liuren = { path = "crates/eon-liuren", version = "=4.0.0" }
-eon-service = { path = "crates/eon-service", version = "=4.0.0" }
+eon-core = { path = "crates/eon-core", version = "=4.0.1", default-features = false }
+eon-data = { path = "crates/eon-data", version = "=4.0.1" }
+eon-astro = { path = "crates/eon-astro", version = "=4.0.1" }
+eon-saju = { path = "crates/eon-saju", version = "=4.0.1" }
+eon-vedic = { path = "crates/eon-vedic", version = "=4.0.1" }
+eon-zwds = { path = "crates/eon-zwds", version = "=4.0.1" }
+eon-western = { path = "crates/eon-western", version = "=4.0.1" }
+eon-qimen = { path = "crates/eon-qimen", version = "=4.0.1" }
+eon-numerology = { path = "crates/eon-numerology", version = "=4.0.1" }
+eon-iching = { path = "crates/eon-iching", version = "=4.0.1" }
+eon-liuren = { path = "crates/eon-liuren", version = "=4.0.1" }
+eon-service = { path = "crates/eon-service", version = "=4.0.1" }
 
 [profile.release]
 opt-level = 3         # Maximum speed optimization
