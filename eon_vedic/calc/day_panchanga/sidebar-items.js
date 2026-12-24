@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["VARA_NAMES","YOGA_NAMES"],"enum":["RiseConvention"],"struct":["DayPanchanga","DayPanchangaEngine","DayQuery","Element","Span"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["gregorian_to_julian","julian_month_length","julian_to_gregorian"]};

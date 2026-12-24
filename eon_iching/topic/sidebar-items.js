@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Topic","UseSource","UseTarget"],"fn":["select_use","topic_targets"],"struct":["GodLines","UseSelection"]};

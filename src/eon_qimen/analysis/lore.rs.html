@@ -158,218 +158,220 @@
 <a href=#158 id=158 data-nosnippet>158</a>    }
 <a href=#159 id=159 data-nosnippet>159</a>}
 <a href=#160 id=160 data-nosnippet>160</a>
-<a href=#161 id=161 data-nosnippet>161</a><span class="kw">use </span>PatternKind::{Auspicious <span class="kw">as </span>Good, Inauspicious <span class="kw">as </span>Bad};
+<a href=#161 id=161 data-nosnippet>161</a><span class="kw">pub use </span><span class="kw">crate</span>::analysis::stem_pairs::{stem_pair, StemPair, STEM_PAIR_TABLE};
 <a href=#162 id=162 data-nosnippet>162</a>
-<a href=#163 id=163 data-nosnippet>163</a><span class="doccomment">/// Heaven stem over earth stem in the same palace.
-<a href=#164 id=164 data-nosnippet>164</a></span><span class="kw">pub const </span>STEM_PAIRS: [(HeavenlyStem, HeavenlyStem, PatternInfo); <span class="number">11</span>] = [
-<a href=#165 id=165 data-nosnippet>165</a>    (
-<a href=#166 id=166 data-nosnippet>166</a>        HeavenlyStem::Wu,
-<a href=#167 id=167 data-nosnippet>167</a>        HeavenlyStem::Bing,
-<a href=#168 id=168 data-nosnippet>168</a>        pat(
-<a href=#169 id=169 data-nosnippet>169</a>            <span class="string">"qing_long_fan_shou"</span>,
-<a href=#170 id=170 data-nosnippet>170</a>            <span class="string">"青龍返首"</span>,
-<a href=#171 id=171 data-nosnippet>171</a>            <span class="string">"Azure Dragon Returns"</span>,
-<a href=#172 id=172 data-nosnippet>172</a>            <span class="string">"청룡반수"</span>,
-<a href=#173 id=173 data-nosnippet>173</a>            Good,
-<a href=#174 id=174 data-nosnippet>174</a>        ),
-<a href=#175 id=175 data-nosnippet>175</a>    ),
-<a href=#176 id=176 data-nosnippet>176</a>    (
-<a href=#177 id=177 data-nosnippet>177</a>        HeavenlyStem::Bing,
-<a href=#178 id=178 data-nosnippet>178</a>        HeavenlyStem::Wu,
-<a href=#179 id=179 data-nosnippet>179</a>        pat(
-<a href=#180 id=180 data-nosnippet>180</a>            <span class="string">"fei_niao_die_xue"</span>,
-<a href=#181 id=181 data-nosnippet>181</a>            <span class="string">"飛鳥跌穴"</span>,
-<a href=#182 id=182 data-nosnippet>182</a>            <span class="string">"Flying Bird Falls Into the Cave"</span>,
-<a href=#183 id=183 data-nosnippet>183</a>            <span class="string">"비조질혈"</span>,
-<a href=#184 id=184 data-nosnippet>184</a>            Good,
-<a href=#185 id=185 data-nosnippet>185</a>        ),
-<a href=#186 id=186 data-nosnippet>186</a>    ),
-<a href=#187 id=187 data-nosnippet>187</a>    (
-<a href=#188 id=188 data-nosnippet>188</a>        HeavenlyStem::Geng,
-<a href=#189 id=189 data-nosnippet>189</a>        HeavenlyStem::Bing,
-<a href=#190 id=190 data-nosnippet>190</a>        pat(
-<a href=#191 id=191 data-nosnippet>191</a>            <span class="string">"tai_bai_ru_ying"</span>,
-<a href=#192 id=192 data-nosnippet>192</a>            <span class="string">"太白入熒"</span>,
-<a href=#193 id=193 data-nosnippet>193</a>            <span class="string">"Venus Enters Mars"</span>,
-<a href=#194 id=194 data-nosnippet>194</a>            <span class="string">"태백입형"</span>,
-<a href=#195 id=195 data-nosnippet>195</a>            Bad,
-<a href=#196 id=196 data-nosnippet>196</a>        ),
-<a href=#197 id=197 data-nosnippet>197</a>    ),
-<a href=#198 id=198 data-nosnippet>198</a>    (
-<a href=#199 id=199 data-nosnippet>199</a>        HeavenlyStem::Bing,
-<a href=#200 id=200 data-nosnippet>200</a>        HeavenlyStem::Geng,
-<a href=#201 id=201 data-nosnippet>201</a>        pat(
-<a href=#202 id=202 data-nosnippet>202</a>            <span class="string">"ying_ru_tai_bai"</span>,
-<a href=#203 id=203 data-nosnippet>203</a>            <span class="string">"熒入太白"</span>,
-<a href=#204 id=204 data-nosnippet>204</a>            <span class="string">"Mars Enters Venus"</span>,
-<a href=#205 id=205 data-nosnippet>205</a>            <span class="string">"형입태백"</span>,
-<a href=#206 id=206 data-nosnippet>206</a>            Bad,
-<a href=#207 id=207 data-nosnippet>207</a>        ),
-<a href=#208 id=208 data-nosnippet>208</a>    ),
-<a href=#209 id=209 data-nosnippet>209</a>    (
-<a href=#210 id=210 data-nosnippet>210</a>        HeavenlyStem::Yi,
-<a href=#211 id=211 data-nosnippet>211</a>        HeavenlyStem::Xin,
-<a href=#212 id=212 data-nosnippet>212</a>        pat(
-<a href=#213 id=213 data-nosnippet>213</a>            <span class="string">"qing_long_tao_zou"</span>,
-<a href=#214 id=214 data-nosnippet>214</a>            <span class="string">"青龍逃走"</span>,
-<a href=#215 id=215 data-nosnippet>215</a>            <span class="string">"Azure Dragon Flees"</span>,
-<a href=#216 id=216 data-nosnippet>216</a>            <span class="string">"청룡도주"</span>,
-<a href=#217 id=217 data-nosnippet>217</a>            Bad,
-<a href=#218 id=218 data-nosnippet>218</a>        ),
-<a href=#219 id=219 data-nosnippet>219</a>    ),
-<a href=#220 id=220 data-nosnippet>220</a>    (
-<a href=#221 id=221 data-nosnippet>221</a>        HeavenlyStem::Xin,
-<a href=#222 id=222 data-nosnippet>222</a>        HeavenlyStem::Yi,
-<a href=#223 id=223 data-nosnippet>223</a>        pat(
-<a href=#224 id=224 data-nosnippet>224</a>            <span class="string">"bai_hu_chang_kuang"</span>,
-<a href=#225 id=225 data-nosnippet>225</a>            <span class="string">"白虎猖狂"</span>,
-<a href=#226 id=226 data-nosnippet>226</a>            <span class="string">"White Tiger Runs Wild"</span>,
-<a href=#227 id=227 data-nosnippet>227</a>            <span class="string">"백호창광"</span>,
-<a href=#228 id=228 data-nosnippet>228</a>            Bad,
-<a href=#229 id=229 data-nosnippet>229</a>        ),
-<a href=#230 id=230 data-nosnippet>230</a>    ),
-<a href=#231 id=231 data-nosnippet>231</a>    (
-<a href=#232 id=232 data-nosnippet>232</a>        HeavenlyStem::Gui,
-<a href=#233 id=233 data-nosnippet>233</a>        HeavenlyStem::Ding,
-<a href=#234 id=234 data-nosnippet>234</a>        pat(
-<a href=#235 id=235 data-nosnippet>235</a>            <span class="string">"teng_she_yao_jiao"</span>,
-<a href=#236 id=236 data-nosnippet>236</a>            <span class="string">"螣蛇夭矯"</span>,
-<a href=#237 id=237 data-nosnippet>237</a>            <span class="string">"Snake Writhes"</span>,
-<a href=#238 id=238 data-nosnippet>238</a>            <span class="string">"등사요교"</span>,
-<a href=#239 id=239 data-nosnippet>239</a>            Bad,
-<a href=#240 id=240 data-nosnippet>240</a>        ),
-<a href=#241 id=241 data-nosnippet>241</a>    ),
-<a href=#242 id=242 data-nosnippet>242</a>    (
-<a href=#243 id=243 data-nosnippet>243</a>        HeavenlyStem::Ding,
-<a href=#244 id=244 data-nosnippet>244</a>        HeavenlyStem::Gui,
-<a href=#245 id=245 data-nosnippet>245</a>        pat(
-<a href=#246 id=246 data-nosnippet>246</a>            <span class="string">"zhu_que_tou_jiang"</span>,
-<a href=#247 id=247 data-nosnippet>247</a>            <span class="string">"朱雀投江"</span>,
-<a href=#248 id=248 data-nosnippet>248</a>            <span class="string">"Vermilion Bird Dives Into the River"</span>,
-<a href=#249 id=249 data-nosnippet>249</a>            <span class="string">"주작투강"</span>,
-<a href=#250 id=250 data-nosnippet>250</a>            Bad,
-<a href=#251 id=251 data-nosnippet>251</a>        ),
-<a href=#252 id=252 data-nosnippet>252</a>    ),
-<a href=#253 id=253 data-nosnippet>253</a>    (
-<a href=#254 id=254 data-nosnippet>254</a>        HeavenlyStem::Geng,
-<a href=#255 id=255 data-nosnippet>255</a>        HeavenlyStem::Gui,
-<a href=#256 id=256 data-nosnippet>256</a>        pat(<span class="string">"da_ge"</span>, <span class="string">"大格"</span>, <span class="string">"Great Obstruction"</span>, <span class="string">"대격"</span>, Bad),
-<a href=#257 id=257 data-nosnippet>257</a>    ),
-<a href=#258 id=258 data-nosnippet>258</a>    (
-<a href=#259 id=259 data-nosnippet>259</a>        HeavenlyStem::Geng,
-<a href=#260 id=260 data-nosnippet>260</a>        HeavenlyStem::Ren,
-<a href=#261 id=261 data-nosnippet>261</a>        pat(<span class="string">"xiao_ge"</span>, <span class="string">"小格"</span>, <span class="string">"Small Obstruction"</span>, <span class="string">"소격"</span>, Bad),
-<a href=#262 id=262 data-nosnippet>262</a>    ),
-<a href=#263 id=263 data-nosnippet>263</a>    (
-<a href=#264 id=264 data-nosnippet>264</a>        HeavenlyStem::Geng,
-<a href=#265 id=265 data-nosnippet>265</a>        HeavenlyStem::Ji,
-<a href=#266 id=266 data-nosnippet>266</a>        pat(<span class="string">"xing_ge"</span>, <span class="string">"刑格"</span>, <span class="string">"Punishing Obstruction"</span>, <span class="string">"형격"</span>, Bad),
-<a href=#267 id=267 data-nosnippet>267</a>    ),
-<a href=#268 id=268 data-nosnippet>268</a>];
-<a href=#269 id=269 data-nosnippet>269</a>
-<a href=#270 id=270 data-nosnippet>270</a><span class="kw">pub const </span>SAN_QI_ENTER_ENVOY: PatternInfo = pat(
-<a href=#271 id=271 data-nosnippet>271</a>    <span class="string">"san_qi_de_shi"</span>,
-<a href=#272 id=272 data-nosnippet>272</a>    <span class="string">"三奇得使"</span>,
-<a href=#273 id=273 data-nosnippet>273</a>    <span class="string">"Three Wonders Gain the Envoy"</span>,
-<a href=#274 id=274 data-nosnippet>274</a>    <span class="string">"삼기득사"</span>,
-<a href=#275 id=275 data-nosnippet>275</a>    Good,
-<a href=#276 id=276 data-nosnippet>276</a>);
-<a href=#277 id=277 data-nosnippet>277</a><span class="kw">pub const </span>YU_NV_SHOU_MEN: PatternInfo = pat(
-<a href=#278 id=278 data-nosnippet>278</a>    <span class="string">"yu_nv_shou_men"</span>,
-<a href=#279 id=279 data-nosnippet>279</a>    <span class="string">"玉女守門"</span>,
-<a href=#280 id=280 data-nosnippet>280</a>    <span class="string">"Jade Maiden Guards the Door"</span>,
-<a href=#281 id=281 data-nosnippet>281</a>    <span class="string">"옥녀수문"</span>,
-<a href=#282 id=282 data-nosnippet>282</a>    Good,
-<a href=#283 id=283 data-nosnippet>283</a>);
-<a href=#284 id=284 data-nosnippet>284</a><span class="kw">pub const </span>SAN_QI_SHENG_DIAN: PatternInfo = pat(
-<a href=#285 id=285 data-nosnippet>285</a>    <span class="string">"san_qi_sheng_dian"</span>,
-<a href=#286 id=286 data-nosnippet>286</a>    <span class="string">"三奇升殿"</span>,
-<a href=#287 id=287 data-nosnippet>287</a>    <span class="string">"Wonder Ascends Its Hall"</span>,
-<a href=#288 id=288 data-nosnippet>288</a>    <span class="string">"삼기승전"</span>,
-<a href=#289 id=289 data-nosnippet>289</a>    Good,
-<a href=#290 id=290 data-nosnippet>290</a>);
-<a href=#291 id=291 data-nosnippet>291</a><span class="kw">pub const </span>SAN_QI_RU_MU: PatternInfo = pat(
-<a href=#292 id=292 data-nosnippet>292</a>    <span class="string">"san_qi_ru_mu"</span>,
-<a href=#293 id=293 data-nosnippet>293</a>    <span class="string">"三奇入墓"</span>,
-<a href=#294 id=294 data-nosnippet>294</a>    <span class="string">"Wonder Enters the Tomb"</span>,
-<a href=#295 id=295 data-nosnippet>295</a>    <span class="string">"삼기입묘"</span>,
-<a href=#296 id=296 data-nosnippet>296</a>    Bad,
-<a href=#297 id=297 data-nosnippet>297</a>);
-<a href=#298 id=298 data-nosnippet>298</a><span class="kw">pub const </span>LIU_YI_JI_XING: PatternInfo = pat(
-<a href=#299 id=299 data-nosnippet>299</a>    <span class="string">"liu_yi_ji_xing"</span>,
-<a href=#300 id=300 data-nosnippet>300</a>    <span class="string">"六儀擊刑"</span>,
-<a href=#301 id=301 data-nosnippet>301</a>    <span class="string">"Six Yi Struck by Punishment"</span>,
-<a href=#302 id=302 data-nosnippet>302</a>    <span class="string">"육의격형"</span>,
-<a href=#303 id=303 data-nosnippet>303</a>    Bad,
-<a href=#304 id=304 data-nosnippet>304</a>);
-<a href=#305 id=305 data-nosnippet>305</a><span class="kw">pub const </span>TIAN_DUN: PatternInfo = pat(<span class="string">"tian_dun"</span>, <span class="string">"天遁"</span>, <span class="string">"Heaven Escape"</span>, <span class="string">"천둔"</span>, Good);
-<a href=#306 id=306 data-nosnippet>306</a><span class="kw">pub const </span>DI_DUN: PatternInfo = pat(<span class="string">"di_dun"</span>, <span class="string">"地遁"</span>, <span class="string">"Earth Escape"</span>, <span class="string">"지둔"</span>, Good);
-<a href=#307 id=307 data-nosnippet>307</a><span class="kw">pub const </span>REN_DUN: PatternInfo = pat(<span class="string">"ren_dun"</span>, <span class="string">"人遁"</span>, <span class="string">"Human Escape"</span>, <span class="string">"인둔"</span>, Good);
-<a href=#308 id=308 data-nosnippet>308</a><span class="kw">pub const </span>SHEN_DUN: PatternInfo = pat(<span class="string">"shen_dun"</span>, <span class="string">"神遁"</span>, <span class="string">"Spirit Escape"</span>, <span class="string">"신둔"</span>, Good);
-<a href=#309 id=309 data-nosnippet>309</a><span class="kw">pub const </span>GUI_DUN: PatternInfo = pat(<span class="string">"gui_dun"</span>, <span class="string">"鬼遁"</span>, <span class="string">"Ghost Escape"</span>, <span class="string">"귀둔"</span>, Good);
-<a href=#310 id=310 data-nosnippet>310</a><span class="kw">pub const </span>FENG_DUN: PatternInfo = pat(<span class="string">"feng_dun"</span>, <span class="string">"風遁"</span>, <span class="string">"Wind Escape"</span>, <span class="string">"풍둔"</span>, Good);
-<a href=#311 id=311 data-nosnippet>311</a><span class="kw">pub const </span>YUN_DUN: PatternInfo = pat(<span class="string">"yun_dun"</span>, <span class="string">"雲遁"</span>, <span class="string">"Cloud Escape"</span>, <span class="string">"운둔"</span>, Good);
-<a href=#312 id=312 data-nosnippet>312</a><span class="kw">pub const </span>LONG_DUN: PatternInfo = pat(<span class="string">"long_dun"</span>, <span class="string">"龍遁"</span>, <span class="string">"Dragon Escape"</span>, <span class="string">"용둔"</span>, Good);
-<a href=#313 id=313 data-nosnippet>313</a><span class="kw">pub const </span>HU_DUN: PatternInfo = pat(<span class="string">"hu_dun"</span>, <span class="string">"虎遁"</span>, <span class="string">"Tiger Escape"</span>, <span class="string">"호둔"</span>, Good);
-<a href=#314 id=314 data-nosnippet>314</a><span class="kw">pub const </span>ZHEN_ZHA: PatternInfo = pat(<span class="string">"zhen_zha"</span>, <span class="string">"真詐"</span>, <span class="string">"True Deceit"</span>, <span class="string">"진사"</span>, Good);
-<a href=#315 id=315 data-nosnippet>315</a><span class="kw">pub const </span>CHONG_ZHA: PatternInfo = pat(<span class="string">"chong_zha"</span>, <span class="string">"重詐"</span>, <span class="string">"Double Deceit"</span>, <span class="string">"중사"</span>, Good);
-<a href=#316 id=316 data-nosnippet>316</a><span class="kw">pub const </span>XIU_ZHA: PatternInfo = pat(<span class="string">"xiu_zha"</span>, <span class="string">"休詐"</span>, <span class="string">"Rest Deceit"</span>, <span class="string">"휴사"</span>, Good);
-<a href=#317 id=317 data-nosnippet>317</a><span class="kw">pub const </span>TIAN_JIA: PatternInfo = pat(<span class="string">"tian_jia"</span>, <span class="string">"天假"</span>, <span class="string">"Heaven Borrowing"</span>, <span class="string">"천가"</span>, Good);
-<a href=#318 id=318 data-nosnippet>318</a><span class="kw">pub const </span>DI_JIA: PatternInfo = pat(<span class="string">"di_jia"</span>, <span class="string">"地假"</span>, <span class="string">"Earth Borrowing"</span>, <span class="string">"지가"</span>, Good);
-<a href=#319 id=319 data-nosnippet>319</a><span class="kw">pub const </span>REN_JIA: PatternInfo = pat(<span class="string">"ren_jia"</span>, <span class="string">"人假"</span>, <span class="string">"Human Borrowing"</span>, <span class="string">"인가"</span>, Good);
-<a href=#320 id=320 data-nosnippet>320</a><span class="kw">pub const </span>SHEN_JIA: PatternInfo = pat(<span class="string">"shen_jia"</span>, <span class="string">"神假"</span>, <span class="string">"Spirit Borrowing"</span>, <span class="string">"신가"</span>, Good);
-<a href=#321 id=321 data-nosnippet>321</a><span class="kw">pub const </span>GUI_JIA: PatternInfo = pat(<span class="string">"gui_jia"</span>, <span class="string">"鬼假"</span>, <span class="string">"Ghost Borrowing"</span>, <span class="string">"귀가"</span>, Good);
-<a href=#322 id=322 data-nosnippet>322</a><span class="kw">pub const </span>TIAN_YI_FEI_GONG: PatternInfo = pat(
-<a href=#323 id=323 data-nosnippet>323</a>    <span class="string">"tian_yi_fei_gong"</span>,
-<a href=#324 id=324 data-nosnippet>324</a>    <span class="string">"天乙飛宮"</span>,
-<a href=#325 id=325 data-nosnippet>325</a>    <span class="string">"Tian Yi Flying Palace"</span>,
-<a href=#326 id=326 data-nosnippet>326</a>    <span class="string">"천을비궁"</span>,
-<a href=#327 id=327 data-nosnippet>327</a>    Bad,
-<a href=#328 id=328 data-nosnippet>328</a>);
-<a href=#329 id=329 data-nosnippet>329</a><span class="kw">pub const </span>TIAN_YI_FU_GONG: PatternInfo = pat(
-<a href=#330 id=330 data-nosnippet>330</a>    <span class="string">"tian_yi_fu_gong"</span>,
-<a href=#331 id=331 data-nosnippet>331</a>    <span class="string">"天乙伏宮"</span>,
-<a href=#332 id=332 data-nosnippet>332</a>    <span class="string">"Tian Yi Hidden Palace"</span>,
-<a href=#333 id=333 data-nosnippet>333</a>    <span class="string">"천을복궁"</span>,
-<a href=#334 id=334 data-nosnippet>334</a>    Bad,
-<a href=#335 id=335 data-nosnippet>335</a>);
-<a href=#336 id=336 data-nosnippet>336</a><span class="kw">pub const </span>NIAN_GE: PatternInfo = pat(<span class="string">"nian_ge"</span>, <span class="string">"年格"</span>, <span class="string">"Year Obstruction"</span>, <span class="string">"년격"</span>, Bad);
-<a href=#337 id=337 data-nosnippet>337</a><span class="kw">pub const </span>YUE_GE: PatternInfo = pat(<span class="string">"yue_ge"</span>, <span class="string">"月格"</span>, <span class="string">"Month Obstruction"</span>, <span class="string">"월격"</span>, Bad);
-<a href=#338 id=338 data-nosnippet>338</a><span class="kw">pub const </span>RI_GE: PatternInfo = pat(<span class="string">"ri_ge"</span>, <span class="string">"日格"</span>, <span class="string">"Day Obstruction"</span>, <span class="string">"일격"</span>, Bad);
-<a href=#339 id=339 data-nosnippet>339</a><span class="kw">pub const </span>SHI_GE: PatternInfo = pat(<span class="string">"shi_ge"</span>, <span class="string">"時格"</span>, <span class="string">"Hour Obstruction"</span>, <span class="string">"시격"</span>, Bad);
-<a href=#340 id=340 data-nosnippet>340</a><span class="kw">pub const </span>FU_YIN_STAR: PatternInfo = pat(
-<a href=#341 id=341 data-nosnippet>341</a>    <span class="string">"fu_yin_star"</span>,
-<a href=#342 id=342 data-nosnippet>342</a>    <span class="string">"星伏吟"</span>,
-<a href=#343 id=343 data-nosnippet>343</a>    <span class="string">"Stars Hidden (Fu Yin)"</span>,
-<a href=#344 id=344 data-nosnippet>344</a>    <span class="string">"성복음"</span>,
-<a href=#345 id=345 data-nosnippet>345</a>    Bad,
-<a href=#346 id=346 data-nosnippet>346</a>);
-<a href=#347 id=347 data-nosnippet>347</a><span class="kw">pub const </span>FAN_YIN_STAR: PatternInfo = pat(
-<a href=#348 id=348 data-nosnippet>348</a>    <span class="string">"fan_yin_star"</span>,
-<a href=#349 id=349 data-nosnippet>349</a>    <span class="string">"星反吟"</span>,
-<a href=#350 id=350 data-nosnippet>350</a>    <span class="string">"Stars Reversed (Fan Yin)"</span>,
-<a href=#351 id=351 data-nosnippet>351</a>    <span class="string">"성반음"</span>,
-<a href=#352 id=352 data-nosnippet>352</a>    Bad,
-<a href=#353 id=353 data-nosnippet>353</a>);
-<a href=#354 id=354 data-nosnippet>354</a><span class="kw">pub const </span>FU_YIN_DOOR: PatternInfo = pat(
-<a href=#355 id=355 data-nosnippet>355</a>    <span class="string">"fu_yin_door"</span>,
-<a href=#356 id=356 data-nosnippet>356</a>    <span class="string">"門伏吟"</span>,
-<a href=#357 id=357 data-nosnippet>357</a>    <span class="string">"Doors Hidden (Fu Yin)"</span>,
-<a href=#358 id=358 data-nosnippet>358</a>    <span class="string">"문복음"</span>,
-<a href=#359 id=359 data-nosnippet>359</a>    Bad,
-<a href=#360 id=360 data-nosnippet>360</a>);
-<a href=#361 id=361 data-nosnippet>361</a><span class="kw">pub const </span>FAN_YIN_DOOR: PatternInfo = pat(
-<a href=#362 id=362 data-nosnippet>362</a>    <span class="string">"fan_yin_door"</span>,
-<a href=#363 id=363 data-nosnippet>363</a>    <span class="string">"門反吟"</span>,
-<a href=#364 id=364 data-nosnippet>364</a>    <span class="string">"Doors Reversed (Fan Yin)"</span>,
-<a href=#365 id=365 data-nosnippet>365</a>    <span class="string">"문반음"</span>,
-<a href=#366 id=366 data-nosnippet>366</a>    Bad,
-<a href=#367 id=367 data-nosnippet>367</a>);
-<a href=#368 id=368 data-nosnippet>368</a><span class="kw">pub const </span>WU_BU_YU_SHI: PatternInfo = pat(
-<a href=#369 id=369 data-nosnippet>369</a>    <span class="string">"wu_bu_yu_shi"</span>,
-<a href=#370 id=370 data-nosnippet>370</a>    <span class="string">"五不遇時"</span>,
-<a href=#371 id=371 data-nosnippet>371</a>    <span class="string">"Hour of the Five No-Meetings"</span>,
-<a href=#372 id=372 data-nosnippet>372</a>    <span class="string">"오불우시"</span>,
-<a href=#373 id=373 data-nosnippet>373</a>    Bad,
-<a href=#374 id=374 data-nosnippet>374</a>);
+<a href=#163 id=163 data-nosnippet>163</a><span class="kw">use </span>PatternKind::{Auspicious <span class="kw">as </span>Good, Inauspicious <span class="kw">as </span>Bad};
+<a href=#164 id=164 data-nosnippet>164</a>
+<a href=#165 id=165 data-nosnippet>165</a><span class="doccomment">/// Heaven stem over earth stem in the same palace.
+<a href=#166 id=166 data-nosnippet>166</a></span><span class="kw">pub const </span>STEM_PAIRS: [(HeavenlyStem, HeavenlyStem, PatternInfo); <span class="number">11</span>] = [
+<a href=#167 id=167 data-nosnippet>167</a>    (
+<a href=#168 id=168 data-nosnippet>168</a>        HeavenlyStem::Wu,
+<a href=#169 id=169 data-nosnippet>169</a>        HeavenlyStem::Bing,
+<a href=#170 id=170 data-nosnippet>170</a>        pat(
+<a href=#171 id=171 data-nosnippet>171</a>            <span class="string">"qing_long_fan_shou"</span>,
+<a href=#172 id=172 data-nosnippet>172</a>            <span class="string">"青龍返首"</span>,
+<a href=#173 id=173 data-nosnippet>173</a>            <span class="string">"Azure Dragon Returns"</span>,
+<a href=#174 id=174 data-nosnippet>174</a>            <span class="string">"청룡반수"</span>,
+<a href=#175 id=175 data-nosnippet>175</a>            Good,
+<a href=#176 id=176 data-nosnippet>176</a>        ),
+<a href=#177 id=177 data-nosnippet>177</a>    ),
+<a href=#178 id=178 data-nosnippet>178</a>    (
+<a href=#179 id=179 data-nosnippet>179</a>        HeavenlyStem::Bing,
+<a href=#180 id=180 data-nosnippet>180</a>        HeavenlyStem::Wu,
+<a href=#181 id=181 data-nosnippet>181</a>        pat(
+<a href=#182 id=182 data-nosnippet>182</a>            <span class="string">"fei_niao_die_xue"</span>,
+<a href=#183 id=183 data-nosnippet>183</a>            <span class="string">"飛鳥跌穴"</span>,
+<a href=#184 id=184 data-nosnippet>184</a>            <span class="string">"Flying Bird Falls Into the Cave"</span>,
+<a href=#185 id=185 data-nosnippet>185</a>            <span class="string">"비조질혈"</span>,
+<a href=#186 id=186 data-nosnippet>186</a>            Good,
+<a href=#187 id=187 data-nosnippet>187</a>        ),
+<a href=#188 id=188 data-nosnippet>188</a>    ),
+<a href=#189 id=189 data-nosnippet>189</a>    (
+<a href=#190 id=190 data-nosnippet>190</a>        HeavenlyStem::Geng,
+<a href=#191 id=191 data-nosnippet>191</a>        HeavenlyStem::Bing,
+<a href=#192 id=192 data-nosnippet>192</a>        pat(
+<a href=#193 id=193 data-nosnippet>193</a>            <span class="string">"tai_bai_ru_ying"</span>,
+<a href=#194 id=194 data-nosnippet>194</a>            <span class="string">"太白入熒"</span>,
+<a href=#195 id=195 data-nosnippet>195</a>            <span class="string">"Venus Enters Mars"</span>,
+<a href=#196 id=196 data-nosnippet>196</a>            <span class="string">"태백입형"</span>,
+<a href=#197 id=197 data-nosnippet>197</a>            Bad,
+<a href=#198 id=198 data-nosnippet>198</a>        ),
+<a href=#199 id=199 data-nosnippet>199</a>    ),
+<a href=#200 id=200 data-nosnippet>200</a>    (
+<a href=#201 id=201 data-nosnippet>201</a>        HeavenlyStem::Bing,
+<a href=#202 id=202 data-nosnippet>202</a>        HeavenlyStem::Geng,
+<a href=#203 id=203 data-nosnippet>203</a>        pat(
+<a href=#204 id=204 data-nosnippet>204</a>            <span class="string">"ying_ru_tai_bai"</span>,
+<a href=#205 id=205 data-nosnippet>205</a>            <span class="string">"熒入太白"</span>,
+<a href=#206 id=206 data-nosnippet>206</a>            <span class="string">"Mars Enters Venus"</span>,
+<a href=#207 id=207 data-nosnippet>207</a>            <span class="string">"형입태백"</span>,
+<a href=#208 id=208 data-nosnippet>208</a>            Bad,
+<a href=#209 id=209 data-nosnippet>209</a>        ),
+<a href=#210 id=210 data-nosnippet>210</a>    ),
+<a href=#211 id=211 data-nosnippet>211</a>    (
+<a href=#212 id=212 data-nosnippet>212</a>        HeavenlyStem::Yi,
+<a href=#213 id=213 data-nosnippet>213</a>        HeavenlyStem::Xin,
+<a href=#214 id=214 data-nosnippet>214</a>        pat(
+<a href=#215 id=215 data-nosnippet>215</a>            <span class="string">"qing_long_tao_zou"</span>,
+<a href=#216 id=216 data-nosnippet>216</a>            <span class="string">"青龍逃走"</span>,
+<a href=#217 id=217 data-nosnippet>217</a>            <span class="string">"Azure Dragon Flees"</span>,
+<a href=#218 id=218 data-nosnippet>218</a>            <span class="string">"청룡도주"</span>,
+<a href=#219 id=219 data-nosnippet>219</a>            Bad,
+<a href=#220 id=220 data-nosnippet>220</a>        ),
+<a href=#221 id=221 data-nosnippet>221</a>    ),
+<a href=#222 id=222 data-nosnippet>222</a>    (
+<a href=#223 id=223 data-nosnippet>223</a>        HeavenlyStem::Xin,
+<a href=#224 id=224 data-nosnippet>224</a>        HeavenlyStem::Yi,
+<a href=#225 id=225 data-nosnippet>225</a>        pat(
+<a href=#226 id=226 data-nosnippet>226</a>            <span class="string">"bai_hu_chang_kuang"</span>,
+<a href=#227 id=227 data-nosnippet>227</a>            <span class="string">"白虎猖狂"</span>,
+<a href=#228 id=228 data-nosnippet>228</a>            <span class="string">"White Tiger Runs Wild"</span>,
+<a href=#229 id=229 data-nosnippet>229</a>            <span class="string">"백호창광"</span>,
+<a href=#230 id=230 data-nosnippet>230</a>            Bad,
+<a href=#231 id=231 data-nosnippet>231</a>        ),
+<a href=#232 id=232 data-nosnippet>232</a>    ),
+<a href=#233 id=233 data-nosnippet>233</a>    (
+<a href=#234 id=234 data-nosnippet>234</a>        HeavenlyStem::Gui,
+<a href=#235 id=235 data-nosnippet>235</a>        HeavenlyStem::Ding,
+<a href=#236 id=236 data-nosnippet>236</a>        pat(
+<a href=#237 id=237 data-nosnippet>237</a>            <span class="string">"teng_she_yao_jiao"</span>,
+<a href=#238 id=238 data-nosnippet>238</a>            <span class="string">"螣蛇夭矯"</span>,
+<a href=#239 id=239 data-nosnippet>239</a>            <span class="string">"Snake Writhes"</span>,
+<a href=#240 id=240 data-nosnippet>240</a>            <span class="string">"등사요교"</span>,
+<a href=#241 id=241 data-nosnippet>241</a>            Bad,
+<a href=#242 id=242 data-nosnippet>242</a>        ),
+<a href=#243 id=243 data-nosnippet>243</a>    ),
+<a href=#244 id=244 data-nosnippet>244</a>    (
+<a href=#245 id=245 data-nosnippet>245</a>        HeavenlyStem::Ding,
+<a href=#246 id=246 data-nosnippet>246</a>        HeavenlyStem::Gui,
+<a href=#247 id=247 data-nosnippet>247</a>        pat(
+<a href=#248 id=248 data-nosnippet>248</a>            <span class="string">"zhu_que_tou_jiang"</span>,
+<a href=#249 id=249 data-nosnippet>249</a>            <span class="string">"朱雀投江"</span>,
+<a href=#250 id=250 data-nosnippet>250</a>            <span class="string">"Vermilion Bird Dives Into the River"</span>,
+<a href=#251 id=251 data-nosnippet>251</a>            <span class="string">"주작투강"</span>,
+<a href=#252 id=252 data-nosnippet>252</a>            Bad,
+<a href=#253 id=253 data-nosnippet>253</a>        ),
+<a href=#254 id=254 data-nosnippet>254</a>    ),
+<a href=#255 id=255 data-nosnippet>255</a>    (
+<a href=#256 id=256 data-nosnippet>256</a>        HeavenlyStem::Geng,
+<a href=#257 id=257 data-nosnippet>257</a>        HeavenlyStem::Gui,
+<a href=#258 id=258 data-nosnippet>258</a>        pat(<span class="string">"da_ge"</span>, <span class="string">"大格"</span>, <span class="string">"Great Obstruction"</span>, <span class="string">"대격"</span>, Bad),
+<a href=#259 id=259 data-nosnippet>259</a>    ),
+<a href=#260 id=260 data-nosnippet>260</a>    (
+<a href=#261 id=261 data-nosnippet>261</a>        HeavenlyStem::Geng,
+<a href=#262 id=262 data-nosnippet>262</a>        HeavenlyStem::Ren,
+<a href=#263 id=263 data-nosnippet>263</a>        pat(<span class="string">"xiao_ge"</span>, <span class="string">"小格"</span>, <span class="string">"Small Obstruction"</span>, <span class="string">"소격"</span>, Bad),
+<a href=#264 id=264 data-nosnippet>264</a>    ),
+<a href=#265 id=265 data-nosnippet>265</a>    (
+<a href=#266 id=266 data-nosnippet>266</a>        HeavenlyStem::Geng,
+<a href=#267 id=267 data-nosnippet>267</a>        HeavenlyStem::Ji,
+<a href=#268 id=268 data-nosnippet>268</a>        pat(<span class="string">"xing_ge"</span>, <span class="string">"刑格"</span>, <span class="string">"Punishing Obstruction"</span>, <span class="string">"형격"</span>, Bad),
+<a href=#269 id=269 data-nosnippet>269</a>    ),
+<a href=#270 id=270 data-nosnippet>270</a>];
+<a href=#271 id=271 data-nosnippet>271</a>
+<a href=#272 id=272 data-nosnippet>272</a><span class="kw">pub const </span>SAN_QI_ENTER_ENVOY: PatternInfo = pat(
+<a href=#273 id=273 data-nosnippet>273</a>    <span class="string">"san_qi_de_shi"</span>,
+<a href=#274 id=274 data-nosnippet>274</a>    <span class="string">"三奇得使"</span>,
+<a href=#275 id=275 data-nosnippet>275</a>    <span class="string">"Three Wonders Gain the Envoy"</span>,
+<a href=#276 id=276 data-nosnippet>276</a>    <span class="string">"삼기득사"</span>,
+<a href=#277 id=277 data-nosnippet>277</a>    Good,
+<a href=#278 id=278 data-nosnippet>278</a>);
+<a href=#279 id=279 data-nosnippet>279</a><span class="kw">pub const </span>YU_NV_SHOU_MEN: PatternInfo = pat(
+<a href=#280 id=280 data-nosnippet>280</a>    <span class="string">"yu_nv_shou_men"</span>,
+<a href=#281 id=281 data-nosnippet>281</a>    <span class="string">"玉女守門"</span>,
+<a href=#282 id=282 data-nosnippet>282</a>    <span class="string">"Jade Maiden Guards the Door"</span>,
+<a href=#283 id=283 data-nosnippet>283</a>    <span class="string">"옥녀수문"</span>,
+<a href=#284 id=284 data-nosnippet>284</a>    Good,
+<a href=#285 id=285 data-nosnippet>285</a>);
+<a href=#286 id=286 data-nosnippet>286</a><span class="kw">pub const </span>SAN_QI_SHENG_DIAN: PatternInfo = pat(
+<a href=#287 id=287 data-nosnippet>287</a>    <span class="string">"san_qi_sheng_dian"</span>,
+<a href=#288 id=288 data-nosnippet>288</a>    <span class="string">"三奇升殿"</span>,
+<a href=#289 id=289 data-nosnippet>289</a>    <span class="string">"Wonder Ascends Its Hall"</span>,
+<a href=#290 id=290 data-nosnippet>290</a>    <span class="string">"삼기승전"</span>,
+<a href=#291 id=291 data-nosnippet>291</a>    Good,
+<a href=#292 id=292 data-nosnippet>292</a>);
+<a href=#293 id=293 data-nosnippet>293</a><span class="kw">pub const </span>SAN_QI_RU_MU: PatternInfo = pat(
+<a href=#294 id=294 data-nosnippet>294</a>    <span class="string">"san_qi_ru_mu"</span>,
+<a href=#295 id=295 data-nosnippet>295</a>    <span class="string">"三奇入墓"</span>,
+<a href=#296 id=296 data-nosnippet>296</a>    <span class="string">"Wonder Enters the Tomb"</span>,
+<a href=#297 id=297 data-nosnippet>297</a>    <span class="string">"삼기입묘"</span>,
+<a href=#298 id=298 data-nosnippet>298</a>    Bad,
+<a href=#299 id=299 data-nosnippet>299</a>);
+<a href=#300 id=300 data-nosnippet>300</a><span class="kw">pub const </span>LIU_YI_JI_XING: PatternInfo = pat(
+<a href=#301 id=301 data-nosnippet>301</a>    <span class="string">"liu_yi_ji_xing"</span>,
+<a href=#302 id=302 data-nosnippet>302</a>    <span class="string">"六儀擊刑"</span>,
+<a href=#303 id=303 data-nosnippet>303</a>    <span class="string">"Six Yi Struck by Punishment"</span>,
+<a href=#304 id=304 data-nosnippet>304</a>    <span class="string">"육의격형"</span>,
+<a href=#305 id=305 data-nosnippet>305</a>    Bad,
+<a href=#306 id=306 data-nosnippet>306</a>);
+<a href=#307 id=307 data-nosnippet>307</a><span class="kw">pub const </span>TIAN_DUN: PatternInfo = pat(<span class="string">"tian_dun"</span>, <span class="string">"天遁"</span>, <span class="string">"Heaven Escape"</span>, <span class="string">"천둔"</span>, Good);
+<a href=#308 id=308 data-nosnippet>308</a><span class="kw">pub const </span>DI_DUN: PatternInfo = pat(<span class="string">"di_dun"</span>, <span class="string">"地遁"</span>, <span class="string">"Earth Escape"</span>, <span class="string">"지둔"</span>, Good);
+<a href=#309 id=309 data-nosnippet>309</a><span class="kw">pub const </span>REN_DUN: PatternInfo = pat(<span class="string">"ren_dun"</span>, <span class="string">"人遁"</span>, <span class="string">"Human Escape"</span>, <span class="string">"인둔"</span>, Good);
+<a href=#310 id=310 data-nosnippet>310</a><span class="kw">pub const </span>SHEN_DUN: PatternInfo = pat(<span class="string">"shen_dun"</span>, <span class="string">"神遁"</span>, <span class="string">"Spirit Escape"</span>, <span class="string">"신둔"</span>, Good);
+<a href=#311 id=311 data-nosnippet>311</a><span class="kw">pub const </span>GUI_DUN: PatternInfo = pat(<span class="string">"gui_dun"</span>, <span class="string">"鬼遁"</span>, <span class="string">"Ghost Escape"</span>, <span class="string">"귀둔"</span>, Good);
+<a href=#312 id=312 data-nosnippet>312</a><span class="kw">pub const </span>FENG_DUN: PatternInfo = pat(<span class="string">"feng_dun"</span>, <span class="string">"風遁"</span>, <span class="string">"Wind Escape"</span>, <span class="string">"풍둔"</span>, Good);
+<a href=#313 id=313 data-nosnippet>313</a><span class="kw">pub const </span>YUN_DUN: PatternInfo = pat(<span class="string">"yun_dun"</span>, <span class="string">"雲遁"</span>, <span class="string">"Cloud Escape"</span>, <span class="string">"운둔"</span>, Good);
+<a href=#314 id=314 data-nosnippet>314</a><span class="kw">pub const </span>LONG_DUN: PatternInfo = pat(<span class="string">"long_dun"</span>, <span class="string">"龍遁"</span>, <span class="string">"Dragon Escape"</span>, <span class="string">"용둔"</span>, Good);
+<a href=#315 id=315 data-nosnippet>315</a><span class="kw">pub const </span>HU_DUN: PatternInfo = pat(<span class="string">"hu_dun"</span>, <span class="string">"虎遁"</span>, <span class="string">"Tiger Escape"</span>, <span class="string">"호둔"</span>, Good);
+<a href=#316 id=316 data-nosnippet>316</a><span class="kw">pub const </span>ZHEN_ZHA: PatternInfo = pat(<span class="string">"zhen_zha"</span>, <span class="string">"真詐"</span>, <span class="string">"True Deceit"</span>, <span class="string">"진사"</span>, Good);
+<a href=#317 id=317 data-nosnippet>317</a><span class="kw">pub const </span>CHONG_ZHA: PatternInfo = pat(<span class="string">"chong_zha"</span>, <span class="string">"重詐"</span>, <span class="string">"Double Deceit"</span>, <span class="string">"중사"</span>, Good);
+<a href=#318 id=318 data-nosnippet>318</a><span class="kw">pub const </span>XIU_ZHA: PatternInfo = pat(<span class="string">"xiu_zha"</span>, <span class="string">"休詐"</span>, <span class="string">"Rest Deceit"</span>, <span class="string">"휴사"</span>, Good);
+<a href=#319 id=319 data-nosnippet>319</a><span class="kw">pub const </span>TIAN_JIA: PatternInfo = pat(<span class="string">"tian_jia"</span>, <span class="string">"天假"</span>, <span class="string">"Heaven Borrowing"</span>, <span class="string">"천가"</span>, Good);
+<a href=#320 id=320 data-nosnippet>320</a><span class="kw">pub const </span>DI_JIA: PatternInfo = pat(<span class="string">"di_jia"</span>, <span class="string">"地假"</span>, <span class="string">"Earth Borrowing"</span>, <span class="string">"지가"</span>, Good);
+<a href=#321 id=321 data-nosnippet>321</a><span class="kw">pub const </span>REN_JIA: PatternInfo = pat(<span class="string">"ren_jia"</span>, <span class="string">"人假"</span>, <span class="string">"Human Borrowing"</span>, <span class="string">"인가"</span>, Good);
+<a href=#322 id=322 data-nosnippet>322</a><span class="kw">pub const </span>SHEN_JIA: PatternInfo = pat(<span class="string">"shen_jia"</span>, <span class="string">"神假"</span>, <span class="string">"Spirit Borrowing"</span>, <span class="string">"신가"</span>, Good);
+<a href=#323 id=323 data-nosnippet>323</a><span class="kw">pub const </span>GUI_JIA: PatternInfo = pat(<span class="string">"gui_jia"</span>, <span class="string">"鬼假"</span>, <span class="string">"Ghost Borrowing"</span>, <span class="string">"귀가"</span>, Good);
+<a href=#324 id=324 data-nosnippet>324</a><span class="kw">pub const </span>TIAN_YI_FEI_GONG: PatternInfo = pat(
+<a href=#325 id=325 data-nosnippet>325</a>    <span class="string">"tian_yi_fei_gong"</span>,
+<a href=#326 id=326 data-nosnippet>326</a>    <span class="string">"天乙飛宮"</span>,
+<a href=#327 id=327 data-nosnippet>327</a>    <span class="string">"Tian Yi Flying Palace"</span>,
+<a href=#328 id=328 data-nosnippet>328</a>    <span class="string">"천을비궁"</span>,
+<a href=#329 id=329 data-nosnippet>329</a>    Bad,
+<a href=#330 id=330 data-nosnippet>330</a>);
+<a href=#331 id=331 data-nosnippet>331</a><span class="kw">pub const </span>TIAN_YI_FU_GONG: PatternInfo = pat(
+<a href=#332 id=332 data-nosnippet>332</a>    <span class="string">"tian_yi_fu_gong"</span>,
+<a href=#333 id=333 data-nosnippet>333</a>    <span class="string">"天乙伏宮"</span>,
+<a href=#334 id=334 data-nosnippet>334</a>    <span class="string">"Tian Yi Hidden Palace"</span>,
+<a href=#335 id=335 data-nosnippet>335</a>    <span class="string">"천을복궁"</span>,
+<a href=#336 id=336 data-nosnippet>336</a>    Bad,
+<a href=#337 id=337 data-nosnippet>337</a>);
+<a href=#338 id=338 data-nosnippet>338</a><span class="kw">pub const </span>NIAN_GE: PatternInfo = pat(<span class="string">"nian_ge"</span>, <span class="string">"年格"</span>, <span class="string">"Year Obstruction"</span>, <span class="string">"년격"</span>, Bad);
+<a href=#339 id=339 data-nosnippet>339</a><span class="kw">pub const </span>YUE_GE: PatternInfo = pat(<span class="string">"yue_ge"</span>, <span class="string">"月格"</span>, <span class="string">"Month Obstruction"</span>, <span class="string">"월격"</span>, Bad);
+<a href=#340 id=340 data-nosnippet>340</a><span class="kw">pub const </span>RI_GE: PatternInfo = pat(<span class="string">"ri_ge"</span>, <span class="string">"日格"</span>, <span class="string">"Day Obstruction"</span>, <span class="string">"일격"</span>, Bad);
+<a href=#341 id=341 data-nosnippet>341</a><span class="kw">pub const </span>SHI_GE: PatternInfo = pat(<span class="string">"shi_ge"</span>, <span class="string">"時格"</span>, <span class="string">"Hour Obstruction"</span>, <span class="string">"시격"</span>, Bad);
+<a href=#342 id=342 data-nosnippet>342</a><span class="kw">pub const </span>FU_YIN_STAR: PatternInfo = pat(
+<a href=#343 id=343 data-nosnippet>343</a>    <span class="string">"fu_yin_star"</span>,
+<a href=#344 id=344 data-nosnippet>344</a>    <span class="string">"星伏吟"</span>,
+<a href=#345 id=345 data-nosnippet>345</a>    <span class="string">"Stars Hidden (Fu Yin)"</span>,
+<a href=#346 id=346 data-nosnippet>346</a>    <span class="string">"성복음"</span>,
+<a href=#347 id=347 data-nosnippet>347</a>    Bad,
+<a href=#348 id=348 data-nosnippet>348</a>);
+<a href=#349 id=349 data-nosnippet>349</a><span class="kw">pub const </span>FAN_YIN_STAR: PatternInfo = pat(
+<a href=#350 id=350 data-nosnippet>350</a>    <span class="string">"fan_yin_star"</span>,
+<a href=#351 id=351 data-nosnippet>351</a>    <span class="string">"星反吟"</span>,
+<a href=#352 id=352 data-nosnippet>352</a>    <span class="string">"Stars Reversed (Fan Yin)"</span>,
+<a href=#353 id=353 data-nosnippet>353</a>    <span class="string">"성반음"</span>,
+<a href=#354 id=354 data-nosnippet>354</a>    Bad,
+<a href=#355 id=355 data-nosnippet>355</a>);
+<a href=#356 id=356 data-nosnippet>356</a><span class="kw">pub const </span>FU_YIN_DOOR: PatternInfo = pat(
+<a href=#357 id=357 data-nosnippet>357</a>    <span class="string">"fu_yin_door"</span>,
+<a href=#358 id=358 data-nosnippet>358</a>    <span class="string">"門伏吟"</span>,
+<a href=#359 id=359 data-nosnippet>359</a>    <span class="string">"Doors Hidden (Fu Yin)"</span>,
+<a href=#360 id=360 data-nosnippet>360</a>    <span class="string">"문복음"</span>,
+<a href=#361 id=361 data-nosnippet>361</a>    Bad,
+<a href=#362 id=362 data-nosnippet>362</a>);
+<a href=#363 id=363 data-nosnippet>363</a><span class="kw">pub const </span>FAN_YIN_DOOR: PatternInfo = pat(
+<a href=#364 id=364 data-nosnippet>364</a>    <span class="string">"fan_yin_door"</span>,
+<a href=#365 id=365 data-nosnippet>365</a>    <span class="string">"門反吟"</span>,
+<a href=#366 id=366 data-nosnippet>366</a>    <span class="string">"Doors Reversed (Fan Yin)"</span>,
+<a href=#367 id=367 data-nosnippet>367</a>    <span class="string">"문반음"</span>,
+<a href=#368 id=368 data-nosnippet>368</a>    Bad,
+<a href=#369 id=369 data-nosnippet>369</a>);
+<a href=#370 id=370 data-nosnippet>370</a><span class="kw">pub const </span>WU_BU_YU_SHI: PatternInfo = pat(
+<a href=#371 id=371 data-nosnippet>371</a>    <span class="string">"wu_bu_yu_shi"</span>,
+<a href=#372 id=372 data-nosnippet>372</a>    <span class="string">"五不遇時"</span>,
+<a href=#373 id=373 data-nosnippet>373</a>    <span class="string">"Hour of the Five No-Meetings"</span>,
+<a href=#374 id=374 data-nosnippet>374</a>    <span class="string">"오불우시"</span>,
+<a href=#375 id=375 data-nosnippet>375</a>    Bad,
+<a href=#376 id=376 data-nosnippet>376</a>);
 </code></pre></div></section></main></body></html>

@@ -1,139 +1,578 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/eon-vedic/src/prediction/rasi_dashas.rs`."><title>rasi_dashas.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="eon_vedic" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">eon_vedic/prediction/</div>rasi_dashas.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Jaimini Rasi Dashas: **Narayana Dasha** and **Shoola Dasha**.
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/eon-vedic/src/prediction/rasi_dashas.rs`."><title>rasi_dashas.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="eon_vedic" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">eon_vedic/prediction/</div>rasi_dashas.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Sign (rasi) dashas: Narayana, Shoola, Sthira, Drig and Sudasa.
 <a href=#2 id=2 data-nosnippet>2</a>//!
-<a href=#3 id=3 data-nosnippet>3</a>//! - **Narayana Dasha**: starts from the stronger of Lagna vs 7th house, progresses forward or
-<a href=#4 id=4 data-nosnippet>4</a>//!   backward based on the odd/even-footedness of the 9th sign from the starting sign, with sign
-<a href=#5 id=5 data-nosnippet>5</a>//!   durations derived from the lord's distance minus 1 (+1 if exalted, -1 if debilitated, 12 if
-<a href=#6 id=6 data-nosnippet>6</a>//!   in own sign).
-<a href=#7 id=7 data-nosnippet>7</a>//! - **Shoola Dasha**: longevity Rasi Dasha starting from the stronger of Lagna vs 7th house,
-<a href=#8 id=8 data-nosnippet>8</a>//!   always 9 years per sign (108-year cycle), forward for odd Lagna / backward for even Lagna.
-<a href=#9 id=9 data-nosnippet>9</a>
-<a href=#10 id=10 data-nosnippet>10</a></span><span class="kw">use </span><span class="kw">crate</span>::analysis::jaimini::JaiminiEngine;
-<a href=#11 id=11 data-nosnippet>11</a><span class="kw">use </span><span class="kw">crate</span>::core::chart::VedicChart;
-<a href=#12 id=12 data-nosnippet>12</a><span class="kw">use </span><span class="kw">crate</span>::core::planets::VedicPlanet;
-<a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span>chrono::{DateTime, Duration, Utc};
-<a href=#14 id=14 data-nosnippet>14</a><span class="kw">use </span>serde::{Deserialize, Serialize};
-<a href=#15 id=15 data-nosnippet>15</a>
-<a href=#16 id=16 data-nosnippet>16</a><span class="kw">const </span>SECONDS_PER_YEAR: f64 = <span class="number">365.2425 </span>* <span class="number">24.0 </span>* <span class="number">60.0 </span>* <span class="number">60.0</span>;
-<a href=#17 id=17 data-nosnippet>17</a>
-<a href=#18 id=18 data-nosnippet>18</a><span class="attr">#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-<a href=#19 id=19 data-nosnippet>19</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
-<a href=#20 id=20 data-nosnippet>20</a></span><span class="kw">pub struct </span>RasiDashaPeriod {
-<a href=#21 id=21 data-nosnippet>21</a>    <span class="kw">pub </span>rasi: u8,
-<a href=#22 id=22 data-nosnippet>22</a>    <span class="kw">pub </span>duration_years: u32,
-<a href=#23 id=23 data-nosnippet>23</a>    <span class="kw">pub </span>start_time: DateTime&lt;Utc&gt;,
-<a href=#24 id=24 data-nosnippet>24</a>    <span class="kw">pub </span>end_time: DateTime&lt;Utc&gt;,
-<a href=#25 id=25 data-nosnippet>25</a>}
-<a href=#26 id=26 data-nosnippet>26</a>
-<a href=#27 id=27 data-nosnippet>27</a><span class="doccomment">/// Odd-footed (Vishamapada) signs in Jaimini: Aries(1), Taurus(2), Gemini(3), Libra(7), Scorpio(8), Sagittarius(9).
-<a href=#28 id=28 data-nosnippet>28</a></span><span class="kw">pub fn </span>is_odd_footed_sign(rasi: u8) -&gt; bool {
-<a href=#29 id=29 data-nosnippet>29</a>    <span class="macro">matches!</span>(((rasi - <span class="number">1</span>) % <span class="number">12</span>) + <span class="number">1</span>, <span class="number">1 </span>| <span class="number">2 </span>| <span class="number">3 </span>| <span class="number">7 </span>| <span class="number">8 </span>| <span class="number">9</span>)
-<a href=#30 id=30 data-nosnippet>30</a>}
-<a href=#31 id=31 data-nosnippet>31</a>
-<a href=#32 id=32 data-nosnippet>32</a><span class="kw">fn </span>wrap_rasi(r: i32) -&gt; u8 {
-<a href=#33 id=33 data-nosnippet>33</a>    (r - <span class="number">1</span>).rem_euclid(<span class="number">12</span>) <span class="kw">as </span>u8 + <span class="number">1
-<a href=#34 id=34 data-nosnippet>34</a></span>}
-<a href=#35 id=35 data-nosnippet>35</a>
-<a href=#36 id=36 data-nosnippet>36</a><span class="kw">fn </span>rasi_lord(rasi: u8) -&gt; VedicPlanet {
-<a href=#37 id=37 data-nosnippet>37</a>    <span class="kw">match </span>((rasi - <span class="number">1</span>) % <span class="number">12</span>) + <span class="number">1 </span>{
-<a href=#38 id=38 data-nosnippet>38</a>        <span class="number">1 </span>| <span class="number">8 </span>=&gt; VedicPlanet::Mars,
-<a href=#39 id=39 data-nosnippet>39</a>        <span class="number">2 </span>| <span class="number">7 </span>=&gt; VedicPlanet::Venus,
-<a href=#40 id=40 data-nosnippet>40</a>        <span class="number">3 </span>| <span class="number">6 </span>=&gt; VedicPlanet::Mercury,
-<a href=#41 id=41 data-nosnippet>41</a>        <span class="number">4 </span>=&gt; VedicPlanet::Moon,
-<a href=#42 id=42 data-nosnippet>42</a>        <span class="number">5 </span>=&gt; VedicPlanet::Sun,
-<a href=#43 id=43 data-nosnippet>43</a>        <span class="number">9 </span>| <span class="number">12 </span>=&gt; VedicPlanet::Jupiter,
-<a href=#44 id=44 data-nosnippet>44</a>        <span class="kw">_ </span>=&gt; VedicPlanet::Saturn,
-<a href=#45 id=45 data-nosnippet>45</a>    }
+<a href=#3 id=3 data-nosnippet>3</a>//! - **Narayana**: starts from the stronger of Lagna and 7th house and runs forward or backward
+<a href=#4 id=4 data-nosnippet>4</a>//!   by the footedness of the 9th sign from that start. A sign's years are the count to its lord
+<a href=#5 id=5 data-nosnippet>5</a>//!   (forward for odd-footed signs, backward for even-footed ones, 12 with the lord in the sign),
+<a href=#6 id=6 data-nosnippet>6</a>//!   plus 1 for an exalted and minus 1 for a debilitated lord.
+<a href=#7 id=7 data-nosnippet>7</a>//! - **Shoola**: longevity dasha from the stronger of Lagna and 7th house, 9 years per sign
+<a href=#8 id=8 data-nosnippet>8</a>//!   (108 years), forward for an odd Lagna and backward for an even one.
+<a href=#9 id=9 data-nosnippet>9</a>//! - **Sthira** (BPHS 46.168-173): 7, 8 and 9 years for movable, fixed and dual signs, starting
+<a href=#10 id=10 data-nosnippet>10</a>//!   from the sign of the Brahma graha.
+<a href=#11 id=11 data-nosnippet>11</a>//! - **Drig** (BPHS 46.185-187): the 9th, 10th and 11th signs, each followed by the signs it
+<a href=#12 id=12 data-nosnippet>12</a>//!   aspects.
+<a href=#13 id=13 data-nosnippet>13</a>//! - **Sudasa**: from the Sree Lagna (after P.V.R. Narasimha Rao's lesson on the dasha).
+<a href=#14 id=14 data-nosnippet>14</a>
+<a href=#15 id=15 data-nosnippet>15</a></span><span class="kw">use </span><span class="kw">crate</span>::analysis::jaimini::{JaiminiEngine, JaiminiKarakaRole};
+<a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span><span class="kw">crate</span>::analysis::sign_dasha::sign_dasha_years;
+<a href=#17 id=17 data-nosnippet>17</a><span class="kw">use </span><span class="kw">crate</span>::calc::upagrahas::shree_lagna_deg;
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">use </span><span class="kw">crate</span>::core::chart::{VedicChart, VedicPosition};
+<a href=#19 id=19 data-nosnippet>19</a><span class="kw">use </span><span class="kw">crate</span>::core::config::VedicYearType;
+<a href=#20 id=20 data-nosnippet>20</a><span class="kw">use </span><span class="kw">crate</span>::core::planets::VedicPlanet;
+<a href=#21 id=21 data-nosnippet>21</a><span class="kw">use </span>chrono::{DateTime, Duration, Utc};
+<a href=#22 id=22 data-nosnippet>22</a><span class="kw">use </span>serde::{Deserialize, Serialize};
+<a href=#23 id=23 data-nosnippet>23</a>
+<a href=#24 id=24 data-nosnippet>24</a><span class="attr">#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+<a href=#25 id=25 data-nosnippet>25</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
+<a href=#26 id=26 data-nosnippet>26</a></span><span class="kw">pub struct </span>RasiDashaPeriod {
+<a href=#27 id=27 data-nosnippet>27</a>    <span class="kw">pub </span>rasi: u8,
+<a href=#28 id=28 data-nosnippet>28</a>    <span class="kw">pub </span>duration_years: u32,
+<a href=#29 id=29 data-nosnippet>29</a>    <span class="kw">pub </span>start_time: DateTime&lt;Utc&gt;,
+<a href=#30 id=30 data-nosnippet>30</a>    <span class="kw">pub </span>end_time: DateTime&lt;Utc&gt;,
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="doccomment">/// Years left at birth; set only on a first period that began before it.
+<a href=#32 id=32 data-nosnippet>32</a>    </span><span class="attr">#[serde(default, skip_serializing_if = <span class="string">"Option::is_none"</span>)]
+<a href=#33 id=33 data-nosnippet>33</a>    </span><span class="kw">pub </span>balance_years: <span class="prelude-ty">Option</span>&lt;f64&gt;,
+<a href=#34 id=34 data-nosnippet>34</a>    <span class="doccomment">/// Antardashas; Narayana and Shoola periods have none.
+<a href=#35 id=35 data-nosnippet>35</a>    </span><span class="attr">#[serde(default, skip_serializing_if = <span class="string">"Vec::is_empty"</span>)]
+<a href=#36 id=36 data-nosnippet>36</a>    </span><span class="kw">pub </span>sub_periods: Vec&lt;RasiDashaSubPeriod&gt;,
+<a href=#37 id=37 data-nosnippet>37</a>}
+<a href=#38 id=38 data-nosnippet>38</a>
+<a href=#39 id=39 data-nosnippet>39</a><span class="doccomment">/// An antardasha of a sign dasha.
+<a href=#40 id=40 data-nosnippet>40</a></span><span class="attr">#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+<a href=#41 id=41 data-nosnippet>41</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
+<a href=#42 id=42 data-nosnippet>42</a></span><span class="kw">pub struct </span>RasiDashaSubPeriod {
+<a href=#43 id=43 data-nosnippet>43</a>    <span class="kw">pub </span>rasi: u8,
+<a href=#44 id=44 data-nosnippet>44</a>    <span class="kw">pub </span>start_time: DateTime&lt;Utc&gt;,
+<a href=#45 id=45 data-nosnippet>45</a>    <span class="kw">pub </span>end_time: DateTime&lt;Utc&gt;,
 <a href=#46 id=46 data-nosnippet>46</a>}
 <a href=#47 id=47 data-nosnippet>47</a>
-<a href=#48 id=48 data-nosnippet>48</a><span class="doccomment">/// Sign strength proxy (planet count, then exaltation/own-sign presence) to compare Lagna vs 7th.
-<a href=#49 id=49 data-nosnippet>49</a></span><span class="kw">fn </span>stronger_of_pair(chart: <span class="kw-2">&amp;</span>VedicChart, r1: u8, r2: u8) -&gt; u8 {
-<a href=#50 id=50 data-nosnippet>50</a>    <span class="kw">let </span>count = |r: u8| chart.planets.iter().filter(|p| p.rasi == r).count();
-<a href=#51 id=51 data-nosnippet>51</a>    <span class="kw">let </span>c1 = count(r1);
-<a href=#52 id=52 data-nosnippet>52</a>    <span class="kw">let </span>c2 = count(r2);
-<a href=#53 id=53 data-nosnippet>53</a>    <span class="kw">if </span>c1 != c2 {
-<a href=#54 id=54 data-nosnippet>54</a>        <span class="kw">return if </span>c1 &gt; c2 { r1 } <span class="kw">else </span>{ r2 };
-<a href=#55 id=55 data-nosnippet>55</a>    }
-<a href=#56 id=56 data-nosnippet>56</a>    <span class="kw">let </span>l1 = rasi_lord(r1);
-<a href=#57 id=57 data-nosnippet>57</a>    <span class="kw">let </span>l2 = rasi_lord(r2);
-<a href=#58 id=58 data-nosnippet>58</a>    <span class="kw">let </span>self_or_ex = |planet: VedicPlanet| {
-<a href=#59 id=59 data-nosnippet>59</a>        chart
-<a href=#60 id=60 data-nosnippet>60</a>            .planets
-<a href=#61 id=61 data-nosnippet>61</a>            .iter()
-<a href=#62 id=62 data-nosnippet>62</a>            .find(|p| p.planet == planet)
-<a href=#63 id=63 data-nosnippet>63</a>            .is_some_and(|p| p.rasi == r1 || p.rasi == r2)
-<a href=#64 id=64 data-nosnippet>64</a>    };
-<a href=#65 id=65 data-nosnippet>65</a>    <span class="kw">if </span>self_or_ex(l2) &amp;&amp; !self_or_ex(l1) {
-<a href=#66 id=66 data-nosnippet>66</a>        r2
-<a href=#67 id=67 data-nosnippet>67</a>    } <span class="kw">else </span>{
-<a href=#68 id=68 data-nosnippet>68</a>        r1
-<a href=#69 id=69 data-nosnippet>69</a>    }
-<a href=#70 id=70 data-nosnippet>70</a>}
-<a href=#71 id=71 data-nosnippet>71</a>
-<a href=#72 id=72 data-nosnippet>72</a><span class="doccomment">/// Computes the 12-sign **Narayana Dasha** cycle starting from `birth_time`.
-<a href=#73 id=73 data-nosnippet>73</a></span><span class="kw">pub fn </span>calculate_narayana_dasha(
-<a href=#74 id=74 data-nosnippet>74</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
-<a href=#75 id=75 data-nosnippet>75</a>    birth_time: DateTime&lt;Utc&gt;,
-<a href=#76 id=76 data-nosnippet>76</a>) -&gt; Vec&lt;RasiDashaPeriod&gt; {
-<a href=#77 id=77 data-nosnippet>77</a>    <span class="kw">let </span>lagna = chart.ascendant.rasi;
-<a href=#78 id=78 data-nosnippet>78</a>    <span class="kw">let </span>seventh = wrap_rasi(lagna <span class="kw">as </span>i32 + <span class="number">6</span>);
-<a href=#79 id=79 data-nosnippet>79</a>    <span class="kw">let </span>start_rasi = stronger_of_pair(chart, lagna, seventh);
-<a href=#80 id=80 data-nosnippet>80</a>    <span class="kw">let </span>ninth_from_start = wrap_rasi(start_rasi <span class="kw">as </span>i32 + <span class="number">8</span>);
-<a href=#81 id=81 data-nosnippet>81</a>    <span class="kw">let </span>forward = is_odd_footed_sign(ninth_from_start);
-<a href=#82 id=82 data-nosnippet>82</a>
-<a href=#83 id=83 data-nosnippet>83</a>    <span class="comment">// Classic step pattern for Narayana progression: movable +1, fixed +6, dual +5 (mod 12),
-<a href=#84 id=84 data-nosnippet>84</a>    // simplified here cleanly with sign-order +1/-1 for the 12-sign cycle where unique coverage
-<a href=#85 id=85 data-nosnippet>85</a>    // is guaranteed (each of the 12 signs appears exactly once in the cycle).
-<a href=#86 id=86 data-nosnippet>86</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>cursor = birth_time;
-<a href=#87 id=87 data-nosnippet>87</a>    <span class="kw">let </span><span class="kw-2">mut </span>periods = Vec::with_capacity(<span class="number">12</span>);
-<a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">12i32 </span>{
-<a href=#89 id=89 data-nosnippet>89</a>        <span class="kw">let </span>rasi = <span class="kw">if </span>forward {
-<a href=#90 id=90 data-nosnippet>90</a>            wrap_rasi(start_rasi <span class="kw">as </span>i32 + i)
-<a href=#91 id=91 data-nosnippet>91</a>        } <span class="kw">else </span>{
-<a href=#92 id=92 data-nosnippet>92</a>            wrap_rasi(start_rasi <span class="kw">as </span>i32 - i)
-<a href=#93 id=93 data-nosnippet>93</a>        };
-<a href=#94 id=94 data-nosnippet>94</a>        <span class="kw">let </span>years = JaiminiEngine::calculate_chara_dasha_years(chart, rasi).clamp(<span class="number">1</span>, <span class="number">12</span>);
-<a href=#95 id=95 data-nosnippet>95</a>        <span class="kw">let </span>end_time =
-<a href=#96 id=96 data-nosnippet>96</a>            cursor + Duration::seconds((f64::from(years) * SECONDS_PER_YEAR).round() <span class="kw">as </span>i64);
-<a href=#97 id=97 data-nosnippet>97</a>        periods.push(RasiDashaPeriod {
-<a href=#98 id=98 data-nosnippet>98</a>            rasi,
-<a href=#99 id=99 data-nosnippet>99</a>            duration_years: years,
-<a href=#100 id=100 data-nosnippet>100</a>            start_time: cursor,
-<a href=#101 id=101 data-nosnippet>101</a>            end_time,
-<a href=#102 id=102 data-nosnippet>102</a>        });
-<a href=#103 id=103 data-nosnippet>103</a>        cursor = end_time;
-<a href=#104 id=104 data-nosnippet>104</a>    }
-<a href=#105 id=105 data-nosnippet>105</a>    periods
-<a href=#106 id=106 data-nosnippet>106</a>}
-<a href=#107 id=107 data-nosnippet>107</a>
-<a href=#108 id=108 data-nosnippet>108</a><span class="doccomment">/// Computes the 12-sign **Shoola Dasha** longevity cycle (fixed 9 years per sign = 108 years).
-<a href=#109 id=109 data-nosnippet>109</a></span><span class="kw">pub fn </span>calculate_shoola_dasha(
-<a href=#110 id=110 data-nosnippet>110</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
-<a href=#111 id=111 data-nosnippet>111</a>    birth_time: DateTime&lt;Utc&gt;,
-<a href=#112 id=112 data-nosnippet>112</a>) -&gt; Vec&lt;RasiDashaPeriod&gt; {
-<a href=#113 id=113 data-nosnippet>113</a>    <span class="kw">let </span>lagna = chart.ascendant.rasi;
-<a href=#114 id=114 data-nosnippet>114</a>    <span class="kw">let </span>seventh = wrap_rasi(lagna <span class="kw">as </span>i32 + <span class="number">6</span>);
-<a href=#115 id=115 data-nosnippet>115</a>    <span class="kw">let </span>start_rasi = stronger_of_pair(chart, lagna, seventh);
-<a href=#116 id=116 data-nosnippet>116</a>    <span class="kw">let </span>forward = (lagna &amp; <span class="number">1</span>) == <span class="number">1</span>;
-<a href=#117 id=117 data-nosnippet>117</a>
-<a href=#118 id=118 data-nosnippet>118</a>    <span class="kw">let </span><span class="kw-2">mut </span>cursor = birth_time;
-<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">let </span><span class="kw-2">mut </span>periods = Vec::with_capacity(<span class="number">12</span>);
-<a href=#120 id=120 data-nosnippet>120</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">12i32 </span>{
-<a href=#121 id=121 data-nosnippet>121</a>        <span class="kw">let </span>rasi = <span class="kw">if </span>forward {
-<a href=#122 id=122 data-nosnippet>122</a>            wrap_rasi(start_rasi <span class="kw">as </span>i32 + i)
-<a href=#123 id=123 data-nosnippet>123</a>        } <span class="kw">else </span>{
-<a href=#124 id=124 data-nosnippet>124</a>            wrap_rasi(start_rasi <span class="kw">as </span>i32 - i)
-<a href=#125 id=125 data-nosnippet>125</a>        };
-<a href=#126 id=126 data-nosnippet>126</a>        <span class="kw">let </span>years = <span class="number">9u32</span>;
-<a href=#127 id=127 data-nosnippet>127</a>        <span class="kw">let </span>end_time =
-<a href=#128 id=128 data-nosnippet>128</a>            cursor + Duration::seconds((f64::from(years) * SECONDS_PER_YEAR).round() <span class="kw">as </span>i64);
-<a href=#129 id=129 data-nosnippet>129</a>        periods.push(RasiDashaPeriod {
-<a href=#130 id=130 data-nosnippet>130</a>            rasi,
-<a href=#131 id=131 data-nosnippet>131</a>            duration_years: years,
-<a href=#132 id=132 data-nosnippet>132</a>            start_time: cursor,
-<a href=#133 id=133 data-nosnippet>133</a>            end_time,
-<a href=#134 id=134 data-nosnippet>134</a>        });
-<a href=#135 id=135 data-nosnippet>135</a>        cursor = end_time;
-<a href=#136 id=136 data-nosnippet>136</a>    }
-<a href=#137 id=137 data-nosnippet>137</a>    periods
-<a href=#138 id=138 data-nosnippet>138</a>}
+<a href=#48 id=48 data-nosnippet>48</a><span class="attr">#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+<a href=#49 id=49 data-nosnippet>49</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
+<a href=#50 id=50 data-nosnippet>50</a></span><span class="kw">pub struct </span>SthiraDasha {
+<a href=#51 id=51 data-nosnippet>51</a>    <span class="doccomment">/// The Brahma graha of the chart.
+<a href=#52 id=52 data-nosnippet>52</a>    </span><span class="kw">pub </span>brahma: <span class="prelude-ty">Option</span>&lt;VedicPlanet&gt;,
+<a href=#53 id=53 data-nosnippet>53</a>    <span class="doccomment">/// Whether any candidate met the Brahma conditions; otherwise the strongest
+<a href=#54 id=54 data-nosnippet>54</a>    /// candidate was taken.
+<a href=#55 id=55 data-nosnippet>55</a>    </span><span class="kw">pub </span>brahma_qualified: bool,
+<a href=#56 id=56 data-nosnippet>56</a>    <span class="doccomment">/// Sign the dasha starts from.
+<a href=#57 id=57 data-nosnippet>57</a>    </span><span class="kw">pub </span>seed_rasi: u8,
+<a href=#58 id=58 data-nosnippet>58</a>    <span class="kw">pub </span>periods: Vec&lt;RasiDashaPeriod&gt;,
+<a href=#59 id=59 data-nosnippet>59</a>}
+<a href=#60 id=60 data-nosnippet>60</a>
+<a href=#61 id=61 data-nosnippet>61</a><span class="attr">#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+<a href=#62 id=62 data-nosnippet>62</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
+<a href=#63 id=63 data-nosnippet>63</a></span><span class="kw">pub struct </span>SudasaDasha {
+<a href=#64 id=64 data-nosnippet>64</a>    <span class="doccomment">/// Sidereal longitude of the Sree Lagna.
+<a href=#65 id=65 data-nosnippet>65</a>    </span><span class="kw">pub </span>sree_lagna_deg: f64,
+<a href=#66 id=66 data-nosnippet>66</a>    <span class="kw">pub </span>periods: Vec&lt;RasiDashaPeriod&gt;,
+<a href=#67 id=67 data-nosnippet>67</a>}
+<a href=#68 id=68 data-nosnippet>68</a>
+<a href=#69 id=69 data-nosnippet>69</a><span class="doccomment">/// Years of the Drig dasha periods.
+<a href=#70 id=70 data-nosnippet>70</a></span><span class="attr">#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+<a href=#71 id=71 data-nosnippet>71</a>#[serde(rename_all = <span class="string">"camelCase"</span>)]
+<a href=#72 id=72 data-nosnippet>72</a></span><span class="kw">pub enum </span>DrigYears {
+<a href=#73 id=73 data-nosnippet>73</a>    <span class="doccomment">/// 7, 8 and 9 years as in the Sthira dasha (BPHS 46.186).
+<a href=#74 id=74 data-nosnippet>74</a>    </span><span class="attr">#[default]
+<a href=#75 id=75 data-nosnippet>75</a>    </span>Sthira,
+<a href=#76 id=76 data-nosnippet>76</a>    <span class="doccomment">/// The Chara dasha years of each sign.
+<a href=#77 id=77 data-nosnippet>77</a>    </span>Chara,
+<a href=#78 id=78 data-nosnippet>78</a>}
+<a href=#79 id=79 data-nosnippet>79</a>
+<a href=#80 id=80 data-nosnippet>80</a><span class="doccomment">/// Odd-footed (Vishamapada) signs in Jaimini: Aries(1), Taurus(2), Gemini(3), Libra(7), Scorpio(8), Sagittarius(9).
+<a href=#81 id=81 data-nosnippet>81</a></span><span class="kw">pub fn </span>is_odd_footed_sign(rasi: u8) -&gt; bool {
+<a href=#82 id=82 data-nosnippet>82</a>    <span class="macro">matches!</span>(((rasi - <span class="number">1</span>) % <span class="number">12</span>) + <span class="number">1</span>, <span class="number">1 </span>| <span class="number">2 </span>| <span class="number">3 </span>| <span class="number">7 </span>| <span class="number">8 </span>| <span class="number">9</span>)
+<a href=#83 id=83 data-nosnippet>83</a>}
+<a href=#84 id=84 data-nosnippet>84</a>
+<a href=#85 id=85 data-nosnippet>85</a><span class="kw">fn </span>wrap_rasi(r: i32) -&gt; u8 {
+<a href=#86 id=86 data-nosnippet>86</a>    (r - <span class="number">1</span>).rem_euclid(<span class="number">12</span>) <span class="kw">as </span>u8 + <span class="number">1
+<a href=#87 id=87 data-nosnippet>87</a></span>}
+<a href=#88 id=88 data-nosnippet>88</a>
+<a href=#89 id=89 data-nosnippet>89</a><span class="kw">fn </span>rasi_lord(rasi: u8) -&gt; VedicPlanet {
+<a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">match </span>((rasi - <span class="number">1</span>) % <span class="number">12</span>) + <span class="number">1 </span>{
+<a href=#91 id=91 data-nosnippet>91</a>        <span class="number">1 </span>| <span class="number">8 </span>=&gt; VedicPlanet::Mars,
+<a href=#92 id=92 data-nosnippet>92</a>        <span class="number">2 </span>| <span class="number">7 </span>=&gt; VedicPlanet::Venus,
+<a href=#93 id=93 data-nosnippet>93</a>        <span class="number">3 </span>| <span class="number">6 </span>=&gt; VedicPlanet::Mercury,
+<a href=#94 id=94 data-nosnippet>94</a>        <span class="number">4 </span>=&gt; VedicPlanet::Moon,
+<a href=#95 id=95 data-nosnippet>95</a>        <span class="number">5 </span>=&gt; VedicPlanet::Sun,
+<a href=#96 id=96 data-nosnippet>96</a>        <span class="number">9 </span>| <span class="number">12 </span>=&gt; VedicPlanet::Jupiter,
+<a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">_ </span>=&gt; VedicPlanet::Saturn,
+<a href=#98 id=98 data-nosnippet>98</a>    }
+<a href=#99 id=99 data-nosnippet>99</a>}
+<a href=#100 id=100 data-nosnippet>100</a>
+<a href=#101 id=101 data-nosnippet>101</a><span class="doccomment">/// Sign strength proxy (planet count, then exaltation/own-sign presence) to compare Lagna vs 7th.
+<a href=#102 id=102 data-nosnippet>102</a></span><span class="kw">fn </span>stronger_of_pair(chart: <span class="kw-2">&amp;</span>VedicChart, r1: u8, r2: u8) -&gt; u8 {
+<a href=#103 id=103 data-nosnippet>103</a>    <span class="kw">let </span>count = |r: u8| chart.planets.iter().filter(|p| p.rasi == r).count();
+<a href=#104 id=104 data-nosnippet>104</a>    <span class="kw">let </span>c1 = count(r1);
+<a href=#105 id=105 data-nosnippet>105</a>    <span class="kw">let </span>c2 = count(r2);
+<a href=#106 id=106 data-nosnippet>106</a>    <span class="kw">if </span>c1 != c2 {
+<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">return if </span>c1 &gt; c2 { r1 } <span class="kw">else </span>{ r2 };
+<a href=#108 id=108 data-nosnippet>108</a>    }
+<a href=#109 id=109 data-nosnippet>109</a>    <span class="kw">let </span>l1 = rasi_lord(r1);
+<a href=#110 id=110 data-nosnippet>110</a>    <span class="kw">let </span>l2 = rasi_lord(r2);
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="kw">let </span>self_or_ex = |planet: VedicPlanet| {
+<a href=#112 id=112 data-nosnippet>112</a>        chart
+<a href=#113 id=113 data-nosnippet>113</a>            .planets
+<a href=#114 id=114 data-nosnippet>114</a>            .iter()
+<a href=#115 id=115 data-nosnippet>115</a>            .find(|p| p.planet == planet)
+<a href=#116 id=116 data-nosnippet>116</a>            .is_some_and(|p| p.rasi == r1 || p.rasi == r2)
+<a href=#117 id=117 data-nosnippet>117</a>    };
+<a href=#118 id=118 data-nosnippet>118</a>    <span class="kw">if </span>self_or_ex(l2) &amp;&amp; !self_or_ex(l1) {
+<a href=#119 id=119 data-nosnippet>119</a>        r2
+<a href=#120 id=120 data-nosnippet>120</a>    } <span class="kw">else </span>{
+<a href=#121 id=121 data-nosnippet>121</a>        r1
+<a href=#122 id=122 data-nosnippet>122</a>    }
+<a href=#123 id=123 data-nosnippet>123</a>}
+<a href=#124 id=124 data-nosnippet>124</a>
+<a href=#125 id=125 data-nosnippet>125</a><span class="doccomment">/// Computes the 12-sign **Narayana Dasha** cycle starting from `birth_time`,
+<a href=#126 id=126 data-nosnippet>126</a>/// with Gregorian years.
+<a href=#127 id=127 data-nosnippet>127</a></span><span class="kw">pub fn </span>calculate_narayana_dasha(
+<a href=#128 id=128 data-nosnippet>128</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
+<a href=#129 id=129 data-nosnippet>129</a>    birth_time: DateTime&lt;Utc&gt;,
+<a href=#130 id=130 data-nosnippet>130</a>) -&gt; Vec&lt;RasiDashaPeriod&gt; {
+<a href=#131 id=131 data-nosnippet>131</a>    calculate_narayana_dasha_for_year_type(chart, birth_time, VedicYearType::Gregorian)
+<a href=#132 id=132 data-nosnippet>132</a>}
+<a href=#133 id=133 data-nosnippet>133</a>
+<a href=#134 id=134 data-nosnippet>134</a><span class="doccomment">/// [`calculate_narayana_dasha`] with the given dasha year.
+<a href=#135 id=135 data-nosnippet>135</a></span><span class="kw">pub fn </span>calculate_narayana_dasha_for_year_type(
+<a href=#136 id=136 data-nosnippet>136</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
+<a href=#137 id=137 data-nosnippet>137</a>    birth_time: DateTime&lt;Utc&gt;,
+<a href=#138 id=138 data-nosnippet>138</a>    year_type: VedicYearType,
+<a href=#139 id=139 data-nosnippet>139</a>) -&gt; Vec&lt;RasiDashaPeriod&gt; {
+<a href=#140 id=140 data-nosnippet>140</a>    <span class="kw">let </span>lagna = chart.ascendant.rasi;
+<a href=#141 id=141 data-nosnippet>141</a>    <span class="kw">let </span>seventh = wrap_rasi(lagna <span class="kw">as </span>i32 + <span class="number">6</span>);
+<a href=#142 id=142 data-nosnippet>142</a>    <span class="kw">let </span>start_rasi = stronger_of_pair(chart, lagna, seventh);
+<a href=#143 id=143 data-nosnippet>143</a>    <span class="kw">let </span>ninth_from_start = wrap_rasi(start_rasi <span class="kw">as </span>i32 + <span class="number">8</span>);
+<a href=#144 id=144 data-nosnippet>144</a>    <span class="kw">let </span>forward = is_odd_footed_sign(ninth_from_start);
+<a href=#145 id=145 data-nosnippet>145</a>
+<a href=#146 id=146 data-nosnippet>146</a>    <span class="comment">// Classic step pattern for Narayana progression: movable +1, fixed +6, dual +5 (mod 12),
+<a href=#147 id=147 data-nosnippet>147</a>    // simplified here cleanly with sign-order +1/-1 for the 12-sign cycle where unique coverage
+<a href=#148 id=148 data-nosnippet>148</a>    // is guaranteed (each of the 12 signs appears exactly once in the cycle).
+<a href=#149 id=149 data-nosnippet>149</a>    </span><span class="kw">let </span>signs = (<span class="number">0</span>..<span class="number">12i32</span>).map(|i| {
+<a href=#150 id=150 data-nosnippet>150</a>        <span class="kw">let </span>rasi = <span class="kw">if </span>forward {
+<a href=#151 id=151 data-nosnippet>151</a>            wrap_rasi(start_rasi <span class="kw">as </span>i32 + i)
+<a href=#152 id=152 data-nosnippet>152</a>        } <span class="kw">else </span>{
+<a href=#153 id=153 data-nosnippet>153</a>            wrap_rasi(start_rasi <span class="kw">as </span>i32 - i)
+<a href=#154 id=154 data-nosnippet>154</a>        };
+<a href=#155 id=155 data-nosnippet>155</a>        <span class="kw">let </span>years = sign_dasha_years(chart, rasi, <span class="bool-val">true</span>);
+<a href=#156 id=156 data-nosnippet>156</a>        (rasi, years)
+<a href=#157 id=157 data-nosnippet>157</a>    });
+<a href=#158 id=158 data-nosnippet>158</a>    timeline(birth_time, year_type, signs)
+<a href=#159 id=159 data-nosnippet>159</a>}
+<a href=#160 id=160 data-nosnippet>160</a>
+<a href=#161 id=161 data-nosnippet>161</a><span class="doccomment">/// Computes the 12-sign **Shoola Dasha** longevity cycle (fixed 9 years per sign = 108 years),
+<a href=#162 id=162 data-nosnippet>162</a>/// with Gregorian years.
+<a href=#163 id=163 data-nosnippet>163</a></span><span class="kw">pub fn </span>calculate_shoola_dasha(
+<a href=#164 id=164 data-nosnippet>164</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
+<a href=#165 id=165 data-nosnippet>165</a>    birth_time: DateTime&lt;Utc&gt;,
+<a href=#166 id=166 data-nosnippet>166</a>) -&gt; Vec&lt;RasiDashaPeriod&gt; {
+<a href=#167 id=167 data-nosnippet>167</a>    calculate_shoola_dasha_for_year_type(chart, birth_time, VedicYearType::Gregorian)
+<a href=#168 id=168 data-nosnippet>168</a>}
+<a href=#169 id=169 data-nosnippet>169</a>
+<a href=#170 id=170 data-nosnippet>170</a><span class="doccomment">/// [`calculate_shoola_dasha`] with the given dasha year.
+<a href=#171 id=171 data-nosnippet>171</a></span><span class="kw">pub fn </span>calculate_shoola_dasha_for_year_type(
+<a href=#172 id=172 data-nosnippet>172</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
+<a href=#173 id=173 data-nosnippet>173</a>    birth_time: DateTime&lt;Utc&gt;,
+<a href=#174 id=174 data-nosnippet>174</a>    year_type: VedicYearType,
+<a href=#175 id=175 data-nosnippet>175</a>) -&gt; Vec&lt;RasiDashaPeriod&gt; {
+<a href=#176 id=176 data-nosnippet>176</a>    <span class="kw">let </span>lagna = chart.ascendant.rasi;
+<a href=#177 id=177 data-nosnippet>177</a>    <span class="kw">let </span>seventh = wrap_rasi(lagna <span class="kw">as </span>i32 + <span class="number">6</span>);
+<a href=#178 id=178 data-nosnippet>178</a>    <span class="kw">let </span>start_rasi = stronger_of_pair(chart, lagna, seventh);
+<a href=#179 id=179 data-nosnippet>179</a>    <span class="kw">let </span>forward = (lagna &amp; <span class="number">1</span>) == <span class="number">1</span>;
+<a href=#180 id=180 data-nosnippet>180</a>
+<a href=#181 id=181 data-nosnippet>181</a>    <span class="kw">let </span>signs = (<span class="number">0</span>..<span class="number">12i32</span>).map(|i| {
+<a href=#182 id=182 data-nosnippet>182</a>        <span class="kw">let </span>rasi = <span class="kw">if </span>forward {
+<a href=#183 id=183 data-nosnippet>183</a>            wrap_rasi(start_rasi <span class="kw">as </span>i32 + i)
+<a href=#184 id=184 data-nosnippet>184</a>        } <span class="kw">else </span>{
+<a href=#185 id=185 data-nosnippet>185</a>            wrap_rasi(start_rasi <span class="kw">as </span>i32 - i)
+<a href=#186 id=186 data-nosnippet>186</a>        };
+<a href=#187 id=187 data-nosnippet>187</a>        (rasi, <span class="number">9</span>)
+<a href=#188 id=188 data-nosnippet>188</a>    });
+<a href=#189 id=189 data-nosnippet>189</a>    timeline(birth_time, year_type, signs)
+<a href=#190 id=190 data-nosnippet>190</a>}
+<a href=#191 id=191 data-nosnippet>191</a>
+<a href=#192 id=192 data-nosnippet>192</a><span class="doccomment">/// Length of `years` dasha years in whole seconds.
+<a href=#193 id=193 data-nosnippet>193</a></span><span class="kw">fn </span>seconds(years: f64, year_type: VedicYearType) -&gt; i64 {
+<a href=#194 id=194 data-nosnippet>194</a>    (years * year_type.days() * <span class="number">86_400.0</span>).round() <span class="kw">as </span>i64
+<a href=#195 id=195 data-nosnippet>195</a>}
+<a href=#196 id=196 data-nosnippet>196</a>
+<a href=#197 id=197 data-nosnippet>197</a><span class="doccomment">/// Consecutive periods of the given (sign, years) from birth, without antardashas.
+<a href=#198 id=198 data-nosnippet>198</a></span><span class="kw">fn </span>timeline(
+<a href=#199 id=199 data-nosnippet>199</a>    birth: DateTime&lt;Utc&gt;,
+<a href=#200 id=200 data-nosnippet>200</a>    year_type: VedicYearType,
+<a href=#201 id=201 data-nosnippet>201</a>    signs: <span class="kw">impl </span>Iterator&lt;Item = (u8, u32)&gt;,
+<a href=#202 id=202 data-nosnippet>202</a>) -&gt; Vec&lt;RasiDashaPeriod&gt; {
+<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw">let </span><span class="kw-2">mut </span>cursor = birth;
+<a href=#204 id=204 data-nosnippet>204</a>    signs
+<a href=#205 id=205 data-nosnippet>205</a>        .map(|(rasi, years)| {
+<a href=#206 id=206 data-nosnippet>206</a>            <span class="kw">let </span>start_time = cursor;
+<a href=#207 id=207 data-nosnippet>207</a>            cursor += Duration::seconds(seconds(f64::from(years), year_type));
+<a href=#208 id=208 data-nosnippet>208</a>            RasiDashaPeriod {
+<a href=#209 id=209 data-nosnippet>209</a>                rasi,
+<a href=#210 id=210 data-nosnippet>210</a>                duration_years: years,
+<a href=#211 id=211 data-nosnippet>211</a>                start_time,
+<a href=#212 id=212 data-nosnippet>212</a>                end_time: cursor,
+<a href=#213 id=213 data-nosnippet>213</a>                balance_years: <span class="prelude-val">None</span>,
+<a href=#214 id=214 data-nosnippet>214</a>                sub_periods: Vec::new(),
+<a href=#215 id=215 data-nosnippet>215</a>            }
+<a href=#216 id=216 data-nosnippet>216</a>        })
+<a href=#217 id=217 data-nosnippet>217</a>        .collect()
+<a href=#218 id=218 data-nosnippet>218</a>}
+<a href=#219 id=219 data-nosnippet>219</a>
+<a href=#220 id=220 data-nosnippet>220</a><span class="doccomment">/// Twelve equal antardashas of a period that started at `start` and lasts
+<a href=#221 id=221 data-nosnippet>221</a>/// `length` seconds. Those ending at or before `not_before` are dropped, and
+<a href=#222 id=222 data-nosnippet>222</a>/// the one running then starts there.
+<a href=#223 id=223 data-nosnippet>223</a></span><span class="kw">fn </span>antardashas(
+<a href=#224 id=224 data-nosnippet>224</a>    start: DateTime&lt;Utc&gt;,
+<a href=#225 id=225 data-nosnippet>225</a>    length: i64,
+<a href=#226 id=226 data-nosnippet>226</a>    signs: [u8; <span class="number">12</span>],
+<a href=#227 id=227 data-nosnippet>227</a>    not_before: DateTime&lt;Utc&gt;,
+<a href=#228 id=228 data-nosnippet>228</a>) -&gt; Vec&lt;RasiDashaSubPeriod&gt; {
+<a href=#229 id=229 data-nosnippet>229</a>    <span class="kw">let </span>boundary = |i: i64| start + Duration::seconds(length * i / <span class="number">12</span>);
+<a href=#230 id=230 data-nosnippet>230</a>    signs
+<a href=#231 id=231 data-nosnippet>231</a>        .into_iter()
+<a href=#232 id=232 data-nosnippet>232</a>        .zip(<span class="number">0i64</span>..)
+<a href=#233 id=233 data-nosnippet>233</a>        .filter(|<span class="kw-2">&amp;</span>(<span class="kw">_</span>, i)| boundary(i + <span class="number">1</span>) &gt; not_before)
+<a href=#234 id=234 data-nosnippet>234</a>        .map(|(rasi, i)| RasiDashaSubPeriod {
+<a href=#235 id=235 data-nosnippet>235</a>            rasi,
+<a href=#236 id=236 data-nosnippet>236</a>            start_time: boundary(i).max(not_before),
+<a href=#237 id=237 data-nosnippet>237</a>            end_time: boundary(i + <span class="number">1</span>),
+<a href=#238 id=238 data-nosnippet>238</a>        })
+<a href=#239 id=239 data-nosnippet>239</a>        .collect()
+<a href=#240 id=240 data-nosnippet>240</a>}
+<a href=#241 id=241 data-nosnippet>241</a>
+<a href=#242 id=242 data-nosnippet>242</a><span class="doccomment">/// 0 movable, 1 fixed, 2 dual.
+<a href=#243 id=243 data-nosnippet>243</a></span><span class="kw">fn </span>modality(rasi: u8) -&gt; u8 {
+<a href=#244 id=244 data-nosnippet>244</a>    (rasi - <span class="number">1</span>) % <span class="number">3
+<a href=#245 id=245 data-nosnippet>245</a></span>}
+<a href=#246 id=246 data-nosnippet>246</a>
+<a href=#247 id=247 data-nosnippet>247</a><span class="doccomment">/// Years of a sign in the Sthira dasha.
+<a href=#248 id=248 data-nosnippet>248</a></span><span class="kw">fn </span>sthira_years(rasi: u8) -&gt; u32 {
+<a href=#249 id=249 data-nosnippet>249</a>    <span class="number">7 </span>+ u32::from(modality(rasi))
+<a href=#250 id=250 data-nosnippet>250</a>}
+<a href=#251 id=251 data-nosnippet>251</a>
+<a href=#252 id=252 data-nosnippet>252</a><span class="kw">fn </span>position(chart: <span class="kw-2">&amp;</span>VedicChart, planet: VedicPlanet) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>VedicPosition&gt; {
+<a href=#253 id=253 data-nosnippet>253</a>    chart.planets.iter().find(|p| p.planet == planet)
+<a href=#254 id=254 data-nosnippet>254</a>}
+<a href=#255 id=255 data-nosnippet>255</a>
+<a href=#256 id=256 data-nosnippet>256</a><span class="kw">fn </span>degree_in_sign(position: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>VedicPosition&gt;) -&gt; f64 {
+<a href=#257 id=257 data-nosnippet>257</a>    position.map_or(<span class="number">0.0</span>, |p| p.sidereal_deg.rem_euclid(<span class="number">30.0</span>))
+<a href=#258 id=258 data-nosnippet>258</a>}
+<a href=#259 id=259 data-nosnippet>259</a>
+<a href=#260 id=260 data-nosnippet>260</a><span class="doccomment">/// The stronger of two signs: more grahas; then more exalted grahas; then dual
+<a href=#261 id=261 data-nosnippet>261</a>/// over fixed over movable; then the sign whose lord is further advanced in its
+<a href=#262 id=262 data-nosnippet>262</a>/// own sign; else `a`.
+<a href=#263 id=263 data-nosnippet>263</a></span><span class="kw">pub fn </span>stronger_sign(chart: <span class="kw-2">&amp;</span>VedicChart, a: u8, b: u8) -&gt; u8 {
+<a href=#264 id=264 data-nosnippet>264</a>    <span class="kw">let </span>strength = |sign: u8| {
+<a href=#265 id=265 data-nosnippet>265</a>        <span class="kw">let </span>grahas = || {
+<a href=#266 id=266 data-nosnippet>266</a>            chart
+<a href=#267 id=267 data-nosnippet>267</a>                .planets
+<a href=#268 id=268 data-nosnippet>268</a>                .iter()
+<a href=#269 id=269 data-nosnippet>269</a>                .filter(<span class="kw">move </span>|p| p.rasi == sign &amp;&amp; p.planet != VedicPlanet::Ascendant)
+<a href=#270 id=270 data-nosnippet>270</a>        };
+<a href=#271 id=271 data-nosnippet>271</a>        (
+<a href=#272 id=272 data-nosnippet>272</a>            grahas().count(),
+<a href=#273 id=273 data-nosnippet>273</a>            grahas()
+<a href=#274 id=274 data-nosnippet>274</a>                .filter(|p| p.rasi == p.planet.exaltation_rasi())
+<a href=#275 id=275 data-nosnippet>275</a>                .count(),
+<a href=#276 id=276 data-nosnippet>276</a>            modality(sign),
+<a href=#277 id=277 data-nosnippet>277</a>        )
+<a href=#278 id=278 data-nosnippet>278</a>    };
+<a href=#279 id=279 data-nosnippet>279</a>    <span class="kw">let </span>lord_degree = |sign: u8| degree_in_sign(position(chart, rasi_lord(sign)));
+<a href=#280 id=280 data-nosnippet>280</a>    <span class="kw">let </span>(of_a, of_b) = (strength(a), strength(b));
+<a href=#281 id=281 data-nosnippet>281</a>    <span class="kw">if </span>of_b &gt; of_a || (of_b == of_a &amp;&amp; lord_degree(b) &gt; lord_degree(a)) {
+<a href=#282 id=282 data-nosnippet>282</a>        b
+<a href=#283 id=283 data-nosnippet>283</a>    } <span class="kw">else </span>{
+<a href=#284 id=284 data-nosnippet>284</a>        a
+<a href=#285 id=285 data-nosnippet>285</a>    }
+<a href=#286 id=286 data-nosnippet>286</a>}
+<a href=#287 id=287 data-nosnippet>287</a>
+<a href=#288 id=288 data-nosnippet>288</a><span class="doccomment">/// The signs of the twelve antardashas of a Sthira or Drig Mahadasha (BPHS,
+<a href=#289 id=289 data-nosnippet>289</a>/// "Antar Dashas of Rasis").
+<a href=#290 id=290 data-nosnippet>290</a></span><span class="kw">fn </span>antardasha_signs(chart: <span class="kw-2">&amp;</span>VedicChart, md: u8) -&gt; [u8; <span class="number">12</span>] {
+<a href=#291 id=291 data-nosnippet>291</a>    <span class="kw">let </span>start = stronger_sign(chart, md, wrap_rasi(i32::from(md) + <span class="number">6</span>));
+<a href=#292 id=292 data-nosnippet>292</a>    <span class="kw">let </span>direction = <span class="kw">if </span>md % <span class="number">2 </span>== <span class="number">1 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ -<span class="number">1 </span>};
+<a href=#293 id=293 data-nosnippet>293</a>    <span class="kw">let </span>offsets: [i32; <span class="number">12</span>] = <span class="kw">match </span>modality(md) {
+<a href=#294 id=294 data-nosnippet>294</a>        <span class="number">0 </span>=&gt; [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">9</span>, <span class="number">10</span>, <span class="number">11</span>],
+<a href=#295 id=295 data-nosnippet>295</a>        <span class="number">1 </span>=&gt; [<span class="number">0</span>, <span class="number">5</span>, <span class="number">10</span>, <span class="number">3</span>, <span class="number">8</span>, <span class="number">1</span>, <span class="number">6</span>, <span class="number">11</span>, <span class="number">4</span>, <span class="number">9</span>, <span class="number">2</span>, <span class="number">7</span>],
+<a href=#296 id=296 data-nosnippet>296</a>        <span class="kw">_ </span>=&gt; [<span class="number">0</span>, <span class="number">3</span>, <span class="number">6</span>, <span class="number">9</span>, <span class="number">4</span>, <span class="number">7</span>, <span class="number">10</span>, <span class="number">1</span>, <span class="number">8</span>, <span class="number">11</span>, <span class="number">2</span>, <span class="number">5</span>],
+<a href=#297 id=297 data-nosnippet>297</a>    };
+<a href=#298 id=298 data-nosnippet>298</a>    offsets.map(|offset| wrap_rasi(i32::from(start) + direction * offset))
+<a href=#299 id=299 data-nosnippet>299</a>}
+<a href=#300 id=300 data-nosnippet>300</a>
+<a href=#301 id=301 data-nosnippet>301</a><span class="doccomment">/// [`timeline`] with the Sthira and Drig antardashas.
+<a href=#302 id=302 data-nosnippet>302</a></span><span class="kw">fn </span>timeline_with_antardashas(
+<a href=#303 id=303 data-nosnippet>303</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
+<a href=#304 id=304 data-nosnippet>304</a>    birth: DateTime&lt;Utc&gt;,
+<a href=#305 id=305 data-nosnippet>305</a>    year_type: VedicYearType,
+<a href=#306 id=306 data-nosnippet>306</a>    signs: <span class="kw">impl </span>Iterator&lt;Item = (u8, u32)&gt;,
+<a href=#307 id=307 data-nosnippet>307</a>) -&gt; Vec&lt;RasiDashaPeriod&gt; {
+<a href=#308 id=308 data-nosnippet>308</a>    <span class="kw">let </span><span class="kw-2">mut </span>periods = timeline(birth, year_type, signs);
+<a href=#309 id=309 data-nosnippet>309</a>    <span class="kw">for </span>period <span class="kw">in </span><span class="kw-2">&amp;mut </span>periods {
+<a href=#310 id=310 data-nosnippet>310</a>        period.sub_periods = antardashas(
+<a href=#311 id=311 data-nosnippet>311</a>            period.start_time,
+<a href=#312 id=312 data-nosnippet>312</a>            (period.end_time - period.start_time).num_seconds(),
+<a href=#313 id=313 data-nosnippet>313</a>            antardasha_signs(chart, period.rasi),
+<a href=#314 id=314 data-nosnippet>314</a>            period.start_time,
+<a href=#315 id=315 data-nosnippet>315</a>        );
+<a href=#316 id=316 data-nosnippet>316</a>    }
+<a href=#317 id=317 data-nosnippet>317</a>    periods
+<a href=#318 id=318 data-nosnippet>318</a>}
+<a href=#319 id=319 data-nosnippet>319</a>
+<a href=#320 id=320 data-nosnippet>320</a><span class="doccomment">/// The Brahma graha and whether it met the conditions of BPHS 46.171-173.
+<a href=#321 id=321 data-nosnippet>321</a>///
+<a href=#322 id=322 data-nosnippet>322</a>/// Candidates are the lords of the 6th, 8th and 12th from the stronger of Lagna
+<a href=#323 id=323 data-nosnippet>323</a>/// and 7th. One qualifies when it stands in an odd sign among the six signs
+<a href=#324 id=324 data-nosnippet>324</a>/// ending at that stronger sign; the lord of the 8th from the Atmakaraka also
+<a href=#325 id=325 data-nosnippet>325</a>/// qualifies when it stands there. Of the qualified ones (of the candidates, if
+<a href=#326 id=326 data-nosnippet>326</a>/// none) the graha furthest advanced in its sign is taken.
+<a href=#327 id=327 data-nosnippet>327</a></span><span class="kw">pub fn </span>brahma_graha(chart: <span class="kw-2">&amp;</span>VedicChart) -&gt; (VedicPlanet, bool) {
+<a href=#328 id=328 data-nosnippet>328</a>    <span class="kw">let </span>lagna = chart.ascendant.rasi;
+<a href=#329 id=329 data-nosnippet>329</a>    <span class="kw">let </span>stronger = stronger_sign(chart, lagna, wrap_rasi(i32::from(lagna) + <span class="number">6</span>));
+<a href=#330 id=330 data-nosnippet>330</a>    <span class="kw">let </span>from_stronger = |n: i32| rasi_lord(wrap_rasi(i32::from(stronger) + n));
+<a href=#331 id=331 data-nosnippet>331</a>    <span class="kw">let </span><span class="kw-2">mut </span>candidates: Vec&lt;VedicPlanet&gt; = Vec::new();
+<a href=#332 id=332 data-nosnippet>332</a>    <span class="kw">for </span>lord <span class="kw">in </span>[from_stronger(<span class="number">5</span>), from_stronger(<span class="number">7</span>), from_stronger(<span class="number">11</span>)] {
+<a href=#333 id=333 data-nosnippet>333</a>        <span class="kw">if </span>!candidates.contains(<span class="kw-2">&amp;</span>lord) {
+<a href=#334 id=334 data-nosnippet>334</a>            candidates.push(lord);
+<a href=#335 id=335 data-nosnippet>335</a>        }
+<a href=#336 id=336 data-nosnippet>336</a>    }
+<a href=#337 id=337 data-nosnippet>337</a>    <span class="kw">let </span>sign_of = |planet: VedicPlanet| position(chart, planet).map(|p| p.rasi);
+<a href=#338 id=338 data-nosnippet>338</a>    <span class="kw">let </span><span class="kw-2">mut </span>pool: Vec&lt;VedicPlanet&gt; = candidates
+<a href=#339 id=339 data-nosnippet>339</a>        .iter()
+<a href=#340 id=340 data-nosnippet>340</a>        .copied()
+<a href=#341 id=341 data-nosnippet>341</a>        .filter(|<span class="kw-2">&amp;</span>planet| {
+<a href=#342 id=342 data-nosnippet>342</a>            sign_of(planet).is_some_and(|sign| sign % <span class="number">2 </span>== <span class="number">1 </span>&amp;&amp; (stronger + <span class="number">12 </span>- sign) % <span class="number">12 </span>&lt; <span class="number">6</span>)
+<a href=#343 id=343 data-nosnippet>343</a>        })
+<a href=#344 id=344 data-nosnippet>344</a>        .collect();
+<a href=#345 id=345 data-nosnippet>345</a>    <span class="kw">let </span>atmakaraka = JaiminiEngine::calculate_karakas(chart, <span class="bool-val">false</span>)
+<a href=#346 id=346 data-nosnippet>346</a>        .into_iter()
+<a href=#347 id=347 data-nosnippet>347</a>        .find(|k| <span class="macro">matches!</span>(k.role, JaiminiKarakaRole::Atmakaraka))
+<a href=#348 id=348 data-nosnippet>348</a>        .and_then(|k| sign_of(k.planet));
+<a href=#349 id=349 data-nosnippet>349</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(atmakaraka) = atmakaraka {
+<a href=#350 id=350 data-nosnippet>350</a>        <span class="kw">let </span>eighth = wrap_rasi(i32::from(atmakaraka) + <span class="number">7</span>);
+<a href=#351 id=351 data-nosnippet>351</a>        <span class="kw">let </span>lord = rasi_lord(eighth);
+<a href=#352 id=352 data-nosnippet>352</a>        <span class="kw">if </span>sign_of(lord) == <span class="prelude-val">Some</span>(eighth) &amp;&amp; !pool.contains(<span class="kw-2">&amp;</span>lord) {
+<a href=#353 id=353 data-nosnippet>353</a>            pool.push(lord);
+<a href=#354 id=354 data-nosnippet>354</a>        }
+<a href=#355 id=355 data-nosnippet>355</a>    }
+<a href=#356 id=356 data-nosnippet>356</a>    <span class="kw">let </span>qualified = !pool.is_empty();
+<a href=#357 id=357 data-nosnippet>357</a>    <span class="kw">if </span>!qualified {
+<a href=#358 id=358 data-nosnippet>358</a>        pool = candidates;
+<a href=#359 id=359 data-nosnippet>359</a>    }
+<a href=#360 id=360 data-nosnippet>360</a>    <span class="kw">let </span><span class="kw-2">mut </span>brahma = pool[<span class="number">0</span>];
+<a href=#361 id=361 data-nosnippet>361</a>    <span class="kw">for </span>planet <span class="kw">in </span>pool {
+<a href=#362 id=362 data-nosnippet>362</a>        <span class="kw">if </span>degree_in_sign(position(chart, planet)) &gt; degree_in_sign(position(chart, brahma)) {
+<a href=#363 id=363 data-nosnippet>363</a>            brahma = planet;
+<a href=#364 id=364 data-nosnippet>364</a>        }
+<a href=#365 id=365 data-nosnippet>365</a>    }
+<a href=#366 id=366 data-nosnippet>366</a>    (brahma, qualified)
+<a href=#367 id=367 data-nosnippet>367</a>}
+<a href=#368 id=368 data-nosnippet>368</a>
+<a href=#369 id=369 data-nosnippet>369</a><span class="doccomment">/// The **Sthira Dasha** (BPHS 46.168-173): one cycle of twelve signs from the
+<a href=#370 id=370 data-nosnippet>370</a>/// sign of the Brahma graha, forward from an odd sign and backward from an even
+<a href=#371 id=371 data-nosnippet>371</a>/// one. `brahma_sign` (1..=12) replaces that starting sign.
+<a href=#372 id=372 data-nosnippet>372</a></span><span class="kw">pub fn </span>calculate_sthira_dasha(
+<a href=#373 id=373 data-nosnippet>373</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
+<a href=#374 id=374 data-nosnippet>374</a>    birth: DateTime&lt;Utc&gt;,
+<a href=#375 id=375 data-nosnippet>375</a>    year_type: VedicYearType,
+<a href=#376 id=376 data-nosnippet>376</a>    brahma_sign: <span class="prelude-ty">Option</span>&lt;u8&gt;,
+<a href=#377 id=377 data-nosnippet>377</a>) -&gt; SthiraDasha {
+<a href=#378 id=378 data-nosnippet>378</a>    <span class="kw">let </span>(brahma, brahma_qualified) = brahma_graha(chart);
+<a href=#379 id=379 data-nosnippet>379</a>    <span class="kw">let </span>seed_rasi = brahma_sign
+<a href=#380 id=380 data-nosnippet>380</a>        .map(|sign| wrap_rasi(i32::from(sign)))
+<a href=#381 id=381 data-nosnippet>381</a>        .or_else(|| position(chart, brahma).map(|p| p.rasi))
+<a href=#382 id=382 data-nosnippet>382</a>        .unwrap_or(chart.ascendant.rasi);
+<a href=#383 id=383 data-nosnippet>383</a>    <span class="kw">let </span>direction = <span class="kw">if </span>seed_rasi % <span class="number">2 </span>== <span class="number">1 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ -<span class="number">1 </span>};
+<a href=#384 id=384 data-nosnippet>384</a>    <span class="kw">let </span>signs = (<span class="number">0</span>..<span class="number">12</span>).map(|i| {
+<a href=#385 id=385 data-nosnippet>385</a>        <span class="kw">let </span>rasi = wrap_rasi(i32::from(seed_rasi) + direction * i);
+<a href=#386 id=386 data-nosnippet>386</a>        (rasi, sthira_years(rasi))
+<a href=#387 id=387 data-nosnippet>387</a>    });
+<a href=#388 id=388 data-nosnippet>388</a>    SthiraDasha {
+<a href=#389 id=389 data-nosnippet>389</a>        brahma: <span class="prelude-val">Some</span>(brahma),
+<a href=#390 id=390 data-nosnippet>390</a>        brahma_qualified,
+<a href=#391 id=391 data-nosnippet>391</a>        seed_rasi,
+<a href=#392 id=392 data-nosnippet>392</a>        periods: timeline_with_antardashas(chart, birth, year_type, signs),
+<a href=#393 id=393 data-nosnippet>393</a>    }
+<a href=#394 id=394 data-nosnippet>394</a>}
+<a href=#395 id=395 data-nosnippet>395</a>
+<a href=#396 id=396 data-nosnippet>396</a><span class="doccomment">/// The **Drig Dasha** (BPHS 46.185-187): the 9th, 10th and 11th signs, each
+<a href=#397 id=397 data-nosnippet>397</a>/// followed by the three signs it aspects. Dual lagnas repeat some signs.
+<a href=#398 id=398 data-nosnippet>398</a></span><span class="kw">pub fn </span>calculate_drig_dasha(
+<a href=#399 id=399 data-nosnippet>399</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
+<a href=#400 id=400 data-nosnippet>400</a>    birth: DateTime&lt;Utc&gt;,
+<a href=#401 id=401 data-nosnippet>401</a>    year_type: VedicYearType,
+<a href=#402 id=402 data-nosnippet>402</a>    years: DrigYears,
+<a href=#403 id=403 data-nosnippet>403</a>) -&gt; Vec&lt;RasiDashaPeriod&gt; {
+<a href=#404 id=404 data-nosnippet>404</a>    <span class="kw">let </span>lagna = i32::from(chart.ascendant.rasi);
+<a href=#405 id=405 data-nosnippet>405</a>    <span class="kw">let </span><span class="kw-2">mut </span>order = Vec::with_capacity(<span class="number">12</span>);
+<a href=#406 id=406 data-nosnippet>406</a>    <span class="kw">for </span>house <span class="kw">in </span>[<span class="number">9</span>, <span class="number">10</span>, <span class="number">11</span>] {
+<a href=#407 id=407 data-nosnippet>407</a>        <span class="kw">let </span>anchor = wrap_rasi(lagna + house - <span class="number">1</span>);
+<a href=#408 id=408 data-nosnippet>408</a>        <span class="comment">// Forward from a fixed or odd dual sign, backward from the others.
+<a href=#409 id=409 data-nosnippet>409</a>        </span><span class="kw">let </span>forward = modality(anchor) == <span class="number">1 </span>|| (modality(anchor) == <span class="number">2 </span>&amp;&amp; anchor % <span class="number">2 </span>== <span class="number">1</span>);
+<a href=#410 id=410 data-nosnippet>410</a>        <span class="kw">let </span><span class="kw-2">mut </span>aspected = JaiminiEngine::get_rashi_drishti(anchor);
+<a href=#411 id=411 data-nosnippet>411</a>        aspected.sort_by_key(|<span class="kw-2">&amp;</span>sign| {
+<a href=#412 id=412 data-nosnippet>412</a>            <span class="kw">if </span>forward {
+<a href=#413 id=413 data-nosnippet>413</a>                (sign + <span class="number">12 </span>- anchor) % <span class="number">12
+<a href=#414 id=414 data-nosnippet>414</a>            </span>} <span class="kw">else </span>{
+<a href=#415 id=415 data-nosnippet>415</a>                (anchor + <span class="number">12 </span>- sign) % <span class="number">12
+<a href=#416 id=416 data-nosnippet>416</a>            </span>}
+<a href=#417 id=417 data-nosnippet>417</a>        });
+<a href=#418 id=418 data-nosnippet>418</a>        order.push(anchor);
+<a href=#419 id=419 data-nosnippet>419</a>        order.extend(aspected);
+<a href=#420 id=420 data-nosnippet>420</a>    }
+<a href=#421 id=421 data-nosnippet>421</a>    <span class="kw">let </span>signs = order.into_iter().map(|rasi| {
+<a href=#422 id=422 data-nosnippet>422</a>        <span class="kw">let </span>length = <span class="kw">match </span>years {
+<a href=#423 id=423 data-nosnippet>423</a>            DrigYears::Sthira =&gt; sthira_years(rasi),
+<a href=#424 id=424 data-nosnippet>424</a>            DrigYears::Chara =&gt; sign_dasha_years(chart, rasi, <span class="bool-val">false</span>),
+<a href=#425 id=425 data-nosnippet>425</a>        };
+<a href=#426 id=426 data-nosnippet>426</a>        (rasi, length)
+<a href=#427 id=427 data-nosnippet>427</a>    });
+<a href=#428 id=428 data-nosnippet>428</a>    timeline_with_antardashas(chart, birth, year_type, signs)
+<a href=#429 id=429 data-nosnippet>429</a>}
+<a href=#430 id=430 data-nosnippet>430</a>
+<a href=#431 id=431 data-nosnippet>431</a><span class="doccomment">/// The signs of one Sudasa cycle from `start`: its kendras, then the panaphara
+<a href=#432 id=432 data-nosnippet>432</a>/// and apoklima houses, forward from an odd sign and backward from an even one.
+<a href=#433 id=433 data-nosnippet>433</a>/// Saturn in the sign makes it forward; otherwise Ketu there reverses it.
+<a href=#434 id=434 data-nosnippet>434</a></span><span class="kw">fn </span>sudasa_signs(chart: <span class="kw-2">&amp;</span>VedicChart, start: u8) -&gt; [u8; <span class="number">12</span>] {
+<a href=#435 id=435 data-nosnippet>435</a>    <span class="kw">let </span>holds = |planet| position(chart, planet).is_some_and(|p| p.rasi == start);
+<a href=#436 id=436 data-nosnippet>436</a>    <span class="kw">let </span>parity = <span class="kw">if </span>start % <span class="number">2 </span>== <span class="number">1 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ -<span class="number">1 </span>};
+<a href=#437 id=437 data-nosnippet>437</a>    <span class="kw">let </span>direction = <span class="kw">if </span>holds(VedicPlanet::Saturn) {
+<a href=#438 id=438 data-nosnippet>438</a>        <span class="number">1
+<a href=#439 id=439 data-nosnippet>439</a>    </span>} <span class="kw">else if </span>holds(VedicPlanet::Ketu) {
+<a href=#440 id=440 data-nosnippet>440</a>        -parity
+<a href=#441 id=441 data-nosnippet>441</a>    } <span class="kw">else </span>{
+<a href=#442 id=442 data-nosnippet>442</a>        parity
+<a href=#443 id=443 data-nosnippet>443</a>    };
+<a href=#444 id=444 data-nosnippet>444</a>    [<span class="number">1</span>, <span class="number">4</span>, <span class="number">7</span>, <span class="number">10</span>, <span class="number">2</span>, <span class="number">5</span>, <span class="number">8</span>, <span class="number">11</span>, <span class="number">3</span>, <span class="number">6</span>, <span class="number">9</span>, <span class="number">12</span>]
+<a href=#445 id=445 data-nosnippet>445</a>        .map(|house| wrap_rasi(i32::from(start) + direction * (house - <span class="number">1</span>)))
+<a href=#446 id=446 data-nosnippet>446</a>}
+<a href=#447 id=447 data-nosnippet>447</a>
+<a href=#448 id=448 data-nosnippet>448</a><span class="doccomment">/// Sudasa periods for a Sree Lagna longitude.
+<a href=#449 id=449 data-nosnippet>449</a></span><span class="kw">fn </span>sudasa_periods(
+<a href=#450 id=450 data-nosnippet>450</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
+<a href=#451 id=451 data-nosnippet>451</a>    sree_lagna: f64,
+<a href=#452 id=452 data-nosnippet>452</a>    birth: DateTime&lt;Utc&gt;,
+<a href=#453 id=453 data-nosnippet>453</a>    year_type: VedicYearType,
+<a href=#454 id=454 data-nosnippet>454</a>) -&gt; Vec&lt;RasiDashaPeriod&gt; {
+<a href=#455 id=455 data-nosnippet>455</a>    <span class="kw">let </span>sign = wrap_rasi((sree_lagna / <span class="number">30.0</span>).floor() <span class="kw">as </span>i32 + <span class="number">1</span>);
+<a href=#456 id=456 data-nosnippet>456</a>    <span class="kw">let </span>left = (<span class="number">30.0 </span>- sree_lagna.rem_euclid(<span class="number">30.0</span>)) / <span class="number">30.0</span>;
+<a href=#457 id=457 data-nosnippet>457</a>    <span class="kw">let </span><span class="kw-2">mut </span>end = birth;
+<a href=#458 id=458 data-nosnippet>458</a>    sudasa_signs(chart, sign)
+<a href=#459 id=459 data-nosnippet>459</a>        .into_iter()
+<a href=#460 id=460 data-nosnippet>460</a>        .enumerate()
+<a href=#461 id=461 data-nosnippet>461</a>        .map(|(i, rasi)| {
+<a href=#462 id=462 data-nosnippet>462</a>            <span class="kw">let </span>years = sign_dasha_years(chart, rasi, <span class="bool-val">true</span>);
+<a href=#463 id=463 data-nosnippet>463</a>            <span class="kw">let </span>length = seconds(f64::from(years), year_type);
+<a href=#464 id=464 data-nosnippet>464</a>            <span class="comment">// The first period began before birth by the part already elapsed.
+<a href=#465 id=465 data-nosnippet>465</a>            </span><span class="kw">let </span>balance = (i == <span class="number">0</span>).then(|| f64::from(years) * left);
+<a href=#466 id=466 data-nosnippet>466</a>            <span class="kw">let </span>remaining = balance.map_or(length, |b| seconds(b, year_type));
+<a href=#467 id=467 data-nosnippet>467</a>            <span class="kw">let </span>start_time = end;
+<a href=#468 id=468 data-nosnippet>468</a>            end += Duration::seconds(remaining);
+<a href=#469 id=469 data-nosnippet>469</a>            RasiDashaPeriod {
+<a href=#470 id=470 data-nosnippet>470</a>                rasi,
+<a href=#471 id=471 data-nosnippet>471</a>                duration_years: years,
+<a href=#472 id=472 data-nosnippet>472</a>                start_time,
+<a href=#473 id=473 data-nosnippet>473</a>                end_time: end,
+<a href=#474 id=474 data-nosnippet>474</a>                balance_years: balance,
+<a href=#475 id=475 data-nosnippet>475</a>                sub_periods: antardashas(
+<a href=#476 id=476 data-nosnippet>476</a>                    end - Duration::seconds(length),
+<a href=#477 id=477 data-nosnippet>477</a>                    length,
+<a href=#478 id=478 data-nosnippet>478</a>                    sudasa_signs(chart, rasi),
+<a href=#479 id=479 data-nosnippet>479</a>                    start_time,
+<a href=#480 id=480 data-nosnippet>480</a>                ),
+<a href=#481 id=481 data-nosnippet>481</a>            }
+<a href=#482 id=482 data-nosnippet>482</a>        })
+<a href=#483 id=483 data-nosnippet>483</a>        .collect()
+<a href=#484 id=484 data-nosnippet>484</a>}
+<a href=#485 id=485 data-nosnippet>485</a>
+<a href=#486 id=486 data-nosnippet>486</a><span class="doccomment">/// **Sudasa**: one cycle of twelve signs from the Sree Lagna, the first period
+<a href=#487 id=487 data-nosnippet>487</a>/// shortened by the part of the Sree Lagna's sign already passed.
+<a href=#488 id=488 data-nosnippet>488</a></span><span class="kw">pub fn </span>calculate_sudasa(
+<a href=#489 id=489 data-nosnippet>489</a>    chart: <span class="kw-2">&amp;</span>VedicChart,
+<a href=#490 id=490 data-nosnippet>490</a>    birth: DateTime&lt;Utc&gt;,
+<a href=#491 id=491 data-nosnippet>491</a>    year_type: VedicYearType,
+<a href=#492 id=492 data-nosnippet>492</a>) -&gt; SudasaDasha {
+<a href=#493 id=493 data-nosnippet>493</a>    <span class="kw">let </span>moon = position(chart, VedicPlanet::Moon).map_or(<span class="number">0.0</span>, |p| p.sidereal_deg);
+<a href=#494 id=494 data-nosnippet>494</a>    <span class="kw">let </span>sree_lagna_deg = shree_lagna_deg(chart.ascendant.sidereal_deg, moon);
+<a href=#495 id=495 data-nosnippet>495</a>    SudasaDasha {
+<a href=#496 id=496 data-nosnippet>496</a>        sree_lagna_deg,
+<a href=#497 id=497 data-nosnippet>497</a>        periods: sudasa_periods(chart, sree_lagna_deg, birth, year_type),
+<a href=#498 id=498 data-nosnippet>498</a>    }
+<a href=#499 id=499 data-nosnippet>499</a>}
+<a href=#500 id=500 data-nosnippet>500</a>
+<a href=#501 id=501 data-nosnippet>501</a><span class="attr">#[cfg(test)]
+<a href=#502 id=502 data-nosnippet>502</a></span><span class="kw">mod </span>tests {
+<a href=#503 id=503 data-nosnippet>503</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#504 id=504 data-nosnippet>504</a>    <span class="kw">use </span><span class="kw">crate</span>::analysis::sign_dasha::test_charts::{chart_a, chart_b, chart_d};
+<a href=#505 id=505 data-nosnippet>505</a>
+<a href=#506 id=506 data-nosnippet>506</a>    <span class="kw">fn </span>birth() -&gt; DateTime&lt;Utc&gt; {
+<a href=#507 id=507 data-nosnippet>507</a>        <span class="string">"2000-01-01T12:00:00Z"</span>.parse().unwrap()
+<a href=#508 id=508 data-nosnippet>508</a>    }
+<a href=#509 id=509 data-nosnippet>509</a>
+<a href=#510 id=510 data-nosnippet>510</a>    <span class="kw">fn </span>listed(periods: <span class="kw-2">&amp;</span>[RasiDashaPeriod]) -&gt; Vec&lt;(u8, u32)&gt; {
+<a href=#511 id=511 data-nosnippet>511</a>        periods.iter().map(|p| (p.rasi, p.duration_years)).collect()
+<a href=#512 id=512 data-nosnippet>512</a>    }
+<a href=#513 id=513 data-nosnippet>513</a>
+<a href=#514 id=514 data-nosnippet>514</a>    <span class="attr">#[test]
+<a href=#515 id=515 data-nosnippet>515</a>    </span><span class="kw">fn </span>sudasa_follows_the_direction_rules_from_the_sree_lagna() {
+<a href=#516 id=516 data-nosnippet>516</a>        <span class="comment">// Forward from an odd sign; Ketu and Saturn turn even signs forward.
+<a href=#517 id=517 data-nosnippet>517</a>        </span><span class="kw">for </span>(chart, sree_lagna, expected, balance) <span class="kw">in </span>[
+<a href=#518 id=518 data-nosnippet>518</a>            (
+<a href=#519 id=519 data-nosnippet>519</a>                chart_a(),
+<a href=#520 id=520 data-nosnippet>520</a>                <span class="number">190.0</span>,
+<a href=#521 id=521 data-nosnippet>521</a>                <span class="string">"7:7,10:4,1:7,4:12,8:9,11:5,2:12,5:12,9:8,12:9,3:4,6:13"</span>,
+<a href=#522 id=522 data-nosnippet>522</a>                <span class="prelude-val">Some</span>(<span class="number">7.0 </span>* <span class="number">20.0 </span>/ <span class="number">30.0</span>),
+<a href=#523 id=523 data-nosnippet>523</a>            ),
+<a href=#524 id=524 data-nosnippet>524</a>            (
+<a href=#525 id=525 data-nosnippet>525</a>                chart_d(),
+<a href=#526 id=526 data-nosnippet>526</a>                <span class="number">213.0</span>,
+<a href=#527 id=527 data-nosnippet>527</a>                <span class="string">"8:12,11:10,2:3,5:5,9:8,12:9,3:12,6:3,10:4,1:7,4:3,7:10"</span>,
+<a href=#528 id=528 data-nosnippet>528</a>                <span class="prelude-val">Some</span>(<span class="number">10.8</span>),
+<a href=#529 id=529 data-nosnippet>529</a>            ),
+<a href=#530 id=530 data-nosnippet>530</a>            (
+<a href=#531 id=531 data-nosnippet>531</a>                chart_b(),
+<a href=#532 id=532 data-nosnippet>532</a>                <span class="number">280.0</span>,
+<a href=#533 id=533 data-nosnippet>533</a>                <span class="string">"10:12,1:1,4:7,7:9,11:8,2:2,5:12,8:1,12:9,3:4,6:13,9:6"</span>,
+<a href=#534 id=534 data-nosnippet>534</a>                <span class="prelude-val">None</span>,
+<a href=#535 id=535 data-nosnippet>535</a>            ),
+<a href=#536 id=536 data-nosnippet>536</a>            (
+<a href=#537 id=537 data-nosnippet>537</a>                chart_b(),
+<a href=#538 id=538 data-nosnippet>538</a>                <span class="number">117.0</span>,
+<a href=#539 id=539 data-nosnippet>539</a>                <span class="string">"4:7,1:1,10:12,7:9,3:4,12:9,9:6,6:13,2:2,11:8,8:1,5:12"</span>,
+<a href=#540 id=540 data-nosnippet>540</a>                <span class="prelude-val">Some</span>(<span class="number">0.7</span>),
+<a href=#541 id=541 data-nosnippet>541</a>            ),
+<a href=#542 id=542 data-nosnippet>542</a>        ] {
+<a href=#543 id=543 data-nosnippet>543</a>            <span class="kw">let </span>periods = sudasa_periods(<span class="kw-2">&amp;</span>chart, sree_lagna, birth(), VedicYearType::Gregorian);
+<a href=#544 id=544 data-nosnippet>544</a>            <span class="kw">let </span>expected: Vec&lt;(u8, u32)&gt; = expected
+<a href=#545 id=545 data-nosnippet>545</a>                .split(<span class="string">','</span>)
+<a href=#546 id=546 data-nosnippet>546</a>                .map(|entry| {
+<a href=#547 id=547 data-nosnippet>547</a>                    <span class="kw">let </span>(sign, years) = entry.split_once(<span class="string">':'</span>).unwrap();
+<a href=#548 id=548 data-nosnippet>548</a>                    (sign.parse().unwrap(), years.parse().unwrap())
+<a href=#549 id=549 data-nosnippet>549</a>                })
+<a href=#550 id=550 data-nosnippet>550</a>                .collect();
+<a href=#551 id=551 data-nosnippet>551</a>            <span class="macro">assert_eq!</span>(listed(<span class="kw-2">&amp;</span>periods), expected, <span class="string">"{sree_lagna}"</span>);
+<a href=#552 id=552 data-nosnippet>552</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(balance) = balance {
+<a href=#553 id=553 data-nosnippet>553</a>                <span class="kw">let </span>found = periods[<span class="number">0</span>].balance_years.unwrap();
+<a href=#554 id=554 data-nosnippet>554</a>                <span class="macro">assert!</span>((found - balance).abs() &lt; <span class="number">1e-6</span>, <span class="string">"{sree_lagna}: {found}"</span>);
+<a href=#555 id=555 data-nosnippet>555</a>            }
+<a href=#556 id=556 data-nosnippet>556</a>        }
+<a href=#557 id=557 data-nosnippet>557</a>    }
+<a href=#558 id=558 data-nosnippet>558</a>
+<a href=#559 id=559 data-nosnippet>559</a>    <span class="attr">#[test]
+<a href=#560 id=560 data-nosnippet>560</a>    </span><span class="kw">fn </span>rasi_antardashas_start_from_the_stronger_of_the_sign_and_its_seventh() {
+<a href=#561 id=561 data-nosnippet>561</a>        <span class="comment">// MD Taurus: fixed and even. MD Aries: movable, Libra stronger.
+<a href=#562 id=562 data-nosnippet>562</a>        // MD Gemini: dual and odd.
+<a href=#563 id=563 data-nosnippet>563</a>        </span><span class="kw">let </span>chart = chart_a();
+<a href=#564 id=564 data-nosnippet>564</a>        <span class="macro">assert_eq!</span>(
+<a href=#565 id=565 data-nosnippet>565</a>            antardasha_signs(<span class="kw-2">&amp;</span>chart, <span class="number">2</span>),
+<a href=#566 id=566 data-nosnippet>566</a>            [<span class="number">2</span>, <span class="number">9</span>, <span class="number">4</span>, <span class="number">11</span>, <span class="number">6</span>, <span class="number">1</span>, <span class="number">8</span>, <span class="number">3</span>, <span class="number">10</span>, <span class="number">5</span>, <span class="number">12</span>, <span class="number">7</span>]
+<a href=#567 id=567 data-nosnippet>567</a>        );
+<a href=#568 id=568 data-nosnippet>568</a>        <span class="macro">assert_eq!</span>(
+<a href=#569 id=569 data-nosnippet>569</a>            antardasha_signs(<span class="kw-2">&amp;</span>chart, <span class="number">1</span>),
+<a href=#570 id=570 data-nosnippet>570</a>            [<span class="number">7</span>, <span class="number">8</span>, <span class="number">9</span>, <span class="number">10</span>, <span class="number">11</span>, <span class="number">12</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>]
+<a href=#571 id=571 data-nosnippet>571</a>        );
+<a href=#572 id=572 data-nosnippet>572</a>        <span class="macro">assert_eq!</span>(
+<a href=#573 id=573 data-nosnippet>573</a>            antardasha_signs(<span class="kw-2">&amp;</span>chart, <span class="number">3</span>),
+<a href=#574 id=574 data-nosnippet>574</a>            [<span class="number">3</span>, <span class="number">6</span>, <span class="number">9</span>, <span class="number">12</span>, <span class="number">7</span>, <span class="number">10</span>, <span class="number">1</span>, <span class="number">4</span>, <span class="number">11</span>, <span class="number">2</span>, <span class="number">5</span>, <span class="number">8</span>]
+<a href=#575 id=575 data-nosnippet>575</a>        );
+<a href=#576 id=576 data-nosnippet>576</a>    }
+<a href=#577 id=577 data-nosnippet>577</a>}
 </code></pre></div></section></main></body></html>

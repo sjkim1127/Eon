@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["PalaceState","QimenPan"]};
+window.SIDEBAR_ITEMS = {"enum":["HiddenStemMethod","JuMethod","JuState","PlateScope"],"struct":["JuDetail","PalaceState","QimenPan"]};

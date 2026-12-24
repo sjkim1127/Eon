@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["calculate_non_luminous_upagrahas","calculate_special_lagnas","calculate_special_sphutas","calculate_time_based_upagrahas"],"struct":["NonLuminousUpagrahas","SpecialLagnas","SpecialSphutas","TimeBasedUpagrahas","VedicPoint"]};
+window.SIDEBAR_ITEMS = {"fn":["calculate_non_luminous_upagrahas","calculate_special_lagnas","calculate_special_sphutas","calculate_time_based_upagrahas","shree_lagna_deg"],"struct":["NonLuminousUpagrahas","SpecialLagnas","SpecialSphutas","TimeBasedUpagrahas","VedicPoint"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["AYANA_NAMES","MONTH_NAMES","RITU_NAMES","SAMVATSARA_NAMES"],"enum":["Paksha"],"struct":["CycleName","LunarMonth","MonthName","Samvatsara"]};

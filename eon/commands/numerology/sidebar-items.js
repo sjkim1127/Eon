@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["NumerologySystemArg"],"fn":["execute","parse_target_date","run"],"struct":["NumerologyCommand"]};
+window.SIDEBAR_ITEMS = {"enum":["NumerologySystemArg"],"fn":["arrows","execute","parse_target_date","report_lines","run","transit_letters","write_grid","write_transits"],"struct":["NumerologyCommand"]};

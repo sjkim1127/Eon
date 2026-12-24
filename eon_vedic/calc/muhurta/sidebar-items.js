@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Choghadiya","ChoghadiyaQuality","PanchakaKind","PanchakaRahitaKind"],"struct":["Abhijit","ChandrabalaSpan","ChoghadiyaSlot","HoraSlot","MuhurtaEngine","Muhurtas","NakshatraWindow","NatalMoon","PanchakaPeriod","PanchakaRahitaSlot","TarabalaSpan"]};

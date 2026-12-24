@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["cache","error","manseryuk"]};
+window.SIDEBAR_ITEMS = {"enum":["LunarStandard"],"mod":["cache","error","manseryuk"]};

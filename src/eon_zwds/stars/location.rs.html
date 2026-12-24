@@ -2,7 +2,7 @@
 <a href=#2 id=2 data-nosnippet>2</a>//!
 <a href=#3 id=3 data-nosnippet>3</a>//! Places LuCun, QingYang, TuoLuo, TianMa, HuoXing, LingXing, DiKong, DiJie, and ~30 minor stars.
 <a href=#4 id=4 data-nosnippet>4</a>
-<a href=#5 id=5 data-nosnippet>5</a></span><span class="kw">use </span><span class="kw">crate</span>::palace::fix_index;
+<a href=#5 id=5 data-nosnippet>5</a></span><span class="kw">use </span><span class="kw">crate</span>::palace::{fix_index, std_idx_to_zwds_idx};
 <a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span><span class="kw">crate</span>::types::{PalaceIndex, ZwdsStar};
 <a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>eon_saju::core::branch::EarthlyBranch;
 <a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>eon_saju::core::stem::HeavenlyStem;
@@ -188,130 +188,192 @@
 <a href=#188 id=188 data-nosnippet>188</a>    <span class="comment">// (天空): the palace after the year branch (寅-based palace y - 2)
 <a href=#189 id=189 data-nosnippet>189</a>    </span>stars.push((ZwdsStar::TianKong, fix_index(y - <span class="number">2 </span>+ <span class="number">1</span>)));
 <a href=#190 id=190 data-nosnippet>190</a>
-<a href=#191 id=191 data-nosnippet>191</a>    stars
-<a href=#192 id=192 data-nosnippet>192</a>}
-<a href=#193 id=193 data-nosnippet>193</a>
-<a href=#194 id=194 data-nosnippet>194</a><span class="doccomment">/// Places auxiliary stars based on year stem.
-<a href=#195 id=195 data-nosnippet>195</a></span><span class="kw">pub fn </span>place_year_stem_stars(
-<a href=#196 id=196 data-nosnippet>196</a>    year_stem: HeavenlyStem,
-<a href=#197 id=197 data-nosnippet>197</a>    year_branch_std_idx: usize,
-<a href=#198 id=198 data-nosnippet>198</a>    soul_idx: PalaceIndex,
-<a href=#199 id=199 data-nosnippet>199</a>    body_idx: PalaceIndex,
-<a href=#200 id=200 data-nosnippet>200</a>) -&gt; Vec&lt;(ZwdsStar, PalaceIndex)&gt; {
-<a href=#201 id=201 data-nosnippet>201</a>    <span class="comment">// 天才 and 天壽 count the year branch from 子 = 0.
-<a href=#202 id=202 data-nosnippet>202</a>    </span><span class="kw">let </span>y = year_branch_std_idx <span class="kw">as </span>i32;
-<a href=#203 id=203 data-nosnippet>203</a>    <span class="kw">let </span><span class="kw-2">mut </span>stars = Vec::new();
-<a href=#204 id=204 data-nosnippet>204</a>
-<a href=#205 id=205 data-nosnippet>205</a>    <span class="comment">// (天才):
-<a href=#206 id=206 data-nosnippet>206</a>    </span>stars.push((ZwdsStar::TianCai, fix_index(soul_idx <span class="kw">as </span>i32 + y)));
-<a href=#207 id=207 data-nosnippet>207</a>    <span class="comment">// (天壽):
-<a href=#208 id=208 data-nosnippet>208</a>    </span>stars.push((ZwdsStar::TianShou, fix_index(body_idx <span class="kw">as </span>i32 + y)));
-<a href=#209 id=209 data-nosnippet>209</a>
-<a href=#210 id=210 data-nosnippet>210</a>    <span class="kw">let </span>s_idx = year_stem.index() <span class="kw">as </span>usize;
-<a href=#211 id=211 data-nosnippet>211</a>
-<a href=#212 id=212 data-nosnippet>212</a>    <span class="comment">// (天官)
-<a href=#213 id=213 data-nosnippet>213</a>    </span><span class="kw">let </span>tianguan_table = [<span class="number">5</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">7</span>, <span class="number">9</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">4</span>];
-<a href=#214 id=214 data-nosnippet>214</a>    stars.push((ZwdsStar::TianGuan, tianguan_table[s_idx]));
-<a href=#215 id=215 data-nosnippet>215</a>
-<a href=#216 id=216 data-nosnippet>216</a>    <span class="comment">// (天福)
-<a href=#217 id=217 data-nosnippet>217</a>    </span><span class="kw">let </span>tianfu_table = [<span class="number">7</span>, <span class="number">6</span>, <span class="number">10</span>, <span class="number">9</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">4</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">3</span>];
-<a href=#218 id=218 data-nosnippet>218</a>    stars.push((ZwdsStar::TianFu2, tianfu_table[s_idx]));
-<a href=#219 id=219 data-nosnippet>219</a>
-<a href=#220 id=220 data-nosnippet>220</a>    <span class="comment">// (天廚)
-<a href=#221 id=221 data-nosnippet>221</a>    </span><span class="kw">let </span>tianchu_table = [<span class="number">3</span>, <span class="number">4</span>, <span class="number">10</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">6</span>, <span class="number">0</span>, <span class="number">4</span>, <span class="number">7</span>, <span class="number">9</span>];
-<a href=#222 id=222 data-nosnippet>222</a>    stars.push((ZwdsStar::TianChu, tianchu_table[s_idx]));
-<a href=#223 id=223 data-nosnippet>223</a>
-<a href=#224 id=224 data-nosnippet>224</a>    stars
-<a href=#225 id=225 data-nosnippet>225</a>}
+<a href=#191 id=191 data-nosnippet>191</a>    <span class="comment">// The tables below give standard branch indices (子 = 0) by year branch 子..亥.
+<a href=#192 id=192 data-nosnippet>192</a>    </span><span class="kw">let </span>yb = year_branch_std_idx % <span class="number">12</span>;
+<a href=#193 id=193 data-nosnippet>193</a>    <span class="kw">const </span>FEI_LIAN: [usize; <span class="number">12</span>] = [<span class="number">8</span>, <span class="number">9</span>, <span class="number">10</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">11</span>, <span class="number">0</span>, <span class="number">1</span>];
+<a href=#194 id=194 data-nosnippet>194</a>    <span class="kw">for </span>(star, std) <span class="kw">in </span>[
+<a href=#195 id=195 data-nosnippet>195</a>        <span class="comment">// 天德: 酉 counted forward from 子.
+<a href=#196 id=196 data-nosnippet>196</a>        </span>(ZwdsStar::TianDe, (<span class="number">9 </span>+ yb) % <span class="number">12</span>),
+<a href=#197 id=197 data-nosnippet>197</a>        <span class="comment">// 月德: 巳 counted forward from 子.
+<a href=#198 id=198 data-nosnippet>198</a>        </span>(ZwdsStar::YueDe, (<span class="number">5 </span>+ yb) % <span class="number">12</span>),
+<a href=#199 id=199 data-nosnippet>199</a>        (ZwdsStar::FeiLian, FEI_LIAN[yb]),
+<a href=#200 id=200 data-nosnippet>200</a>        <span class="comment">// 破碎: 巳 丑 酉 repeating.
+<a href=#201 id=201 data-nosnippet>201</a>        </span>(ZwdsStar::PoSui, [<span class="number">5</span>, <span class="number">1</span>, <span class="number">9</span>][yb % <span class="number">3</span>]),
+<a href=#202 id=202 data-nosnippet>202</a>        <span class="comment">// 年解: 戌 counted backwards.
+<a href=#203 id=203 data-nosnippet>203</a>        </span>(ZwdsStar::NianJie, (<span class="number">10 </span>+ <span class="number">12 </span>- yb) % <span class="number">12</span>),
+<a href=#204 id=204 data-nosnippet>204</a>    ] {
+<a href=#205 id=205 data-nosnippet>205</a>        stars.push((star, std_idx_to_zwds_idx(std)));
+<a href=#206 id=206 data-nosnippet>206</a>    }
+<a href=#207 id=207 data-nosnippet>207</a>
+<a href=#208 id=208 data-nosnippet>208</a>    stars
+<a href=#209 id=209 data-nosnippet>209</a>}
+<a href=#210 id=210 data-nosnippet>210</a>
+<a href=#211 id=211 data-nosnippet>211</a><span class="doccomment">/// Places auxiliary stars based on year stem.
+<a href=#212 id=212 data-nosnippet>212</a></span><span class="kw">pub fn </span>place_year_stem_stars(
+<a href=#213 id=213 data-nosnippet>213</a>    year_stem: HeavenlyStem,
+<a href=#214 id=214 data-nosnippet>214</a>    year_branch_std_idx: usize,
+<a href=#215 id=215 data-nosnippet>215</a>    soul_idx: PalaceIndex,
+<a href=#216 id=216 data-nosnippet>216</a>    body_idx: PalaceIndex,
+<a href=#217 id=217 data-nosnippet>217</a>) -&gt; Vec&lt;(ZwdsStar, PalaceIndex)&gt; {
+<a href=#218 id=218 data-nosnippet>218</a>    <span class="comment">// 天才 and 天壽 count the year branch from 子 = 0.
+<a href=#219 id=219 data-nosnippet>219</a>    </span><span class="kw">let </span>y = year_branch_std_idx <span class="kw">as </span>i32;
+<a href=#220 id=220 data-nosnippet>220</a>    <span class="kw">let </span><span class="kw-2">mut </span>stars = Vec::new();
+<a href=#221 id=221 data-nosnippet>221</a>
+<a href=#222 id=222 data-nosnippet>222</a>    <span class="comment">// (天才):
+<a href=#223 id=223 data-nosnippet>223</a>    </span>stars.push((ZwdsStar::TianCai, fix_index(soul_idx <span class="kw">as </span>i32 + y)));
+<a href=#224 id=224 data-nosnippet>224</a>    <span class="comment">// (天壽):
+<a href=#225 id=225 data-nosnippet>225</a>    </span>stars.push((ZwdsStar::TianShou, fix_index(body_idx <span class="kw">as </span>i32 + y)));
 <a href=#226 id=226 data-nosnippet>226</a>
-<a href=#227 id=227 data-nosnippet>227</a><span class="attr">#[cfg(test)]
-<a href=#228 id=228 data-nosnippet>228</a></span><span class="kw">mod </span>tests {
-<a href=#229 id=229 data-nosnippet>229</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#230 id=230 data-nosnippet>230</a>
-<a href=#231 id=231 data-nosnippet>231</a>    <span class="doccomment">/// Palace branches in `PalaceIndex` order (寅 = 0).
-<a href=#232 id=232 data-nosnippet>232</a>    </span><span class="kw">const </span>PALACE_BRANCHES: [char; <span class="number">12</span>] = [
-<a href=#233 id=233 data-nosnippet>233</a>        <span class="string">'寅'</span>, <span class="string">'卯'</span>, <span class="string">'辰'</span>, <span class="string">'巳'</span>, <span class="string">'午'</span>, <span class="string">'未'</span>, <span class="string">'申'</span>, <span class="string">'酉'</span>, <span class="string">'戌'</span>, <span class="string">'亥'</span>, <span class="string">'子'</span>, <span class="string">'丑'</span>,
-<a href=#234 id=234 data-nosnippet>234</a>    ];
-<a href=#235 id=235 data-nosnippet>235</a>
-<a href=#236 id=236 data-nosnippet>236</a>    <span class="doccomment">/// The branch each star occupies for year branches 子 through 亥.
-<a href=#237 id=237 data-nosnippet>237</a>    </span><span class="kw">fn </span>positions_by_year(
-<a href=#238 id=238 data-nosnippet>238</a>        star: ZwdsStar,
-<a href=#239 id=239 data-nosnippet>239</a>        place: <span class="kw">impl </span>Fn(usize) -&gt; Vec&lt;(ZwdsStar, usize)&gt;,
-<a href=#240 id=240 data-nosnippet>240</a>    ) -&gt; String {
-<a href=#241 id=241 data-nosnippet>241</a>        (<span class="number">0</span>..<span class="number">12</span>)
-<a href=#242 id=242 data-nosnippet>242</a>            .map(|year_branch| {
-<a href=#243 id=243 data-nosnippet>243</a>                <span class="kw">let </span>(<span class="kw">_</span>, palace) = place(year_branch)
-<a href=#244 id=244 data-nosnippet>244</a>                    .into_iter()
-<a href=#245 id=245 data-nosnippet>245</a>                    .find(|(placed, <span class="kw">_</span>)| <span class="kw-2">*</span>placed == star)
-<a href=#246 id=246 data-nosnippet>246</a>                    .expect(<span class="string">"star is placed"</span>);
-<a href=#247 id=247 data-nosnippet>247</a>                PALACE_BRANCHES[palace]
-<a href=#248 id=248 data-nosnippet>248</a>            })
-<a href=#249 id=249 data-nosnippet>249</a>            .collect()
-<a href=#250 id=250 data-nosnippet>250</a>    }
-<a href=#251 id=251 data-nosnippet>251</a>
-<a href=#252 id=252 data-nosnippet>252</a>    <span class="attr">#[test]
-<a href=#253 id=253 data-nosnippet>253</a>    </span><span class="kw">fn </span>year_branch_stars_count_from_zi() {
-<a href=#254 id=254 data-nosnippet>254</a>        <span class="comment">// Written out from the placement rules, which take 子 as the first
-<a href=#255 id=255 data-nosnippet>255</a>        // year branch; iztro 2.7.1 `src/star/location.ts` uses the same rules.
-<a href=#256 id=256 data-nosnippet>256</a>        </span><span class="kw">let </span>expected = [
-<a href=#257 id=257 data-nosnippet>257</a>            (ZwdsStar::HongLuan, <span class="string">"卯寅丑子亥戌酉申未午巳辰"</span>),
-<a href=#258 id=258 data-nosnippet>258</a>            (ZwdsStar::TianXi, <span class="string">"酉申未午巳辰卯寅丑子亥戌"</span>),
-<a href=#259 id=259 data-nosnippet>259</a>            (ZwdsStar::LongChi, <span class="string">"辰巳午未申酉戌亥子丑寅卯"</span>),
-<a href=#260 id=260 data-nosnippet>260</a>            (ZwdsStar::FengGe, <span class="string">"戌酉申未午巳辰卯寅丑子亥"</span>),
-<a href=#261 id=261 data-nosnippet>261</a>            (ZwdsStar::TianKu, <span class="string">"午巳辰卯寅丑子亥戌酉申未"</span>),
-<a href=#262 id=262 data-nosnippet>262</a>            (ZwdsStar::TianXu, <span class="string">"午未申酉戌亥子丑寅卯辰巳"</span>),
-<a href=#263 id=263 data-nosnippet>263</a>            <span class="comment">// 天空 is the palace after the year branch itself.
-<a href=#264 id=264 data-nosnippet>264</a>            </span>(ZwdsStar::TianKong, <span class="string">"丑寅卯辰巳午未申酉戌亥子"</span>),
-<a href=#265 id=265 data-nosnippet>265</a>        ];
-<a href=#266 id=266 data-nosnippet>266</a>        <span class="kw">let </span>actual =
-<a href=#267 id=267 data-nosnippet>267</a>            expected.map(|(star, <span class="kw">_</span>)| (star, positions_by_year(star, place_year_branch_stars)));
-<a href=#268 id=268 data-nosnippet>268</a>        <span class="macro">assert_eq!</span>(actual, expected.map(|(star, row)| (star, row.to_string())));
-<a href=#269 id=269 data-nosnippet>269</a>    }
-<a href=#270 id=270 data-nosnippet>270</a>
-<a href=#271 id=271 data-nosnippet>271</a>    <span class="attr">#[test]
-<a href=#272 id=272 data-nosnippet>272</a>    </span><span class="kw">fn </span>tiancai_and_tianshou_count_from_zi() {
-<a href=#273 id=273 data-nosnippet>273</a>        <span class="comment">// 命宮 in 寅 and 身宮 in 辰: each star starts there for a 子 year and
-<a href=#274 id=274 data-nosnippet>274</a>        // moves forward one palace per year branch.
-<a href=#275 id=275 data-nosnippet>275</a>        </span><span class="kw">let </span>place = |year_branch| place_year_stem_stars(HeavenlyStem::Jia, year_branch, <span class="number">0</span>, <span class="number">2</span>);
-<a href=#276 id=276 data-nosnippet>276</a>        <span class="kw">let </span>actual = [
-<a href=#277 id=277 data-nosnippet>277</a>            positions_by_year(ZwdsStar::TianCai, place),
-<a href=#278 id=278 data-nosnippet>278</a>            positions_by_year(ZwdsStar::TianShou, place),
-<a href=#279 id=279 data-nosnippet>279</a>        ];
-<a href=#280 id=280 data-nosnippet>280</a>        <span class="macro">assert_eq!</span>(
-<a href=#281 id=281 data-nosnippet>281</a>            actual,
-<a href=#282 id=282 data-nosnippet>282</a>            [<span class="string">"寅卯辰巳午未申酉戌亥子丑"</span>, <span class="string">"辰巳午未申酉戌亥子丑寅卯"</span>]
-<a href=#283 id=283 data-nosnippet>283</a>        );
-<a href=#284 id=284 data-nosnippet>284</a>    }
-<a href=#285 id=285 data-nosnippet>285</a>
-<a href=#286 id=286 data-nosnippet>286</a>    <span class="doccomment">/// The branch `star` occupies for lunar birth months 1 through 12.
-<a href=#287 id=287 data-nosnippet>287</a>    </span><span class="kw">fn </span>positions_by_month(star: ZwdsStar) -&gt; String {
-<a href=#288 id=288 data-nosnippet>288</a>        (<span class="number">1</span>..=<span class="number">12</span>)
-<a href=#289 id=289 data-nosnippet>289</a>            .map(|month| {
-<a href=#290 id=290 data-nosnippet>290</a>                <span class="kw">let </span>(<span class="kw">_</span>, palace) = place_month_stars(month)
-<a href=#291 id=291 data-nosnippet>291</a>                    .into_iter()
-<a href=#292 id=292 data-nosnippet>292</a>                    .find(|(placed, <span class="kw">_</span>)| <span class="kw-2">*</span>placed == star)
-<a href=#293 id=293 data-nosnippet>293</a>                    .expect(<span class="string">"star is placed"</span>);
-<a href=#294 id=294 data-nosnippet>294</a>                PALACE_BRANCHES[palace]
-<a href=#295 id=295 data-nosnippet>295</a>            })
-<a href=#296 id=296 data-nosnippet>296</a>            .collect()
-<a href=#297 id=297 data-nosnippet>297</a>    }
-<a href=#298 id=298 data-nosnippet>298</a>
-<a href=#299 id=299 data-nosnippet>299</a>    <span class="attr">#[test]
-<a href=#300 id=300 data-nosnippet>300</a>    </span><span class="kw">fn </span>jie_shen_moves_two_palaces_every_two_months() {
-<a href=#301 id=301 data-nosnippet>301</a>        <span class="comment">// 正二在申, 三四在戌, 五六在子, 七八在寅, 九十在辰, 十一十二在午.
-<a href=#302 id=302 data-nosnippet>302</a>        </span><span class="macro">assert_eq!</span>(
-<a href=#303 id=303 data-nosnippet>303</a>            positions_by_month(ZwdsStar::JieShen),
-<a href=#304 id=304 data-nosnippet>304</a>            <span class="string">"申申戌戌子子寅寅辰辰午午"
-<a href=#305 id=305 data-nosnippet>305</a>        </span>);
-<a href=#306 id=306 data-nosnippet>306</a>    }
-<a href=#307 id=307 data-nosnippet>307</a>
-<a href=#308 id=308 data-nosnippet>308</a>    <span class="attr">#[test]
-<a href=#309 id=309 data-nosnippet>309</a>    </span><span class="kw">fn </span>tian_yue_follows_the_month_verse() {
-<a href=#310 id=310 data-nosnippet>310</a>        <span class="comment">// 一犬二蛇三在龍, 四虎五羊六兔宮, 七豬八羊九在虎, 十馬冬犬臘寅中.
-<a href=#311 id=311 data-nosnippet>311</a>        </span><span class="macro">assert_eq!</span>(
-<a href=#312 id=312 data-nosnippet>312</a>            positions_by_month(ZwdsStar::TianYueStar),
-<a href=#313 id=313 data-nosnippet>313</a>            <span class="string">"戌巳辰寅未卯亥未寅午戌寅"
-<a href=#314 id=314 data-nosnippet>314</a>        </span>);
-<a href=#315 id=315 data-nosnippet>315</a>    }
-<a href=#316 id=316 data-nosnippet>316</a>}
+<a href=#227 id=227 data-nosnippet>227</a>    <span class="kw">let </span>s_idx = year_stem.index() <span class="kw">as </span>usize;
+<a href=#228 id=228 data-nosnippet>228</a>
+<a href=#229 id=229 data-nosnippet>229</a>    <span class="comment">// (天官)
+<a href=#230 id=230 data-nosnippet>230</a>    </span><span class="kw">let </span>tianguan_table = [<span class="number">5</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">0</span>, <span class="number">1</span>, <span class="number">7</span>, <span class="number">9</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">4</span>];
+<a href=#231 id=231 data-nosnippet>231</a>    stars.push((ZwdsStar::TianGuan, tianguan_table[s_idx]));
+<a href=#232 id=232 data-nosnippet>232</a>
+<a href=#233 id=233 data-nosnippet>233</a>    <span class="comment">// (天福)
+<a href=#234 id=234 data-nosnippet>234</a>    </span><span class="kw">let </span>tianfu_table = [<span class="number">7</span>, <span class="number">6</span>, <span class="number">10</span>, <span class="number">9</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">4</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">3</span>];
+<a href=#235 id=235 data-nosnippet>235</a>    stars.push((ZwdsStar::TianFu2, tianfu_table[s_idx]));
+<a href=#236 id=236 data-nosnippet>236</a>
+<a href=#237 id=237 data-nosnippet>237</a>    <span class="comment">// (天廚)
+<a href=#238 id=238 data-nosnippet>238</a>    </span><span class="kw">let </span>tianchu_table = [<span class="number">3</span>, <span class="number">4</span>, <span class="number">10</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">6</span>, <span class="number">0</span>, <span class="number">4</span>, <span class="number">7</span>, <span class="number">9</span>];
+<a href=#239 id=239 data-nosnippet>239</a>    stars.push((ZwdsStar::TianChu, tianchu_table[s_idx]));
+<a href=#240 id=240 data-nosnippet>240</a>
+<a href=#241 id=241 data-nosnippet>241</a>    <span class="comment">// 截路 (yang member of the 截路空亡 pair) and 空亡 (yin member).
+<a href=#242 id=242 data-nosnippet>242</a>    </span>stars.push((ZwdsStar::JieLu, std_idx_to_zwds_idx(JIE_LU[s_idx])));
+<a href=#243 id=243 data-nosnippet>243</a>    stars.push((ZwdsStar::KongWang, std_idx_to_zwds_idx(KONG_WANG[s_idx])));
+<a href=#244 id=244 data-nosnippet>244</a>
+<a href=#245 id=245 data-nosnippet>245</a>    <span class="comment">// 旬空: of the two branches outside the 旬 of the birth-year ganzhi, the one with the
+<a href=#246 id=246 data-nosnippet>246</a>    // parity of the year branch. `start` is the branch of the 甲 year opening the 旬.
+<a href=#247 id=247 data-nosnippet>247</a>    </span><span class="kw">let </span>yb = year_branch_std_idx % <span class="number">12</span>;
+<a href=#248 id=248 data-nosnippet>248</a>    <span class="kw">let </span>start = (yb + <span class="number">12 </span>- s_idx) % <span class="number">12</span>;
+<a href=#249 id=249 data-nosnippet>249</a>    <span class="kw">let </span>first = (start + <span class="number">10</span>) % <span class="number">12</span>;
+<a href=#250 id=250 data-nosnippet>250</a>    <span class="kw">let </span>xunkong = <span class="kw">if </span>first % <span class="number">2 </span>== yb % <span class="number">2 </span>{
+<a href=#251 id=251 data-nosnippet>251</a>        first
+<a href=#252 id=252 data-nosnippet>252</a>    } <span class="kw">else </span>{
+<a href=#253 id=253 data-nosnippet>253</a>        (start + <span class="number">11</span>) % <span class="number">12
+<a href=#254 id=254 data-nosnippet>254</a>    </span>};
+<a href=#255 id=255 data-nosnippet>255</a>    stars.push((ZwdsStar::XunKong, std_idx_to_zwds_idx(xunkong)));
+<a href=#256 id=256 data-nosnippet>256</a>
+<a href=#257 id=257 data-nosnippet>257</a>    stars
+<a href=#258 id=258 data-nosnippet>258</a>}
+<a href=#259 id=259 data-nosnippet>259</a>
+<a href=#260 id=260 data-nosnippet>260</a><span class="doccomment">/// 截路 by year stem 甲..癸, as standard branch indices.
+<a href=#261 id=261 data-nosnippet>261</a></span><span class="kw">const </span>JIE_LU: [usize; <span class="number">10</span>] = [<span class="number">8</span>, <span class="number">6</span>, <span class="number">4</span>, <span class="number">2</span>, <span class="number">0</span>, <span class="number">8</span>, <span class="number">6</span>, <span class="number">4</span>, <span class="number">2</span>, <span class="number">0</span>];
+<a href=#262 id=262 data-nosnippet>262</a><span class="doccomment">/// 空亡 by year stem 甲..癸, as standard branch indices.
+<a href=#263 id=263 data-nosnippet>263</a></span><span class="kw">const </span>KONG_WANG: [usize; <span class="number">10</span>] = [<span class="number">9</span>, <span class="number">7</span>, <span class="number">5</span>, <span class="number">3</span>, <span class="number">1</span>, <span class="number">9</span>, <span class="number">7</span>, <span class="number">5</span>, <span class="number">3</span>, <span class="number">1</span>];
+<a href=#264 id=264 data-nosnippet>264</a>
+<a href=#265 id=265 data-nosnippet>265</a><span class="doccomment">/// The stars only the 中州派 places: 龍德, 截空 and 大耗.
+<a href=#266 id=266 data-nosnippet>266</a></span><span class="kw">pub fn </span>place_zhongzhou_stars(
+<a href=#267 id=267 data-nosnippet>267</a>    year_stem: HeavenlyStem,
+<a href=#268 id=268 data-nosnippet>268</a>    year_branch_std_idx: usize,
+<a href=#269 id=269 data-nosnippet>269</a>) -&gt; Vec&lt;(ZwdsStar, PalaceIndex)&gt; {
+<a href=#270 id=270 data-nosnippet>270</a>    <span class="kw">let </span>yb = year_branch_std_idx % <span class="number">12</span>;
+<a href=#271 id=271 data-nosnippet>271</a>    <span class="kw">let </span>s_idx = year_stem.index() <span class="kw">as </span>usize;
+<a href=#272 id=272 data-nosnippet>272</a>    <span class="comment">// 大耗 by year branch 子..亥: 未午酉申亥戌丑子卯寅巳辰.
+<a href=#273 id=273 data-nosnippet>273</a>    </span><span class="kw">const </span>DA_HAO: [usize; <span class="number">12</span>] = [<span class="number">7</span>, <span class="number">6</span>, <span class="number">9</span>, <span class="number">8</span>, <span class="number">11</span>, <span class="number">10</span>, <span class="number">1</span>, <span class="number">0</span>, <span class="number">3</span>, <span class="number">2</span>, <span class="number">5</span>, <span class="number">4</span>];
+<a href=#274 id=274 data-nosnippet>274</a>    <span class="kw">let </span>jiekong = <span class="kw">if </span>s_idx.is_multiple_of(<span class="number">2</span>) {
+<a href=#275 id=275 data-nosnippet>275</a>        JIE_LU[s_idx]
+<a href=#276 id=276 data-nosnippet>276</a>    } <span class="kw">else </span>{
+<a href=#277 id=277 data-nosnippet>277</a>        KONG_WANG[s_idx]
+<a href=#278 id=278 data-nosnippet>278</a>    };
+<a href=#279 id=279 data-nosnippet>279</a>    [
+<a href=#280 id=280 data-nosnippet>280</a>        (ZwdsStar::LongDe, (yb + <span class="number">7</span>) % <span class="number">12</span>),
+<a href=#281 id=281 data-nosnippet>281</a>        (ZwdsStar::JieKong, jiekong),
+<a href=#282 id=282 data-nosnippet>282</a>        (ZwdsStar::DaHao, DA_HAO[yb]),
+<a href=#283 id=283 data-nosnippet>283</a>    ]
+<a href=#284 id=284 data-nosnippet>284</a>    .into_iter()
+<a href=#285 id=285 data-nosnippet>285</a>    .map(|(star, std)| (star, std_idx_to_zwds_idx(std)))
+<a href=#286 id=286 data-nosnippet>286</a>    .collect()
+<a href=#287 id=287 data-nosnippet>287</a>}
+<a href=#288 id=288 data-nosnippet>288</a>
+<a href=#289 id=289 data-nosnippet>289</a><span class="attr">#[cfg(test)]
+<a href=#290 id=290 data-nosnippet>290</a></span><span class="kw">mod </span>tests {
+<a href=#291 id=291 data-nosnippet>291</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#292 id=292 data-nosnippet>292</a>
+<a href=#293 id=293 data-nosnippet>293</a>    <span class="doccomment">/// Palace branches in `PalaceIndex` order (寅 = 0).
+<a href=#294 id=294 data-nosnippet>294</a>    </span><span class="kw">const </span>PALACE_BRANCHES: [char; <span class="number">12</span>] = [
+<a href=#295 id=295 data-nosnippet>295</a>        <span class="string">'寅'</span>, <span class="string">'卯'</span>, <span class="string">'辰'</span>, <span class="string">'巳'</span>, <span class="string">'午'</span>, <span class="string">'未'</span>, <span class="string">'申'</span>, <span class="string">'酉'</span>, <span class="string">'戌'</span>, <span class="string">'亥'</span>, <span class="string">'子'</span>, <span class="string">'丑'</span>,
+<a href=#296 id=296 data-nosnippet>296</a>    ];
+<a href=#297 id=297 data-nosnippet>297</a>
+<a href=#298 id=298 data-nosnippet>298</a>    <span class="doccomment">/// The branch each star occupies for year branches 子 through 亥.
+<a href=#299 id=299 data-nosnippet>299</a>    </span><span class="kw">fn </span>positions_by_year(
+<a href=#300 id=300 data-nosnippet>300</a>        star: ZwdsStar,
+<a href=#301 id=301 data-nosnippet>301</a>        place: <span class="kw">impl </span>Fn(usize) -&gt; Vec&lt;(ZwdsStar, usize)&gt;,
+<a href=#302 id=302 data-nosnippet>302</a>    ) -&gt; String {
+<a href=#303 id=303 data-nosnippet>303</a>        (<span class="number">0</span>..<span class="number">12</span>)
+<a href=#304 id=304 data-nosnippet>304</a>            .map(|year_branch| {
+<a href=#305 id=305 data-nosnippet>305</a>                <span class="kw">let </span>(<span class="kw">_</span>, palace) = place(year_branch)
+<a href=#306 id=306 data-nosnippet>306</a>                    .into_iter()
+<a href=#307 id=307 data-nosnippet>307</a>                    .find(|(placed, <span class="kw">_</span>)| <span class="kw-2">*</span>placed == star)
+<a href=#308 id=308 data-nosnippet>308</a>                    .expect(<span class="string">"star is placed"</span>);
+<a href=#309 id=309 data-nosnippet>309</a>                PALACE_BRANCHES[palace]
+<a href=#310 id=310 data-nosnippet>310</a>            })
+<a href=#311 id=311 data-nosnippet>311</a>            .collect()
+<a href=#312 id=312 data-nosnippet>312</a>    }
+<a href=#313 id=313 data-nosnippet>313</a>
+<a href=#314 id=314 data-nosnippet>314</a>    <span class="attr">#[test]
+<a href=#315 id=315 data-nosnippet>315</a>    </span><span class="kw">fn </span>year_branch_stars_count_from_zi() {
+<a href=#316 id=316 data-nosnippet>316</a>        <span class="comment">// Written out from the placement rules, which take 子 as the first
+<a href=#317 id=317 data-nosnippet>317</a>        // year branch; iztro 2.7.1 `src/star/location.ts` uses the same rules.
+<a href=#318 id=318 data-nosnippet>318</a>        </span><span class="kw">let </span>expected = [
+<a href=#319 id=319 data-nosnippet>319</a>            (ZwdsStar::HongLuan, <span class="string">"卯寅丑子亥戌酉申未午巳辰"</span>),
+<a href=#320 id=320 data-nosnippet>320</a>            (ZwdsStar::TianXi, <span class="string">"酉申未午巳辰卯寅丑子亥戌"</span>),
+<a href=#321 id=321 data-nosnippet>321</a>            (ZwdsStar::LongChi, <span class="string">"辰巳午未申酉戌亥子丑寅卯"</span>),
+<a href=#322 id=322 data-nosnippet>322</a>            (ZwdsStar::FengGe, <span class="string">"戌酉申未午巳辰卯寅丑子亥"</span>),
+<a href=#323 id=323 data-nosnippet>323</a>            (ZwdsStar::TianKu, <span class="string">"午巳辰卯寅丑子亥戌酉申未"</span>),
+<a href=#324 id=324 data-nosnippet>324</a>            (ZwdsStar::TianXu, <span class="string">"午未申酉戌亥子丑寅卯辰巳"</span>),
+<a href=#325 id=325 data-nosnippet>325</a>            <span class="comment">// 天空 is the palace after the year branch itself.
+<a href=#326 id=326 data-nosnippet>326</a>            </span>(ZwdsStar::TianKong, <span class="string">"丑寅卯辰巳午未申酉戌亥子"</span>),
+<a href=#327 id=327 data-nosnippet>327</a>        ];
+<a href=#328 id=328 data-nosnippet>328</a>        <span class="kw">let </span>actual =
+<a href=#329 id=329 data-nosnippet>329</a>            expected.map(|(star, <span class="kw">_</span>)| (star, positions_by_year(star, place_year_branch_stars)));
+<a href=#330 id=330 data-nosnippet>330</a>        <span class="macro">assert_eq!</span>(actual, expected.map(|(star, row)| (star, row.to_string())));
+<a href=#331 id=331 data-nosnippet>331</a>    }
+<a href=#332 id=332 data-nosnippet>332</a>
+<a href=#333 id=333 data-nosnippet>333</a>    <span class="attr">#[test]
+<a href=#334 id=334 data-nosnippet>334</a>    </span><span class="kw">fn </span>tiancai_and_tianshou_count_from_zi() {
+<a href=#335 id=335 data-nosnippet>335</a>        <span class="comment">// 命宮 in 寅 and 身宮 in 辰: each star starts there for a 子 year and
+<a href=#336 id=336 data-nosnippet>336</a>        // moves forward one palace per year branch.
+<a href=#337 id=337 data-nosnippet>337</a>        </span><span class="kw">let </span>place = |year_branch| place_year_stem_stars(HeavenlyStem::Jia, year_branch, <span class="number">0</span>, <span class="number">2</span>);
+<a href=#338 id=338 data-nosnippet>338</a>        <span class="kw">let </span>actual = [
+<a href=#339 id=339 data-nosnippet>339</a>            positions_by_year(ZwdsStar::TianCai, place),
+<a href=#340 id=340 data-nosnippet>340</a>            positions_by_year(ZwdsStar::TianShou, place),
+<a href=#341 id=341 data-nosnippet>341</a>        ];
+<a href=#342 id=342 data-nosnippet>342</a>        <span class="macro">assert_eq!</span>(
+<a href=#343 id=343 data-nosnippet>343</a>            actual,
+<a href=#344 id=344 data-nosnippet>344</a>            [<span class="string">"寅卯辰巳午未申酉戌亥子丑"</span>, <span class="string">"辰巳午未申酉戌亥子丑寅卯"</span>]
+<a href=#345 id=345 data-nosnippet>345</a>        );
+<a href=#346 id=346 data-nosnippet>346</a>    }
+<a href=#347 id=347 data-nosnippet>347</a>
+<a href=#348 id=348 data-nosnippet>348</a>    <span class="doccomment">/// The branch `star` occupies for lunar birth months 1 through 12.
+<a href=#349 id=349 data-nosnippet>349</a>    </span><span class="kw">fn </span>positions_by_month(star: ZwdsStar) -&gt; String {
+<a href=#350 id=350 data-nosnippet>350</a>        (<span class="number">1</span>..=<span class="number">12</span>)
+<a href=#351 id=351 data-nosnippet>351</a>            .map(|month| {
+<a href=#352 id=352 data-nosnippet>352</a>                <span class="kw">let </span>(<span class="kw">_</span>, palace) = place_month_stars(month)
+<a href=#353 id=353 data-nosnippet>353</a>                    .into_iter()
+<a href=#354 id=354 data-nosnippet>354</a>                    .find(|(placed, <span class="kw">_</span>)| <span class="kw-2">*</span>placed == star)
+<a href=#355 id=355 data-nosnippet>355</a>                    .expect(<span class="string">"star is placed"</span>);
+<a href=#356 id=356 data-nosnippet>356</a>                PALACE_BRANCHES[palace]
+<a href=#357 id=357 data-nosnippet>357</a>            })
+<a href=#358 id=358 data-nosnippet>358</a>            .collect()
+<a href=#359 id=359 data-nosnippet>359</a>    }
+<a href=#360 id=360 data-nosnippet>360</a>
+<a href=#361 id=361 data-nosnippet>361</a>    <span class="attr">#[test]
+<a href=#362 id=362 data-nosnippet>362</a>    </span><span class="kw">fn </span>jie_shen_moves_two_palaces_every_two_months() {
+<a href=#363 id=363 data-nosnippet>363</a>        <span class="comment">// 正二在申, 三四在戌, 五六在子, 七八在寅, 九十在辰, 十一十二在午.
+<a href=#364 id=364 data-nosnippet>364</a>        </span><span class="macro">assert_eq!</span>(
+<a href=#365 id=365 data-nosnippet>365</a>            positions_by_month(ZwdsStar::JieShen),
+<a href=#366 id=366 data-nosnippet>366</a>            <span class="string">"申申戌戌子子寅寅辰辰午午"
+<a href=#367 id=367 data-nosnippet>367</a>        </span>);
+<a href=#368 id=368 data-nosnippet>368</a>    }
+<a href=#369 id=369 data-nosnippet>369</a>
+<a href=#370 id=370 data-nosnippet>370</a>    <span class="attr">#[test]
+<a href=#371 id=371 data-nosnippet>371</a>    </span><span class="kw">fn </span>tian_yue_follows_the_month_verse() {
+<a href=#372 id=372 data-nosnippet>372</a>        <span class="comment">// 一犬二蛇三在龍, 四虎五羊六兔宮, 七豬八羊九在虎, 十馬冬犬臘寅中.
+<a href=#373 id=373 data-nosnippet>373</a>        </span><span class="macro">assert_eq!</span>(
+<a href=#374 id=374 data-nosnippet>374</a>            positions_by_month(ZwdsStar::TianYueStar),
+<a href=#375 id=375 data-nosnippet>375</a>            <span class="string">"戌巳辰寅未卯亥未寅午戌寅"
+<a href=#376 id=376 data-nosnippet>376</a>        </span>);
+<a href=#377 id=377 data-nosnippet>377</a>    }
+<a href=#378 id=378 data-nosnippet>378</a>}
 </code></pre></div></section></main></body></html>

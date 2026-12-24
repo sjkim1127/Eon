@@ -1,0 +1,179 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/eon-cli/src/commands/mcp_tools/casting.rs`."><title>casting.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="eon" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">eon/commands/mcp_tools/</div>casting.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! `eon_cast` and `eon_hexagram`: wrappers of the `cast` and `hexagram` commands.
+<a href=#2 id=2 data-nosnippet>2</a>
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use </span>anyhow::{anyhow, <span class="prelude-ty">Result</span>};
+<a href=#4 id=4 data-nosnippet>4</a><span class="kw">use </span>clap::ValueEnum;
+<a href=#5 id=5 data-nosnippet>5</a><span class="kw">use </span>serde_json::{json, Map, Value};
+<a href=#6 id=6 data-nosnippet>6</a>
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use super</span>::{render, tool, wrong_type, Args, ToolOutput};
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span><span class="kw">crate</span>::commands::cast::{CastCommand, TextsArg};
+<a href=#9 id=9 data-nosnippet>9</a><span class="kw">use </span><span class="kw">crate</span>::commands::hexagram::HexagramCommand;
+<a href=#10 id=10 data-nosnippet>10</a>
+<a href=#11 id=11 data-nosnippet>11</a><span class="kw">fn </span>texts_prop() -&gt; Value {
+<a href=#12 id=12 data-nosnippet>12</a>    <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"string"</span>, <span class="string">"enum"</span>: [<span class="string">"zh"</span>, <span class="string">"en"</span>, <span class="string">"both"</span>, <span class="string">"none"</span>], <span class="string">"default"</span>: <span class="string">"zh"</span>, <span class="string">"description"</span>: <span class="string">"Texts to include: the Chinese 周易, Legge's 1882 English, both or none" </span>})
+<a href=#13 id=13 data-nosnippet>13</a>}
+<a href=#14 id=14 data-nosnippet>14</a>
+<a href=#15 id=15 data-nosnippet>15</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>definitions() -&gt; [Value; <span class="number">2</span>] {
+<a href=#16 id=16 data-nosnippet>16</a>    <span class="kw">let </span>string = |description: <span class="kw-2">&amp;</span>str| <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"string"</span>, <span class="string">"description"</span>: description });
+<a href=#17 id=17 data-nosnippet>17</a>    <span class="kw">let </span>boolean = |description: <span class="kw-2">&amp;</span>str| <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"boolean"</span>, <span class="string">"description"</span>: description });
+<a href=#18 id=18 data-nosnippet>18</a>    <span class="kw">let </span>integer =
+<a href=#19 id=19 data-nosnippet>19</a>        |description: <span class="kw-2">&amp;</span>str| <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"integer"</span>, <span class="string">"minimum"</span>: <span class="number">0</span>, <span class="string">"description"</span>: description });
+<a href=#20 id=20 data-nosnippet>20</a>    <span class="kw">let </span>cast: Map&lt;String, Value&gt; = [
+<a href=#21 id=21 data-nosnippet>21</a>        (<span class="string">"lines"</span>, string(<span class="string">"Method: six line values from 6789, line 1 (bottom) first, e.g. '789678'"</span>)),
+<a href=#22 id=22 data-nosnippet>22</a>        (<span class="string">"coins"</span>, string(<span class="string">"Method: six tosses of three coins, line 1 first, e.g. '322,332,333,222,333,332' (3 = 背, the reverse face; 2 = 字, the inscribed face)"</span>)),
+<a href=#23 id=23 data-nosnippet>23</a>        (<span class="string">"seed"</span>, integer(<span class="string">"Method: virtual three-coin cast from this explicit seed"</span>)),
+<a href=#24 id=24 data-nosnippet>24</a>        (<span class="string">"numbers"</span>, <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"array"</span>, <span class="string">"minItems"</span>: <span class="number">1</span>, <span class="string">"maxItems"</span>: <span class="number">2</span>, <span class="string">"items"</span>: { <span class="string">"type"</span>: <span class="string">"integer"</span>, <span class="string">"minimum"</span>: <span class="number">1 </span>}, <span class="string">"description"</span>: <span class="string">"Method: 梅花易數 with one number (needs the hour) or two numbers" </span>})),
+<a href=#25 id=25 data-nosnippet>25</a>        (<span class="string">"sound"</span>, integer(<span class="string">"Method: 梅花易數 with a count of sounds (needs the hour)"</span>)),
+<a href=#26 id=26 data-nosnippet>26</a>        (<span class="string">"time"</span>, boolean(<span class="string">"Method: 梅花易數 from the lunar date and hour of 'at'"</span>)),
+<a href=#27 id=27 data-nosnippet>27</a>        (<span class="string">"add_hour"</span>, boolean(<span class="string">"Add the hour to the moving line of a two-number cast"</span>)),
+<a href=#28 id=28 data-nosnippet>28</a>        (<span class="string">"at"</span>, string(<span class="string">"Local civil time of the cast, 'YYYY-MM-DD HH:MM'"</span>)),
+<a href=#29 id=29 data-nosnippet>29</a>        (<span class="string">"city"</span>, string(<span class="string">"Place of the cast (default Seoul)"</span>)),
+<a href=#30 id=30 data-nosnippet>30</a>        (<span class="string">"lat"</span>, <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"number"</span>, <span class="string">"description"</span>: <span class="string">"Latitude (-90 to 90)" </span>})),
+<a href=#31 id=31 data-nosnippet>31</a>        (<span class="string">"lon"</span>, <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"number"</span>, <span class="string">"description"</span>: <span class="string">"Longitude (-180 to 180)" </span>})),
+<a href=#32 id=32 data-nosnippet>32</a>        (<span class="string">"timezone"</span>, string(<span class="string">"IANA timezone of the place"</span>)),
+<a href=#33 id=33 data-nosnippet>33</a>        (<span class="string">"hour_branch"</span>, string(<span class="string">"Hour branch in place of 'at' (number and sound methods), e.g. '子' or 'zi'"</span>)),
+<a href=#34 id=34 data-nosnippet>34</a>        (<span class="string">"month_branch"</span>, string(<span class="string">"Month branch for Liu Yao in place of 'at' (with 'day'), e.g. '卯'"</span>)),
+<a href=#35 id=35 data-nosnippet>35</a>        (<span class="string">"day"</span>, string(<span class="string">"Day for Liu Yao in place of 'at' (with 'month_branch'), e.g. '戊寅'"</span>)),
+<a href=#36 id=36 data-nosnippet>36</a>        (<span class="string">"night_rat"</span>, boolean(<span class="string">"Keep the day until midnight instead of changing it at 23:00"</span>)),
+<a href=#37 id=37 data-nosnippet>37</a>        (<span class="string">"civil_time"</span>, boolean(<span class="string">"Use clock time (without daylight saving) instead of true solar time"</span>)),
+<a href=#38 id=38 data-nosnippet>38</a>        (<span class="string">"liuyao"</span>, boolean(<span class="string">"Build the Liu Yao (六爻) chart"</span>)),
+<a href=#39 id=39 data-nosnippet>39</a>        (<span class="string">"topic"</span>, <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"string"</span>, <span class="string">"enum"</span>: [<span class="string">"oneself"</span>, <span class="string">"parents"</span>, <span class="string">"siblings"</span>, <span class="string">"children"</span>, <span class="string">"spouse"</span>, <span class="string">"wealth"</span>, <span class="string">"lostProperty"</span>, <span class="string">"career"</span>, <span class="string">"exam"</span>, <span class="string">"documents"</span>, <span class="string">"residence"</span>, <span class="string">"travel"</span>, <span class="string">"illness"</span>, <span class="string">"medicine"</span>, <span class="string">"pregnancy"</span>, <span class="string">"litigation"</span>], <span class="string">"description"</span>: <span class="string">"Select the 用神 for this kind of question (implies liuyao)" </span>})),
+<a href=#40 id=40 data-nosnippet>40</a>        (<span class="string">"use"</span>, <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"string"</span>, <span class="string">"enum"</span>: [<span class="string">"parent"</span>, <span class="string">"sibling"</span>, <span class="string">"offspring"</span>, <span class="string">"wealth"</span>, <span class="string">"officer"</span>, <span class="string">"subject"</span>, <span class="string">"object"</span>], <span class="string">"description"</span>: <span class="string">"Select this 用神 instead of the topic's (implies liuyao)" </span>})),
+<a href=#41 id=41 data-nosnippet>41</a>        (<span class="string">"gender"</span>, <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"string"</span>, <span class="string">"enum"</span>: [<span class="string">"m"</span>, <span class="string">"f"</span>], <span class="string">"description"</span>: <span class="string">"Querent's gender, for topic 'spouse' only" </span>})),
+<a href=#42 id=42 data-nosnippet>42</a>        (<span class="string">"texts"</span>, texts_prop()),
+<a href=#43 id=43 data-nosnippet>43</a>    ]
+<a href=#44 id=44 data-nosnippet>44</a>    .into_iter()
+<a href=#45 id=45 data-nosnippet>45</a>    .map(|(k, v)| (k.to_string(), v))
+<a href=#46 id=46 data-nosnippet>46</a>    .collect();
+<a href=#47 id=47 data-nosnippet>47</a>
+<a href=#48 id=48 data-nosnippet>48</a>    <span class="kw">let </span>hexagram: Map&lt;String, Value&gt; = [
+<a href=#49 id=49 data-nosnippet>49</a>        (
+<a href=#50 id=50 data-nosnippet>50</a>            <span class="string">"query"</span>,
+<a href=#51 id=51 data-nosnippet>51</a>            string(<span class="string">"King Wen number (1-64), Chinese name or hexagram symbol"</span>),
+<a href=#52 id=52 data-nosnippet>52</a>        ),
+<a href=#53 id=53 data-nosnippet>53</a>        (<span class="string">"texts"</span>, texts_prop()),
+<a href=#54 id=54 data-nosnippet>54</a>    ]
+<a href=#55 id=55 data-nosnippet>55</a>    .into_iter()
+<a href=#56 id=56 data-nosnippet>56</a>    .map(|(k, v)| (k.to_string(), v))
+<a href=#57 id=57 data-nosnippet>57</a>    .collect();
+<a href=#58 id=58 data-nosnippet>58</a>
+<a href=#59 id=59 data-nosnippet>59</a>    <span class="kw">let </span>object = <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"object" </span>});
+<a href=#60 id=60 data-nosnippet>60</a>    <span class="kw">let </span>array = <span class="macro">json!</span>({ <span class="string">"type"</span>: <span class="string">"array" </span>});
+<a href=#61 id=61 data-nosnippet>61</a>    <span class="kw">let </span>nullable = <span class="macro">json!</span>({ <span class="string">"type"</span>: [<span class="string">"object"</span>, <span class="string">"null"</span>] });
+<a href=#62 id=62 data-nosnippet>62</a>    [
+<a href=#63 id=63 data-nosnippet>63</a>        tool(
+<a href=#64 id=64 data-nosnippet>64</a>            <span class="string">"eon_cast"</span>,
+<a href=#65 id=65 data-nosnippet>65</a>            <span class="string">"I Ching Casting"</span>,
+<a href=#66 id=66 data-nosnippet>66</a>            <span class="string">"Cast an I Ching hexagram: exactly one of lines, coins, seed, numbers, sound or time. Returns the primary, changed, nuclear, opposite and reverse hexagrams, the texts, 梅花易數 體用 for number methods, and on request the 六爻 chart with 用神 candidates. Nothing is interpreted or scored. Casting never uses the current time or randomness: a moment or a seed is used only when passed as 'at' or 'seed'."</span>,
+<a href=#67 id=67 data-nosnippet>67</a>            cast,
+<a href=#68 id=68 data-nosnippet>68</a>            <span class="kw-2">&amp;</span>[],
+<a href=#69 id=69 data-nosnippet>69</a>            <span class="macro">json!</span>({
+<a href=#70 id=70 data-nosnippet>70</a>                <span class="string">"type"</span>: <span class="string">"object"</span>,
+<a href=#71 id=71 data-nosnippet>71</a>                <span class="string">"properties"</span>: {
+<a href=#72 id=72 data-nosnippet>72</a>                    <span class="string">"meta"</span>: nullable,
+<a href=#73 id=73 data-nosnippet>73</a>                    <span class="string">"calendar"</span>: nullable,
+<a href=#74 id=74 data-nosnippet>74</a>                    <span class="string">"method"</span>: { <span class="string">"type"</span>: <span class="string">"string" </span>},
+<a href=#75 id=75 data-nosnippet>75</a>                    <span class="string">"lines"</span>: array,
+<a href=#76 id=76 data-nosnippet>76</a>                    <span class="string">"primary"</span>: object,
+<a href=#77 id=77 data-nosnippet>77</a>                    <span class="string">"movingLines"</span>: array,
+<a href=#78 id=78 data-nosnippet>78</a>                    <span class="string">"changed"</span>: nullable,
+<a href=#79 id=79 data-nosnippet>79</a>                    <span class="string">"nuclear"</span>: object,
+<a href=#80 id=80 data-nosnippet>80</a>                    <span class="string">"opposite"</span>: object,
+<a href=#81 id=81 data-nosnippet>81</a>                    <span class="string">"reverse"</span>: object,
+<a href=#82 id=82 data-nosnippet>82</a>                    <span class="string">"meihua"</span>: nullable,
+<a href=#83 id=83 data-nosnippet>83</a>                    <span class="string">"liuyao"</span>: nullable,
+<a href=#84 id=84 data-nosnippet>84</a>                    <span class="string">"selection"</span>: nullable,
+<a href=#85 id=85 data-nosnippet>85</a>                    <span class="string">"texts"</span>: array
+<a href=#86 id=86 data-nosnippet>86</a>                },
+<a href=#87 id=87 data-nosnippet>87</a>                <span class="string">"required"</span>: [<span class="string">"meta"</span>, <span class="string">"calendar"</span>, <span class="string">"method"</span>, <span class="string">"lines"</span>, <span class="string">"primary"</span>, <span class="string">"movingLines"</span>, <span class="string">"changed"</span>, <span class="string">"nuclear"</span>, <span class="string">"opposite"</span>, <span class="string">"reverse"</span>, <span class="string">"meihua"</span>, <span class="string">"liuyao"</span>, <span class="string">"selection"</span>, <span class="string">"texts"</span>]
+<a href=#88 id=88 data-nosnippet>88</a>            }),
+<a href=#89 id=89 data-nosnippet>89</a>        ),
+<a href=#90 id=90 data-nosnippet>90</a>        tool(
+<a href=#91 id=91 data-nosnippet>91</a>            <span class="string">"eon_hexagram"</span>,
+<a href=#92 id=92 data-nosnippet>92</a>            <span class="string">"I Ching Hexagram Reference"</span>,
+<a href=#93 id=93 data-nosnippet>93</a>            <span class="string">"Look up one of the 64 hexagrams: names, trigrams, 八宮 and 世應, nuclear, opposite and reverse hexagrams and the texts."</span>,
+<a href=#94 id=94 data-nosnippet>94</a>            hexagram,
+<a href=#95 id=95 data-nosnippet>95</a>            <span class="kw-2">&amp;</span>[<span class="string">"query"</span>],
+<a href=#96 id=96 data-nosnippet>96</a>            <span class="macro">json!</span>({
+<a href=#97 id=97 data-nosnippet>97</a>                <span class="string">"type"</span>: <span class="string">"object"</span>,
+<a href=#98 id=98 data-nosnippet>98</a>                <span class="string">"properties"</span>: {
+<a href=#99 id=99 data-nosnippet>99</a>                    <span class="string">"hexagram"</span>: object,
+<a href=#100 id=100 data-nosnippet>100</a>                    <span class="string">"palace"</span>: { <span class="string">"type"</span>: <span class="string">"string" </span>},
+<a href=#101 id=101 data-nosnippet>101</a>                    <span class="string">"generation"</span>: { <span class="string">"type"</span>: <span class="string">"string" </span>},
+<a href=#102 id=102 data-nosnippet>102</a>                    <span class="string">"shi"</span>: { <span class="string">"type"</span>: <span class="string">"integer" </span>},
+<a href=#103 id=103 data-nosnippet>103</a>                    <span class="string">"ying"</span>: { <span class="string">"type"</span>: <span class="string">"integer" </span>},
+<a href=#104 id=104 data-nosnippet>104</a>                    <span class="string">"nuclear"</span>: object,
+<a href=#105 id=105 data-nosnippet>105</a>                    <span class="string">"opposite"</span>: object,
+<a href=#106 id=106 data-nosnippet>106</a>                    <span class="string">"reverse"</span>: object,
+<a href=#107 id=107 data-nosnippet>107</a>                    <span class="string">"text"</span>: nullable
+<a href=#108 id=108 data-nosnippet>108</a>                },
+<a href=#109 id=109 data-nosnippet>109</a>                <span class="string">"required"</span>: [<span class="string">"hexagram"</span>, <span class="string">"palace"</span>, <span class="string">"generation"</span>, <span class="string">"shi"</span>, <span class="string">"ying"</span>, <span class="string">"nuclear"</span>, <span class="string">"opposite"</span>, <span class="string">"reverse"</span>, <span class="string">"text"</span>]
+<a href=#110 id=110 data-nosnippet>110</a>            }),
+<a href=#111 id=111 data-nosnippet>111</a>        ),
+<a href=#112 id=112 data-nosnippet>112</a>    ]
+<a href=#113 id=113 data-nosnippet>113</a>}
+<a href=#114 id=114 data-nosnippet>114</a>
+<a href=#115 id=115 data-nosnippet>115</a><span class="kw">fn </span>integer(key: <span class="kw-2">&amp;</span>str, value: <span class="kw-2">&amp;</span>Value) -&gt; <span class="prelude-ty">Result</span>&lt;u64&gt; {
+<a href=#116 id=116 data-nosnippet>116</a>    value
+<a href=#117 id=117 data-nosnippet>117</a>        .as_u64()
+<a href=#118 id=118 data-nosnippet>118</a>        .ok_or_else(|| wrong_type(key, <span class="string">"a non-negative integer"</span>, value))
+<a href=#119 id=119 data-nosnippet>119</a>}
+<a href=#120 id=120 data-nosnippet>120</a>
+<a href=#121 id=121 data-nosnippet>121</a><span class="doccomment">/// The value of an enumerated argument, spelled as the CLI option spells it.
+<a href=#122 id=122 data-nosnippet>122</a></span><span class="kw">fn </span>choice&lt;T: ValueEnum&gt;(args: <span class="kw-2">&amp;</span>Args, key: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Result</span>&lt;<span class="prelude-ty">Option</span>&lt;T&gt;&gt; {
+<a href=#123 id=123 data-nosnippet>123</a>    args.str(key)<span class="question-mark">?
+<a href=#124 id=124 data-nosnippet>124</a>        </span>.map(|text| T::from_str(<span class="kw-2">&amp;</span>text, <span class="bool-val">false</span>).map_err(|<span class="kw">_</span>| <span class="macro">anyhow!</span>(<span class="string">"Invalid {key} '{text}'"</span>)))
+<a href=#125 id=125 data-nosnippet>125</a>        .transpose()
+<a href=#126 id=126 data-nosnippet>126</a>}
+<a href=#127 id=127 data-nosnippet>127</a>
+<a href=#128 id=128 data-nosnippet>128</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>cast(a: <span class="kw-2">&amp;</span>Args) -&gt; <span class="prelude-ty">Result</span>&lt;ToolOutput&gt; {
+<a href=#129 id=129 data-nosnippet>129</a>    <span class="kw">let </span>format = a.format()<span class="question-mark">?</span>;
+<a href=#130 id=130 data-nosnippet>130</a>    <span class="comment">// Read both spellings, so a wrong type is reported even when the other one wins.
+<a href=#131 id=131 data-nosnippet>131</a>    </span><span class="kw">let </span>(timezone, tz) = (a.str(<span class="string">"timezone"</span>)<span class="question-mark">?</span>, a.str(<span class="string">"tz"</span>)<span class="question-mark">?</span>);
+<a href=#132 id=132 data-nosnippet>132</a>    <span class="kw">let </span>numbers = a
+<a href=#133 id=133 data-nosnippet>133</a>        .get(<span class="string">"numbers"</span>)<span class="question-mark">?
+<a href=#134 id=134 data-nosnippet>134</a>        </span>.map(|v| {
+<a href=#135 id=135 data-nosnippet>135</a>            v.as_array()
+<a href=#136 id=136 data-nosnippet>136</a>                .ok_or_else(|| wrong_type(<span class="string">"numbers"</span>, <span class="string">"an array of integers"</span>, v))<span class="question-mark">?
+<a href=#137 id=137 data-nosnippet>137</a>                </span>.iter()
+<a href=#138 id=138 data-nosnippet>138</a>                .map(|n| integer(<span class="string">"numbers"</span>, n))
+<a href=#139 id=139 data-nosnippet>139</a>                .collect::&lt;<span class="prelude-ty">Result</span>&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;&gt;()
+<a href=#140 id=140 data-nosnippet>140</a>        })
+<a href=#141 id=141 data-nosnippet>141</a>        .transpose()<span class="question-mark">?</span>;
+<a href=#142 id=142 data-nosnippet>142</a>    <span class="kw">let </span>cmd = CastCommand {
+<a href=#143 id=143 data-nosnippet>143</a>        lines: a.str(<span class="string">"lines"</span>)<span class="question-mark">?</span>,
+<a href=#144 id=144 data-nosnippet>144</a>        coins: a.str(<span class="string">"coins"</span>)<span class="question-mark">?</span>,
+<a href=#145 id=145 data-nosnippet>145</a>        seed: a.get(<span class="string">"seed"</span>)<span class="question-mark">?</span>.map(|v| integer(<span class="string">"seed"</span>, v)).transpose()<span class="question-mark">?</span>,
+<a href=#146 id=146 data-nosnippet>146</a>        numbers,
+<a href=#147 id=147 data-nosnippet>147</a>        add_hour: a.bool(<span class="string">"add_hour"</span>)<span class="question-mark">?</span>,
+<a href=#148 id=148 data-nosnippet>148</a>        sound: a.get(<span class="string">"sound"</span>)<span class="question-mark">?</span>.map(|v| integer(<span class="string">"sound"</span>, v)).transpose()<span class="question-mark">?</span>,
+<a href=#149 id=149 data-nosnippet>149</a>        time: a.bool(<span class="string">"time"</span>)<span class="question-mark">?</span>,
+<a href=#150 id=150 data-nosnippet>150</a>        at: a.str(<span class="string">"at"</span>)<span class="question-mark">?</span>,
+<a href=#151 id=151 data-nosnippet>151</a>        city: a.str(<span class="string">"city"</span>)<span class="question-mark">?</span>,
+<a href=#152 id=152 data-nosnippet>152</a>        lat: a.lat(<span class="string">"lat"</span>)<span class="question-mark">?</span>,
+<a href=#153 id=153 data-nosnippet>153</a>        lon: a.lon(<span class="string">"lon"</span>)<span class="question-mark">?</span>,
+<a href=#154 id=154 data-nosnippet>154</a>        tz: timezone.or(tz),
+<a href=#155 id=155 data-nosnippet>155</a>        hour_branch: a.str(<span class="string">"hour_branch"</span>)<span class="question-mark">?</span>,
+<a href=#156 id=156 data-nosnippet>156</a>        month_branch: a.str(<span class="string">"month_branch"</span>)<span class="question-mark">?</span>,
+<a href=#157 id=157 data-nosnippet>157</a>        day: a.str(<span class="string">"day"</span>)<span class="question-mark">?</span>,
+<a href=#158 id=158 data-nosnippet>158</a>        night_rat: a.bool(<span class="string">"night_rat"</span>)<span class="question-mark">?</span>,
+<a href=#159 id=159 data-nosnippet>159</a>        civil_time: a.bool(<span class="string">"civil_time"</span>)<span class="question-mark">?</span>,
+<a href=#160 id=160 data-nosnippet>160</a>        liuyao: a.bool(<span class="string">"liuyao"</span>)<span class="question-mark">?</span>,
+<a href=#161 id=161 data-nosnippet>161</a>        topic: choice(a, <span class="string">"topic"</span>)<span class="question-mark">?</span>,
+<a href=#162 id=162 data-nosnippet>162</a>        use_target: choice(a, <span class="string">"use"</span>)<span class="question-mark">?</span>,
+<a href=#163 id=163 data-nosnippet>163</a>        gender: a.str(<span class="string">"gender"</span>)<span class="question-mark">?</span>,
+<a href=#164 id=164 data-nosnippet>164</a>        texts: choice::&lt;TextsArg&gt;(a, <span class="string">"texts"</span>)<span class="question-mark">?</span>.unwrap_or_default(),
+<a href=#165 id=165 data-nosnippet>165</a>        format,
+<a href=#166 id=166 data-nosnippet>166</a>    };
+<a href=#167 id=167 data-nosnippet>167</a>    render(<span class="kw">crate</span>::commands::cast::execute(<span class="kw-2">&amp;</span>cmd)<span class="question-mark">?</span>, format)
+<a href=#168 id=168 data-nosnippet>168</a>}
+<a href=#169 id=169 data-nosnippet>169</a>
+<a href=#170 id=170 data-nosnippet>170</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>hexagram(a: <span class="kw-2">&amp;</span>Args) -&gt; <span class="prelude-ty">Result</span>&lt;ToolOutput&gt; {
+<a href=#171 id=171 data-nosnippet>171</a>    <span class="kw">let </span>format = a.format()<span class="question-mark">?</span>;
+<a href=#172 id=172 data-nosnippet>172</a>    <span class="kw">let </span>cmd = HexagramCommand {
+<a href=#173 id=173 data-nosnippet>173</a>        query: a.require(<span class="string">"query"</span>)<span class="question-mark">?</span>,
+<a href=#174 id=174 data-nosnippet>174</a>        texts: choice::&lt;TextsArg&gt;(a, <span class="string">"texts"</span>)<span class="question-mark">?</span>.unwrap_or_default(),
+<a href=#175 id=175 data-nosnippet>175</a>        format,
+<a href=#176 id=176 data-nosnippet>176</a>    };
+<a href=#177 id=177 data-nosnippet>177</a>    render(<span class="kw">crate</span>::commands::hexagram::execute(<span class="kw-2">&amp;</span>cmd)<span class="question-mark">?</span>, format)
+<a href=#178 id=178 data-nosnippet>178</a>}
+</code></pre></div></section></main></body></html>

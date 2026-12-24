@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["ashtottari","dasha","kalachakra","rasi_dashas"]};
+window.SIDEBAR_ITEMS = {"mod":["ashtottari","conditional","dasha","kalachakra","rasi_dashas","sudarshana"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["calculate_narayana_dasha","calculate_shoola_dasha","is_odd_footed_sign"],"struct":["RasiDashaPeriod"]};
+window.SIDEBAR_ITEMS = {"enum":["DrigYears"],"fn":["brahma_graha","calculate_drig_dasha","calculate_narayana_dasha","calculate_narayana_dasha_for_year_type","calculate_shoola_dasha","calculate_shoola_dasha_for_year_type","calculate_sthira_dasha","calculate_sudasa","is_odd_footed_sign","stronger_sign"],"struct":["RasiDashaPeriod","RasiDashaSubPeriod","SthiraDasha","SudasaDasha"]};

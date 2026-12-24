@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["balance","compatibility","dynamic_luck","heluo","major_luck","periodic_luck","relationships","shinsal","spirit_markers","strength","structure","supplementary_pillars","transformations","void","yongshin"],"trait":["Analyzable"]};
+window.SIDEBAR_ITEMS = {"mod":["balance","compatibility","dynamic_luck","heluo","major_luck","minor_luck","pattern_judgement","periodic_luck","relationships","shinsal","spirit_markers","strength","structure","supplementary_pillars","tiaohou","transformations","void","yongshin"],"trait":["Analyzable"]};

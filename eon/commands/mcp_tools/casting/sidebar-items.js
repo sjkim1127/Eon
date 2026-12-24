@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["cast","choice","definitions","hexagram","integer","texts_prop"]};

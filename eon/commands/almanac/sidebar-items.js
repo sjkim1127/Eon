@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["activities","animal","date_of","day_text","execute","hour_line","path","run"],"struct":["AlmanacCommand"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["HdReturn"],"fn":["connection_text","execute","overlay_text","run","write_circuitry","write_fixations"],"struct":["HdCommand"]};
+window.SIDEBAR_ITEMS = {"enum":["HdReturn"],"fn":["center_list","channel_label","connection_text","execute","fixed_lines","list_or_dash","overlay_text","report_bullets","run","write_channels_and_gates","write_circuitry","write_fixations"],"struct":["HdCommand"]};

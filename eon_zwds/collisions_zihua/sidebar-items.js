@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["detect_borrowed_stars","detect_triple_sihua_collisions","detect_zi_hua"]};
+window.SIDEBAR_ITEMS = {"fn":["detect_borrowed_stars","detect_triple_sihua_collisions","detect_triple_sihua_collisions_with","detect_zi_hua","detect_zi_hua_with"]};

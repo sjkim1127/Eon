@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["birth_props","call","definitions","format_prop","reject_unknown_arguments","render","tool","with","wrong_type"],"struct":["Args"]};
+window.SIDEBAR_ITEMS = {"fn":["almanac_definition","birth_props","call","definitions","describe","format_prop","julian_prop","lunar_calendar_prop","meta_and_result","meta_schema","minor_luck_prop","output_schema","panchanga_definition","reject_unknown_arguments","render","rise_set_definition","select_dates_definition","timezone_prop","tool","with","wrong_type"],"mod":["casting"],"struct":["Args","ToolOutput"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["skipped_engines_note"],"mod":["agent","markdown"]};
+window.SIDEBAR_ITEMS = {"fn":["birth_civil_ymd","birth_date_label","skipped_engines_note"],"mod":["agent","markdown"]};

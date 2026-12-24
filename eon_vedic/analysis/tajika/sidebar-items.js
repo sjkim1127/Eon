@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["TajikaAspectType"],"struct":["MuddaDashaPeriod","MunthaAnalysis","PanchaVargeeyaBala","Saham","TajikaBala","TajikaEngine","TajikaYogaInfo"]};
+window.SIDEBAR_ITEMS = {"enum":["TajikaAspectType"],"fn":["calculate_patyayini"],"struct":["MuddaDashaPeriod","MunthaAnalysis","PanchaVargeeyaBala","PatyayiniPeriod","Saham","TajikaBala","TajikaEngine","TajikaYogaInfo"]};

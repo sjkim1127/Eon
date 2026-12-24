@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["analyze_arguments","analyze_definition","run","tool_definitions","tool_error"],"struct":["JsonRpcRequest","JsonRpcResponse","McpCommand"]};
+window.SIDEBAR_ITEMS = {"fn":["analyze","analyze_arguments","analyze_data_schema","analyze_definition","call_tool","run","structured_content","tool_definitions","tools_for"],"struct":["McpCommand"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["completed_dasha_years","sudarshana_year"],"struct":["SudarshanaGrahas","SudarshanaPeriod","SudarshanaSigns","SudarshanaYear"]};

@@ -9,25 +9,33 @@
 <a href=#9 id=9 data-nosnippet>9</a>//!
 <a href=#10 id=10 data-nosnippet>10</a>//! ## Timezone &amp; Historical DST Support
 <a href=#11 id=11 data-nosnippet>11</a>//!
-<a href=#12 id=12 data-nosnippet>12</a>//! Employs `chrono-tz` to automatically handle historical Daylight Saving Time (DST) changes
-<a href=#13 id=13 data-nosnippet>13</a>//! (e.g., Korean DST during the 1988 Seoul Olympics).
-<a href=#14 id=14 data-nosnippet>14</a>
-<a href=#15 id=15 data-nosnippet>15</a></span><span class="kw">pub mod </span>birth;
-<a href=#16 id=16 data-nosnippet>16</a><span class="kw">pub mod </span>cities;
-<a href=#17 id=17 data-nosnippet>17</a><span class="kw">pub mod </span>error;
-<a href=#18 id=18 data-nosnippet>18</a><span class="kw">pub mod </span>location;
-<a href=#19 id=19 data-nosnippet>19</a><span class="kw">pub mod </span>timezone;
-<a href=#20 id=20 data-nosnippet>20</a>
-<a href=#21 id=21 data-nosnippet>21</a><span class="kw">pub use </span>birth::{equation_of_time_minutes, timezones, BirthInfo, CalendarType, Gender};
-<a href=#22 id=22 data-nosnippet>22</a><span class="kw">pub use </span>cities::{
-<a href=#23 id=23 data-nosnippet>23</a>    cities, describe <span class="kw">as </span>describe_city, distance_km, nearest_city, resolve_city,
-<a href=#24 id=24 data-nosnippet>24</a>    timezone_for_coordinates, CityLookupError, TimezoneSource,
-<a href=#25 id=25 data-nosnippet>25</a>};
-<a href=#26 id=26 data-nosnippet>26</a><span class="kw">pub use </span>error::{CoreError, EonError};
-<a href=#27 id=27 data-nosnippet>27</a><span class="attr">#[allow(deprecated)]
-<a href=#28 id=28 data-nosnippet>28</a></span><span class="kw">pub use </span>location::BUILTIN_CITIES;
-<a href=#29 id=29 data-nosnippet>29</a><span class="kw">pub use </span>location::{lookup_city, CityInfo, Location};
-<a href=#30 id=30 data-nosnippet>30</a><span class="kw">pub use </span>timezone::{
-<a href=#31 id=31 data-nosnippet>31</a>    standard_meridian_from_tz, standard_meridian_from_tz_at, standard_meridian_from_tz_for,
-<a href=#32 id=32 data-nosnippet>32</a>};
+<a href=#12 id=12 data-nosnippet>12</a>//! IANA time zones come from [`tz`] (`eon-tz`: tzdata 2026f in rearguard form), which handles
+<a href=#13 id=13 data-nosnippet>13</a>//! historical Daylight Saving Time (DST) changes (e.g., Korean DST during the 1988 Seoul
+<a href=#14 id=14 data-nosnippet>14</a>//! Olympics).
+<a href=#15 id=15 data-nosnippet>15</a>//!
+<a href=#16 id=16 data-nosnippet>16</a>//! ## Calendars
+<a href=#17 id=17 data-nosnippet>17</a>//!
+<a href=#18 id=18 data-nosnippet>18</a>//! [`calendar`] converts proleptic Julian dates.
+<a href=#19 id=19 data-nosnippet>19</a>
+<a href=#20 id=20 data-nosnippet>20</a></span><span class="kw">pub mod </span>birth;
+<a href=#21 id=21 data-nosnippet>21</a><span class="kw">pub mod </span>calendar;
+<a href=#22 id=22 data-nosnippet>22</a><span class="kw">pub mod </span>cities;
+<a href=#23 id=23 data-nosnippet>23</a><span class="kw">pub mod </span>error;
+<a href=#24 id=24 data-nosnippet>24</a><span class="kw">pub mod </span>location;
+<a href=#25 id=25 data-nosnippet>25</a><span class="kw">pub mod </span>timezone;
+<a href=#26 id=26 data-nosnippet>26</a>
+<a href=#27 id=27 data-nosnippet>27</a><span class="kw">pub use </span>eon_tz <span class="kw">as </span>tz;
+<a href=#28 id=28 data-nosnippet>28</a>
+<a href=#29 id=29 data-nosnippet>29</a><span class="kw">pub use </span>birth::{equation_of_time_minutes, timezones, BirthInfo, CalendarType, Gender};
+<a href=#30 id=30 data-nosnippet>30</a><span class="kw">pub use </span>cities::{
+<a href=#31 id=31 data-nosnippet>31</a>    cities, describe <span class="kw">as </span>describe_city, distance_km, nearest_city, resolve_city,
+<a href=#32 id=32 data-nosnippet>32</a>    timezone_for_coordinates, CityLookupError, TimezoneSource,
+<a href=#33 id=33 data-nosnippet>33</a>};
+<a href=#34 id=34 data-nosnippet>34</a><span class="kw">pub use </span>error::{CoreError, EonError};
+<a href=#35 id=35 data-nosnippet>35</a><span class="attr">#[allow(deprecated)]
+<a href=#36 id=36 data-nosnippet>36</a></span><span class="kw">pub use </span>location::BUILTIN_CITIES;
+<a href=#37 id=37 data-nosnippet>37</a><span class="kw">pub use </span>location::{lookup_city, CityInfo, Location};
+<a href=#38 id=38 data-nosnippet>38</a><span class="kw">pub use </span>timezone::{
+<a href=#39 id=39 data-nosnippet>39</a>    standard_meridian_from_tz, standard_meridian_from_tz_at, standard_meridian_from_tz_for,
+<a href=#40 id=40 data-nosnippet>40</a>};
 </code></pre></div></section></main></body></html>

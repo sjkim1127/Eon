@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["FaultKind","Formation","PatternBasis","PatternVerdict","Rescue","SpecialPattern","ZiPingPattern"],"struct":["Fault","PatternJudgement"]};

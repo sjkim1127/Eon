@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["QuestionArg"],"fn":["execute","palace_line","run","verdict_text"],"struct":["QimenCommand"]};
+window.SIDEBAR_ITEMS = {"constant":["TERMS"],"enum":["HiddenStemsArg","JuMethodArg","QuestionArg","ScopeArg"],"fn":["execute","palace_line","run","structure_note","verdict_text"],"struct":["QimenCommand"]};

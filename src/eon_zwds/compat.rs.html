@@ -109,7 +109,7 @@
 <a href=#109 id=109 data-nosnippet>109</a>    <span class="kw">for </span>palace <span class="kw">in </span>SOURCE_PALACES {
 <a href=#110 id=110 data-nosnippet>110</a>        <span class="kw">let </span>idx = from.palace_index_of(palace);
 <a href=#111 id=111 data-nosnippet>111</a>        <span class="kw">let </span>stem = from.palace_stem(idx);
-<a href=#112 id=112 data-nosnippet>112</a>        <span class="kw">for </span>landing <span class="kw">in </span>to.si_hua_landings_for_stem(stem) {
+<a href=#112 id=112 data-nosnippet>112</a>        <span class="kw">for </span>landing <span class="kw">in </span>to.si_hua_landings_for_stem_with(stem, from.options.school) {
 <a href=#113 id=113 data-nosnippet>113</a>            hits.push(CrossSiHuaHit {
 <a href=#114 id=114 data-nosnippet>114</a>                from_person: person,
 <a href=#115 id=115 data-nosnippet>115</a>                from_palace: palace,

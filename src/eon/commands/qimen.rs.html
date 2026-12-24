@@ -2,8 +2,8 @@
 <a href=#2 id=2 data-nosnippet>2</a><span class="kw">use </span>clap::{Args, ValueEnum};
 <a href=#3 id=3 data-nosnippet>3</a><span class="kw">use </span>eon_qimen::analysis::insights::PalaceReading;
 <a href=#4 id=4 data-nosnippet>4</a><span class="kw">use </span>eon_qimen::analysis::question::QimenQuestion;
-<a href=#5 id=5 data-nosnippet>5</a><span class="kw">use </span>eon_qimen::core::PalaceState;
-<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span>eon_service::dto::QimenAnalysisInput;
+<a href=#5 id=5 data-nosnippet>5</a><span class="kw">use </span>eon_qimen::core::{JuState, PalaceState, QimenPan};
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span>eon_service::dto::{HiddenStemMethod, JuMethod, PlateScope, QimenAnalysisInput};
 <a href=#7 id=7 data-nosnippet>7</a><span class="kw">use </span>eon_service::facade;
 <a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span>std::fmt::Write <span class="kw">as _</span>;
 <a href=#9 id=9 data-nosnippet>9</a>
@@ -43,217 +43,379 @@
 <a href=#43 id=43 data-nosnippet>43</a>    }
 <a href=#44 id=44 data-nosnippet>44</a>}
 <a href=#45 id=45 data-nosnippet>45</a>
-<a href=#46 id=46 data-nosnippet>46</a><span class="attr">#[derive(Args, Debug)]
-<a href=#47 id=47 data-nosnippet>47</a></span><span class="kw">pub struct </span>QimenCommand {
-<a href=#48 id=48 data-nosnippet>48</a>    <span class="attr">#[command(flatten)]
-<a href=#49 id=49 data-nosnippet>49</a>    </span><span class="kw">pub </span>birth: BirthArgs,
-<a href=#50 id=50 data-nosnippet>50</a>
-<a href=#51 id=51 data-nosnippet>51</a>    <span class="doccomment">/// Cast the plate for this moment instead of the birth moment ('YYYY-MM-DD HH:MM', local time
-<a href=#52 id=52 data-nosnippet>52</a>    /// of the birthplace). The place, timezone and gender still come from the birth options.
-<a href=#53 id=53 data-nosnippet>53</a>    </span><span class="attr">#[arg(long)]
-<a href=#54 id=54 data-nosnippet>54</a>    </span><span class="kw">pub </span>at: <span class="prelude-ty">Option</span>&lt;String&gt;,
-<a href=#55 id=55 data-nosnippet>55</a>
-<a href=#56 id=56 data-nosnippet>56</a>    <span class="doccomment">/// Read the palaces that stand for a question: general, wealth, career, marriage, health,
-<a href=#57 id=57 data-nosnippet>57</a>    /// travel, lawsuit or study
-<a href=#58 id=58 data-nosnippet>58</a>    </span><span class="attr">#[arg(long, value_enum)]
-<a href=#59 id=59 data-nosnippet>59</a>    </span><span class="kw">pub </span>question: <span class="prelude-ty">Option</span>&lt;QuestionArg&gt;,
-<a href=#60 id=60 data-nosnippet>60</a>
-<a href=#61 id=61 data-nosnippet>61</a>    <span class="doccomment">/// Output format: json (default), text
-<a href=#62 id=62 data-nosnippet>62</a>    </span><span class="attr">#[arg(short, long, value_enum, default_value = <span class="string">"json"</span>)]
-<a href=#63 id=63 data-nosnippet>63</a>    </span><span class="kw">pub </span>format: EngineFormat,
-<a href=#64 id=64 data-nosnippet>64</a>}
-<a href=#65 id=65 data-nosnippet>65</a>
-<a href=#66 id=66 data-nosnippet>66</a><span class="kw">fn </span>verdict_text(v: eon_qimen::analysis::insights::Verdict) -&gt; String {
-<a href=#67 id=67 data-nosnippet>67</a>    <span class="macro">format!</span>(<span class="string">"{:?}/{}"</span>, v, v.korean())
-<a href=#68 id=68 data-nosnippet>68</a>}
-<a href=#69 id=69 data-nosnippet>69</a>
-<a href=#70 id=70 data-nosnippet>70</a><span class="kw">fn </span>palace_line(state: <span class="kw-2">&amp;</span>PalaceState, reading: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>PalaceReading&gt;) -&gt; String {
-<a href=#71 id=71 data-nosnippet>71</a>    <span class="kw">let </span>stem = |s: <span class="prelude-ty">Option</span>&lt;eon_saju::core::stem::HeavenlyStem&gt;| {
-<a href=#72 id=72 data-nosnippet>72</a>        s.map(|s| s.hanja().to_string())
-<a href=#73 id=73 data-nosnippet>73</a>            .unwrap_or_else(|| <span class="string">"-"</span>.into())
-<a href=#74 id=74 data-nosnippet>74</a>    };
-<a href=#75 id=75 data-nosnippet>75</a>    <span class="kw">let </span>door = state.door.map(|d| d.hanja()).unwrap_or(<span class="string">"--"</span>);
-<a href=#76 id=76 data-nosnippet>76</a>    <span class="kw">let </span>star = state.star.map(|s| s.hanja()).unwrap_or(<span class="string">"--"</span>);
-<a href=#77 id=77 data-nosnippet>77</a>    <span class="kw">let </span>deity = state.deity.map(|d| d.hanja()).unwrap_or(<span class="string">"--"</span>);
-<a href=#78 id=78 data-nosnippet>78</a>    <span class="kw">let </span><span class="kw-2">mut </span>flags = Vec::new();
-<a href=#79 id=79 data-nosnippet>79</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = reading {
-<a href=#80 id=80 data-nosnippet>80</a>        <span class="kw">if </span>r.hour_void {
-<a href=#81 id=81 data-nosnippet>81</a>            flags.push(<span class="string">"時空"</span>);
-<a href=#82 id=82 data-nosnippet>82</a>        }
-<a href=#83 id=83 data-nosnippet>83</a>        <span class="kw">if </span>r.day_void {
-<a href=#84 id=84 data-nosnippet>84</a>            flags.push(<span class="string">"日空"</span>);
-<a href=#85 id=85 data-nosnippet>85</a>        }
-<a href=#86 id=86 data-nosnippet>86</a>        <span class="kw">if </span>r.horse {
-<a href=#87 id=87 data-nosnippet>87</a>            flags.push(<span class="string">"馬星"</span>);
-<a href=#88 id=88 data-nosnippet>88</a>        }
-<a href=#89 id=89 data-nosnippet>89</a>        <span class="kw">if </span>r.door_oppresses_palace {
-<a href=#90 id=90 data-nosnippet>90</a>            flags.push(<span class="string">"門迫"</span>);
-<a href=#91 id=91 data-nosnippet>91</a>        }
-<a href=#92 id=92 data-nosnippet>92</a>    }
-<a href=#93 id=93 data-nosnippet>93</a>    <span class="macro">format!</span>(
-<a href=#94 id=94 data-nosnippet>94</a>        <span class="string">"{} {}  天{}/地{}  {} {} {}  {}  score {:+} ({})"</span>,
-<a href=#95 id=95 data-nosnippet>95</a>        state.palace.as_u8(),
-<a href=#96 id=96 data-nosnippet>96</a>        state.palace.trigram(),
-<a href=#97 id=97 data-nosnippet>97</a>        stem(state.heaven_stem),
-<a href=#98 id=98 data-nosnippet>98</a>        stem(state.earth_stem),
-<a href=#99 id=99 data-nosnippet>99</a>        door,
-<a href=#100 id=100 data-nosnippet>100</a>        star,
-<a href=#101 id=101 data-nosnippet>101</a>        deity,
-<a href=#102 id=102 data-nosnippet>102</a>        flags.join(<span class="string">" "</span>),
-<a href=#103 id=103 data-nosnippet>103</a>        reading.map(|r| r.score).unwrap_or(<span class="number">0</span>),
-<a href=#104 id=104 data-nosnippet>104</a>        reading.map(|r| verdict_text(r.verdict)).unwrap_or_default()
-<a href=#105 id=105 data-nosnippet>105</a>    )
-<a href=#106 id=106 data-nosnippet>106</a>}
-<a href=#107 id=107 data-nosnippet>107</a>
-<a href=#108 id=108 data-nosnippet>108</a><span class="kw">pub fn </span>execute(cmd: <span class="kw-2">&amp;</span>QimenCommand) -&gt; <span class="prelude-ty">Result</span>&lt;Rendered&gt; {
-<a href=#109 id=109 data-nosnippet>109</a>    <span class="comment">// A divination chart reuses the birth options for place and timezone but not its date.
-<a href=#110 id=110 data-nosnippet>110</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>chart_birth = cmd.birth.clone();
-<a href=#111 id=111 data-nosnippet>111</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(at) = <span class="kw-2">&amp;</span>cmd.at {
-<a href=#112 id=112 data-nosnippet>112</a>        chart_birth.birth = at.clone();
-<a href=#113 id=113 data-nosnippet>113</a>        chart_birth.lunar = <span class="bool-val">false</span>;
-<a href=#114 id=114 data-nosnippet>114</a>        chart_birth.leap = <span class="bool-val">false</span>;
-<a href=#115 id=115 data-nosnippet>115</a>    }
-<a href=#116 id=116 data-nosnippet>116</a>    <span class="kw">let </span>input = chart_birth.to_analysis_input()<span class="question-mark">?</span>;
-<a href=#117 id=117 data-nosnippet>117</a>    <span class="kw">let </span>is_male = cmd.birth.is_male()<span class="question-mark">?</span>;
-<a href=#118 id=118 data-nosnippet>118</a>    <span class="kw">let </span>qimen_in = QimenAnalysisInput::new(input, is_male);
-<a href=#119 id=119 data-nosnippet>119</a>
-<a href=#120 id=120 data-nosnippet>120</a>    <span class="kw">let </span>question = cmd.question.map(QimenQuestion::from);
-<a href=#121 id=121 data-nosnippet>121</a>    <span class="kw">let </span>(report, reading, json) = <span class="kw">match </span>question {
-<a href=#122 id=122 data-nosnippet>122</a>        <span class="prelude-val">Some</span>(q) =&gt; {
-<a href=#123 id=123 data-nosnippet>123</a>            <span class="kw">let </span>out = facade::analyze_qimen_question(qimen_in, q)<span class="question-mark">?</span>;
-<a href=#124 id=124 data-nosnippet>124</a>            <span class="kw">let </span>json = serde_json::to_value(<span class="kw-2">&amp;</span>out)<span class="question-mark">?</span>;
-<a href=#125 id=125 data-nosnippet>125</a>            (out.report, <span class="prelude-val">Some</span>(out.reading), json)
-<a href=#126 id=126 data-nosnippet>126</a>        }
-<a href=#127 id=127 data-nosnippet>127</a>        <span class="prelude-val">None </span>=&gt; {
-<a href=#128 id=128 data-nosnippet>128</a>            <span class="kw">let </span>out = facade::analyze_qimen(qimen_in)<span class="question-mark">?</span>;
-<a href=#129 id=129 data-nosnippet>129</a>            <span class="kw">let </span>json = serde_json::to_value(<span class="kw-2">&amp;</span>out)<span class="question-mark">?</span>;
-<a href=#130 id=130 data-nosnippet>130</a>            (out.report, <span class="prelude-val">None</span>, json)
-<a href=#131 id=131 data-nosnippet>131</a>        }
-<a href=#132 id=132 data-nosnippet>132</a>    };
-<a href=#133 id=133 data-nosnippet>133</a>    <span class="kw">let </span>(pan, insights) = (<span class="kw-2">&amp;</span>report.pan, <span class="kw-2">&amp;</span>report.insights);
-<a href=#134 id=134 data-nosnippet>134</a>
-<a href=#135 id=135 data-nosnippet>135</a>    <span class="kw">let </span><span class="kw-2">mut </span>t = String::new();
-<a href=#136 id=136 data-nosnippet>136</a>    <span class="macro">writeln!</span>(t, <span class="string">"== QiMen DunJia =="</span>)<span class="question-mark">?</span>;
-<a href=#137 id=137 data-nosnippet>137</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(at) = <span class="kw-2">&amp;</span>cmd.at {
-<a href=#138 id=138 data-nosnippet>138</a>        <span class="macro">writeln!</span>(t, <span class="string">"Divination chart for {at}"</span>)<span class="question-mark">?</span>;
-<a href=#139 id=139 data-nosnippet>139</a>    }
-<a href=#140 id=140 data-nosnippet>140</a>    <span class="macro">writeln!</span>(
-<a href=#141 id=141 data-nosnippet>141</a>        t,
-<a href=#142 id=142 data-nosnippet>142</a>        <span class="string">"Ju (Structure): {} Ju {}"</span>,
-<a href=#143 id=143 data-nosnippet>143</a>        <span class="kw">if </span>pan.is_yin_ju {
-<a href=#144 id=144 data-nosnippet>144</a>            <span class="string">"Yin Dun (陰遁)"
-<a href=#145 id=145 data-nosnippet>145</a>        </span>} <span class="kw">else </span>{
-<a href=#146 id=146 data-nosnippet>146</a>            <span class="string">"Yang Dun (陽遁)"
-<a href=#147 id=147 data-nosnippet>147</a>        </span>},
-<a href=#148 id=148 data-nosnippet>148</a>        pan.ju_number
-<a href=#149 id=149 data-nosnippet>149</a>    )<span class="question-mark">?</span>;
-<a href=#150 id=150 data-nosnippet>150</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(chief) = <span class="kw-2">&amp;</span>pan.value_chief_star {
-<a href=#151 id=151 data-nosnippet>151</a>        <span class="macro">writeln!</span>(
-<a href=#152 id=152 data-nosnippet>152</a>            t,
-<a href=#153 id=153 data-nosnippet>153</a>            <span class="string">"Chief Star (Zhi Fu): {} {}"</span>,
-<a href=#154 id=154 data-nosnippet>154</a>            chief.hanja(),
-<a href=#155 id=155 data-nosnippet>155</a>            chief.english()
-<a href=#156 id=156 data-nosnippet>156</a>        )<span class="question-mark">?</span>;
-<a href=#157 id=157 data-nosnippet>157</a>    }
-<a href=#158 id=158 data-nosnippet>158</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(envoy) = <span class="kw-2">&amp;</span>pan.value_envoy_door {
-<a href=#159 id=159 data-nosnippet>159</a>        <span class="macro">writeln!</span>(
-<a href=#160 id=160 data-nosnippet>160</a>            t,
-<a href=#161 id=161 data-nosnippet>161</a>            <span class="string">"Envoy Door (Zhi Shi): {} {}"</span>,
-<a href=#162 id=162 data-nosnippet>162</a>            envoy.hanja(),
-<a href=#163 id=163 data-nosnippet>163</a>            envoy.english()
-<a href=#164 id=164 data-nosnippet>164</a>        )<span class="question-mark">?</span>;
-<a href=#165 id=165 data-nosnippet>165</a>    }
-<a href=#166 id=166 data-nosnippet>166</a>    <span class="macro">writeln!</span>(t, <span class="string">"Palaces Deployed: {} palaces"</span>, pan.palaces.len())<span class="question-mark">?</span>;
-<a href=#167 id=167 data-nosnippet>167</a>
-<a href=#168 id=168 data-nosnippet>168</a>    <span class="kw">let </span>branches = |v: <span class="kw-2">&amp;</span>[eon_saju::core::branch::EarthlyBranch]| {
-<a href=#169 id=169 data-nosnippet>169</a>        v.iter().map(|b| b.hanja()).collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;().join(<span class="string">""</span>)
-<a href=#170 id=170 data-nosnippet>170</a>    };
-<a href=#171 id=171 data-nosnippet>171</a>    <span class="kw">let </span>palaces =
-<a href=#172 id=172 data-nosnippet>172</a>        |v: <span class="kw-2">&amp;</span>[eon_qimen::core::Palace]| v.iter().map(|p| p.trigram()).collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;().join(<span class="string">""</span>);
-<a href=#173 id=173 data-nosnippet>173</a>    <span class="macro">writeln!</span>(
-<a href=#174 id=174 data-nosnippet>174</a>        t,
-<a href=#175 id=175 data-nosnippet>175</a>        <span class="string">"Void (空亡): hour {} -&gt; {} | day {} -&gt; {}"</span>,
-<a href=#176 id=176 data-nosnippet>176</a>        branches(<span class="kw-2">&amp;</span>insights.hour_void.branches),
-<a href=#177 id=177 data-nosnippet>177</a>        palaces(<span class="kw-2">&amp;</span>insights.hour_void.palaces),
-<a href=#178 id=178 data-nosnippet>178</a>        branches(<span class="kw-2">&amp;</span>insights.day_void.branches),
-<a href=#179 id=179 data-nosnippet>179</a>        palaces(<span class="kw-2">&amp;</span>insights.day_void.palaces)
-<a href=#180 id=180 data-nosnippet>180</a>    )<span class="question-mark">?</span>;
-<a href=#181 id=181 data-nosnippet>181</a>    <span class="kw">if let </span>(<span class="prelude-val">Some</span>(b), <span class="prelude-val">Some</span>(p)) = (insights.horse_branch, insights.horse_palace) {
-<a href=#182 id=182 data-nosnippet>182</a>        <span class="macro">writeln!</span>(t, <span class="string">"Horse star (馬星): {} -&gt; {}"</span>, b.hanja(), p.trigram())<span class="question-mark">?</span>;
-<a href=#183 id=183 data-nosnippet>183</a>    }
-<a href=#184 id=184 data-nosnippet>184</a>    <span class="kw">if let </span>(<span class="prelude-val">Some</span>(me), <span class="prelude-val">Some</span>(event)) = (insights.self_palace, insights.event_palace) {
-<a href=#185 id=185 data-nosnippet>185</a>        <span class="macro">writeln!</span>(
-<a href=#186 id=186 data-nosnippet>186</a>            t,
-<a href=#187 id=187 data-nosnippet>187</a>            <span class="string">"Querent (日干宮): {} {} | Matter of the hour (時干宮): {} {}"</span>,
-<a href=#188 id=188 data-nosnippet>188</a>            me.as_u8(),
-<a href=#189 id=189 data-nosnippet>189</a>            me.trigram(),
-<a href=#190 id=190 data-nosnippet>190</a>            event.as_u8(),
-<a href=#191 id=191 data-nosnippet>191</a>            event.trigram()
-<a href=#192 id=192 data-nosnippet>192</a>        )<span class="question-mark">?</span>;
-<a href=#193 id=193 data-nosnippet>193</a>    }
-<a href=#194 id=194 data-nosnippet>194</a>
-<a href=#195 id=195 data-nosnippet>195</a>    <span class="kw">if </span>!insights.patterns.is_empty() {
-<a href=#196 id=196 data-nosnippet>196</a>        <span class="macro">writeln!</span>(t, <span class="string">"Formations (格局): {}"</span>, insights.patterns.len())<span class="question-mark">?</span>;
-<a href=#197 id=197 data-nosnippet>197</a>        <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;</span>insights.patterns {
-<a href=#198 id=198 data-nosnippet>198</a>            <span class="kw">let </span>place = p
-<a href=#199 id=199 data-nosnippet>199</a>                .palace
-<a href=#200 id=200 data-nosnippet>200</a>                .map(|p| <span class="macro">format!</span>(<span class="string">"{} {}"</span>, p.as_u8(), p.trigram()))
-<a href=#201 id=201 data-nosnippet>201</a>                .unwrap_or_else(|| <span class="string">"whole plate"</span>.to_string());
-<a href=#202 id=202 data-nosnippet>202</a>            <span class="macro">writeln!</span>(
-<a href=#203 id=203 data-nosnippet>203</a>                t,
-<a href=#204 id=204 data-nosnippet>204</a>                <span class="string">"- {} {} / {} [{:?}] @ {}: {}"</span>,
-<a href=#205 id=205 data-nosnippet>205</a>                p.hanja, p.english, p.korean, p.kind, place, p.detail
-<a href=#206 id=206 data-nosnippet>206</a>            )<span class="question-mark">?</span>;
-<a href=#207 id=207 data-nosnippet>207</a>        }
-<a href=#208 id=208 data-nosnippet>208</a>    }
-<a href=#209 id=209 data-nosnippet>209</a>
-<a href=#210 id=210 data-nosnippet>210</a>    <span class="macro">writeln!</span>(t, <span class="string">"Palaces:"</span>)<span class="question-mark">?</span>;
-<a href=#211 id=211 data-nosnippet>211</a>    <span class="kw">for </span>state <span class="kw">in </span><span class="kw-2">&amp;</span>pan.palaces {
-<a href=#212 id=212 data-nosnippet>212</a>        <span class="kw">let </span>reading = insights.palace(state.palace);
-<a href=#213 id=213 data-nosnippet>213</a>        <span class="macro">writeln!</span>(t, <span class="string">"  {}"</span>, palace_line(state, reading))<span class="question-mark">?</span>;
-<a href=#214 id=214 data-nosnippet>214</a>    }
-<a href=#215 id=215 data-nosnippet>215</a>
-<a href=#216 id=216 data-nosnippet>216</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = <span class="kw-2">&amp;</span>reading {
-<a href=#217 id=217 data-nosnippet>217</a>        <span class="macro">writeln!</span>(t, <span class="string">"Question: {:?}"</span>, r.question)<span class="question-mark">?</span>;
-<a href=#218 id=218 data-nosnippet>218</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(me) = r.self_palace {
-<a href=#219 id=219 data-nosnippet>219</a>            <span class="macro">writeln!</span>(
-<a href=#220 id=220 data-nosnippet>220</a>                t,
-<a href=#221 id=221 data-nosnippet>221</a>                <span class="string">"  Querent palace {} {}: score {:+}"</span>,
-<a href=#222 id=222 data-nosnippet>222</a>                me.as_u8(),
-<a href=#223 id=223 data-nosnippet>223</a>                me.trigram(),
-<a href=#224 id=224 data-nosnippet>224</a>                r.self_score
-<a href=#225 id=225 data-nosnippet>225</a>            )<span class="question-mark">?</span>;
-<a href=#226 id=226 data-nosnippet>226</a>        }
-<a href=#227 id=227 data-nosnippet>227</a>        <span class="kw">for </span>y <span class="kw">in </span><span class="kw-2">&amp;</span>r.yongshen {
-<a href=#228 id=228 data-nosnippet>228</a>            <span class="macro">writeln!</span>(
-<a href=#229 id=229 data-nosnippet>229</a>                t,
-<a href=#230 id=230 data-nosnippet>230</a>                <span class="string">"  {} -&gt; {} {}: score {:+} ({})"</span>,
-<a href=#231 id=231 data-nosnippet>231</a>                y.label,
-<a href=#232 id=232 data-nosnippet>232</a>                y.palace.as_u8(),
-<a href=#233 id=233 data-nosnippet>233</a>                y.palace.trigram(),
-<a href=#234 id=234 data-nosnippet>234</a>                y.score,
-<a href=#235 id=235 data-nosnippet>235</a>                verdict_text(y.verdict)
-<a href=#236 id=236 data-nosnippet>236</a>            )<span class="question-mark">?</span>;
-<a href=#237 id=237 data-nosnippet>237</a>        }
-<a href=#238 id=238 data-nosnippet>238</a>        <span class="macro">writeln!</span>(
-<a href=#239 id=239 data-nosnippet>239</a>            t,
-<a href=#240 id=240 data-nosnippet>240</a>            <span class="string">"  Overall {:+.1}: {}"</span>,
-<a href=#241 id=241 data-nosnippet>241</a>            r.overall_score,
-<a href=#242 id=242 data-nosnippet>242</a>            verdict_text(r.verdict)
-<a href=#243 id=243 data-nosnippet>243</a>        )<span class="question-mark">?</span>;
-<a href=#244 id=244 data-nosnippet>244</a>        <span class="macro">writeln!</span>(t, <span class="string">"  {}"</span>, r.advice_en)<span class="question-mark">?</span>;
-<a href=#245 id=245 data-nosnippet>245</a>        <span class="macro">writeln!</span>(t, <span class="string">"  {}"</span>, r.advice_ko)<span class="question-mark">?</span>;
-<a href=#246 id=246 data-nosnippet>246</a>    }
-<a href=#247 id=247 data-nosnippet>247</a>    <span class="macro">writeln!</span>(
-<a href=#248 id=248 data-nosnippet>248</a>        t,
-<a href=#249 id=249 data-nosnippet>249</a>        <span class="string">"(Scores are a heuristic over classical tables; see docs/CALCULATION.md section 7a.)"
-<a href=#250 id=250 data-nosnippet>250</a>    </span>)<span class="question-mark">?</span>;
-<a href=#251 id=251 data-nosnippet>251</a>
-<a href=#252 id=252 data-nosnippet>252</a>    <span class="prelude-val">Ok</span>(Rendered::from_parts(json, t))
-<a href=#253 id=253 data-nosnippet>253</a>}
-<a href=#254 id=254 data-nosnippet>254</a>
-<a href=#255 id=255 data-nosnippet>255</a><span class="kw">pub fn </span>run(cmd: QimenCommand) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
-<a href=#256 id=256 data-nosnippet>256</a>    <span class="macro">println!</span>(<span class="string">"{}"</span>, execute(<span class="kw-2">&amp;</span>cmd)<span class="question-mark">?</span>.render(cmd.format)<span class="question-mark">?</span>);
-<a href=#257 id=257 data-nosnippet>257</a>    <span class="prelude-val">Ok</span>(())
-<a href=#258 id=258 data-nosnippet>258</a>}
+<a href=#46 id=46 data-nosnippet>46</a><span class="attr">#[derive(ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq)]
+<a href=#47 id=47 data-nosnippet>47</a></span><span class="kw">pub enum </span>ScopeArg {
+<a href=#48 id=48 data-nosnippet>48</a>    <span class="attr">#[default]
+<a href=#49 id=49 data-nosnippet>49</a>    </span>Hour,
+<a href=#50 id=50 data-nosnippet>50</a>    Day,
+<a href=#51 id=51 data-nosnippet>51</a>    Month,
+<a href=#52 id=52 data-nosnippet>52</a>    Year,
+<a href=#53 id=53 data-nosnippet>53</a>}
+<a href=#54 id=54 data-nosnippet>54</a>
+<a href=#55 id=55 data-nosnippet>55</a><span class="attr">#[derive(ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq)]
+<a href=#56 id=56 data-nosnippet>56</a></span><span class="kw">pub enum </span>JuMethodArg {
+<a href=#57 id=57 data-nosnippet>57</a>    <span class="attr">#[default]
+<a href=#58 id=58 data-nosnippet>58</a>    </span>Chaibu,
+<a href=#59 id=59 data-nosnippet>59</a>    Zhirun,
+<a href=#60 id=60 data-nosnippet>60</a>}
+<a href=#61 id=61 data-nosnippet>61</a>
+<a href=#62 id=62 data-nosnippet>62</a><span class="attr">#[derive(ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq)]
+<a href=#63 id=63 data-nosnippet>63</a></span><span class="kw">pub enum </span>HiddenStemsArg {
+<a href=#64 id=64 data-nosnippet>64</a>    <span class="attr">#[default]
+<a href=#65 id=65 data-nosnippet>65</a>    </span>Zhishi,
+<a href=#66 id=66 data-nosnippet>66</a>    Door,
+<a href=#67 id=67 data-nosnippet>67</a>}
+<a href=#68 id=68 data-nosnippet>68</a>
+<a href=#69 id=69 data-nosnippet>69</a><span class="kw">impl </span>ScopeArg {
+<a href=#70 id=70 data-nosnippet>70</a>    <span class="doccomment">/// Parses the MCP spelling of a scope.
+<a href=#71 id=71 data-nosnippet>71</a>    </span><span class="kw">pub fn </span>parse(text: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
+<a href=#72 id=72 data-nosnippet>72</a>        <span class="self">Self</span>::from_str(text, <span class="bool-val">true</span>).ok()
+<a href=#73 id=73 data-nosnippet>73</a>    }
+<a href=#74 id=74 data-nosnippet>74</a>}
+<a href=#75 id=75 data-nosnippet>75</a>
+<a href=#76 id=76 data-nosnippet>76</a><span class="kw">impl </span>JuMethodArg {
+<a href=#77 id=77 data-nosnippet>77</a>    <span class="doccomment">/// Parses the MCP spelling of a ju method.
+<a href=#78 id=78 data-nosnippet>78</a>    </span><span class="kw">pub fn </span>parse(text: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
+<a href=#79 id=79 data-nosnippet>79</a>        <span class="self">Self</span>::from_str(text, <span class="bool-val">true</span>).ok()
+<a href=#80 id=80 data-nosnippet>80</a>    }
+<a href=#81 id=81 data-nosnippet>81</a>}
+<a href=#82 id=82 data-nosnippet>82</a>
+<a href=#83 id=83 data-nosnippet>83</a><span class="kw">impl </span>HiddenStemsArg {
+<a href=#84 id=84 data-nosnippet>84</a>    <span class="doccomment">/// Parses the MCP spelling of a hidden stem method.
+<a href=#85 id=85 data-nosnippet>85</a>    </span><span class="kw">pub fn </span>parse(text: <span class="kw-2">&amp;</span>str) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
+<a href=#86 id=86 data-nosnippet>86</a>        <span class="self">Self</span>::from_str(text, <span class="bool-val">true</span>).ok()
+<a href=#87 id=87 data-nosnippet>87</a>    }
+<a href=#88 id=88 data-nosnippet>88</a>}
+<a href=#89 id=89 data-nosnippet>89</a>
+<a href=#90 id=90 data-nosnippet>90</a><span class="kw">impl </span>From&lt;ScopeArg&gt; <span class="kw">for </span>PlateScope {
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">fn </span>from(value: ScopeArg) -&gt; <span class="self">Self </span>{
+<a href=#92 id=92 data-nosnippet>92</a>        <span class="kw">match </span>value {
+<a href=#93 id=93 data-nosnippet>93</a>            ScopeArg::Hour =&gt; PlateScope::Hour,
+<a href=#94 id=94 data-nosnippet>94</a>            ScopeArg::Day =&gt; PlateScope::Day,
+<a href=#95 id=95 data-nosnippet>95</a>            ScopeArg::Month =&gt; PlateScope::Month,
+<a href=#96 id=96 data-nosnippet>96</a>            ScopeArg::Year =&gt; PlateScope::Year,
+<a href=#97 id=97 data-nosnippet>97</a>        }
+<a href=#98 id=98 data-nosnippet>98</a>    }
+<a href=#99 id=99 data-nosnippet>99</a>}
+<a href=#100 id=100 data-nosnippet>100</a>
+<a href=#101 id=101 data-nosnippet>101</a><span class="kw">impl </span>From&lt;JuMethodArg&gt; <span class="kw">for </span>JuMethod {
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">fn </span>from(value: JuMethodArg) -&gt; <span class="self">Self </span>{
+<a href=#103 id=103 data-nosnippet>103</a>        <span class="kw">match </span>value {
+<a href=#104 id=104 data-nosnippet>104</a>            JuMethodArg::Chaibu =&gt; JuMethod::ChaiBu,
+<a href=#105 id=105 data-nosnippet>105</a>            JuMethodArg::Zhirun =&gt; JuMethod::ZhiRun,
+<a href=#106 id=106 data-nosnippet>106</a>        }
+<a href=#107 id=107 data-nosnippet>107</a>    }
+<a href=#108 id=108 data-nosnippet>108</a>}
+<a href=#109 id=109 data-nosnippet>109</a>
+<a href=#110 id=110 data-nosnippet>110</a><span class="kw">impl </span>From&lt;HiddenStemsArg&gt; <span class="kw">for </span>HiddenStemMethod {
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="kw">fn </span>from(value: HiddenStemsArg) -&gt; <span class="self">Self </span>{
+<a href=#112 id=112 data-nosnippet>112</a>        <span class="kw">match </span>value {
+<a href=#113 id=113 data-nosnippet>113</a>            HiddenStemsArg::Zhishi =&gt; HiddenStemMethod::ZhiShi,
+<a href=#114 id=114 data-nosnippet>114</a>            HiddenStemsArg::Door =&gt; HiddenStemMethod::DoorHome,
+<a href=#115 id=115 data-nosnippet>115</a>        }
+<a href=#116 id=116 data-nosnippet>116</a>    }
+<a href=#117 id=117 data-nosnippet>117</a>}
+<a href=#118 id=118 data-nosnippet>118</a>
+<a href=#119 id=119 data-nosnippet>119</a><span class="doccomment">/// Solar terms by index, from 立春.
+<a href=#120 id=120 data-nosnippet>120</a></span><span class="kw">const </span>TERMS: [<span class="kw-2">&amp;</span>str; <span class="number">24</span>] = [
+<a href=#121 id=121 data-nosnippet>121</a>    <span class="string">"立春"</span>, <span class="string">"雨水"</span>, <span class="string">"驚蟄"</span>, <span class="string">"春分"</span>, <span class="string">"清明"</span>, <span class="string">"穀雨"</span>, <span class="string">"立夏"</span>, <span class="string">"小滿"</span>, <span class="string">"芒種"</span>, <span class="string">"夏至"</span>, <span class="string">"小暑"</span>, <span class="string">"大暑"</span>,
+<a href=#122 id=122 data-nosnippet>122</a>    <span class="string">"立秋"</span>, <span class="string">"處暑"</span>, <span class="string">"白露"</span>, <span class="string">"秋分"</span>, <span class="string">"寒露"</span>, <span class="string">"霜降"</span>, <span class="string">"立冬"</span>, <span class="string">"小雪"</span>, <span class="string">"大雪"</span>, <span class="string">"冬至"</span>, <span class="string">"小寒"</span>, <span class="string">"大寒"</span>,
+<a href=#123 id=123 data-nosnippet>123</a>];
+<a href=#124 id=124 data-nosnippet>124</a>
+<a href=#125 id=125 data-nosnippet>125</a><span class="doccomment">/// Scope, method and, for hour and day plates, the solar term and yuan behind the ju.
+<a href=#126 id=126 data-nosnippet>126</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>structure_note(pan: <span class="kw-2">&amp;</span>QimenPan) -&gt; String {
+<a href=#127 id=127 data-nosnippet>127</a>    <span class="kw">let </span><span class="kw-2">mut </span>note = <span class="kw">match </span>(pan.scope, pan.ju_method) {
+<a href=#128 id=128 data-nosnippet>128</a>        (PlateScope::Hour, JuMethod::ChaiBu) =&gt; <span class="string">"hour plate (時家), 拆補"</span>.to_string(),
+<a href=#129 id=129 data-nosnippet>129</a>        (PlateScope::Hour, JuMethod::ZhiRun) =&gt; <span class="string">"hour plate (時家), 置閏"</span>.to_string(),
+<a href=#130 id=130 data-nosnippet>130</a>        (PlateScope::Day, <span class="kw">_</span>) =&gt; <span class="string">"day plate (日家)"</span>.to_string(),
+<a href=#131 id=131 data-nosnippet>131</a>        (PlateScope::Month, <span class="kw">_</span>) =&gt; <span class="string">"month plate (月家)"</span>.to_string(),
+<a href=#132 id=132 data-nosnippet>132</a>        (PlateScope::Year, <span class="kw">_</span>) =&gt; <span class="string">"year plate (年家)"</span>.to_string(),
+<a href=#133 id=133 data-nosnippet>133</a>    };
+<a href=#134 id=134 data-nosnippet>134</a>    <span class="kw">let </span><span class="prelude-val">Some</span>(detail) = <span class="kw-2">&amp;</span>pan.ju_detail <span class="kw">else </span>{
+<a href=#135 id=135 data-nosnippet>135</a>        <span class="kw">return </span>note;
+<a href=#136 id=136 data-nosnippet>136</a>    };
+<a href=#137 id=137 data-nosnippet>137</a>    <span class="kw">let </span>term = TERMS[usize::from(detail.solar_term_index) % <span class="number">24</span>];
+<a href=#138 id=138 data-nosnippet>138</a>    <span class="kw">let </span>yuan = [<span class="string">"上元"</span>, <span class="string">"中元"</span>, <span class="string">"下元"</span>][usize::from(detail.yuan) % <span class="number">3</span>];
+<a href=#139 id=139 data-nosnippet>139</a>    note.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">", {term} {yuan}"</span>));
+<a href=#140 id=140 data-nosnippet>140</a>    <span class="kw">if let </span>(<span class="prelude-val">Some</span>(state), <span class="prelude-val">Some</span>(days)) = (detail.state, detail.lead_days) {
+<a href=#141 id=141 data-nosnippet>141</a>        <span class="kw">let </span>state = <span class="kw">match </span>state {
+<a href=#142 id=142 data-nosnippet>142</a>            JuState::ZhengShou =&gt; <span class="string">"正授"</span>,
+<a href=#143 id=143 data-nosnippet>143</a>            JuState::ChaoShen =&gt; <span class="string">"超神"</span>,
+<a href=#144 id=144 data-nosnippet>144</a>            JuState::JieQi =&gt; <span class="string">"接氣"</span>,
+<a href=#145 id=145 data-nosnippet>145</a>        };
+<a href=#146 id=146 data-nosnippet>146</a>        note.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">", {state} {} days"</span>, days.abs()));
+<a href=#147 id=147 data-nosnippet>147</a>    }
+<a href=#148 id=148 data-nosnippet>148</a>    <span class="kw">if </span>detail.leap {
+<a href=#149 id=149 data-nosnippet>149</a>        note.push_str(<span class="string">", 閏"</span>);
+<a href=#150 id=150 data-nosnippet>150</a>    }
+<a href=#151 id=151 data-nosnippet>151</a>    note
+<a href=#152 id=152 data-nosnippet>152</a>}
+<a href=#153 id=153 data-nosnippet>153</a>
+<a href=#154 id=154 data-nosnippet>154</a><span class="attr">#[derive(Args, Debug)]
+<a href=#155 id=155 data-nosnippet>155</a></span><span class="kw">pub struct </span>QimenCommand {
+<a href=#156 id=156 data-nosnippet>156</a>    <span class="attr">#[command(flatten)]
+<a href=#157 id=157 data-nosnippet>157</a>    </span><span class="kw">pub </span>birth: BirthArgs,
+<a href=#158 id=158 data-nosnippet>158</a>
+<a href=#159 id=159 data-nosnippet>159</a>    <span class="doccomment">/// Cast the plate for this moment instead of the birth moment ('YYYY-MM-DD HH:MM', local time
+<a href=#160 id=160 data-nosnippet>160</a>    /// of the birthplace). The place, timezone and gender still come from the birth options.
+<a href=#161 id=161 data-nosnippet>161</a>    </span><span class="attr">#[arg(long)]
+<a href=#162 id=162 data-nosnippet>162</a>    </span><span class="kw">pub </span>at: <span class="prelude-ty">Option</span>&lt;String&gt;,
+<a href=#163 id=163 data-nosnippet>163</a>
+<a href=#164 id=164 data-nosnippet>164</a>    <span class="doccomment">/// Read the palaces that stand for a question: general, wealth, career, marriage, health,
+<a href=#165 id=165 data-nosnippet>165</a>    /// travel, lawsuit or study
+<a href=#166 id=166 data-nosnippet>166</a>    </span><span class="attr">#[arg(long, value_enum)]
+<a href=#167 id=167 data-nosnippet>167</a>    </span><span class="kw">pub </span>question: <span class="prelude-ty">Option</span>&lt;QuestionArg&gt;,
+<a href=#168 id=168 data-nosnippet>168</a>
+<a href=#169 id=169 data-nosnippet>169</a>    <span class="doccomment">/// Which plate to cast for the moment: hour (時家), day (日家), month (月家) or year (年家)
+<a href=#170 id=170 data-nosnippet>170</a>    </span><span class="attr">#[arg(long, value_enum, default_value = <span class="string">"hour"</span>)]
+<a href=#171 id=171 data-nosnippet>171</a>    </span><span class="kw">pub </span>scope: ScopeArg,
+<a href=#172 id=172 data-nosnippet>172</a>
+<a href=#173 id=173 data-nosnippet>173</a>    <span class="doccomment">/// How the ju of an hour plate is chosen: chaibu (拆補) or zhirun (置閏)
+<a href=#174 id=174 data-nosnippet>174</a>    </span><span class="attr">#[arg(long = <span class="string">"ju-method"</span>, value_enum, default_value = <span class="string">"chaibu"</span>)]
+<a href=#175 id=175 data-nosnippet>175</a>    </span><span class="kw">pub </span>ju_method: JuMethodArg,
+<a href=#176 id=176 data-nosnippet>176</a>
+<a href=#177 id=177 data-nosnippet>177</a>    <span class="doccomment">/// Hidden stems (暗干): zhishi (from the value envoy door) or door (home palace of each door)
+<a href=#178 id=178 data-nosnippet>178</a>    </span><span class="attr">#[arg(long = <span class="string">"hidden-stems"</span>, value_enum, default_value = <span class="string">"zhishi"</span>)]
+<a href=#179 id=179 data-nosnippet>179</a>    </span><span class="kw">pub </span>hidden_stems: HiddenStemsArg,
+<a href=#180 id=180 data-nosnippet>180</a>
+<a href=#181 id=181 data-nosnippet>181</a>    <span class="doccomment">/// Output format: json (default), text
+<a href=#182 id=182 data-nosnippet>182</a>    </span><span class="attr">#[arg(short, long, value_enum, default_value = <span class="string">"json"</span>)]
+<a href=#183 id=183 data-nosnippet>183</a>    </span><span class="kw">pub </span>format: EngineFormat,
+<a href=#184 id=184 data-nosnippet>184</a>}
+<a href=#185 id=185 data-nosnippet>185</a>
+<a href=#186 id=186 data-nosnippet>186</a><span class="kw">fn </span>verdict_text(v: eon_qimen::analysis::insights::Verdict) -&gt; String {
+<a href=#187 id=187 data-nosnippet>187</a>    <span class="macro">format!</span>(<span class="string">"{:?}/{}"</span>, v, v.korean())
+<a href=#188 id=188 data-nosnippet>188</a>}
+<a href=#189 id=189 data-nosnippet>189</a>
+<a href=#190 id=190 data-nosnippet>190</a><span class="kw">fn </span>palace_line(state: <span class="kw-2">&amp;</span>PalaceState, reading: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>PalaceReading&gt;) -&gt; String {
+<a href=#191 id=191 data-nosnippet>191</a>    <span class="kw">let </span>stem = |s: <span class="prelude-ty">Option</span>&lt;eon_saju::core::stem::HeavenlyStem&gt;| {
+<a href=#192 id=192 data-nosnippet>192</a>        s.map(|s| s.hanja().to_string())
+<a href=#193 id=193 data-nosnippet>193</a>            .unwrap_or_else(|| <span class="string">"-"</span>.into())
+<a href=#194 id=194 data-nosnippet>194</a>    };
+<a href=#195 id=195 data-nosnippet>195</a>    <span class="kw">let </span>lodged = |primary, lodged: <span class="prelude-ty">Option</span>&lt;eon_saju::core::stem::HeavenlyStem&gt;| <span class="kw">match </span>lodged {
+<a href=#196 id=196 data-nosnippet>196</a>        <span class="prelude-val">Some</span>(l) =&gt; <span class="macro">format!</span>(<span class="string">"{}+{}"</span>, stem(primary), l.hanja()),
+<a href=#197 id=197 data-nosnippet>197</a>        <span class="prelude-val">None </span>=&gt; stem(primary),
+<a href=#198 id=198 data-nosnippet>198</a>    };
+<a href=#199 id=199 data-nosnippet>199</a>    <span class="kw">let </span>door = state.door.map(|d| d.hanja()).unwrap_or(<span class="string">"--"</span>);
+<a href=#200 id=200 data-nosnippet>200</a>    <span class="kw">let </span><span class="kw-2">mut </span>star = state.star.map(|s| s.hanja()).unwrap_or(<span class="string">"--"</span>).to_string();
+<a href=#201 id=201 data-nosnippet>201</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(rider) = state.lodged_star {
+<a href=#202 id=202 data-nosnippet>202</a>        star = <span class="macro">format!</span>(<span class="string">"{star}+{}"</span>, rider.hanja());
+<a href=#203 id=203 data-nosnippet>203</a>    }
+<a href=#204 id=204 data-nosnippet>204</a>    <span class="kw">let </span>deity = state.deity.map(|d| d.hanja()).unwrap_or(<span class="string">"--"</span>);
+<a href=#205 id=205 data-nosnippet>205</a>    <span class="kw">let </span><span class="kw-2">mut </span>flags = Vec::new();
+<a href=#206 id=206 data-nosnippet>206</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = reading {
+<a href=#207 id=207 data-nosnippet>207</a>        <span class="kw">if </span>r.hour_void {
+<a href=#208 id=208 data-nosnippet>208</a>            flags.push(<span class="string">"時空"</span>);
+<a href=#209 id=209 data-nosnippet>209</a>        }
+<a href=#210 id=210 data-nosnippet>210</a>        <span class="kw">if </span>r.day_void {
+<a href=#211 id=211 data-nosnippet>211</a>            flags.push(<span class="string">"日空"</span>);
+<a href=#212 id=212 data-nosnippet>212</a>        }
+<a href=#213 id=213 data-nosnippet>213</a>        <span class="comment">// An hour plate's lead void is its hour void.
+<a href=#214 id=214 data-nosnippet>214</a>        </span><span class="kw">if </span>r.lead_void &amp;&amp; !r.hour_void {
+<a href=#215 id=215 data-nosnippet>215</a>            flags.push(<span class="string">"主空"</span>);
+<a href=#216 id=216 data-nosnippet>216</a>        }
+<a href=#217 id=217 data-nosnippet>217</a>        <span class="kw">if </span>r.horse {
+<a href=#218 id=218 data-nosnippet>218</a>            flags.push(<span class="string">"馬星"</span>);
+<a href=#219 id=219 data-nosnippet>219</a>        }
+<a href=#220 id=220 data-nosnippet>220</a>        <span class="kw">if </span>r.door_oppresses_palace {
+<a href=#221 id=221 data-nosnippet>221</a>            flags.push(<span class="string">"門迫"</span>);
+<a href=#222 id=222 data-nosnippet>222</a>        }
+<a href=#223 id=223 data-nosnippet>223</a>    }
+<a href=#224 id=224 data-nosnippet>224</a>    <span class="kw">let </span><span class="kw-2">mut </span>line = <span class="macro">format!</span>(
+<a href=#225 id=225 data-nosnippet>225</a>        <span class="string">"{} {}  天{}/地{}  {} {} {}  暗{}  {}  score {:+} ({})"</span>,
+<a href=#226 id=226 data-nosnippet>226</a>        state.palace.as_u8(),
+<a href=#227 id=227 data-nosnippet>227</a>        state.palace.trigram(),
+<a href=#228 id=228 data-nosnippet>228</a>        lodged(state.heaven_stem, state.lodged_heaven_stem),
+<a href=#229 id=229 data-nosnippet>229</a>        lodged(state.earth_stem, state.lodged_earth_stem),
+<a href=#230 id=230 data-nosnippet>230</a>        door,
+<a href=#231 id=231 data-nosnippet>231</a>        star,
+<a href=#232 id=232 data-nosnippet>232</a>        deity,
+<a href=#233 id=233 data-nosnippet>233</a>        stem(state.hidden_stem),
+<a href=#234 id=234 data-nosnippet>234</a>        flags.join(<span class="string">" "</span>),
+<a href=#235 id=235 data-nosnippet>235</a>        reading.map(|r| r.score).unwrap_or(<span class="number">0</span>),
+<a href=#236 id=236 data-nosnippet>236</a>        reading.map(|r| verdict_text(r.verdict)).unwrap_or_default()
+<a href=#237 id=237 data-nosnippet>237</a>    );
+<a href=#238 id=238 data-nosnippet>238</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = reading.filter(|r| !r.stem_pairs.is_empty()) {
+<a href=#239 id=239 data-nosnippet>239</a>        <span class="kw">let </span>names: Vec&lt;<span class="kw-2">&amp;</span>str&gt; = r.stem_pairs.iter().map(|p| p.hanja.as_str()).collect();
+<a href=#240 id=240 data-nosnippet>240</a>        line.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"  [{}]"</span>, names.join(<span class="string">", "</span>)));
+<a href=#241 id=241 data-nosnippet>241</a>    }
+<a href=#242 id=242 data-nosnippet>242</a>    line
+<a href=#243 id=243 data-nosnippet>243</a>}
+<a href=#244 id=244 data-nosnippet>244</a>
+<a href=#245 id=245 data-nosnippet>245</a><span class="kw">pub fn </span>execute(cmd: <span class="kw-2">&amp;</span>QimenCommand) -&gt; <span class="prelude-ty">Result</span>&lt;Rendered&gt; {
+<a href=#246 id=246 data-nosnippet>246</a>    <span class="comment">// A divination chart reuses the birth options for place and timezone but not its date.
+<a href=#247 id=247 data-nosnippet>247</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>chart_birth = cmd.birth.clone();
+<a href=#248 id=248 data-nosnippet>248</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(at) = <span class="kw-2">&amp;</span>cmd.at {
+<a href=#249 id=249 data-nosnippet>249</a>        chart_birth.birth = at.clone();
+<a href=#250 id=250 data-nosnippet>250</a>        chart_birth.lunar = <span class="bool-val">false</span>;
+<a href=#251 id=251 data-nosnippet>251</a>        chart_birth.leap = <span class="bool-val">false</span>;
+<a href=#252 id=252 data-nosnippet>252</a>    }
+<a href=#253 id=253 data-nosnippet>253</a>    <span class="kw">let </span>input = chart_birth.to_analysis_input()<span class="question-mark">?</span>;
+<a href=#254 id=254 data-nosnippet>254</a>    <span class="kw">let </span>is_male = cmd.birth.is_male()<span class="question-mark">?</span>;
+<a href=#255 id=255 data-nosnippet>255</a>    <span class="kw">let </span>qimen_in = QimenAnalysisInput::new(input, is_male)
+<a href=#256 id=256 data-nosnippet>256</a>        .with_scope(cmd.scope.into())
+<a href=#257 id=257 data-nosnippet>257</a>        .with_ju_method(cmd.ju_method.into())
+<a href=#258 id=258 data-nosnippet>258</a>        .with_hidden_stem_method(cmd.hidden_stems.into());
+<a href=#259 id=259 data-nosnippet>259</a>
+<a href=#260 id=260 data-nosnippet>260</a>    <span class="kw">let </span>question = cmd.question.map(QimenQuestion::from);
+<a href=#261 id=261 data-nosnippet>261</a>    <span class="kw">let </span>(report, reading, json) = <span class="kw">match </span>question {
+<a href=#262 id=262 data-nosnippet>262</a>        <span class="prelude-val">Some</span>(q) =&gt; {
+<a href=#263 id=263 data-nosnippet>263</a>            <span class="kw">let </span>out = facade::analyze_qimen_question(qimen_in, q)<span class="question-mark">?</span>;
+<a href=#264 id=264 data-nosnippet>264</a>            <span class="kw">let </span>json = serde_json::to_value(<span class="kw-2">&amp;</span>out)<span class="question-mark">?</span>;
+<a href=#265 id=265 data-nosnippet>265</a>            (out.report, <span class="prelude-val">Some</span>(out.reading), json)
+<a href=#266 id=266 data-nosnippet>266</a>        }
+<a href=#267 id=267 data-nosnippet>267</a>        <span class="prelude-val">None </span>=&gt; {
+<a href=#268 id=268 data-nosnippet>268</a>            <span class="kw">let </span>out = facade::analyze_qimen(qimen_in)<span class="question-mark">?</span>;
+<a href=#269 id=269 data-nosnippet>269</a>            <span class="kw">let </span>json = serde_json::to_value(<span class="kw-2">&amp;</span>out)<span class="question-mark">?</span>;
+<a href=#270 id=270 data-nosnippet>270</a>            (out.report, <span class="prelude-val">None</span>, json)
+<a href=#271 id=271 data-nosnippet>271</a>        }
+<a href=#272 id=272 data-nosnippet>272</a>    };
+<a href=#273 id=273 data-nosnippet>273</a>    <span class="kw">let </span>(pan, insights) = (<span class="kw-2">&amp;</span>report.pan, <span class="kw-2">&amp;</span>report.insights);
+<a href=#274 id=274 data-nosnippet>274</a>
+<a href=#275 id=275 data-nosnippet>275</a>    <span class="kw">let </span><span class="kw-2">mut </span>t = String::new();
+<a href=#276 id=276 data-nosnippet>276</a>    <span class="macro">writeln!</span>(t, <span class="string">"== QiMen DunJia =="</span>)<span class="question-mark">?</span>;
+<a href=#277 id=277 data-nosnippet>277</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(at) = <span class="kw-2">&amp;</span>cmd.at {
+<a href=#278 id=278 data-nosnippet>278</a>        <span class="macro">writeln!</span>(t, <span class="string">"Divination chart for {at}"</span>)<span class="question-mark">?</span>;
+<a href=#279 id=279 data-nosnippet>279</a>    }
+<a href=#280 id=280 data-nosnippet>280</a>    <span class="macro">writeln!</span>(
+<a href=#281 id=281 data-nosnippet>281</a>        t,
+<a href=#282 id=282 data-nosnippet>282</a>        <span class="string">"Ju (Structure): {} Ju {}"</span>,
+<a href=#283 id=283 data-nosnippet>283</a>        <span class="kw">if </span>pan.is_yin_ju {
+<a href=#284 id=284 data-nosnippet>284</a>            <span class="string">"Yin Dun (陰遁)"
+<a href=#285 id=285 data-nosnippet>285</a>        </span>} <span class="kw">else </span>{
+<a href=#286 id=286 data-nosnippet>286</a>            <span class="string">"Yang Dun (陽遁)"
+<a href=#287 id=287 data-nosnippet>287</a>        </span>},
+<a href=#288 id=288 data-nosnippet>288</a>        pan.ju_number
+<a href=#289 id=289 data-nosnippet>289</a>    )<span class="question-mark">?</span>;
+<a href=#290 id=290 data-nosnippet>290</a>    <span class="macro">writeln!</span>(t, <span class="string">"Plate: {}"</span>, structure_note(pan))<span class="question-mark">?</span>;
+<a href=#291 id=291 data-nosnippet>291</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(chief) = <span class="kw-2">&amp;</span>pan.value_chief_star {
+<a href=#292 id=292 data-nosnippet>292</a>        <span class="macro">writeln!</span>(
+<a href=#293 id=293 data-nosnippet>293</a>            t,
+<a href=#294 id=294 data-nosnippet>294</a>            <span class="string">"Chief Star (Zhi Fu): {} {}"</span>,
+<a href=#295 id=295 data-nosnippet>295</a>            chief.hanja(),
+<a href=#296 id=296 data-nosnippet>296</a>            chief.english()
+<a href=#297 id=297 data-nosnippet>297</a>        )<span class="question-mark">?</span>;
+<a href=#298 id=298 data-nosnippet>298</a>    }
+<a href=#299 id=299 data-nosnippet>299</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(envoy) = <span class="kw-2">&amp;</span>pan.value_envoy_door {
+<a href=#300 id=300 data-nosnippet>300</a>        <span class="macro">writeln!</span>(
+<a href=#301 id=301 data-nosnippet>301</a>            t,
+<a href=#302 id=302 data-nosnippet>302</a>            <span class="string">"Envoy Door (Zhi Shi): {} {}"</span>,
+<a href=#303 id=303 data-nosnippet>303</a>            envoy.hanja(),
+<a href=#304 id=304 data-nosnippet>304</a>            envoy.english()
+<a href=#305 id=305 data-nosnippet>305</a>        )<span class="question-mark">?</span>;
+<a href=#306 id=306 data-nosnippet>306</a>    }
+<a href=#307 id=307 data-nosnippet>307</a>    <span class="macro">writeln!</span>(t, <span class="string">"Palaces Deployed: {} palaces"</span>, pan.palaces.len())<span class="question-mark">?</span>;
+<a href=#308 id=308 data-nosnippet>308</a>
+<a href=#309 id=309 data-nosnippet>309</a>    <span class="kw">let </span>branches = |v: <span class="kw-2">&amp;</span>[eon_saju::core::branch::EarthlyBranch]| {
+<a href=#310 id=310 data-nosnippet>310</a>        v.iter().map(|b| b.hanja()).collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;().join(<span class="string">""</span>)
+<a href=#311 id=311 data-nosnippet>311</a>    };
+<a href=#312 id=312 data-nosnippet>312</a>    <span class="kw">let </span>palaces =
+<a href=#313 id=313 data-nosnippet>313</a>        |v: <span class="kw-2">&amp;</span>[eon_qimen::core::Palace]| v.iter().map(|p| p.trigram()).collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;().join(<span class="string">""</span>);
+<a href=#314 id=314 data-nosnippet>314</a>    <span class="kw">let </span>lead = <span class="kw">match </span>pan.scope {
+<a href=#315 id=315 data-nosnippet>315</a>        PlateScope::Hour =&gt; <span class="string">"hour"</span>,
+<a href=#316 id=316 data-nosnippet>316</a>        PlateScope::Day =&gt; <span class="string">"day"</span>,
+<a href=#317 id=317 data-nosnippet>317</a>        PlateScope::Month =&gt; <span class="string">"month"</span>,
+<a href=#318 id=318 data-nosnippet>318</a>        PlateScope::Year =&gt; <span class="string">"year"</span>,
+<a href=#319 id=319 data-nosnippet>319</a>    };
+<a href=#320 id=320 data-nosnippet>320</a>    <span class="kw">let </span>lead_void = <span class="kw">if </span>pan.scope == PlateScope::Hour {
+<a href=#321 id=321 data-nosnippet>321</a>        String::new()
+<a href=#322 id=322 data-nosnippet>322</a>    } <span class="kw">else </span>{
+<a href=#323 id=323 data-nosnippet>323</a>        <span class="macro">format!</span>(
+<a href=#324 id=324 data-nosnippet>324</a>            <span class="string">" | lead ({lead}) {} -&gt; {}"</span>,
+<a href=#325 id=325 data-nosnippet>325</a>            branches(<span class="kw-2">&amp;</span>insights.lead_void.branches),
+<a href=#326 id=326 data-nosnippet>326</a>            palaces(<span class="kw-2">&amp;</span>insights.lead_void.palaces)
+<a href=#327 id=327 data-nosnippet>327</a>        )
+<a href=#328 id=328 data-nosnippet>328</a>    };
+<a href=#329 id=329 data-nosnippet>329</a>    <span class="macro">writeln!</span>(
+<a href=#330 id=330 data-nosnippet>330</a>        t,
+<a href=#331 id=331 data-nosnippet>331</a>        <span class="string">"Void (空亡): hour {} -&gt; {} | day {} -&gt; {}{lead_void}"</span>,
+<a href=#332 id=332 data-nosnippet>332</a>        branches(<span class="kw-2">&amp;</span>insights.hour_void.branches),
+<a href=#333 id=333 data-nosnippet>333</a>        palaces(<span class="kw-2">&amp;</span>insights.hour_void.palaces),
+<a href=#334 id=334 data-nosnippet>334</a>        branches(<span class="kw-2">&amp;</span>insights.day_void.branches),
+<a href=#335 id=335 data-nosnippet>335</a>        palaces(<span class="kw-2">&amp;</span>insights.day_void.palaces)
+<a href=#336 id=336 data-nosnippet>336</a>    )<span class="question-mark">?</span>;
+<a href=#337 id=337 data-nosnippet>337</a>    <span class="kw">if let </span>(<span class="prelude-val">Some</span>(b), <span class="prelude-val">Some</span>(p)) = (insights.horse_branch, insights.horse_palace) {
+<a href=#338 id=338 data-nosnippet>338</a>        <span class="macro">writeln!</span>(t, <span class="string">"Horse star (馬星): {} -&gt; {}"</span>, b.hanja(), p.trigram())<span class="question-mark">?</span>;
+<a href=#339 id=339 data-nosnippet>339</a>    }
+<a href=#340 id=340 data-nosnippet>340</a>    <span class="kw">if let </span>(<span class="prelude-val">Some</span>(me), <span class="prelude-val">Some</span>(event)) = (insights.self_palace, insights.event_palace) {
+<a href=#341 id=341 data-nosnippet>341</a>        <span class="macro">writeln!</span>(
+<a href=#342 id=342 data-nosnippet>342</a>            t,
+<a href=#343 id=343 data-nosnippet>343</a>            <span class="string">"Querent (日干宮): {} {} | Matter of the {lead} ({}干宮): {} {}"</span>,
+<a href=#344 id=344 data-nosnippet>344</a>            me.as_u8(),
+<a href=#345 id=345 data-nosnippet>345</a>            me.trigram(),
+<a href=#346 id=346 data-nosnippet>346</a>            <span class="kw">match </span>pan.scope {
+<a href=#347 id=347 data-nosnippet>347</a>                PlateScope::Hour =&gt; <span class="string">"時"</span>,
+<a href=#348 id=348 data-nosnippet>348</a>                PlateScope::Day =&gt; <span class="string">"日"</span>,
+<a href=#349 id=349 data-nosnippet>349</a>                PlateScope::Month =&gt; <span class="string">"月"</span>,
+<a href=#350 id=350 data-nosnippet>350</a>                PlateScope::Year =&gt; <span class="string">"年"</span>,
+<a href=#351 id=351 data-nosnippet>351</a>            },
+<a href=#352 id=352 data-nosnippet>352</a>            event.as_u8(),
+<a href=#353 id=353 data-nosnippet>353</a>            event.trigram()
+<a href=#354 id=354 data-nosnippet>354</a>        )<span class="question-mark">?</span>;
+<a href=#355 id=355 data-nosnippet>355</a>    }
+<a href=#356 id=356 data-nosnippet>356</a>
+<a href=#357 id=357 data-nosnippet>357</a>    <span class="kw">if </span>!insights.patterns.is_empty() {
+<a href=#358 id=358 data-nosnippet>358</a>        <span class="macro">writeln!</span>(t, <span class="string">"Formations (格局): {}"</span>, insights.patterns.len())<span class="question-mark">?</span>;
+<a href=#359 id=359 data-nosnippet>359</a>        <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;</span>insights.patterns {
+<a href=#360 id=360 data-nosnippet>360</a>            <span class="kw">let </span>place = p
+<a href=#361 id=361 data-nosnippet>361</a>                .palace
+<a href=#362 id=362 data-nosnippet>362</a>                .map(|p| <span class="macro">format!</span>(<span class="string">"{} {}"</span>, p.as_u8(), p.trigram()))
+<a href=#363 id=363 data-nosnippet>363</a>                .unwrap_or_else(|| <span class="string">"whole plate"</span>.to_string());
+<a href=#364 id=364 data-nosnippet>364</a>            <span class="macro">writeln!</span>(
+<a href=#365 id=365 data-nosnippet>365</a>                t,
+<a href=#366 id=366 data-nosnippet>366</a>                <span class="string">"- {} {} / {} [{:?}] @ {}: {}"</span>,
+<a href=#367 id=367 data-nosnippet>367</a>                p.hanja, p.english, p.korean, p.kind, place, p.detail
+<a href=#368 id=368 data-nosnippet>368</a>            )<span class="question-mark">?</span>;
+<a href=#369 id=369 data-nosnippet>369</a>        }
+<a href=#370 id=370 data-nosnippet>370</a>    }
+<a href=#371 id=371 data-nosnippet>371</a>
+<a href=#372 id=372 data-nosnippet>372</a>    <span class="macro">writeln!</span>(t, <span class="string">"Palaces:"</span>)<span class="question-mark">?</span>;
+<a href=#373 id=373 data-nosnippet>373</a>    <span class="kw">for </span>state <span class="kw">in </span><span class="kw-2">&amp;</span>pan.palaces {
+<a href=#374 id=374 data-nosnippet>374</a>        <span class="kw">let </span>reading = insights.palace(state.palace);
+<a href=#375 id=375 data-nosnippet>375</a>        <span class="macro">writeln!</span>(t, <span class="string">"  {}"</span>, palace_line(state, reading))<span class="question-mark">?</span>;
+<a href=#376 id=376 data-nosnippet>376</a>    }
+<a href=#377 id=377 data-nosnippet>377</a>
+<a href=#378 id=378 data-nosnippet>378</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = <span class="kw-2">&amp;</span>reading {
+<a href=#379 id=379 data-nosnippet>379</a>        <span class="macro">writeln!</span>(t, <span class="string">"Question: {:?}"</span>, r.question)<span class="question-mark">?</span>;
+<a href=#380 id=380 data-nosnippet>380</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(me) = r.self_palace {
+<a href=#381 id=381 data-nosnippet>381</a>            <span class="macro">writeln!</span>(
+<a href=#382 id=382 data-nosnippet>382</a>                t,
+<a href=#383 id=383 data-nosnippet>383</a>                <span class="string">"  Querent palace {} {}: score {:+}"</span>,
+<a href=#384 id=384 data-nosnippet>384</a>                me.as_u8(),
+<a href=#385 id=385 data-nosnippet>385</a>                me.trigram(),
+<a href=#386 id=386 data-nosnippet>386</a>                r.self_score
+<a href=#387 id=387 data-nosnippet>387</a>            )<span class="question-mark">?</span>;
+<a href=#388 id=388 data-nosnippet>388</a>        }
+<a href=#389 id=389 data-nosnippet>389</a>        <span class="kw">for </span>y <span class="kw">in </span><span class="kw-2">&amp;</span>r.yongshen {
+<a href=#390 id=390 data-nosnippet>390</a>            <span class="macro">writeln!</span>(
+<a href=#391 id=391 data-nosnippet>391</a>                t,
+<a href=#392 id=392 data-nosnippet>392</a>                <span class="string">"  {} -&gt; {} {}: score {:+} ({})"</span>,
+<a href=#393 id=393 data-nosnippet>393</a>                y.label,
+<a href=#394 id=394 data-nosnippet>394</a>                y.palace.as_u8(),
+<a href=#395 id=395 data-nosnippet>395</a>                y.palace.trigram(),
+<a href=#396 id=396 data-nosnippet>396</a>                y.score,
+<a href=#397 id=397 data-nosnippet>397</a>                verdict_text(y.verdict)
+<a href=#398 id=398 data-nosnippet>398</a>            )<span class="question-mark">?</span>;
+<a href=#399 id=399 data-nosnippet>399</a>        }
+<a href=#400 id=400 data-nosnippet>400</a>        <span class="macro">writeln!</span>(
+<a href=#401 id=401 data-nosnippet>401</a>            t,
+<a href=#402 id=402 data-nosnippet>402</a>            <span class="string">"  Overall {:+.1}: {}"</span>,
+<a href=#403 id=403 data-nosnippet>403</a>            r.overall_score,
+<a href=#404 id=404 data-nosnippet>404</a>            verdict_text(r.verdict)
+<a href=#405 id=405 data-nosnippet>405</a>        )<span class="question-mark">?</span>;
+<a href=#406 id=406 data-nosnippet>406</a>        <span class="macro">writeln!</span>(t, <span class="string">"  {}"</span>, r.advice_en)<span class="question-mark">?</span>;
+<a href=#407 id=407 data-nosnippet>407</a>        <span class="macro">writeln!</span>(t, <span class="string">"  {}"</span>, r.advice_ko)<span class="question-mark">?</span>;
+<a href=#408 id=408 data-nosnippet>408</a>    }
+<a href=#409 id=409 data-nosnippet>409</a>    <span class="macro">writeln!</span>(
+<a href=#410 id=410 data-nosnippet>410</a>        t,
+<a href=#411 id=411 data-nosnippet>411</a>        <span class="string">"(Scores are a heuristic over classical tables; see docs/CALCULATION.md section 7a.)"
+<a href=#412 id=412 data-nosnippet>412</a>    </span>)<span class="question-mark">?</span>;
+<a href=#413 id=413 data-nosnippet>413</a>
+<a href=#414 id=414 data-nosnippet>414</a>    <span class="prelude-val">Ok</span>(Rendered::from_parts(json, t))
+<a href=#415 id=415 data-nosnippet>415</a>}
+<a href=#416 id=416 data-nosnippet>416</a>
+<a href=#417 id=417 data-nosnippet>417</a><span class="kw">pub fn </span>run(cmd: QimenCommand) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {
+<a href=#418 id=418 data-nosnippet>418</a>    <span class="macro">println!</span>(<span class="string">"{}"</span>, execute(<span class="kw-2">&amp;</span>cmd)<span class="question-mark">?</span>.render(cmd.format)<span class="question-mark">?</span>);
+<a href=#419 id=419 data-nosnippet>419</a>    <span class="prelude-val">Ok</span>(())
+<a href=#420 id=420 data-nosnippet>420</a>}
 </code></pre></div></section></main></body></html>

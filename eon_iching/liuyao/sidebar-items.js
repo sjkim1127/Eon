@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ChangeTag","ClashBasis","ClashEffect","Generation","Relative","Role","SeasonState","Spirit"],"fn":["build_chart","najia","palace_of"],"struct":["CastingCalendar","ChangedLine","HiddenSpirit","LiuYaoChart","YaoLine"]};

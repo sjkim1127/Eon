@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["analyze_destiny_patterns"]};
+window.SIDEBAR_ITEMS = {"fn":["analyze_destiny_patterns","analyze_natal_patterns"]};

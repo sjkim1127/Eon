@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["AstroError"],"struct":["AstroEngine"]};
+window.SIDEBAR_ITEMS = {"enum":["AstroError","Ayanamsa","DiscReference","EclipseType","RiseBody","TwilightKind"],"fn":["body_coverage","find_eclipses","find_longitude_crossings","scan_profile","series_ids"],"struct":["AstroEngine","Culmination","Eclipse","HorizonCrossing","HorizonCrossings","LongitudeCrossing","LunarContactTimes","Observer","ScanProfile"]};

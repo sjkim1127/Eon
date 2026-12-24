@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["calculate_liunian"]};
+window.SIDEBAR_ITEMS = {"fn":["calculate_liunian","calculate_liunian_with"]};

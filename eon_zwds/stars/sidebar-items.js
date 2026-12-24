@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["place_all_stars"],"mod":["assistant","location","major"]};
+window.SIDEBAR_ITEMS = {"fn":["place_all_stars","place_all_stars_with"],"mod":["assistant","location","major"]};
