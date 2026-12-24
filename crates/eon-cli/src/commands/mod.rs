@@ -8,6 +8,7 @@ pub mod cast;
 pub mod compat;
 pub mod hexagram;
 pub mod iching;
+pub mod kp_horary;
 pub mod liuren;
 pub mod mcp;
 mod mcp_protocol;

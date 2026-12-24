@@ -2,6 +2,7 @@ pub mod saju;
 
 pub mod almanac;
 pub mod casting;
+pub mod kp_horary;
 pub mod liuren;
 pub mod numerology;
 pub mod panchanga;

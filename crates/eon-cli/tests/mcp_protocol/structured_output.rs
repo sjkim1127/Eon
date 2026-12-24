@@ -250,6 +250,10 @@ fn variants() -> Vec<(&'static str, Value)> {
             "eon_cast",
             json!({"numbers": [10], "hour_branch": "卯", "month_branch": "卯", "day": "戊寅", "use": "subject"}),
         ),
+        (
+            "eon_kp_horary",
+            json!({"number": 123, "at": "2024-03-15 13:30", "city": "Seoul"}),
+        ),
         ("eon_hexagram", json!({"query": "49"})),
         ("eon_hexagram", json!({"query": "恆", "texts": "none"})),
         (

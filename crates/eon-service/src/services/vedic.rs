@@ -4,9 +4,12 @@ use crate::error::ServiceError;
 use crate::services::vedic_dashas::{self, DashaRequest};
 use chrono::Datelike;
 use eon_vedic::analysis::report::VedicAnalysisReport;
+use eon_vedic::chakra::kota::KotaChakra;
+use eon_vedic::chakra::sarvatobhadra::SarvatobhadraChakra;
 use eon_vedic::core::chart::VedicChartCalculator;
 use eon_vedic::core::config::{AyanamsaSystem, VedicConfig, VedicYearType};
 use eon_vedic::core::planets::VedicPlanet;
+use eon_vedic::sensitive_points::SensitivePoints;
 use eon_vedic::yogas::YogaContext;
 
 /// Vedic analysis evaluated at `input.current.now_utc`.
@@ -133,6 +136,10 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
     let conditional_dasha_applicability = vedic_dashas::applicability(&chart);
     let dashas = dasha_request.calculate(&chart, dt, evaluation_time, dasha_year_type);
 
+    let sensitive_points = SensitivePoints::calculate(&chart);
+    let sarvatobhadra = SarvatobhadraChakra::calculate(&chart, &transit_chart);
+    let kota = KotaChakra::calculate(&chart, &transit_chart);
+
     Ok(VedicAnalysisOutput {
         meta: AnalysisMeta {
             precision: input.precision,
@@ -152,6 +159,9 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
         kp_analysis,
         conditional_dasha_applicability,
         dashas,
+        sensitive_points,
+        sarvatobhadra,
+        kota,
     })
 }
 

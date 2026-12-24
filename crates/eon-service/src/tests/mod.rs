@@ -10,6 +10,8 @@ mod exposure;
 #[cfg(test)]
 mod handbook_tests;
 #[cfg(test)]
+mod kp_horary;
+#[cfg(test)]
 mod liuren;
 #[cfg(test)]
 mod panchanga;

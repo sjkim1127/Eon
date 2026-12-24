@@ -403,6 +403,12 @@ pub struct VedicAnalysisOutput {
     /// The extra dashas named in the input.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dashas: Option<VedicExtraDashas>,
+    /// Natal mrityu bhaga, 64th navamsa and 22nd drekkana.
+    pub sensitive_points: eon_vedic::sensitive_points::SensitivePoints,
+    /// Sarvatobhadra chakra of the transit at the evaluation instant.
+    pub sarvatobhadra: eon_vedic::chakra::sarvatobhadra::SarvatobhadraChakra,
+    /// Kota chakra of the transit at the evaluation instant.
+    pub kota: eon_vedic::chakra::kota::KotaChakra,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1402,4 +1408,59 @@ impl LiurenAnalysisInput {
 pub struct LiurenAnalysisOutput {
     pub meta: AnalysisMeta,
     pub chart: eon_liuren::LiurenChart,
+}
+
+// ───────────────────────────── KP horary ─────────────────────────────
+
+/// A KP horary (prashna) question: a number from 1 to 249, judged at a moment
+/// and place.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KpHoraryInput {
+    pub number: u16,
+    pub moment: DateTime<Utc>,
+    /// IANA timezone, for the local time of the result.
+    pub timezone: String,
+    pub lat: f64,
+    pub lon: f64,
+    /// Label only; the coordinates decide.
+    #[serde(default)]
+    pub city: Option<String>,
+    /// Krishnamurti (default), Lahiri, FaganBradley or Raman.
+    #[serde(default)]
+    pub ayanamsa: Option<String>,
+}
+
+impl KpHoraryInput {
+    pub fn new(
+        number: u16,
+        moment: DateTime<Utc>,
+        timezone: impl Into<String>,
+        lat: f64,
+        lon: f64,
+    ) -> Self {
+        Self {
+            number,
+            moment,
+            timezone: timezone.into(),
+            lat,
+            lon,
+            city: None,
+            ayanamsa: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KpHoraryOutput {
+    pub moment: DateTime<Utc>,
+    pub local_time: String,
+    pub timezone: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub city: Option<String>,
+    /// Name of the ayanamsa used.
+    pub ayanamsa: String,
+    pub chart: eon_vedic::kp_horary::KpHoraryChart,
 }

@@ -4,11 +4,14 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod chakra;
 mod chara_dasha;
 mod compatibility_shadbala_kp_dasha;
 mod conditional_dasha;
 mod jaimini;
+mod kp_horary;
 mod rasi_dasha;
+mod sensitive_points;
 mod spec_charts;
 mod sudarshana_patyayini;
 mod tajika;

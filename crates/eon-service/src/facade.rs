@@ -404,6 +404,11 @@ pub fn hexagram_reference(
     crate::services::casting::reference(query, texts)
 }
 
+/// KP horary chart of a number from 1 to 249. Never reads the clock.
+pub fn analyze_kp_horary(input: KpHoraryInput) -> Result<KpHoraryOutput, ServiceError> {
+    crate::services::kp_horary::analyze(input)
+}
+
 /// Panchanga and muhurta windows of one day at a place. Never reads the clock.
 pub fn analyze_panchanga(input: PanchangaInput) -> Result<PanchangaOutput, ServiceError> {
     crate::services::panchanga::analyze(input)

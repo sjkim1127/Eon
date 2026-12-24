@@ -14,6 +14,7 @@ use serde_json::{json, Map, Value};
 use super::almanac::AlmanacCommand;
 use super::compat::{CompatCommand, CompatSystem};
 use super::iching::IchingCommand;
+use super::kp_horary::KpHoraryCommand;
 use super::liuren::{parse_branch, LiurenCommand, NoblemanArg, NoblemanTableArg, SheHaiArg};
 use super::numerology::{NumerologyCommand, NumerologySystemArg};
 use super::panchanga::{NatalArgs, PanchangaCommand};
@@ -483,7 +484,7 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "eon_vedic",
             "Vedic (Jyotish) Chart",
-            "Vedic astrology (Jyotish): sidereal chart, nakshatra, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, Tajika annual chart, KP.",
+            "Vedic astrology (Jyotish): sidereal chart, nakshatra, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, Tajika annual chart, KP, mrityu bhaga, 64th navamsa, 22nd drekkana, and Sarvatobhadra and Kota chakra transits.",
             with(single(), vec![
                 ("ayanamsa", json!({ "type": "string", "enum": ["Lahiri", "FaganBradley", "Raman", "Krishnamurti"], "description": "Default Lahiri" })),
                 ("target_year", json!({ "type": "integer", "description": "Year of the annual (Varshaphala) chart; default the current year" })),
@@ -506,9 +507,12 @@ pub fn definitions() -> Vec<Value> {
                     "vargaNakshatraReports": object,
                     "kpAnalysis": nullable,
                     "conditionalDashaApplicability": { "type": "array" },
-                    "dashas": object
+                    "dashas": object,
+                    "sensitivePoints": object,
+                    "sarvatobhadra": object,
+                    "kota": object
                 },
-                "required": ["meta", "report", "tajikaReport", "chart", "annualChart", "gochara", "vargaNakshatraReports", "kpAnalysis"]
+                "required": ["meta", "report", "tajikaReport", "chart", "annualChart", "gochara", "vargaNakshatraReports", "kpAnalysis", "sensitivePoints", "sarvatobhadra", "kota"]
             }),
         ),
         tool(
@@ -692,12 +696,52 @@ pub fn definitions() -> Vec<Value> {
             }),
         ),
         rise_set_definition(),
+        kp_horary_definition(),
         panchanga_definition(),
         almanac_definition(),
         select_dates_definition(),
     ];
     tools.extend(casting::definitions());
     tools
+}
+
+fn kp_horary_definition() -> Value {
+    let props: Map<String, Value> = [
+        ("number", json!({ "type": "integer", "minimum": 1, "maximum": 249, "description": "Horary number chosen by the querent" })),
+        ("at", json!({ "type": "string", "description": "Moment of judgment: 'YYYY-MM-DD HH:MM' in the timezone, or RFC 3339 (default: now)" })),
+        ("city", json!({ "type": "string", "description": "Place name, in English or Korean" })),
+        ("lat", json!({ "type": "number", "description": "Latitude, within 66 degrees of the equator" })),
+        ("lon", json!({ "type": "number", "description": "Longitude (-180 to 180)" })),
+        ("tz", json!({ "type": "string", "description": "IANA timezone" })),
+        ("ayanamsa", json!({ "type": "string", "enum": ["Krishnamurti", "Lahiri", "FaganBradley", "Raman"], "description": "Default Krishnamurti" })),
+    ]
+    .into_iter()
+    .map(|(name, schema)| (name.to_string(), schema))
+    .collect();
+    let string = json!({ "type": "string" });
+    let number = json!({ "type": "number" });
+    let nullable_string = json!({ "type": ["string", "null"] });
+    tool(
+        "eon_kp_horary",
+        "KP Horary Chart",
+        "Krishnamurti Paddhati horary (prashna): the ascendant of a number from 1 to 249 with its star and sub lords, the Placidus cusps and planets of the moment at the place, and the significators. Nothing is judged.",
+        props,
+        &["number"],
+        json!({
+            "type": "object",
+            "properties": {
+                "moment": string,
+                "localTime": string,
+                "timezone": string,
+                "lat": number,
+                "lon": number,
+                "city": nullable_string,
+                "ayanamsa": string,
+                "chart": { "type": "object" }
+            },
+            "required": ["moment", "localTime", "timezone", "lat", "lon", "city", "ayanamsa", "chart"]
+        }),
+    )
 }
 
 fn rise_set_definition() -> Value {
@@ -973,6 +1017,23 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
                 format,
             };
             render(super::transit::execute(&cmd)?, format)
+        })(),
+        "eon_kp_horary" => (|| {
+            let format = a.format()?;
+            let cmd = KpHoraryCommand {
+                number: a
+                    .small("number", 249)?
+                    .map(u16::from)
+                    .ok_or_else(|| anyhow!("Missing required argument 'number'"))?,
+                at: a.str("at")?,
+                city: a.str("city")?,
+                lat: a.lat("lat")?,
+                lon: a.lon("lon")?,
+                tz: a.str("tz")?,
+                ayanamsa: a.str("ayanamsa")?,
+                format,
+            };
+            render(super::kp_horary::execute(&cmd)?, format)
         })(),
         "eon_vedic" => (|| {
             let format = a.format()?;

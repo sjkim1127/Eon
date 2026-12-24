@@ -179,6 +179,7 @@ fn tools_list_exposes_every_engine_and_the_two_person_tools() {
         "eon_saju",
         "eon_saju_luck",
         "eon_vedic",
+        "eon_kp_horary",
         "eon_western",
         "eon_zwds",
         "eon_qimen",

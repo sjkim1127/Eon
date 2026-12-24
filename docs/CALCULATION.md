@@ -221,6 +221,59 @@ details, so the scores rank the palaces of one plate against each other and are 
   流年: 運 and 流). 小限, 流月, 流日 and 流時 carry no patterns.
 - Vedic D6 (Shashtamsa): odd signs start from the sign itself, even signs from the 6th sign from it.
 
+## 8a. Vedic Sensitive Points, Chakras and KP Horary
+
+Editions cited below are V. Subrahmanya Sastri's Jataka Parijata (1932) and
+Phaladeepika (2nd ed., 1950), and the Narapatijayacharya (Khemaraja, 1946).
+
+**Mrityu bhaga.** A value `n` is the n-th degree of the sign, from `n-1` up to
+but excluding `n`; no further orb is applied. The books disagree; Eon uses:
+Moon from Phaladeepika 13.10; ascendant from Phaladeepika 13.11; the other
+eight grahas from the table Sastri compiled from other works in his notes to
+Jataka Parijata 1.57. Jataka Parijata 1.57 itself gives different Moon degrees,
+and the same notes table differs for the ascendant in Aries (1), Virgo (2) and
+Aquarius (24). Mandi is not checked.
+
+**64th navamsa and 22nd drekkana.** Both start 210° ahead of the reference
+point: the navamsa of the same number in the 8th sign (Parashara D9) and the
+drekkana of the same number in the 8th sign (Parashara D3), with the lord of
+that sign. Jataka Parijata 5.56 counts the 22nd drekkana (khara) from the
+ascendant and the 64th navamsa from the Moon; Eon reports both from both.
+
+**Sarvatobhadra chakra** (Phaladeepika 26.48, translator's notes, which quote
+Horaratna and Rajavijaya). The 9x9 grid holds 28 nakshatras (Abhijit from
+276°40' to 280°53'20"), the vowels, consonants, signs, tithi groups and
+weekdays. Left and right are those of a planet facing into the square.
+Retrograde planets pierce to the right, fast ones to the left, mean ones to the
+front; the Sun and Moon always to the left, Rahu and Ketu always to the right.
+The text sets no speed limit, so Eon calls a direct planet "fast" above its
+mean daily motion (Mars 0.524033°, Mercury and Venus 0.985647°, Jupiter
+0.083091°, Saturn 0.033460°) and "mean" otherwise. A side vedha runs along the
+diagonal; the front vedha is the opposite nakshatra only, as in the worked
+examples (some practitioners carry it across every square). The paired letters,
+the letter triplets of Ardra, Hasta, Purva Ashadha and Uttara Bhadrapada, and
+the corner rule (four vowels and Purna tithi) are listed as `alsoHit`. The nine
+natal stars are counted from the janma nakshatra over 28. No benefic or malefic
+judgment is made.
+
+**Kota chakra** (Narapatijayacharya, square fort, verses 19-24). Counted from 1
+in groups of seven: entry stars 1-3 (outside, rampart, court), pillar 4, exit
+stars 5-7 (rampart, outside, outside), giving 12 outer, 8 rampart, 4 court and
+4 pillar stars. A retrograde planet (always the nodes) travels the road the
+other way. The text counts from the name star of a fort; for a person Eon
+counts from the janma nakshatra, the modern natal practice. Another modern
+layout with 8 stars in each of the outer rings is not used. Kota Swami and Kota
+Pala are not reported: no primary source for them was verified.
+
+**KP horary** (K.S. Krishnamurti's method). The 27 nakshatras are split into
+nine subs in Vimshottari proportion from the star lord; subs crossing a sign
+boundary are cut, which gives 249 divisions (computed in whole arcseconds). The
+ascendant of a number is the start of its division. The other cusps are the
+Placidus cusps of the time within a sidereal day of the judgment moment at
+which that ascendant rises at the place; planets are those of the moment. The
+default ayanamsa is Krishnamurti. Latitudes beyond ±66° are rejected, and no
+judgment is made.
+
 ## 9. Two-Person Comparisons
 
 - **Western synastry harmony (`SynastryResult::harmony_score`)**: 0-100 balance between supportive

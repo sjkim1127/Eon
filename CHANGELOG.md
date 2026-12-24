@@ -53,6 +53,15 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 - The text output of `eon western` adds the angles, accidental dignities and
   receptions.
 
+- Vedic sensitive points: mrityu bhaga of the nine grahas and the ascendant,
+  and the 64th navamsa and 22nd drekkana from the ascendant and the Moon
+  (`sensitivePoints`).
+- Sarvatobhadra chakra (9x9 grid, vedha by motion, natal nakshatras) and Kota
+  chakra of the transit at the evaluation instant (`sarvatobhadra`, `kota`).
+- KP horary by a number from 1 to 249: `eon kp-horary`, the `eon_kp_horary`
+  MCP tool and `analyze_kp_horary` in `eon-service`.
+- **Breaking:** `VedicAnalysisOutput` has three new fields.
+
 ### Removed
 
 - **Breaking:** Human Design is gone: the `eon-human-design` crate, the

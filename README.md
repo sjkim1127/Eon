@@ -155,6 +155,9 @@ eon saju --birth "1990-05-15 10:30" --gender m --minor-luck fixed
 # Vedic Astrology (Jyotish)
 eon vedic --birth "1990-05-15 10:30" -f text
 
+# KP horary (prashna) by a number from 1 to 249, judged now or at --at
+eon kp-horary --number 147 --at "2026-12-24 15:00" --city Seoul -f text
+
 # Western Astrology
 eon western --birth "1990-05-15 10:30" --house-system Placidus -f text
 # ... the same birth instant cast for another place (relocated natal chart)
@@ -398,14 +401,15 @@ Add Eon to your `claude_desktop_config.json`:
     - `lunar`, `leap`, `julian`, `lunar_calendar`, `city`, `lat`, `lon`, `timezone` (optional): as for the tools below
     - `format` (string, optional): `"agent"` (default), `"json"`, or `"markdown"`
 
-Single-engine and relationship tools. All tools in this table except `eon_cast` and `eon_hexagram` take `birth` (plus the optional `gender`, `lunar`, `leap`,
+Single-engine and relationship tools. All tools in this table except `eon_cast`, `eon_hexagram` and `eon_kp_horary` take `birth` (plus the optional `gender`, `lunar`, `leap`,
 `julian`, `lunar_calendar` (`"korean"` or `"chinese"`), `city`, `lat`, `lon`, `timezone`) and a `format` of `"text"` (default, compact) or `"json"` (full):
 
 | Tool | What it returns | Extra parameters |
 |---|---|---|
 | `eon_saju` | Four Pillars, strength, structure, yongshin, 調候, 神煞, major and minor luck | `night_rat`, `eot`, `minor_luck` |
 | `eon_saju_luck` | Current major and minor luck plus yearly/monthly/daily/hourly luck at a moment | `at`, `night_rat`, `minor_luck` |
-| `eon_vedic` | Chart, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, annual chart | `ayanamsa`, `target_year`, `year_type`, `dashas`, `dasha_levels`, `drig_years`, `brahma_sign` |
+| `eon_vedic` | Chart, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, annual chart, mrityu bhaga, 64th navamsa, 22nd drekkana, Sarvatobhadra and Kota chakras | `ayanamsa`, `target_year`, `year_type`, `dashas`, `dasha_levels`, `drig_years`, `brahma_sign` |
+| `eon_kp_horary` | KP horary chart of a number (no `birth`): ascendant sub division with star and sub lords, Placidus cusps and planets of the moment, significators | `number` (required), `at`, `city`, `lat`, `lon`, `tz`, `ayanamsa` |
 | `eon_western` | Planets, houses, aspects, patterns, dignities, antiscia, mutual receptions, midpoints; optionally one timing technique or date-range search | `house_system`, `zodiac`, `ayanamsa`, and at most one of `progress_to`, `transit_at`, `solar_arc_to`, `profection_at`, `solar_return` (+ `return_city`), `lunar_return_after`, `planet_return` (+ `return_after`, `return_city`), `search_transits` (+ `until`, `bodies`, `points`, `aspects`), `search_eclipses` (+ `until`, `points`, `eclipse_orb`) |
 | `eon_zwds` | Palaces, stars, twelve gods, four transformations, current decade 四化, annual palace, 小限, 斗君, 童限, limit layers, destiny patterns | `target_year` or `target_date`, `school` (`standard`/`zhongzhou`), `leap_month_split`, `late_zi_day_shift` |
 | `eon_qimen` | QiMen plate with void palaces, horse star, formations and palace scores; optional divination moment and question | `at`, `question`, `scope`, `ju_method`, `hidden_stems` |

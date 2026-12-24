@@ -46,6 +46,9 @@ enum Commands {
     /// Vedic Astrology (Jyotish) analysis
     Vedic(vedic::VedicCommand),
 
+    /// KP horary (prashna) chart of a number from 1 to 249
+    KpHorary(kp_horary::KpHoraryCommand),
+
     /// Western Astrology (Big 3, Houses, Aspects) analysis
     Western(western::WesternCommand),
 
@@ -96,6 +99,7 @@ fn main() -> Result<()> {
         Commands::SelectDates(cmd) => select_dates::run(cmd),
         Commands::Saju(cmd) => saju::run(cmd),
         Commands::Vedic(cmd) => vedic::run(cmd),
+        Commands::KpHorary(cmd) => kp_horary::run(cmd),
         Commands::Western(cmd) => western::run(cmd),
         Commands::Zwds(cmd) => zwds::run(cmd),
         Commands::Qimen(cmd) => qimen::run(cmd),

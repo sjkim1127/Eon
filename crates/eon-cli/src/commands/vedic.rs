@@ -132,7 +132,62 @@ pub fn execute(cmd: &VedicCommand) -> Result<Rendered> {
         }
     )?;
 
+    write_sensitive(&mut t, &res)?;
+
     Rendered::new(&res, t)
+}
+
+/// Mrityu bhaga and the lords of the 64th navamsa and 22nd drekkana, then the
+/// transit chakras.
+fn write_sensitive(t: &mut String, res: &VedicAnalysisOutput) -> Result<()> {
+    let points = &res.sensitive_points;
+    let afflicted: Vec<String> = points
+        .mrityu_bhaga
+        .iter()
+        .filter(|m| m.within)
+        .map(|m| format!("{:?}", m.point))
+        .collect();
+    writeln!(t, "Mrityu bhaga: {}", or_none(&afflicted))?;
+    writeln!(
+        t,
+        "64th navamsa lord: from lagna {:?}, from Moon {}",
+        points.navamsa64_from_lagna.lord,
+        points
+            .navamsa64_from_moon
+            .map_or_else(|| "-".to_string(), |d| format!("{:?}", d.lord))
+    )?;
+    writeln!(
+        t,
+        "22nd drekkana lord: from lagna {:?}, from Moon {}",
+        points.drekkana22_from_lagna.lord,
+        points
+            .drekkana22_from_moon
+            .map_or_else(|| "-".to_string(), |d| format!("{:?}", d.lord))
+    )?;
+    let vedha: Vec<String> = res
+        .sarvatobhadra
+        .natal_stars
+        .iter()
+        .filter(|s| !s.pierced_by.is_empty())
+        .map(|s| format!("{} {} by {:?}", s.name, s.nakshatra.name(), s.pierced_by))
+        .collect();
+    writeln!(t, "Sarvatobhadra transit vedha: {}", or_none(&vedha))?;
+    let kota: Vec<String> = res
+        .kota
+        .transits
+        .iter()
+        .map(|k| format!("{:?} {:?}/{:?}", k.planet, k.ring, k.heading))
+        .collect();
+    writeln!(t, "Kota chakra transits: {}", kota.join(", "))?;
+    Ok(())
+}
+
+fn or_none(items: &[String]) -> String {
+    if items.is_empty() {
+        "none".to_string()
+    } else {
+        items.join(", ")
+    }
 }
 
 /// `; Legacy 3, Lunar 2, ...` in order of first appearance.
