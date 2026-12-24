@@ -1,4 +1,3 @@
-pub mod human_design;
 pub mod numerology;
 pub mod qimen;
 pub mod saju;
@@ -8,9 +7,8 @@ pub mod western;
 pub mod zwds;
 
 use crate::dto::{
-    HumanDesignAnalysisOutput, InterpretationHandbook, NumerologyAnalysisOutput,
-    QimenAnalysisOutput, SajuAnalysisOutput, SymbolInterpretation, VedicAnalysisOutput,
-    WesternAnalysisOutput, ZwdsAnalysisOutput,
+    InterpretationHandbook, NumerologyAnalysisOutput, QimenAnalysisOutput, SajuAnalysisOutput,
+    SymbolInterpretation, VedicAnalysisOutput, WesternAnalysisOutput, ZwdsAnalysisOutput,
 };
 
 pub fn build_handbook(
@@ -18,7 +16,6 @@ pub fn build_handbook(
     vedic: Option<&VedicAnalysisOutput>,
     western: Option<&WesternAnalysisOutput>,
     zwds: Option<&ZwdsAnalysisOutput>,
-    hd: Option<&HumanDesignAnalysisOutput>,
     qimen: Option<&QimenAnalysisOutput>,
     numerology: Option<&NumerologyAnalysisOutput>,
 ) -> InterpretationHandbook {
@@ -103,27 +100,7 @@ pub fn build_handbook(
         }
     }
 
-    // 5. Human Design symbols
-    let mut hd_type_str = None;
-    if let Some(h) = hd {
-        hd_type_str = Some(h.result.chart_type.as_str());
-        if let Some(interp) =
-            human_design::interpret_type_strategy(&h.result.chart_type, &h.result.strategy)
-        {
-            symbols.push(interp);
-        }
-        if let Some(interp) = human_design::interpret_profile(&h.result.profile) {
-            symbols.push(interp);
-        }
-        if let Some(interp) = human_design::interpret_authority(&h.result.authority) {
-            symbols.push(interp);
-        }
-        if let Some(circuit) = h.result.circuitry.dominant_circuit {
-            symbols.push(human_design::interpret_circuit(circuit));
-        }
-    }
-
-    // 6. QiMen DunJia symbols
+    // 5. QiMen DunJia symbols
     if let Some(q) = qimen {
         if let Some(door) = q.report.pan.value_envoy_door {
             if let Some(interp) = qimen::interpret_door(door) {
@@ -137,7 +114,7 @@ pub fn build_handbook(
         }
     }
 
-    // 7. Numerology symbols
+    // 6. Numerology symbols
     let mut lp_num = None;
     let mut py_num = None;
     if let Some(n) = numerology {
@@ -171,7 +148,6 @@ pub fn build_handbook(
     ) = synthesis::generate_synthesis(synthesis::SynthesisInput {
         day_master: &day_master_name,
         sun_sign: sun_sign_name,
-        hd_type: hd_type_str,
         life_path: lp_num,
         personal_year: py_num,
         vedic: vedic_evaluated,

@@ -13,12 +13,11 @@ use serde_json::{json, Map, Value};
 
 use super::almanac::AlmanacCommand;
 use super::compat::{CompatCommand, CompatSystem};
-use super::hd::{HdCommand, HdReturn};
 use super::iching::IchingCommand;
+use super::kp_horary::KpHoraryCommand;
 use super::liuren::{parse_branch, LiurenCommand, NoblemanArg, NoblemanTableArg, SheHaiArg};
 use super::numerology::{NumerologyCommand, NumerologySystemArg};
 use super::panchanga::{NatalArgs, PanchangaCommand};
-use super::penta::PentaCommand;
 use super::qimen::QimenCommand;
 use super::rise_set::{DiscArg, RiseSetCommand};
 use super::saju::{MinorLuckArg, SajuCommand};
@@ -30,6 +29,7 @@ use super::zwds::{SchoolArg, ZwdsCommand};
 use super::{BirthArgs, EngineFormat, LunarCalendarArg, PartnerArgs, Rendered};
 
 mod casting;
+mod search;
 
 /// Typed access to the `arguments` object of a `tools/call` request.
 ///
@@ -278,7 +278,7 @@ fn birth_props(prefix: &str, who: &str, with_name: bool) -> Map<String, Value> {
         "birth",
         json!({
             "type": "string",
-            "description": format!("{who} birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A solar date is proleptic Gregorian unless julian is true. A date alone means the birth time is unknown, which the time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) reject.")
+            "description": format!("{who} birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A solar date is proleptic Gregorian unless julian is true. A date alone means the birth time is unknown, which the time-dependent engines (Vedic, Western, Zi Wei Dou Shu, QiMen) reject.")
         }),
     );
     put(
@@ -485,11 +485,12 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "eon_vedic",
             "Vedic (Jyotish) Chart",
-            "Vedic astrology (Jyotish): sidereal chart, nakshatra, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, Tajika annual chart, KP.",
+            "Vedic astrology (Jyotish): sidereal chart, nakshatra, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, Tajika annual chart, KP, mrityu bhaga, 64th navamsa, 22nd drekkana, and Sarvatobhadra and Kota chakra transits.",
             with(single(), vec![
                 ("ayanamsa", json!({ "type": "string", "enum": ["Lahiri", "FaganBradley", "Raman", "Krishnamurti"], "description": "Default Lahiri" })),
                 ("target_year", json!({ "type": "integer", "description": "Year of the annual (Varshaphala) chart; default the current year" })),
                 ("year_type", json!({ "type": "string", "enum": ["Gregorian", "Savana", "Sidereal"] })),
+                ("transit_date", json!({ "type": "string", "description": "Instant of the transits (gochara, Sarvatobhadra and Kota chakras): 'YYYY-MM-DD[ HH:MM]' in the birth timezone, or RFC 3339; default now" })),
                 ("dashas", json!({ "type": "array", "items": { "type": "string", "enum": ["shodashottari", "dwadashottari", "panchottari", "shatabdika", "chaturashiti", "dwisaptati", "shashtihayani", "shattrimsha", "sthira", "drig", "sudasa", "narayana", "shoola", "sudarshana", "applicable", "all"] }, "description": "Extra dashas to calculate; 'applicable' picks the conditional systems whose birth condition holds" })),
                 ("dasha_levels", json!({ "type": "integer", "minimum": 1, "maximum": 3, "description": "Depth of the extra dashas; default 2" })),
                 ("drig_years", json!({ "type": "string", "enum": ["sthira", "chara"], "description": "Years of the Drig dasha; default sthira" })),
@@ -508,15 +509,18 @@ pub fn definitions() -> Vec<Value> {
                     "vargaNakshatraReports": object,
                     "kpAnalysis": nullable,
                     "conditionalDashaApplicability": { "type": "array" },
-                    "dashas": object
+                    "dashas": object,
+                    "sensitivePoints": object,
+                    "sarvatobhadra": object,
+                    "kota": object
                 },
-                "required": ["meta", "report", "tajikaReport", "chart", "annualChart", "gochara", "vargaNakshatraReports", "kpAnalysis"]
+                "required": ["meta", "report", "tajikaReport", "chart", "annualChart", "gochara", "vargaNakshatraReports", "kpAnalysis", "sensitivePoints", "sarvatobhadra", "kota"]
             }),
         ),
         tool(
             "eon_western",
             "Western Astrology Chart",
-            "Western astrology (tropical or sidereal): planets, houses, aspects, patterns, dignities, antiscia, mutual receptions, midpoints. Optionally one technique: secondary progression, transits, solar arc, annual profection, solar, lunar or planetary return, exact transit search over a date range, or eclipse search (pass at most one).",
+            "Western astrology (tropical or sidereal): planets, houses, aspects, patterns, dignities, accidental dignities (Lilly), receptions, antiscia, mutual receptions, midpoints. Optionally one technique: relocated natal chart, secondary progression, transits, solar arc, annual profection, solar, lunar or planetary return, exact transit search over a date range, or eclipse search (pass at most one).",
             with(single(), vec![
                 ("house_system", json!({ "type": "string", "enum": ["Placidus", "Koch", "WholeSign", "Equal", "Porphyry", "Regiomontanus", "Campanus", "Alcabitius", "Morinus", "Topocentric"], "description": "Default Placidus" })),
                 ("progress_to", json!({ "type": "string", "description": "Secondary progression to this date: 'YYYY-MM-DD[ HH:MM]' in the birth timezone, or RFC 3339" })),
@@ -537,6 +541,9 @@ pub fn definitions() -> Vec<Value> {
                 ("eclipse_orb", json!({ "type": "number", "description": "Eclipse conjunction/opposition orb in degrees, 0 to 10, default 3 (an Eon convention)" })),
                 ("planet_return", json!({ "type": "string", "enum": ["mercury", "venus", "mars", "jupiter", "saturn", "chiron"], "description": "Return of this planet to its natal longitude, with every retrograde pass" })),
                 ("return_after", json!({ "type": "string", "description": "With planet_return: first pass at or after this date (default the birth)" })),
+                ("relocate_city", json!({ "type": "string", "description": "Relocated natal chart: the birth instant cast for this city" })),
+                ("relocate_lat", json!({ "type": "number", "minimum": -90, "maximum": 90, "description": "Relocated natal chart: latitude, with relocate_lon instead of relocate_city" })),
+                ("relocate_lon", json!({ "type": "number", "minimum": -180, "maximum": 180, "description": "Relocated natal chart: longitude east, with relocate_lat" })),
             ]),
             &["birth"],
             json!({
@@ -545,7 +552,12 @@ pub fn definitions() -> Vec<Value> {
                     "meta": meta_schema(),
                     // An eclipse search returns a list.
                     "result": { "type": ["object", "array"] },
-                    "targetTime": { "type": "string" }
+                    "targetTime": { "type": "string" },
+                    // Natal and relocated charts only.
+                    "accidentalDignities": { "type": "array" },
+                    "receptions": { "type": "array" },
+                    "latitude": { "type": "number" },
+                    "longitude": { "type": "number" }
                 },
                 "required": ["meta", "result"]
             }),
@@ -580,61 +592,6 @@ pub fn definitions() -> Vec<Value> {
                     "horoscope": nullable
                 },
                 "required": ["meta", "chart", "currentDaxian", "currentLiuNian", "minorLimit", "douJun", "daxianSiHua", "soulSanFangSiZheng", "tongXian", "horoscope"]
-            }),
-        ),
-        tool(
-            "eon_human_design",
-            "Human Design Chart",
-            "Human Design: type, strategy, signature, not-self theme, authority (incl. Lunar for Reflectors), profile, centers, gates and channels with their names, channel energy types, circuitry (Tribal/Individual/Collective and sub-circuit groups, dominant circuit), line fixation (exaltation, detriment, juxtaposition, including harmonic-gate fixing), incarnation cross; optionally overlay a transit date or a planetary return.",
-            with(single(), vec![
-                ("transit_at", json!({ "type": "string", "description": "Overlay the sky of this date on the natal chart: 'YYYY-MM-DD[ HH:MM]' in the birth timezone, or RFC 3339" })),
-                ("return", json!({ "type": "string", "enum": ["solar", "saturn", "chiron"], "description": "Planetary return chart overlaid on the natal chart" })),
-                ("year", json!({ "type": "integer", "description": "Year of the solar return (required for return=solar)" })),
-            ]),
-            &["birth"],
-            // The natal chart, or a transit or return overlaid on it.
-            json!({
-                "type": "object",
-                "properties": {
-                    "meta": meta_schema(),
-                    "result": object,
-                    "natal_chart": object,
-                    "transit_chart": object,
-                    "composite_connection": object,
-                    "target_date": { "type": "string" },
-                    "is_return": { "type": ["string", "null"] }
-                },
-                "anyOf": [
-                    { "required": ["meta", "result"] },
-                    { "required": ["natal_chart", "transit_chart", "composite_connection", "target_date", "is_return"] }
-                ]
-            }),
-        ),
-        tool(
-            "eon_human_design_penta",
-            "Human Design Penta",
-            "Human Design Penta (group dynamics) for 3 to 5 people.",
-            {
-                let mut m = Map::new();
-                m.insert("members".to_string(), json!({
-                    "type": "array", "minItems": 3, "maxItems": 5,
-                    "items": { "type": "string" },
-                    "description": "Each member as 'YYYY-MM-DD HH:MM' or 'YYYY-MM-DD HH:MM@city'"
-                }));
-                m.insert("city".to_string(), json!({ "type": "string", "description": "Default city for members without '@city'" }));
-                m
-            },
-            &["members"],
-            json!({
-                "type": "object",
-                "properties": {
-                    "participants": { "type": "integer" },
-                    "channels": array,
-                    "fully_defined_channels": { "type": "integer" },
-                    "active_gates": object,
-                    "gaps": array
-                },
-                "required": ["participants", "channels", "fully_defined_channels", "active_gates", "gaps"]
             }),
         ),
         tool(
@@ -711,9 +668,9 @@ pub fn definitions() -> Vec<Value> {
         tool(
             "eon_compatibility",
             "Two-Person Compatibility",
-            "Two-person compatibility across Saju (stems/branches), Vedic (Ashtakoota 36 points, Mangal dosha), Western (synastry + composite), Human Design (connection chart), Zi Wei Dou Shu (cross-chart 四化 flights, heuristic) and Numerology (Life Path / Expression / Soul Urge pairs, heuristic; give name and partner_name for the name pairs). Systems that cannot run (e.g. unknown birth time) are reported as skipped.",
+            "Two-person compatibility across Saju (stems/branches), Vedic (Ashtakoota 36 points, Mangal dosha), Western (synastry with house overlays and ASC/MC contacts + composite), Zi Wei Dou Shu (cross-chart 四化 flights, heuristic) and Numerology (Life Path / Expression / Soul Urge pairs, heuristic; give name and partner_name for the name pairs). Systems that cannot run (e.g. unknown birth time) are reported as skipped.",
             with(partnered(), vec![
-                ("system", json!({ "type": "string", "enum": ["all", "saju", "vedic", "western", "hd", "zwds", "numerology"], "default": "all" })),
+                ("system", json!({ "type": "string", "enum": ["all", "saju", "vedic", "western", "zwds", "numerology"], "default": "all" })),
                 ("house_system", json!({ "type": "string", "description": "House system for the Western charts (default Placidus)" })),
                 ("zodiac", json!({ "type": "string", "enum": ["tropical", "sidereal"], "description": "Zodiac of the Western charts (default tropical)" })),
                 ("ayanamsa", json!({ "type": "string", "enum": ["FaganBradley", "Lahiri", "Raman", "Krishnamurti"], "description": "Ayanamsa of sidereal Western charts (default FaganBradley)" })),
@@ -726,7 +683,6 @@ pub fn definitions() -> Vec<Value> {
                     "saju": object,
                     "vedic": object,
                     "western": object,
-                    "hd": object,
                     "zwds": object,
                     "numerology": object,
                     "skipped": {
@@ -742,12 +698,53 @@ pub fn definitions() -> Vec<Value> {
             }),
         ),
         rise_set_definition(),
+        kp_horary_definition(),
         panchanga_definition(),
         almanac_definition(),
         select_dates_definition(),
     ];
     tools.extend(casting::definitions());
+    tools.extend(search::definitions());
     tools
+}
+
+fn kp_horary_definition() -> Value {
+    let props: Map<String, Value> = [
+        ("number", json!({ "type": "integer", "minimum": 1, "maximum": 249, "description": "Horary number chosen by the querent" })),
+        ("at", json!({ "type": "string", "description": "Moment of judgment: 'YYYY-MM-DD HH:MM' in the timezone, or RFC 3339 (default: now)" })),
+        ("city", json!({ "type": "string", "description": "Place name, in English or Korean" })),
+        ("lat", json!({ "type": "number", "description": "Latitude, within 66 degrees of the equator" })),
+        ("lon", json!({ "type": "number", "description": "Longitude (-180 to 180)" })),
+        ("tz", json!({ "type": "string", "description": "IANA timezone" })),
+        ("ayanamsa", json!({ "type": "string", "enum": ["Krishnamurti", "Lahiri", "FaganBradley", "Raman"], "description": "Default Krishnamurti" })),
+    ]
+    .into_iter()
+    .map(|(name, schema)| (name.to_string(), schema))
+    .collect();
+    let string = json!({ "type": "string" });
+    let number = json!({ "type": "number" });
+    let nullable_string = json!({ "type": ["string", "null"] });
+    tool(
+        "eon_kp_horary",
+        "KP Horary Chart",
+        "Krishnamurti Paddhati horary (prashna): the ascendant of a number from 1 to 249 with its star and sub lords, the Placidus cusps and planets of the moment at the place, and the significators. Nothing is judged.",
+        props,
+        &["number"],
+        json!({
+            "type": "object",
+            "properties": {
+                "moment": string,
+                "localTime": string,
+                "timezone": string,
+                "lat": number,
+                "lon": number,
+                "city": nullable_string,
+                "ayanamsa": string,
+                "chart": { "type": "object" }
+            },
+            "required": ["moment", "localTime", "timezone", "lat", "lon", "city", "ayanamsa", "chart"]
+        }),
+    )
 }
 
 fn rise_set_definition() -> Value {
@@ -1024,6 +1021,23 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
             };
             render(super::transit::execute(&cmd)?, format)
         })(),
+        "eon_kp_horary" => (|| {
+            let format = a.format()?;
+            let cmd = KpHoraryCommand {
+                number: a
+                    .small("number", 249)?
+                    .map(u16::from)
+                    .ok_or_else(|| anyhow!("Missing required argument 'number'"))?,
+                at: a.str("at")?,
+                city: a.str("city")?,
+                lat: a.lat("lat")?,
+                lon: a.lon("lon")?,
+                tz: a.str("tz")?,
+                ayanamsa: a.str("ayanamsa")?,
+                format,
+            };
+            render(super::kp_horary::execute(&cmd)?, format)
+        })(),
         "eon_vedic" => (|| {
             let format = a.format()?;
             let cmd = VedicCommand {
@@ -1031,6 +1045,7 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
                 ayanamsa: a.str("ayanamsa")?,
                 target_year: a.i32("target_year")?,
                 year_type: a.str("year_type")?,
+                transit_date: a.str("transit_date")?,
                 dashas: a.strings("dashas")?,
                 dasha_levels: a.small("dasha_levels", 3)?,
                 drig_years: a.str("drig_years")?,
@@ -1064,6 +1079,9 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
                 eclipse_orb: a.number("eclipse_orb")?,
                 planet_return: a.str("planet_return")?,
                 return_after: a.str("return_after")?,
+                relocate_city: a.str("relocate_city")?,
+                relocate_lat: a.lat("relocate_lat")?,
+                relocate_lon: a.lon("relocate_lon")?,
                 format,
             };
             let chosen = [
@@ -1076,13 +1094,16 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
                 cmd.profection_at.is_some(),
                 cmd.solar_return.is_some(),
                 cmd.lunar_return_after.is_some(),
+                cmd.relocate_city.is_some()
+                    || cmd.relocate_lat.is_some()
+                    || cmd.relocate_lon.is_some(),
             ]
             .iter()
             .filter(|set| **set)
             .count();
             if chosen > 1 {
                 return Err(anyhow!(
-                    "Use only one of progress_to, transit_at, solar_arc_to, profection_at, solar_return, lunar_return_after, search_transits, search_eclipses, planet_return"
+                    "Use only one of progress_to, transit_at, solar_arc_to, profection_at, solar_return, lunar_return_after, search_transits, search_eclipses, planet_return, relocation (relocate_city or relocate_lat/relocate_lon)"
                 ));
             }
             render(super::western::execute(&cmd)?, format)
@@ -1107,51 +1128,6 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
                 format,
             };
             render(super::zwds::execute(&cmd)?, format)
-        })(),
-        "eon_human_design" => (|| {
-            let format = a.format()?;
-            let return_type = match a.str("return")?.as_deref() {
-                None => None,
-                Some("solar") => Some(HdReturn::Solar),
-                Some("saturn") => Some(HdReturn::Saturn),
-                Some("chiron") => Some(HdReturn::Chiron),
-                Some(other) => {
-                    return Err(anyhow!(
-                        "Invalid return '{other}'. Expected solar, saturn or chiron"
-                    ))
-                }
-            };
-            let cmd = HdCommand {
-                birth: a.birth("", "m")?,
-                transit_at: a.str("transit_at")?,
-                return_type,
-                year: a.i32("year")?,
-                format,
-            };
-            if cmd.transit_at.is_some() && cmd.return_type.is_some() {
-                return Err(anyhow!("Use either 'transit_at' or 'return', not both"));
-            }
-            render(super::hd::execute(&cmd)?, format)
-        })(),
-        "eon_human_design_penta" => (|| {
-            let format = a.format()?;
-            let members = a
-                .get("members")?
-                .ok_or_else(|| anyhow!("missing required argument 'members'"))?;
-            let members = members
-                .as_array()
-                .and_then(|list| {
-                    list.iter()
-                        .map(|v| v.as_str().map(str::to_string))
-                        .collect::<Option<Vec<_>>>()
-                })
-                .ok_or_else(|| wrong_type("members", "an array of strings", members))?;
-            let cmd = PentaCommand {
-                members,
-                city: a.str("city")?,
-                format,
-            };
-            render(super::penta::execute(&cmd)?, format)
         })(),
         "eon_qimen" => (|| {
             let format = a.format()?;
@@ -1277,6 +1253,10 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
             };
             render(super::iching::execute(&cmd)?, format)
         })(),
+        "eon_saju_search" => search::saju(&a),
+        "eon_zwds_search" => search::zwds(&a),
+        "eon_city_search" => search::city(&a),
+        "eon_calendar" => search::calendar(&a),
         "eon_cast" => casting::cast(&a),
         "eon_hexagram" => casting::hexagram(&a),
         "eon_compatibility" => (|| {
@@ -1286,12 +1266,11 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
                 Some("saju") => CompatSystem::Saju,
                 Some("vedic") => CompatSystem::Vedic,
                 Some("western") => CompatSystem::Western,
-                Some("hd") => CompatSystem::Hd,
                 Some("zwds") => CompatSystem::Zwds,
                 Some("numerology") => CompatSystem::Numerology,
                 Some(other) => {
                     return Err(anyhow!(
-                        "Invalid system '{other}'. Expected all, saju, vedic, western, hd, zwds or numerology"
+                        "Invalid system '{other}'. Expected all, saju, vedic, western, zwds or numerology"
                     ))
                 }
             };

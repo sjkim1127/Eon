@@ -2,10 +2,13 @@
 //! zodiac. Expected values come from Skyfield with JPL DE440s, JPL Horizons,
 //! the NASA eclipse catalogs and hand computation, never from Eon.
 
+mod accidental;
+mod composite;
 mod eclipses;
 mod patterns;
 mod returns;
 mod sidereal;
+mod synastry;
 mod transit_search;
 
 use chrono::{DateTime, TimeDelta, Utc};

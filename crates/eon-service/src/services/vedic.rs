@@ -4,9 +4,12 @@ use crate::error::ServiceError;
 use crate::services::vedic_dashas::{self, DashaRequest};
 use chrono::Datelike;
 use eon_vedic::analysis::report::VedicAnalysisReport;
+use eon_vedic::chakra::kota::KotaChakra;
+use eon_vedic::chakra::sarvatobhadra::SarvatobhadraChakra;
 use eon_vedic::core::chart::VedicChartCalculator;
 use eon_vedic::core::config::{AyanamsaSystem, VedicConfig, VedicYearType};
 use eon_vedic::core::planets::VedicPlanet;
+use eon_vedic::sensitive_points::SensitivePoints;
 use eon_vedic::yogas::YogaContext;
 
 /// Vedic analysis evaluated at `input.current.now_utc`.
@@ -55,8 +58,9 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
         .calculate_at(dt, input.base.lat, input.base.lon, evaluation_time)
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
 
+    let transit_time = input.transit_time.unwrap_or(evaluation_time);
     let transit_chart = calculator
-        .calculate_natal(evaluation_time, input.base.lat, input.base.lon)
+        .calculate_natal(transit_time, input.base.lat, input.base.lon)
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
     let mut gochara = eon_vedic::analysis::gochara::GocharaEngine::analyze(&chart, &transit_chart);
     apply_sign_entry_murti(
@@ -67,9 +71,9 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
             .find(|position| position.planet == VedicPlanet::Moon)
             .map(|position| position.rasi)
             .unwrap_or(0),
-        transit_chart.ayanamsa,
+        ayanamsa.unwrap_or(VedicConfig::default().ayanamsa),
         &mut gochara,
-        evaluation_time,
+        transit_time,
         input.base.lat,
         input.base.lon,
     )?;
@@ -133,6 +137,10 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
     let conditional_dasha_applicability = vedic_dashas::applicability(&chart);
     let dashas = dasha_request.calculate(&chart, dt, evaluation_time, dasha_year_type);
 
+    let sensitive_points = SensitivePoints::calculate(&chart);
+    let sarvatobhadra = SarvatobhadraChakra::calculate(&chart, &transit_chart);
+    let kota = KotaChakra::calculate(&chart, &transit_chart);
+
     Ok(VedicAnalysisOutput {
         meta: AnalysisMeta {
             precision: input.precision,
@@ -152,6 +160,9 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
         kp_analysis,
         conditional_dasha_applicability,
         dashas,
+        sensitive_points,
+        sarvatobhadra,
+        kota,
     })
 }
 
@@ -179,7 +190,7 @@ fn parse_year_type(value: &str) -> Option<VedicYearType> {
 fn apply_sign_entry_murti(
     calculator: &VedicChartCalculator,
     natal_moon_rasi: u8,
-    ayanamsa: f64,
+    ayanamsa: AyanamsaSystem,
     gochara: &mut eon_vedic::analysis::gochara::GocharaSummary,
     now: chrono::DateTime<chrono::Utc>,
     latitude: f64,
@@ -197,7 +208,9 @@ fn apply_sign_entry_murti(
 
         let entry = calculator
             .engine()
-            .find_previous_planet_sidereal_sign_entry(now, entry_planet_id, ayanamsa)
+            .find_previous_planet_sidereal_sign_entry_with(now, entry_planet_id, |at| {
+                eon_vedic::calc::ayanamsa::try_get_ayanamsa(calculator.engine(), at, ayanamsa)
+            })
             .map_err(|e| ServiceError::Vedic(e.to_string()))?;
         transit.murti_entry_time = Some(entry);
         let entry_chart = calculator

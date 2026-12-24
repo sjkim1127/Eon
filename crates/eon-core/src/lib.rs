@@ -28,7 +28,7 @@ pub use eon_tz as tz;
 
 pub use birth::{equation_of_time_minutes, timezones, BirthInfo, CalendarType, Gender};
 pub use cities::{
-    cities, describe as describe_city, distance_km, nearest_city, resolve_city,
+    cities, describe as describe_city, distance_km, nearest_city, resolve_city, search_cities,
     timezone_for_coordinates, CityLookupError, TimezoneSource,
 };
 pub use error::{CoreError, EonError};

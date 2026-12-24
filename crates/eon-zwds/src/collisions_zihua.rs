@@ -83,31 +83,28 @@ pub fn detect_borrowed_stars(palaces: &[PalaceData; 12]) -> Vec<BorrowedStarsInf
     results
 }
 
-/// Detects Triple SiHua Collisions between natal, decadal, and annual mutagenic stars
+/// Detects Triple SiHua Collisions between natal, decadal, and annual mutagenic stars.
+///
+/// `daxian` is the decade in effect. Pass `None` when no date is given, or in the childhood
+/// limit and past the twelfth decade: the decadal layer is then left out.
 pub fn detect_triple_sihua_collisions(
     palaces: &[PalaceData; 12],
-    daxian_list: &[DaXian],
+    daxian: Option<&DaXian>,
     current_liunian: Option<&LiuNian>,
 ) -> Vec<TripleSihuaCollision> {
-    detect_triple_sihua_collisions_with(palaces, daxian_list, current_liunian, ZwdsSchool::Standard)
+    detect_triple_sihua_collisions_with(palaces, daxian, current_liunian, ZwdsSchool::Standard)
 }
 
 /// [`detect_triple_sihua_collisions`] with the 四化 table of `school` for the 大限 stem.
 pub fn detect_triple_sihua_collisions_with(
     palaces: &[PalaceData; 12],
-    daxian_list: &[DaXian],
+    daxian: Option<&DaXian>,
     current_liunian: Option<&LiuNian>,
     school: ZwdsSchool,
 ) -> Vec<TripleSihuaCollision> {
     let mut collisions = Vec::new();
 
-    if daxian_list.is_empty() {
-        return collisions;
-    }
-
-    // Extract active decadal Si Hua
-    let active_daxian = &daxian_list[0];
-    let daxian_stem = parse_stem(&active_daxian.stem_hanja).ok();
+    let daxian_stem = daxian.and_then(|d| parse_stem(&d.stem_hanja).ok());
 
     for p in palaces {
         let mut huaji_count = 0;

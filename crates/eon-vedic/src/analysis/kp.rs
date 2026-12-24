@@ -56,37 +56,26 @@ impl KpAnalysis {
             .or_else(|_| engine.get_houses(time, latitude, longitude, b'E' as i32))
             .map_err(|e| e.to_string())?;
 
-        let mut kp_cusps = Vec::new();
-        for (i, &raw_c) in cusps.iter().enumerate() {
-            let sidereal = (raw_c - ayanamsa + 360.0) % 360.0;
-            let (rasi, nak, pada, sign_l, star_l, sub_l) = calculate_lords(sidereal);
-            kp_cusps.push(KpPoint {
-                name: format!("Cusp {}", i + 1),
-                longitude: sidereal,
-                rasi,
-                nakshatra: nak,
-                pada,
-                sign_lord: sign_l,
-                star_lord: star_l,
-                sub_lord: sub_l,
-            });
-        }
+        let sidereal_cusps: Vec<f64> = cusps
+            .iter()
+            .map(|&raw| (raw - ayanamsa + 360.0) % 360.0)
+            .collect();
+        Ok(Self::from_sidereal_cusps(&sidereal_cusps, natal_planets))
+    }
+
+    /// KP lords and significators for sidereal cusps (house 1 first) and planets.
+    pub(crate) fn from_sidereal_cusps(cusps: &[f64], natal_planets: &[VedicPosition]) -> Self {
+        let kp_cusps: Vec<KpPoint> = cusps
+            .iter()
+            .enumerate()
+            .map(|(i, &longitude)| kp_point(format!("Cusp {}", i + 1), longitude))
+            .collect();
 
         // 2. Map natal planets to KP points
-        let mut kp_planets = Vec::new();
-        for p in natal_planets {
-            let (rasi, nak, pada, sign_l, star_l, sub_l) = calculate_lords(p.sidereal_deg);
-            kp_planets.push(KpPoint {
-                name: get_planet_name(p.planet),
-                longitude: p.sidereal_deg,
-                rasi,
-                nakshatra: nak,
-                pada,
-                sign_lord: sign_l,
-                star_lord: star_l,
-                sub_lord: sub_l,
-            });
-        }
+        let kp_planets: Vec<KpPoint> = natal_planets
+            .iter()
+            .map(|p| kp_point(get_planet_name(p.planet), p.sidereal_deg))
+            .collect();
 
         // 3. Calculate Significators
         let cusp_longs: Vec<f64> = kp_cusps.iter().map(|c| c.longitude).collect();
@@ -171,11 +160,29 @@ impl KpAnalysis {
             });
         }
 
-        Ok(Self {
+        Self {
             cusps: kp_cusps,
             planets: kp_planets,
             significators,
-        })
+        }
+    }
+}
+
+/// A longitude with its sign, star and sub lords. A longitude within `EDGE`
+/// below a division boundary counts as the division that starts there.
+fn kp_point(name: String, longitude: f64) -> KpPoint {
+    const EDGE: f64 = 1e-9;
+    let (rasi, nakshatra, pada, sign_lord, star_lord, sub_lord) =
+        calculate_lords((longitude + EDGE).rem_euclid(360.0));
+    KpPoint {
+        name,
+        longitude,
+        rasi,
+        nakshatra,
+        pada,
+        sign_lord,
+        star_lord,
+        sub_lord,
     }
 }
 

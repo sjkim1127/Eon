@@ -22,6 +22,11 @@ pub struct VedicCommand {
     #[arg(long)]
     pub target_year: Option<i32>,
 
+    /// Instant of the transits (gochara, Sarvatobhadra and Kota chakras):
+    /// 'YYYY-MM-DD[ HH:MM]' in the birth timezone, or RFC 3339; default now
+    #[arg(long)]
+    pub transit_date: Option<String>,
+
     /// Vedic year type: Gregorian (default), Savana, Sidereal
     #[arg(long)]
     pub year_type: Option<String>,
@@ -58,6 +63,11 @@ pub fn execute(cmd: &VedicCommand) -> Result<Rendered> {
     vedic_in.ayanamsa = cmd.ayanamsa.clone();
     vedic_in.target_year = cmd.target_year;
     vedic_in.year_type = cmd.year_type.clone();
+    vedic_in.transit_time = cmd
+        .transit_date
+        .as_deref()
+        .map(|text| eon_service::birth::parse_instant(text, &input.timezone))
+        .transpose()?;
     vedic_in.dashas = cmd.dashas.clone();
     vedic_in.dasha_levels = cmd.dasha_levels;
     vedic_in.drig_years = cmd.drig_years.clone();
@@ -132,7 +142,69 @@ pub fn execute(cmd: &VedicCommand) -> Result<Rendered> {
         }
     )?;
 
+    for (label, value) in sensitive_lines(&res) {
+        writeln!(t, "{label}: {value}")?;
+    }
+
     Rendered::new(&res, t)
+}
+
+/// Labelled lines of the mrityu bhaga, the lords of the 64th navamsa and 22nd
+/// drekkana, then the transit chakras.
+pub(crate) fn sensitive_lines(res: &VedicAnalysisOutput) -> [(&'static str, String); 5] {
+    let points = &res.sensitive_points;
+    let afflicted: Vec<String> = points
+        .mrityu_bhaga
+        .iter()
+        .filter(|m| m.within)
+        .map(|m| format!("{:?}", m.point))
+        .collect();
+    let vedha: Vec<String> = res
+        .sarvatobhadra
+        .natal_stars
+        .iter()
+        .filter(|s| !s.pierced_by.is_empty())
+        .map(|s| format!("{} {} by {:?}", s.name, s.nakshatra.name(), s.pierced_by))
+        .collect();
+    let kota: Vec<String> = res
+        .kota
+        .transits
+        .iter()
+        .map(|k| format!("{:?} {:?}/{:?}", k.planet, k.ring, k.heading))
+        .collect();
+    [
+        ("Mrityu bhaga", or_none(&afflicted)),
+        (
+            "64th navamsa lord",
+            format!(
+                "from lagna {:?}, from Moon {}",
+                points.navamsa64_from_lagna.lord,
+                points
+                    .navamsa64_from_moon
+                    .map_or_else(|| "-".to_string(), |d| format!("{:?}", d.lord))
+            ),
+        ),
+        (
+            "22nd drekkana lord",
+            format!(
+                "from lagna {:?}, from Moon {}",
+                points.drekkana22_from_lagna.lord,
+                points
+                    .drekkana22_from_moon
+                    .map_or_else(|| "-".to_string(), |d| format!("{:?}", d.lord))
+            ),
+        ),
+        ("Sarvatobhadra transit vedha", or_none(&vedha)),
+        ("Kota chakra transits", kota.join(", ")),
+    ]
+}
+
+fn or_none(items: &[String]) -> String {
+    if items.is_empty() {
+        "none".to_string()
+    } else {
+        items.join(", ")
+    }
 }
 
 /// `; Legacy 3, Lunar 2, ...` in order of first appearance.

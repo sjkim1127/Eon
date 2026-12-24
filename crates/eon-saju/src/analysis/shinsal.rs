@@ -3,6 +3,7 @@
 //! Analyzes symbolic stars used as complementary indicators for fortune and timing.
 //! Includes 12 Shinsal, Wonjin, Gwimun, etc.
 
+use crate::analysis::spirit_markers::SpiritMarkerAnalysis;
 use crate::core::branch::EarthlyBranch;
 use crate::core::pillars::FourPillars;
 use serde::{Deserialize, Serialize};
@@ -341,33 +342,12 @@ impl ShinsalAnalysis {
         }
 
         // 4. /
-        use crate::core::branch::EarthlyBranch as B;
-        use crate::core::stem::HeavenlyStem as S;
-
-        //  (Luck Ganzi   )
-        match (luck_ganzi.stem, luck_ganzi.branch) {
-            (S::Jia, B::Chen)
-            | (S::Yi, B::Wei)
-            | (S::Bing, B::Xu)
-            | (S::Ding, B::Chou)
-            | (S::Wu, B::Chen)
-            | (S::Ren, B::Xu)
-            | (S::Gui, B::Chou) => {
-                results.push("BaekHoSal".to_string());
-            }
-            _ => {}
+        // Same pillar lists as the natal markers
+        if SpiritMarkerAnalysis::is_baihu(luck_ganzi) {
+            results.push("BaekHoSal".to_string());
         }
-
-        match (luck_ganzi.stem, luck_ganzi.branch) {
-            (S::Wu, B::Xu)
-            | (S::Wu, B::Chen)
-            | (S::Geng, B::Xu)
-            | (S::Geng, B::Chen)
-            | (S::Ren, B::Xu)
-            | (S::Ren, B::Chen) => {
-                results.push("KuiGangSal".to_string());
-            }
-            _ => {}
+        if SpiritMarkerAnalysis::is_kuigang(luck_ganzi) {
+            results.push("KuiGangSal".to_string());
         }
 
         results

@@ -7,6 +7,7 @@ pub mod error;
 pub mod facade;
 pub mod fixtures;
 pub mod lexicon;
+mod search_dto;
 pub mod services;
 pub mod tests;
 

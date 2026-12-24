@@ -3,7 +3,7 @@
 ## Supported versions
 
 Security fixes are released for the latest minor version on crates.io
-(currently 3.0.x). Older versions are not patched.
+(currently 4.0.x). Older versions are not patched.
 
 ## Reporting a vulnerability
 

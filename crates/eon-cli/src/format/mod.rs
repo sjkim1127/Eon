@@ -52,3 +52,45 @@ fn skipped_engines_note(heading: &str, skipped: &[SkippedEngine]) -> String {
     note.push('\n');
     note
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::TimeZone;
+    use eon_service::facade;
+
+    #[test]
+    fn readable_formats_show_the_western_vedic_and_qimen_additions() {
+        let input = AnalysisInput::new(1990, 5, 15, 10, 30, "Asia/Seoul", 37.5665, 126.978);
+        let now = chrono::Utc.with_ymd_and_hms(2024, 3, 15, 0, 0, 0).unwrap();
+        let o = facade::analyze_all_synthesized_at(input, true, None, now).unwrap();
+        for format in [
+            agent::format_agent_context,
+            markdown::format_markdown_report,
+        ] {
+            let text = format(
+                &o.input,
+                Some(&o.saju),
+                o.vedic.as_ref(),
+                o.western.as_ref(),
+                o.zwds.as_ref(),
+                o.qimen.as_ref(),
+                o.numerology.as_ref(),
+                Some(&o.handbook),
+                &o.skipped_engines,
+            );
+            for label in [
+                "**Accidental Dignities (Lilly)**: Sun ",
+                "**Receptions**: ",
+                "**Mrityu bhaga**: ",
+                "**64th navamsa lord**: ",
+                "**22nd drekkana lord**: ",
+                "**Sarvatobhadra transit vedha**: ",
+                "**Kota chakra transits**: ",
+                "**Seasonal strength",
+            ] {
+                assert!(text.contains(label), "missing {label} in {text}");
+            }
+        }
+    }
+}

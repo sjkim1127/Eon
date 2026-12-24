@@ -26,7 +26,6 @@ pub fn format_agent_context(
     vedic: Option<&VedicAnalysisOutput>,
     western: Option<&WesternAnalysisOutput>,
     zwds: Option<&ZwdsAnalysisOutput>,
-    hd: Option<&HumanDesignAnalysisOutput>,
     qimen: Option<&QimenAnalysisOutput>,
     num: Option<&NumerologyAnalysisOutput>,
     handbook: Option<&InterpretationHandbook>,
@@ -75,7 +74,7 @@ pub fn format_agent_context(
         ));
         out.push_str(
             "> **BIRTH TIME UNKNOWN**: The Hour pillar is not evaluated (three-pillar Saju; 得時, 命宮 and 身宮 are omitted). \
-Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen DunJia and I Ching depend on the ascendant, houses or an hour-based chart, so they are NOT evaluated. \
+Vedic, Western, Zi Wei Dou Shu, QiMen DunJia and I Ching depend on the ascendant, houses or an hour-based chart, so they are NOT evaluated. \
 Major Luck start age assumes a noon birth and may shift by a few months. Do not infer hour-dependent traits.\n\n",
         );
     } else {
@@ -165,6 +164,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
                 out.push_str(&format!("  * **{}**{quality}: {}\n", y.name, y.description));
             }
         }
+        for (label, value) in crate::commands::vedic::sensitive_lines(v) {
+            out.push_str(&format!("- **{label}**: {value}\n"));
+        }
         out.push('\n');
     }
 
@@ -196,6 +198,11 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
                 "- **Aspect Configurations**: {}\n",
                 patterns.join(", ")
             ));
+        }
+        for (label, value) in
+            crate::commands::western::dignity_lines(&w.accidental_dignities, &w.receptions)
+        {
+            out.push_str(&format!("- **{label}**: {value}\n"));
         }
         out.push('\n');
     }
@@ -283,16 +290,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         out.push('\n');
     }
 
-    // 5. Human Design
-    if let Some(h) = hd {
-        out.push_str("## 5. Human Design\n");
-        out.push_str(&crate::commands::hd::report_bullets("Type", &h.result));
-        out.push('\n');
-    }
-
-    // 6. QiMen DunJia
+    // 5. QiMen DunJia
     if let Some(q) = qimen {
-        out.push_str("## 6. QiMen DunJia\n");
+        out.push_str("## 5. QiMen DunJia\n");
         out.push_str(&format!(
             "- **Structure (Ju)**: {} Ju {} ({})\n",
             if q.report.pan.is_yin_ju {
@@ -309,12 +309,17 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         if let Some(envoy) = &q.report.pan.value_envoy_door {
             out.push_str(&format!("- **Envoy Door (Zhi Shi)**: {:?}\n", envoy));
         }
+        out.push_str(&format!(
+            "- **Seasonal strength (month {}, 旺相休囚 by palace)**: {}\n",
+            q.report.strength.month_branch.hanja(),
+            crate::commands::qimen::strength_summary(&q.report.strength)
+        ));
         out.push('\n');
     }
 
-    // 7. Pythagorean Numerology
+    // 6. Pythagorean Numerology
     if let Some(n) = num {
-        out.push_str("## 7. Pythagorean Numerology\n");
+        out.push_str("## 6. Pythagorean Numerology\n");
         let core = &n.result.core;
         out.push_str(&format!(
             "- **Life Path Number**: **{}**{}\n",

@@ -1,7 +1,7 @@
 //! Regressions: out-of-range or ineffective arguments are tool errors, never a
 //! crash or a silently ignored option, and identical calls answer identically.
 
-use super::support::{initialize, lines, parsed_exchange, raw_exchange};
+use super::support::{initialize, parsed_exchange};
 use serde_json::{json, Value};
 
 const BIRTH: &str = "1990-05-15 10:30";
@@ -40,10 +40,6 @@ fn extreme_years_are_errors_and_the_server_survives() {
             json!({"birth": BIRTH, "gender": "m", "solar_return": year}),
         ));
         cases.push((
-            "eon_human_design",
-            json!({"birth": BIRTH, "return": "solar", "year": year}),
-        ));
-        cases.push((
             "eon_zwds",
             json!({"birth": BIRTH, "gender": "m", "target_year": year}),
         ));
@@ -79,8 +75,20 @@ fn options_without_effect_are_errors() {
             "eon_select_dates",
             range(json!({"lunar_calendar": "chinese"})),
         ),
-        ("eon_human_design", json!({"birth": BIRTH, "year": 2026})),
         ("eon_western", natal(json!({"return_city": "Busan"}))),
+        ("eon_western", natal(json!({"relocate_lat": 10.0}))),
+        (
+            "eon_western",
+            natal(json!({"relocate_city": "Busan", "relocate_lat": 10.0, "relocate_lon": 10.0})),
+        ),
+        (
+            "eon_western",
+            natal(json!({"relocate_lat": 100.0, "relocate_lon": 10.0})),
+        ),
+        (
+            "eon_western",
+            natal(json!({"relocate_city": "Busan", "transit_at": "2027-01-01"})),
+        ),
         ("eon_vedic", natal(json!({"dasha_levels": 3}))),
         ("eon_vedic", natal(json!({"brahma_sign": 3}))),
         (
@@ -101,22 +109,6 @@ fn a_target_past_the_twelfth_decade_has_no_decade_transforms() {
     let data = &responses[1]["result"]["structuredContent"]["data"];
     assert!(data["chart"].is_object(), "{}", responses[1]);
     assert!(data["daxianSiHua"].is_null(), "{}", data["daxianSiHua"]);
-}
-
-#[test]
-fn identical_compatibility_calls_answer_identically() {
-    let arguments = json!({
-        "birth": BIRTH, "gender": "m", "partner_birth": "1992-08-20 14:00",
-        "partner_gender": "f", "system": "hd", "format": "json"
-    });
-    let messages = [
-        initialize("2025-11-25"),
-        request(1, "eon_compatibility", &arguments),
-    ];
-    let first = raw_exchange(lines(&messages));
-    for _ in 0..5 {
-        assert_eq!(raw_exchange(lines(&messages)), first);
-    }
 }
 
 #[test]

@@ -2,7 +2,9 @@ use anyhow::{anyhow, Result};
 use clap::{ArgGroup, Args};
 use eon_service::dto::{BirthTimePrecision, WesternAnalysisInput, WesternSearchFilter};
 use eon_service::facade;
-use eon_western::{WesternAspectData, SIGN_NAMES};
+use eon_western::{
+    AccidentalDignity, DignityReception, WesternAspectData, WesternResult, SIGN_NAMES,
+};
 use std::fmt::Write as _;
 
 use super::{BirthArgs, EngineFormat, Rendered};
@@ -10,7 +12,7 @@ use super::{BirthArgs, EngineFormat, Rendered};
 #[derive(Args, Debug)]
 #[command(group(
     ArgGroup::new("technique")
-        .args(["progress_to", "transit_at", "solar_arc_to", "profection_at", "solar_return", "lunar_return_after", "search_transits", "search_eclipses", "planet_return"])
+        .args(["progress_to", "transit_at", "solar_arc_to", "profection_at", "solar_return", "lunar_return_after", "search_transits", "search_eclipses", "planet_return", "relocate_city", "relocate_lat"])
         .multiple(false)
 ))]
 pub struct WesternCommand {
@@ -97,6 +99,28 @@ pub struct WesternCommand {
     #[arg(long)]
     pub return_city: Option<String>,
 
+    /// Relocated natal chart: the birth instant cast for this city
+    #[arg(long, value_name = "CITY")]
+    pub relocate_city: Option<String>,
+
+    /// Relocated natal chart: latitude in degrees north (with --relocate-lon)
+    #[arg(
+        long,
+        value_name = "DEG",
+        requires = "relocate_lon",
+        allow_negative_numbers = true
+    )]
+    pub relocate_lat: Option<f64>,
+
+    /// Relocated natal chart: longitude in degrees east (with --relocate-lat)
+    #[arg(
+        long,
+        value_name = "DEG",
+        requires = "relocate_lat",
+        allow_negative_numbers = true
+    )]
+    pub relocate_lon: Option<f64>,
+
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
     pub format: EngineFormat,
@@ -119,6 +143,108 @@ fn aspect_lines(t: &mut String, aspects: &[WesternAspectData], limit: usize) -> 
             t,
             "  ... {} more (use --format json)",
             aspects.len() - limit
+        )?;
+    }
+    Ok(())
+}
+
+/// The place of a relocated natal chart, if one was asked for.
+fn relocation_target(cmd: &WesternCommand) -> Result<Option<(f64, f64)>> {
+    match (&cmd.relocate_city, cmd.relocate_lat, cmd.relocate_lon) {
+        (None, None, None) => Ok(None),
+        (Some(name), None, None) => eon_core::resolve_city(name)
+            .map(|c| Some((c.latitude, c.longitude)))
+            .map_err(|e| anyhow!("Relocation city: {e}")),
+        (None, Some(lat), Some(lon)) => Ok(Some((lat, lon))),
+        _ => Err(anyhow!(
+            "relocate with either a city, or both a latitude and a longitude"
+        )),
+    }
+}
+
+/// One line each of the accidental dignity scores and the receptions.
+pub(crate) fn dignity_lines(
+    dignities: &[AccidentalDignity],
+    receptions: &[DignityReception],
+) -> [(&'static str, String); 2] {
+    let scores: Vec<String> = dignities
+        .iter()
+        .map(|d| format!("{} {:+}", d.planet_name, d.score))
+        .collect();
+    let pairs: Vec<String> = receptions
+        .iter()
+        .map(|x| {
+            format!(
+                "{} in {:?} of {}, {} in {:?} of {}",
+                x.planet_a, x.a_in, x.planet_b, x.planet_b, x.b_in, x.planet_a
+            )
+        })
+        .collect();
+    [
+        ("Accidental Dignities (Lilly)", scores.join(", ")),
+        (
+            "Receptions",
+            if pairs.is_empty() {
+                "none".to_string()
+            } else {
+                pairs.join("; ")
+            },
+        ),
+    ]
+}
+
+/// The chart, accidental dignities and receptions as text.
+fn chart_text(
+    t: &mut String,
+    r: &WesternResult,
+    dignities: &[AccidentalDignity],
+    receptions: &[DignityReception],
+) -> Result<()> {
+    writeln!(
+        t,
+        "Ascendant: {} {:05.2}° | Midheaven: {} {:05.2}°",
+        sign((r.ascendant / 30.0) as usize),
+        r.ascendant % 30.0,
+        sign((r.midheaven / 30.0) as usize),
+        r.midheaven % 30.0
+    )?;
+    for p in &r.planets {
+        writeln!(
+            t,
+            "- {:<10}: {} {:05.2}° (House {})",
+            p.name,
+            sign(p.sign_index),
+            p.degree_in_sign,
+            p.house_number
+        )?;
+    }
+    writeln!(t, "Accidental dignities (Lilly):")?;
+    for d in dignities {
+        let testimonies: Vec<String> = d
+            .testimonies
+            .iter()
+            .map(|x| {
+                let with = x
+                    .with
+                    .as_deref()
+                    .map(|w| format!(" {w}"))
+                    .unwrap_or_default();
+                format!("{:?}{with} {:+}", x.condition, x.points)
+            })
+            .collect();
+        writeln!(
+            t,
+            "- {:<8} {:+}: {}",
+            d.planet_name,
+            d.score,
+            testimonies.join(", ")
+        )?;
+    }
+    for x in receptions {
+        writeln!(
+            t,
+            "Reception: {} in {:?} of {}, {} in {:?} of {}",
+            x.planet_a, x.a_in, x.planet_b, x.planet_b, x.b_in, x.planet_a
         )?;
     }
     Ok(())
@@ -342,6 +468,21 @@ pub fn execute(cmd: &WesternCommand) -> Result<Rendered> {
         return search_eclipses(cmd, west_in, when(from)?, to);
     }
 
+    if let Some((lat, lon)) = relocation_target(cmd)? {
+        let res = facade::analyze_western_relocation(west_in, lat, lon)?;
+
+        let mut t = String::new();
+        writeln!(t, "== Western: Relocated Chart at {lat:.4}, {lon:.4} ==")?;
+        zodiac_line(&mut t, cmd)?;
+        chart_text(
+            &mut t,
+            &res.result,
+            &res.accidental_dignities,
+            &res.receptions,
+        )?;
+        return Rendered::new(&res, t);
+    }
+
     if let Some(target) = &cmd.progress_to {
         let res = facade::analyze_western_progression(west_in, when(target)?)?;
 
@@ -536,16 +677,7 @@ pub fn execute(cmd: &WesternCommand) -> Result<Rendered> {
     let mut t = String::new();
     writeln!(t, "== Western Astrology ==")?;
     zodiac_line(&mut t, cmd)?;
-    for p in &r.planets {
-        writeln!(
-            t,
-            "- {:<10}: {} {:05.2}° (House {})",
-            p.name,
-            sign(p.sign_index),
-            p.degree_in_sign,
-            p.house_number
-        )?;
-    }
+    chart_text(&mut t, r, &res.accidental_dignities, &res.receptions)?;
     writeln!(
         t,
         "Aspects: {} | Aspect Configurations: {}",

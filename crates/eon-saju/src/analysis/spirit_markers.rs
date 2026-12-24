@@ -805,30 +805,6 @@ impl SpiritMarkerAnalysis {
             }
         }
 
-        // ===  (亡身煞) ===
-        let wangshen_branch = Self::get_wangshen_branch(year_branch);
-        for (branch, pos) in &branches {
-            if *branch == wangshen_branch {
-                markers.push(FoundMarker {
-                    marker: SpiritMarker::Wangshen,
-                    position: *pos,
-                    is_stem: false,
-                });
-            }
-        }
-
-        // ===  (劫煞) ===
-        let jiesha_branch = Self::get_jiesha_branch(year_branch);
-        for (branch, pos) in &branches {
-            if *branch == jiesha_branch {
-                markers.push(FoundMarker {
-                    marker: SpiritMarker::Jiesha,
-                    position: *pos,
-                    is_stem: false,
-                });
-            }
-        }
-
         // ===  (暗祿) ===
         if let Some(anlu_branch) = Self::get_anlu_branch(day_stem) {
             for (branch, pos) in &branches {
@@ -1227,11 +1203,16 @@ impl SpiritMarkerAnalysis {
 
     fn get_taiji_branches(day_stem: HeavenlyStem) -> Vec<EarthlyBranch> {
         //    ( )
-        // 甲乙 → 子·午  丙丁 → 卯·酉  戊己 → 丑·未  庚辛 → 寅·亥  壬癸 → 巳·申
+        // 甲乙 → 子·午  丙丁 → 卯·酉  戊己 → 辰·戌·丑·未 (四季)  庚辛 → 寅·亥  壬癸 → 巳·申
         match day_stem {
             HeavenlyStem::Jia | HeavenlyStem::Yi => vec![EarthlyBranch::Zi, EarthlyBranch::Wu],
             HeavenlyStem::Bing | HeavenlyStem::Ding => vec![EarthlyBranch::Mao, EarthlyBranch::You],
-            HeavenlyStem::Wu | HeavenlyStem::Ji => vec![EarthlyBranch::Chou, EarthlyBranch::Wei],
+            HeavenlyStem::Wu | HeavenlyStem::Ji => vec![
+                EarthlyBranch::Chen,
+                EarthlyBranch::Xu,
+                EarthlyBranch::Chou,
+                EarthlyBranch::Wei,
+            ],
             HeavenlyStem::Geng | HeavenlyStem::Xin => vec![EarthlyBranch::Yin, EarthlyBranch::Hai],
             HeavenlyStem::Ren | HeavenlyStem::Gui => vec![EarthlyBranch::Si, EarthlyBranch::Shen],
         }
@@ -1382,26 +1363,6 @@ impl SpiritMarkerAnalysis {
                 | (HeavenlyStem::Ren, EarthlyBranch::Xu)
                 | (HeavenlyStem::Gui, EarthlyBranch::Chou)
         )
-    }
-
-    /// Loss Star (亡身煞) - by year branch
-    fn get_wangshen_branch(year_branch: EarthlyBranch) -> EarthlyBranch {
-        match year_branch {
-            EarthlyBranch::Yin | EarthlyBranch::Wu | EarthlyBranch::Xu => EarthlyBranch::Si,
-            EarthlyBranch::Shen | EarthlyBranch::Zi | EarthlyBranch::Chen => EarthlyBranch::Hai,
-            EarthlyBranch::Si | EarthlyBranch::You | EarthlyBranch::Chou => EarthlyBranch::Yin,
-            EarthlyBranch::Hai | EarthlyBranch::Mao | EarthlyBranch::Wei => EarthlyBranch::Shen,
-        }
-    }
-
-    /// Robbery Star (劫煞) - by year branch
-    fn get_jiesha_branch(year_branch: EarthlyBranch) -> EarthlyBranch {
-        match year_branch {
-            EarthlyBranch::Yin | EarthlyBranch::Wu | EarthlyBranch::Xu => EarthlyBranch::Hai,
-            EarthlyBranch::Shen | EarthlyBranch::Zi | EarthlyBranch::Chen => EarthlyBranch::Si,
-            EarthlyBranch::Si | EarthlyBranch::You | EarthlyBranch::Chou => EarthlyBranch::Yin,
-            EarthlyBranch::Hai | EarthlyBranch::Mao | EarthlyBranch::Wei => EarthlyBranch::Shen,
-        }
     }
 
     /// Hidden Prosperity (暗祿) - by day stem

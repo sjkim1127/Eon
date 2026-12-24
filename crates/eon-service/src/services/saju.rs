@@ -61,6 +61,11 @@ fn build_natal(input: &SajuAnalysisInput) -> Result<NatalSaju, ServiceError> {
     })
 }
 
+/// The pillars of the forward calculation, for the reverse search to check against.
+pub(crate) fn pillars(input: &SajuAnalysisInput) -> Result<FourPillars, ServiceError> {
+    build_natal(input).map(|natal| natal.pillars)
+}
+
 /// Two-person compatibility from classical stem and branch relations.
 pub fn analyze_compatibility(
     a: SajuAnalysisInput,

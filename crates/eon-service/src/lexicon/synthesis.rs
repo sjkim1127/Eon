@@ -8,8 +8,6 @@ pub struct SynthesisInput<'a> {
     pub day_master: &'a str,
     /// Western Sun sign.
     pub sun_sign: Option<&'a str>,
-    /// Human Design type.
-    pub hd_type: Option<&'a str>,
     /// Numerology Life Path.
     pub life_path: Option<u8>,
     /// Numerology Personal Year.
@@ -48,7 +46,6 @@ pub fn generate_synthesis(
     let SynthesisInput {
         day_master: dm_clean,
         sun_sign,
-        hd_type,
         life_path: numerology_lp,
         personal_year: numerology_py,
         vedic,
@@ -58,15 +55,12 @@ pub fn generate_synthesis(
         has_wealth,
     } = input;
     let sun_clean = sun_sign.unwrap_or("Unknown");
-    let hd_clean = hd_type.unwrap_or("Unknown");
 
     // 1. Archetypal Persona Determination
     let persona_title = if dm_clean.contains("Jia")
         || dm_clean.contains("Geng")
         || numerology_lp == Some(1)
         || numerology_lp == Some(8)
-        || hd_clean.to_lowercase().contains("manifestor")
-        || hd_clean.to_lowercase().contains("manifesting")
     {
         "The Sovereign Architect & Civilizational Pioneer"
     } else if dm_clean.contains("Bing")
@@ -82,7 +76,6 @@ pub fn generate_synthesis(
         || dm_clean.contains("Gui")
         || numerology_lp == Some(7)
         || numerology_lp == Some(11)
-        || hd_clean.to_lowercase().contains("projector")
     {
         "The Intuitive Strategist & Abyss Navigator"
     } else if dm_clean.contains("Wu")
@@ -98,8 +91,8 @@ pub fn generate_synthesis(
     // Without numerology the Life Path is left out, never replaced by a number.
     let lp_label = numerology_lp.map_or_else(String::new, |lp| format!(" | LP: {lp}"));
     let archetypal_persona = format!(
-        "{} [Day Master: {} | Sun: {} | Type: {}{}]",
-        persona_title, dm_clean, sun_clean, hd_clean, lp_label
+        "{} [Day Master: {} | Sun: {}{}]",
+        persona_title, dm_clean, sun_clean, lp_label
     );
 
     // 2. Core Essence Summary: only the systems that produced a result are named.
@@ -111,10 +104,6 @@ pub fn generate_synthesis(
     if let Some(sun) = sun_sign {
         systems.push("Western planetary aspect geometry".to_string());
         factors.push(format!("Western Sun '{sun}'"));
-    }
-    if let Some(chart_type) = hd_type {
-        systems.push("Human Design energetic mechanics".to_string());
-        factors.push(format!("Human Design '{chart_type}' type"));
     }
     if let Some(lp) = numerology_lp {
         systems.push("Pythagorean numerological epicycles".to_string());
@@ -215,14 +204,6 @@ pub fn generate_synthesis(
         "Never execute irreversible capital bets or bind yourself to long-term contracts during moments of acute emotional volatility or haste.".to_string(),
     ];
 
-    if hd_type.is_some() {
-        tactical_dos.insert(
-            1,
-            "Base pivotal strategic decisions on somatic intuition (gut/sacral response) and formal strategy invitation rather than mental pressure."
-                .to_string(),
-        );
-    }
-
     if is_intense {
         tactical_dos.insert(
             0,
@@ -270,7 +251,7 @@ mod tests {
         let (persona, summary, _) = synthesize(None, None, false);
         assert_eq!(
             persona,
-            "The Harmonizing Alchemist & Universal Values Transmitter [Day Master: Xin | Sun: Unknown | Type: Unknown]"
+            "The Harmonizing Alchemist & Universal Values Transmitter [Day Master: Xin | Sun: Unknown]"
         );
         assert!(!summary.contains("Life Path"), "{summary}");
         assert!(!summary.contains("umerolog"), "{summary}");
@@ -327,7 +308,7 @@ mod tests {
         let (persona, summary, guidelines) = synthesize(Some(1), Some(4), true);
         assert_eq!(
             persona,
-            "The Sovereign Architect & Civilizational Pioneer [Day Master: Xin | Sun: Unknown | Type: Unknown | LP: 1]"
+            "The Sovereign Architect & Civilizational Pioneer [Day Master: Xin | Sun: Unknown | LP: 1]"
         );
         assert!(summary.starts_with(
             "This chart displays remarkable multi-dimensional convergence across classical BaZi structural mechanics and Pythagorean numerological epicycles. "

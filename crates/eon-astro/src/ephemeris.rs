@@ -18,7 +18,8 @@
 //!   (`pluto_long`), with the same light-time, precession, nutation and
 //!   aberration reduction as the other planets.
 //! - Chiron uses osculating elements tabulated for 1950-2050 (checked here;
-//!   measured within ~1' of JPL Horizons inside the window, >1° outside).
+//!   inside the window the longitude differs from Swiss Ephemeris and JPL
+//!   Horizons by up to about 5' (measured quarterly 1951-2049), >1° outside).
 //! - Pholus, Ceres, Pallas, Juno and Vesta are unavailable: `xalen-ephem`
 //!   0.7.0's single-epoch elements for them are tens of degrees off JPL.
 

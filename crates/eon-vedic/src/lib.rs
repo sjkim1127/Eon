@@ -26,8 +26,10 @@ pub mod core;
 pub mod prediction;
 
 // Re-export common items for easier access
+pub use analysis::chakra;
 pub use analysis::dashakoota;
 pub use analysis::kp;
+pub use analysis::kp_horary;
 pub use analysis::matching;
 pub use analysis::yogas;
 pub use calc::ayanamsa;
@@ -35,6 +37,7 @@ pub use calc::day_panchanga;
 pub use calc::lunar_calendar;
 pub use calc::muhurta;
 pub use calc::panchanga;
+pub use calc::sensitive_points;
 pub use calc::upagrahas;
 pub use calc::varga;
 pub use core::chart;

@@ -56,7 +56,7 @@ When only a date is supplied (`AnalysisInput.unknown_time`, set by the CLI/MCP f
   rolls over at 23:00. Major Luck start age assumes a noon birth and may move by a few months.
   小運 counted from the hour pillar is left out, and the 調候 cells that change at 夏至 or 秋分
   are read for noon.
-- Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen and I Ching (HeLuo) need the ascendant, houses
+- Vedic, Western, Zi Wei Dou Shu, QiMen and I Ching (HeLuo) need the ascendant, houses
   or an hour-based chart and return `BirthTimeRequired`; the omni analysis lists them in
   `skippedEngines`.
 
@@ -172,6 +172,62 @@ details, so the scores rank the palaces of one plate against each other and are 
 - **Divination chart**: `--at` casts the same plate for any moment with the true-solar-time
   convention used for births; there is no separate query-time rule set.
 
+## 7b. QiMen Seasonal Strength (旺相休囚) and 十二長生
+
+Every plate reports, against the element of its month branch (`report.strength`):
+
+| What | Rule | Phases | Source |
+|---|---|---|---|
+| Nine stars | a star is 相 in a month of its own element, 旺 in a month it generates, 廢 in a month that generates it, 休 in a month it controls, 囚 in a month that controls it | 旺相休囚廢 | 《煙波釣叟歌》: 與我同行即為相 (some copies read 我), 我生之月誠為旺, 廢於父母休於財, 囚於鬼兮 |
+| Eight doors and nine palaces | the element of the month is 旺, the one it generates 相, the one that generates it 休, the one that controls it 囚, the one it controls 死 | 旺相休囚死 | 《淮南子·墜形訓》; 蕭吉《五行大義》 論四時休王 |
+| Heaven and earth plate stems | twelve life stages on each branch of the palace; yang stems forward, yin stems backward, 火土同宮 | 長生 to 養 | the table of the Saju engine (`eon-saju`) |
+
+Element of a star: 蓬 water; 芮, 任 and 禽 earth; 沖 and 輔 wood; 心 and 柱 metal; 英 fire. Doors take
+the element of their home palace. Palace branches: 坎 子, 坤 未申, 震 卯, 巽 辰巳, 乾 戌亥, 兌 酉,
+艮 丑寅, 離 午; the centre has none, and its lodged stem is read in Kun 2. The months 辰未戌丑 count as
+earth throughout; the "earth rules the last 18 days of a season" variant is not applied, and neither
+is the rating of the doors by the eight 節 that some lineages use. These phases do not change the
+palace scores of 7a.
+
+## 7c. Reverse Searches
+
+Both searches apply the forward rules; their limits keep a request bounded, and `truncated` says
+when more results exist than `limit` (default 100, at most 1000).
+
+**Saju** (`eon saju-search`, `eon_saju_search`). Input: the year, month and day pillars, an optional
+hour pillar, a place and a range of *pillar years* (a pillar year runs from 立春 to 立春 and is named
+after the year of its 立春, so the last one reaches into the next January). Output: windows of local
+civil minutes, both ends inclusive.
+
+- The month stem must fit the year stem (五虎遁) and the hour stem the day stem (五鼠遁); otherwise
+  the request is an error.
+- The year and month pillars turn at the instant of the solar term; the day and hour pillars follow
+  true solar time (and the equation of time if asked for) as in sections 1 to 5, so daylight saving
+  time and historical offsets are honoured. Times skipped by daylight saving are never listed, and a
+  repeated time means its first occurrence.
+- Without an hour pillar a window is the day as a birth with a known time sees it (23:00 to 23:00
+  on the true solar clock, or midnight to midnight with the night rat hour). A date without a time
+  is calculated with a noon placeholder and no 23:00 rule.
+- Range: years -2999 to 5999, at most 600 years per request.
+
+**Zi Wei Dou Shu** (`eon zwds-search`, `eon_zwds_search`). Features: 命宮 branch, 身宮 branch, 五行局
+and major stars in the 命宮; every given feature must hold. These depend on the lunar year, month,
+day and hour only, not on gender or school. Each result is one date and double hour on the
+standard (non daylight saving) clock that the chart uses, with the same range on the civil clock of
+the timezone. 子時 gives two results per date (00:00 to 00:59 and 23:00 to 23:59); with
+`late_zi_day_shift` the second reads the next lunar date. Range: at most 60 Gregorian years of
+birth dates per request.
+
+## 7d. City Search and Calendar Conversion
+
+- `eon city-search` / `eon_city_search` lists places of the offline database whose English or Korean
+  name equals or starts with the query, exact names first, then by population; `limit` is 1 to 100.
+- `eon calendar` / `eon_calendar` converts a Gregorian date to the lunar calendar or back under the
+  Korean (UTC+9) or Chinese (Beijing) rules of the `eon-data` calendar, with the length of the
+  month, the leap month of that lunar year and the day pillar. A lunar date that does not exist
+  (a 30th day of a 29-day month, a leap month the year does not have) is an error. Years -2999 to
+  5999.
+
 ## 8. Other School-Dependent Choices
 
 - Zi Wei Dou Shu: by default, leap-month births use the lunar month number only and late-Zi
@@ -220,6 +276,69 @@ details, so the scores rank the palaces of one plate against each other and are 
   layer's 命宮 and 四化 and counts flow 祿羊陀馬昌曲魁鉞鸞喜 as their natal counterparts (大限: 運;
   流年: 運 and 流). 小限, 流月, 流日 and 流時 carry no patterns.
 - Vedic D6 (Shashtamsa): odd signs start from the sign itself, even signs from the 6th sign from it.
+
+- **Narayana dasha** follows P.V.R. Narasimha Rao, "Vedic Astrology: An
+  Integrated Approach", chapter 18: a movable start runs sign by sign, a fixed
+  one every 6th and a dual one by trines, with the Saturn and Ketu exceptions
+  (Saturn first when both are there). The second cycle and antardashas are not
+  listed.
+- **Shoola dasha** (chapter 23 of the same book) always runs in zodiacal order.
+- Both start from the stronger of Lagna and 7th house by the rules of section
+  15.5.2 of the book. The Sthira and Drig antardashas compare signs by a shorter
+  list without the aspect and oddity rules.
+
+## 8a. Vedic Sensitive Points, Chakras and KP Horary
+
+Editions cited below are V. Subrahmanya Sastri's Jataka Parijata (1932) and
+Phaladeepika (2nd ed., 1950), and the Narapatijayacharya (Khemaraja, 1946).
+
+**Mrityu bhaga.** A value `n` is the n-th degree of the sign, from `n-1` up to
+but excluding `n`; no further orb is applied. The books disagree; Eon uses:
+Moon from Phaladeepika 13.10; ascendant from Phaladeepika 13.11; the other
+eight grahas from the table Sastri compiled from other works in his notes to
+Jataka Parijata 1.57. Jataka Parijata 1.57 itself gives different Moon degrees,
+and the same notes table differs for the ascendant in Aries (1), Virgo (2) and
+Aquarius (24). Mandi is not checked.
+
+**64th navamsa and 22nd drekkana.** Both start 210° ahead of the reference
+point: the navamsa of the same number in the 8th sign (Parashara D9) and the
+drekkana of the same number in the 8th sign (Parashara D3), with the lord of
+that sign. Jataka Parijata 5.56 counts the 22nd drekkana (khara) from the
+ascendant and the 64th navamsa from the Moon; Eon reports both from both.
+
+**Sarvatobhadra chakra** (Phaladeepika 26.48, translator's notes, which quote
+Horaratna and Rajavijaya). The 9x9 grid holds 28 nakshatras (Abhijit from
+276°40' to 280°53'20"), the vowels, consonants, signs, tithi groups and
+weekdays. Left and right are those of a planet facing into the square.
+Retrograde planets pierce to the right, fast ones to the left, mean ones to the
+front; the Sun and Moon always to the left, Rahu and Ketu always to the right.
+The text sets no speed limit, so Eon calls a direct planet "fast" above its
+mean daily motion (Mars 0.524033°, Mercury and Venus 0.985647°, Jupiter
+0.083091°, Saturn 0.033460°) and "mean" otherwise. A side vedha runs along the
+diagonal; the front vedha is the opposite nakshatra only, as in the worked
+examples (some practitioners carry it across every square). The paired letters,
+the letter triplets of Ardra, Hasta, Purva Ashadha and Uttara Bhadrapada, and
+the corner rule (four vowels and Purna tithi) are listed as `alsoHit`. The nine
+natal stars are counted from the janma nakshatra over 28. No benefic or malefic
+judgment is made.
+
+**Kota chakra** (Narapatijayacharya, square fort, verses 19-24). Counted from 1
+in groups of seven: entry stars 1-3 (outside, rampart, court), pillar 4, exit
+stars 5-7 (rampart, outside, outside), giving 12 outer, 8 rampart, 4 court and
+4 pillar stars. A retrograde planet (always the nodes) travels the road the
+other way. The text counts from the name star of a fort; for a person Eon
+counts from the janma nakshatra, the modern natal practice. Another modern
+layout with 8 stars in each of the outer rings is not used. Kota Swami and Kota
+Pala are not reported: no primary source for them was verified.
+
+**KP horary** (K.S. Krishnamurti's method). The 27 nakshatras are split into
+nine subs in Vimshottari proportion from the star lord; subs crossing a sign
+boundary are cut, which gives 249 divisions (computed in whole arcseconds). The
+ascendant of a number is the start of its division. The other cusps are the
+Placidus cusps of the time within a sidereal day of the judgment moment at
+which that ascendant rises at the place; planets are those of the moment. The
+default ayanamsa is Krishnamurti. Latitudes beyond ±66° are rejected, and no
+judgment is made.
 
 ## 9. Two-Person Comparisons
 
@@ -297,20 +416,59 @@ All techniques are tropical and use the VSOP87 / ELP2000 positions of `eon-astro
 - **Primary Directions (`eon_western::primary_directions`)**: Placidus/semi-arc equatorial Direct
   and Converse directions to MC and ASC with Naibod, Ptolemy, and Cardan keys.
 
-## Human Design line fixing
+## 10a. Accidental Dignity, Reception, House Overlays and Relocation
 
-- Each line has up to two exaltation planets and at most one detriment planet
-  (`crates/eon-human-design/src/line_dignities.rs`, see `THIRD_PARTY_NOTICES.md`).
-- A line is fixed by one of those planets when that planet is activated in the line's own gate (any
-  line, the activation itself included) or in a harmonic gate (the other end of a channel). The
-  state is exalted, in detriment, or juxtaposed when both apply.
-- Personality and Design are not distinguished: either side fixes either side.
-- Chiron and the lunar nodes are in no table entry, so they never fix a line; their own lines are
-  evaluated like any other.
-- Line 11.4 takes Venus as a second exaltation planet beside the Moon (GatesOfHumanity). Some
-  other implementations list the Moon only.
-- Temporary fixing across charts (a transit or a partner fixing a natal line) is not computed. A
-  transit or return chart carries the states of its own activations only.
+`eon_western::accidental` covers the seven classical planets of a natal (or relocated) chart. The
+source is William Lilly, *Christian Astrology* (1647): the table of essential dignities (p. 104),
+the definitions on pp. 106-114, the table of fortitudes and debilities (p. 115) and the mean daily
+motions in the planet chapters. Each testimony carries the points of the p. 115 table, and `score`
+is their sum. Essential dignities are not part of it.
+
+| Testimony | Points | Rule |
+| --- | --- | --- |
+| House 1 or 10 / 4, 7, 11 / 2, 5 / 9 / 3 | +5 / +4 / +3 / +2 / +1 | House within 5° before a cusp counts as that house |
+| House 12 / 6, 8 | -5 / -2 | |
+| Direct / retrograde | +4 / -5 | Not for the Sun and Moon |
+| Swift / slow | +2 / -2 | Absolute daily motion against the mean: Saturn 2′01″, Jupiter 4′59″, Mars 31′27″, Sun, Venus, Mercury 59′08″, Moon 13°10′36″ |
+| Saturn, Jupiter, Mars oriental / occidental | +2 / -2 | Oriental: rises before the Sun (behind it in longitude by under 180°) |
+| Venus, Mercury occidental / oriental | +2 / -2 | |
+| Moon waxing (occidental) / waning | +2 / -2 | |
+| Cazimi | +5 | Within 17′ of the Sun |
+| Combust | -5 | Within 8°30′ *and in the Sun's sign* (p. 114) |
+| Under the beams | -4 | Within 17°, neither of the above |
+| Free from combustion and beams | +5 | Beyond 17° |
+| Partile conjunction with Jupiter or Venus / North Node | +5 / +4 | |
+| Partile trine / sextile to Jupiter or Venus | +4 / +3 | |
+| Partile conjunction with Saturn or Mars / South Node | -5 / -4 | |
+| Partile opposition / square of Saturn or Mars | -4 / -3 | |
+| Besieged | -5 | See below |
+| Regulus / Spica | +6 / +5 | See below |
+| Algol | -5 | Within 5° |
+
+- **Partile** (p. 106): both points in the same whole degree of their signs, the signs forming the
+  aspect (Lilly: 9° Aries and 9° Leo make a partile trine).
+- **Besieged** (p. 114): Lilly places the planet "betwixt the bodies" of Saturn and Mars and gives
+  an example within one sign. Eon requires all three in one sign, the planet's longitude between.
+- **Fixed stars**: precessed to the birth date (and shifted with a sidereal zodiac). The table
+  names no orb for Regulus and Spica; Eon takes them as partile.
+- **Cusp allowance**: not applied when every cusp is a sign boundary (Whole Sign).
+- **Sect** follows Ptolemy, *Tetrabiblos* I.7: Sun, Jupiter, Saturn diurnal; Moon, Venus, Mars
+  nocturnal; Mercury diurnal as a morning star and nocturnal as an evening star. A chart is a day
+  chart when the Sun is above the horizon, taken as the half of the zodiac behind the Ascendant.
+- **Hayz** (p. 113): a masculine diurnal planet (Sun, Jupiter, Saturn) by day above the earth in a
+  masculine sign, or a feminine nocturnal one (Moon, Venus) by night under the earth in a feminine
+  sign. Lilly's definition covers neither Mars nor Mercury, which report no value. It has no points.
+- **Reception** (p. 112): two planets each in a dignity of the other, by domicile, exaltation
+  (whole sign), Lilly's triplicity of the chart's day or night (Sun/Jupiter, Venus/Moon,
+  Saturn/Mercury, Mars/Mars), Ptolemaic term or Chaldean face. Mixed receptions are listed with the
+  dignity on each side. `mutualReceptions` of the chart stays the domicile-only list.
+- **Synastry overlay and angle contacts**: each person's planets are placed between the other's
+  house cusps (no 5° allowance), and the five major aspects with their standard orbs are listed
+  between one person's planets and the other's Ascendant and Midheaven. Neither enters the harmony
+  score. In a sidereal comparison each chart keeps the ayanamsa of its own birth.
+- **Relocated chart**: the birth instant is unchanged; houses, angles, day or night and everything
+  derived from them are cast for the other latitude and longitude. The birth timezone still reads
+  the birth time.
 
 ## I Ching casting (`eon-iching`)
 

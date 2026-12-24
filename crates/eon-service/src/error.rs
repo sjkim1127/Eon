@@ -28,9 +28,6 @@ pub enum ServiceError {
     #[error("western analysis failed: {0}")]
     Western(String),
 
-    #[error("human design analysis failed: {0}")]
-    HumanDesign(String),
-
     #[error("{0} requires a known birth time of day")]
     BirthTimeRequired(String),
 

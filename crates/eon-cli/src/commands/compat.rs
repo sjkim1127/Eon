@@ -1,14 +1,13 @@
 use anyhow::{anyhow, Result};
 use clap::{Args, ValueEnum};
 use eon_service::dto::{
-    HumanDesignAnalysisInput, NumerologyAnalysisInput, SajuAnalysisInput, VedicCompatibilityInput,
-    WesternAnalysisInput, ZwdsAnalysisInput,
+    NumerologyAnalysisInput, SajuAnalysisInput, VedicCompatibilityInput, WesternAnalysisInput,
+    ZwdsAnalysisInput,
 };
 use eon_service::facade;
 use serde_json::{json, Map, Value};
 use std::fmt::Write as _;
 
-use super::hd::connection_text;
 use super::{BirthArgs, EngineFormat, PartnerArgs, Rendered};
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,7 +15,6 @@ pub enum CompatSystem {
     Saju,
     Vedic,
     Western,
-    Hd,
     /// Life Path / Expression / Soul Urge pairs (heuristic)
     Numerology,
     Zwds,
@@ -32,7 +30,7 @@ pub struct CompatCommand {
     pub partner: PartnerArgs,
 
     /// Which system to compare with: saju (stems/branches), vedic (Ashtakoota 36 points),
-    /// western (synastry + composite), hd (connection chart), zwds (Zi Wei Dou Shu 合盤,
+    /// western (synastry + composite), zwds (Zi Wei Dou Shu 合盤,
     /// heuristic), numerology (heuristic number pairs; use --name and --partner-name for
     /// Expression/Soul Urge), or all
     #[arg(long, value_enum, default_value = "all")]
@@ -193,21 +191,25 @@ fn western_part(
             asp.body_a_name, asp.aspect_type, asp.body_b_name, asp.orb
         )?;
     }
+    for (label, overlay) in [
+        ("A's planets in B's houses", &res.synastry.a_in_b_houses),
+        ("B's planets in A's houses", &res.synastry.b_in_a_houses),
+    ] {
+        let placed: Vec<String> = overlay
+            .iter()
+            .map(|o| format!("{} {}", o.planet, o.house_number))
+            .collect();
+        writeln!(t, "{label}: {}", placed.join(", "))?;
+    }
+    writeln!(t, "Contacts with ASC/MC:")?;
+    for asp in &res.synastry.angle_contacts {
+        writeln!(
+            t,
+            "- {} {:?} {} (orb {:.2}°)",
+            asp.body_a_name, asp.aspect_type, asp.body_b_name, asp.orb
+        )?;
+    }
     writeln!(t, "Composite: {}", res.composite.summary)?;
-    Ok(Part {
-        json: serde_json::to_value(&res)?,
-        text: t,
-    })
-}
-
-fn hd_part(a: &BirthArgs, b: &BirthArgs) -> Result<Part> {
-    let res = facade::analyze_hd_connection(
-        HumanDesignAnalysisInput::new(a.to_analysis_input()?),
-        HumanDesignAnalysisInput::new(b.to_analysis_input()?),
-    )?;
-    let mut t = String::new();
-    writeln!(t, "-- Human Design (Connection Chart) --")?;
-    write!(t, "{}", connection_text(&res))?;
     Ok(Part {
         json: serde_json::to_value(&res)?,
         text: t,
@@ -305,7 +307,6 @@ pub fn execute(cmd: &CompatCommand) -> Result<Rendered> {
             CompatSystem::Western => {
                 western_part(a, &b, &cmd.house_system, &cmd.zodiac, &cmd.ayanamsa)
             }
-            CompatSystem::Hd => hd_part(a, &b),
             CompatSystem::Numerology => numerology_part(a, &b),
             CompatSystem::Zwds => zwds_part(a, &b),
             CompatSystem::All => Err(anyhow!("unreachable")),
@@ -326,7 +327,6 @@ pub fn execute(cmd: &CompatCommand) -> Result<Rendered> {
         ("saju", CompatSystem::Saju),
         ("vedic", CompatSystem::Vedic),
         ("western", CompatSystem::Western),
-        ("hd", CompatSystem::Hd),
         ("zwds", CompatSystem::Zwds),
         ("numerology", CompatSystem::Numerology),
     ] {

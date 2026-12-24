@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
 pub use crate::casting_dto::*;
+pub use crate::search_dto::*;
 pub use eon_data::LunarStandard;
 pub use eon_qimen::core::{HiddenStemMethod, JuMethod, PlateScope};
 
@@ -203,6 +204,10 @@ pub struct VedicAnalysisInput {
     pub precision: BirthTimePrecision,
     pub current: CurrentContext,
     pub target_year: Option<i32>,
+    /// Instant of the transits (gochara, Sarvatobhadra and Kota chakras);
+    /// the evaluation instant when absent.
+    #[serde(default)]
+    pub transit_time: Option<DateTime<Utc>>,
     #[serde(default)]
     pub year_type: Option<String>,
     /// Ayanamsa: Lahiri (default), FaganBradley, Raman, Krishnamurti
@@ -255,6 +260,7 @@ impl VedicAnalysisInput {
                 analysis_timezone,
             },
             target_year: None,
+            transit_time: None,
             year_type: None,
             ayanamsa: None,
             dashas: Vec::new(),
@@ -403,6 +409,12 @@ pub struct VedicAnalysisOutput {
     /// The extra dashas named in the input.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dashas: Option<VedicExtraDashas>,
+    /// Natal mrityu bhaga, 64th navamsa and 22nd drekkana.
+    pub sensitive_points: eon_vedic::sensitive_points::SensitivePoints,
+    /// Sarvatobhadra chakra of the transit at the evaluation instant.
+    pub sarvatobhadra: eon_vedic::chakra::sarvatobhadra::SarvatobhadraChakra,
+    /// Kota chakra of the transit at the evaluation instant.
+    pub kota: eon_vedic::chakra::kota::KotaChakra,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -554,6 +566,28 @@ pub struct WesternEclipseOutput {
 pub struct WesternAnalysisOutput {
     pub meta: AnalysisMeta,
     pub result: eon_western::WesternResult,
+    /// Accidental fortitudes and debilities of the seven classical planets.
+    #[serde(default)]
+    pub accidental_dignities: Vec<eon_western::AccidentalDignity>,
+    /// Mutual receptions by any essential dignity.
+    #[serde(default)]
+    pub receptions: Vec<eon_western::DignityReception>,
+}
+
+/// The natal chart of the birth instant cast for another place.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub struct WesternRelocationOutput {
+    /// Meta of the birth, which the relocation does not change.
+    pub meta: AnalysisMeta,
+    /// Degrees north.
+    pub latitude: f64,
+    /// Degrees east.
+    pub longitude: f64,
+    pub result: eon_western::WesternResult,
+    pub accidental_dignities: Vec<eon_western::AccidentalDignity>,
+    pub receptions: Vec<eon_western::DignityReception>,
 }
 
 /// Two-person Western comparison: synastry (inter-chart aspects) and composite chart.
@@ -623,26 +657,6 @@ pub struct SajuCompatibilityOutput {
     pub meta_a: AnalysisMeta,
     pub meta_b: AnalysisMeta,
     pub compatibility: eon_saju::analysis::compatibility::SajuCompatibilityAnalysis,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HumanDesignAnalysisInput {
-    #[serde(flatten)]
-    pub base: AnalysisInput,
-}
-
-impl HumanDesignAnalysisInput {
-    pub fn new(base: AnalysisInput) -> Self {
-        Self { base }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct HumanDesignAnalysisOutput {
-    pub meta: AnalysisMeta,
-    pub result: eon_human_design::HumanDesignResult,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -889,7 +903,6 @@ pub struct SynthesizedOmniAnalysis {
     pub vedic: Option<VedicAnalysisOutput>,
     pub western: Option<WesternAnalysisOutput>,
     pub zwds: Option<ZwdsAnalysisOutput>,
-    pub human_design: Option<HumanDesignAnalysisOutput>,
     pub qimen: Option<QimenAnalysisOutput>,
     pub numerology: Option<NumerologyAnalysisOutput>,
     pub handbook: InterpretationHandbook,
@@ -1037,6 +1050,7 @@ impl TryFrom<VedicAnalysisRequest> for VedicAnalysisInput {
                 analysis_timezone,
             },
             target_year: req.target_year,
+            transit_time: None,
             year_type: req.year_type,
             ayanamsa: req.ayanamsa,
             dashas: Vec::new(),
@@ -1401,4 +1415,59 @@ impl LiurenAnalysisInput {
 pub struct LiurenAnalysisOutput {
     pub meta: AnalysisMeta,
     pub chart: eon_liuren::LiurenChart,
+}
+
+// ───────────────────────────── KP horary ─────────────────────────────
+
+/// A KP horary (prashna) question: a number from 1 to 249, judged at a moment
+/// and place.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KpHoraryInput {
+    pub number: u16,
+    pub moment: DateTime<Utc>,
+    /// IANA timezone, for the local time of the result.
+    pub timezone: String,
+    pub lat: f64,
+    pub lon: f64,
+    /// Label only; the coordinates decide.
+    #[serde(default)]
+    pub city: Option<String>,
+    /// Krishnamurti (default), Lahiri, FaganBradley or Raman.
+    #[serde(default)]
+    pub ayanamsa: Option<String>,
+}
+
+impl KpHoraryInput {
+    pub fn new(
+        number: u16,
+        moment: DateTime<Utc>,
+        timezone: impl Into<String>,
+        lat: f64,
+        lon: f64,
+    ) -> Self {
+        Self {
+            number,
+            moment,
+            timezone: timezone.into(),
+            lat,
+            lon,
+            city: None,
+            ayanamsa: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KpHoraryOutput {
+    pub moment: DateTime<Utc>,
+    pub local_time: String,
+    pub timezone: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub city: Option<String>,
+    /// Name of the ayanamsa used.
+    pub ayanamsa: String,
+    pub chart: eon_vedic::kp_horary::KpHoraryChart,
 }

@@ -103,3 +103,26 @@ fn synthesized_analysis_threads_the_evaluation_instant_everywhere() {
         "Current Major Period: Jupiter"
     );
 }
+
+/// A sign entry is a past event: moving the evaluation instant inside the same
+/// sign must not move it, not even by milliseconds.
+#[test]
+fn murti_entry_time_does_not_follow_the_evaluation_instant() {
+    use chrono::{Duration, TimeZone};
+    let entries = |offset: Duration| {
+        let at = chrono::Utc.with_ymd_and_hms(2024, 1, 1, 12, 0, 0).unwrap() + offset;
+        let base =
+            crate::dto::AnalysisInput::new(1990, 5, 15, 10, 30, "Asia/Seoul", 37.5665, 126.978);
+        let input = crate::dto::VedicAnalysisInput::new(base, None, Some(at));
+        crate::facade::analyze_vedic(input)
+            .unwrap()
+            .gochara
+            .transits
+            .into_iter()
+            .map(|t| (t.planet, t.murti_entry_time, t.murti))
+            .collect::<Vec<_>>()
+    };
+    let reference = entries(Duration::zero());
+    assert_eq!(entries(Duration::milliseconds(7)), reference);
+    assert_eq!(entries(Duration::hours(7)), reference);
+}

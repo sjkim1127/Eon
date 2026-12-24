@@ -30,7 +30,7 @@
 //! search runs only when that instant fails verification: Newton ran out of
 //! iterations, stalled at a station, or landed on the wrong crossing.
 
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, TimeDelta, Timelike, Utc};
 
 use crate::{AstroEngine, AstroError};
 
@@ -453,7 +453,7 @@ impl AstroEngine {
         start_time: DateTime<Utc>,
         planet_id: i32,
     ) -> Result<DateTime<Utc>, AstroError> {
-        self.sign_entry(start_time, planet_id, 0.0, true)
+        self.sign_entry(start_time, planet_id, &|_| Ok(0.0), true)
     }
 
     /// Most recent entry into the current tropical sign by body `planet_id`,
@@ -471,7 +471,7 @@ impl AstroEngine {
         end_time: DateTime<Utc>,
         planet_id: i32,
     ) -> Result<DateTime<Utc>, AstroError> {
-        self.sign_entry(end_time, planet_id, 0.0, false)
+        self.sign_entry(end_time, planet_id, &|_| Ok(0.0), false)
     }
 
     /// Most recent sidereal sign entry, using the supplied ayanamsa. Vedic
@@ -492,21 +492,47 @@ impl AstroEngine {
                 "ayanamsa must be finite, got {ayanamsa}"
             )));
         }
-        self.sign_entry(end_time, planet_id, ayanamsa, false)
+        self.sign_entry(end_time, planet_id, &|_| Ok(ayanamsa), false)
+    }
+
+    /// [`Self::find_previous_planet_sidereal_sign_entry`] with the ayanamsa
+    /// evaluated at every sampled instant. The result is then the entry as it
+    /// happened, and does not move as `end_time` advances within the sign.
+    /// A non-finite ayanamsa gives [`AstroError::InvalidInput`].
+    pub fn find_previous_planet_sidereal_sign_entry_with(
+        &self,
+        end_time: DateTime<Utc>,
+        planet_id: i32,
+        ayanamsa_at: impl Fn(DateTime<Utc>) -> Result<f64, AstroError>,
+    ) -> Result<DateTime<Utc>, AstroError> {
+        let finite = |t| {
+            let ayanamsa = ayanamsa_at(t)?;
+            if ayanamsa.is_finite() {
+                Ok(ayanamsa)
+            } else {
+                Err(AstroError::InvalidInput(format!(
+                    "ayanamsa must be finite, got {ayanamsa}"
+                )))
+            }
+        };
+        self.sign_entry(end_time, planet_id, &finite, false)
     }
 
     /// Daily scan from `from` (forward or backward) for a sign change,
-    /// bisected to under 2 s. Returns the first instant with the new sign.
+    /// bisected on whole seconds. Returns the first whole second with the new
+    /// sign, so the result does not depend on the sub-day phase of `from`
+    /// (backward, it may then be under 1 s after `from`).
     fn sign_entry(
         &self,
         from: DateTime<Utc>,
         planet_id: i32,
-        ayanamsa: f64,
+        ayanamsa_at: &dyn Fn(DateTime<Utc>) -> Result<f64, AstroError>,
         forward: bool,
     ) -> Result<DateTime<Utc>, AstroError> {
-        let sign =
-            |longitude: f64| ((longitude - ayanamsa).rem_euclid(360.0) / 30.0).floor() as i32;
-        let sign_at = |t| self.get_planet_position(t, planet_id, 0).map(sign);
+        let sign_at = |t| -> Result<i32, AstroError> {
+            let longitude = self.get_planet_position(t, planet_id, 0)? - ayanamsa_at(t)?;
+            Ok((longitude.rem_euclid(360.0) / 30.0).floor() as i32)
+        };
         let day = if forward { DAY_SECS } else { -DAY_SECS };
 
         let mut near = from;
@@ -518,8 +544,13 @@ impl AstroEngine {
                 // Forward, `near_sign` is the old sign and stays at `low`;
                 // backward, it is the new sign and stays at `high`.
                 let (mut low, mut high) = if forward { (near, far) } else { (far, near) };
+                // Widen the bracket to whole seconds before bisecting.
+                low = low.with_nanosecond(0).unwrap_or(low);
+                high = shift(high, i64::from(high.nanosecond() > 0))?
+                    .with_nanosecond(0)
+                    .unwrap_or(high);
                 while (high - low).num_seconds() > 1 {
-                    let mid = low + (high - low) / 2;
+                    let mid = low + TimeDelta::seconds((high - low).num_seconds() / 2);
                     let on_near_side = sign_at(mid)? == near_sign;
                     if on_near_side == forward {
                         low = mid;

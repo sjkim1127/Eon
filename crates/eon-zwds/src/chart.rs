@@ -94,12 +94,7 @@ pub fn build_chart_with_options(
     )?;
 
     // 3. Optional leap-month 15-day split rule
-    if options.leap_month_rule == LeapMonthRule::SplitAtDay15
-        && lunar.is_leap_month
-        && lunar.day >= 16
-    {
-        lunar.month = (lunar.month % 12) + 1;
-    }
+    crate::search::apply_leap_month_rule(&mut lunar, options.leap_month_rule);
 
     build_chart_from_lunar_with_options(&lunar, birth, options)
 }
@@ -298,10 +293,8 @@ pub fn build_chart_from_lunar_with_options(
     let zi_hua = crate::collisions_zihua::detect_zi_hua_with(&palaces, school);
     let borrowed_stars = crate::collisions_zihua::detect_borrowed_stars(&palaces);
     let collisions = crate::collisions_zihua::detect_triple_sihua_collisions_with(
-        &palaces,
-        &daxian_list,
-        None,
-        school,
+        &palaces, None, // A natal chart has no date, so no decade is in effect.
+        None, school,
     );
 
     Ok(ZwdsChart {

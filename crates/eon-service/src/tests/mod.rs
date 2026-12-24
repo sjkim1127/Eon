@@ -10,17 +10,23 @@ mod exposure;
 #[cfg(test)]
 mod handbook_tests;
 #[cfg(test)]
+mod kp_horary;
+#[cfg(test)]
 mod liuren;
 #[cfg(test)]
 mod panchanga;
 #[cfg(test)]
 mod qimen_scopes;
 #[cfg(test)]
+mod report_gaps;
+#[cfg(test)]
 mod sun_moon;
 #[cfg(test)]
 mod unknown_time_tests;
 #[cfg(test)]
 mod vedic_dashas;
+#[cfg(test)]
+mod western_natal;
 #[cfg(test)]
 mod western_search;
 
@@ -69,6 +75,7 @@ mod tests {
                 analysis_timezone: "Asia/Seoul".to_string(),
             },
             target_year: None,
+            transit_time: None,
             year_type: None,
             ayanamsa: None,
             dashas: Vec::new(),
@@ -134,6 +141,7 @@ mod tests {
                     analysis_timezone: f.input.timezone.clone(),
                 },
                 target_year: None,
+                transit_time: None,
                 year_type: None,
                 ayanamsa: None,
                 dashas: Vec::new(),

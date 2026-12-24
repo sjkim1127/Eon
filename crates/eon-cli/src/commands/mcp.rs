@@ -16,13 +16,13 @@ pub struct McpCommand {}
 fn analyze_definition() -> Value {
     let definition = json!({
         "name": "eon_analyze",
-        "description": "Execute comprehensive 7-engine destiny analysis (Saju, Vedic, Western, ZWDS, Human Design, QiMen, Numerology).",
+        "description": "Execute comprehensive 6-engine destiny analysis (Saju, Vedic, Western, ZWDS, QiMen, Numerology).",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "birth": {
                     "type": "string",
-                    "description": "Birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A solar date is proleptic Gregorian unless julian is true. A date alone ('1990-05-15') means the birth time is unknown: the Hour pillar and time-dependent engines (Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen) are then not evaluated."
+                    "description": "Birth date and time as 'YYYY-MM-DD HH:MM' (e.g. '1990-05-15 10:30'). Years before 1 use astronomical numbering: '-0500-06-15 12:00' is 501 BCE. A solar date is proleptic Gregorian unless julian is true. A date alone ('1990-05-15') means the birth time is unknown: the Hour pillar and time-dependent engines (Vedic, Western, Zi Wei Dou Shu, QiMen) are then not evaluated."
                 },
                 "gender": {
                     "type": "string",
@@ -74,7 +74,7 @@ fn analyze_definition() -> Value {
     });
     describe(
         definition,
-        "Combined Seven-Engine Analysis",
+        "Combined Six-Engine Analysis",
         &["agent", "markdown", "json"],
         analyze_data_schema(),
     )
@@ -92,7 +92,6 @@ fn analyze_data_schema() -> Value {
             "vedic": nullable,
             "western": nullable,
             "zwds": nullable,
-            "humanDesign": nullable,
             "qimen": nullable,
             "numerology": nullable,
             "handbook": object,
@@ -105,7 +104,7 @@ fn analyze_data_schema() -> Value {
                 }
             }
         },
-        "required": ["input", "saju", "vedic", "western", "zwds", "humanDesign", "qimen", "numerology", "handbook", "skippedEngines"]
+        "required": ["input", "saju", "vedic", "western", "zwds", "qimen", "numerology", "handbook", "skippedEngines"]
     })
 }
 
@@ -213,7 +212,6 @@ fn analyze(args: &Value) -> Result<ToolOutput, String> {
                 omni.vedic.as_ref(),
                 omni.western.as_ref(),
                 omni.zwds.as_ref(),
-                omni.human_design.as_ref(),
                 omni.qimen.as_ref(),
                 omni.numerology.as_ref(),
                 Some(&omni.handbook),
@@ -228,7 +226,6 @@ fn analyze(args: &Value) -> Result<ToolOutput, String> {
                 omni.vedic.as_ref(),
                 omni.western.as_ref(),
                 omni.zwds.as_ref(),
-                omni.human_design.as_ref(),
                 omni.qimen.as_ref(),
                 omni.numerology.as_ref(),
                 Some(&omni.handbook),

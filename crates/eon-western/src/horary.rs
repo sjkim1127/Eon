@@ -10,6 +10,7 @@
 //!   collection of light, prohibition, refranation (leaving sign before perfection), and
 //!   mutual reception.
 
+use crate::accidental::solar_condition;
 use crate::dignities::{calculate_full_essential_dignities, FullEssentialDignity};
 use crate::techniques::{calculate_mutual_receptions, separation};
 use crate::{
@@ -51,9 +52,9 @@ pub enum HoraryStricture {
 pub enum SolarCondition {
     /// Within 17' (`0.2833°`) of the Sun's center: extraordinarily strengthened.
     Cazimi,
-    /// Within 8.5° of the Sun (outside Cazimi): severely weakened.
+    /// Within 8.5° of the Sun and in its sign (outside Cazimi): severely weakened.
     Combust,
-    /// Within 17° of the Sun (outside combustion): moderately weakened.
+    /// Within 17° of the Sun without being combust: moderately weakened.
     UnderTheBeams,
     /// Beyond 17° from the Sun.
     Free,
@@ -218,15 +219,7 @@ pub fn calculate_solar_conditions(chart: &WesternResult) -> Vec<PlanetSolarCondi
         }
         if let Some(p) = find_planet(chart, name) {
             let d = separation(p.longitude, sun.longitude);
-            let condition = if d <= 17.0 / 60.0 {
-                SolarCondition::Cazimi
-            } else if d <= 8.5 {
-                SolarCondition::Combust
-            } else if d <= 17.0 {
-                SolarCondition::UnderTheBeams
-            } else {
-                SolarCondition::Free
-            };
+            let condition = solar_condition(p.longitude, sun.longitude);
             out.push(PlanetSolarCondition {
                 planet: name.to_string(),
                 distance_from_sun: d,
@@ -449,4 +442,37 @@ pub fn analyze_horary(
         moon_perfection,
         significator_dignities,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Lilly (Christian Astrology p. 114): combustion does not cross a sign boundary.
+    #[test]
+    fn combustion_needs_the_sign_of_the_sun() {
+        let birth = "1990-05-15T01:30:00Z".parse().unwrap();
+        let mut chart = crate::calculate_western(birth, 37.5665, 126.978, 'P').unwrap();
+        let condition = |chart: &mut WesternResult, sun: f64, mercury: f64| {
+            for p in &mut chart.planets {
+                match p.name.as_str() {
+                    "Sun" => p.longitude = sun,
+                    "Mercury" => p.longitude = mercury,
+                    _ => {}
+                }
+            }
+            calculate_solar_conditions(chart)
+                .into_iter()
+                .find(|c| c.planet == "Mercury")
+                .map(|c| c.condition)
+        };
+        assert_eq!(
+            condition(&mut chart, 28.0, 33.0),
+            Some(SolarCondition::UnderTheBeams)
+        );
+        assert_eq!(
+            condition(&mut chart, 22.0, 27.0),
+            Some(SolarCondition::Combust)
+        );
+    }
 }

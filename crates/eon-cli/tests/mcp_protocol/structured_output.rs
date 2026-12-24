@@ -152,7 +152,7 @@ fn schema_vectors() {
 
     let tools = tools("2025-11-25");
     let cases = file["cases"].as_array().expect("cases");
-    assert_eq!(cases.len(), 14);
+    assert_eq!(cases.len(), 11);
     let mut failures = Vec::new();
     for case in cases {
         let tool = case["tool"].as_str().expect("tool");
@@ -218,6 +218,11 @@ fn variants() -> Vec<(&'static str, Value)> {
             with(json!({"search_eclipses": "2027-01-01", "until": "2028-01-01"})),
         ),
         ("eon_western", with(json!({"planet_return": "mars"}))),
+        ("eon_western", with(json!({"relocate_city": "New York"}))),
+        (
+            "eon_western",
+            with(json!({"relocate_lat": -33.87, "relocate_lon": 151.21})),
+        ),
         (
             "eon_western",
             with(json!({"zodiac": "sidereal", "ayanamsa": "Lahiri"})),
@@ -226,20 +231,6 @@ fn variants() -> Vec<(&'static str, Value)> {
         (
             "eon_zwds",
             with(json!({"school": "zhongzhou", "target_date": "2026-08-19 06:00"})),
-        ),
-        ("eon_human_design", with(json!({}))),
-        (
-            "eon_human_design",
-            with(json!({"transit_at": "2027-03-01 10:00"})),
-        ),
-        (
-            "eon_human_design",
-            with(json!({"return": "solar", "year": 2027})),
-        ),
-        ("eon_human_design", with(json!({"return": "saturn"}))),
-        (
-            "eon_human_design_penta",
-            json!({"members": ["1990-05-15 10:30", "1988-01-02 08:00@Busan", "1995-09-30 21:15"]}),
         ),
         ("eon_qimen", with(json!({}))),
         ("eon_qimen", with(json!({"question": "wealth"}))),
@@ -252,12 +243,30 @@ fn variants() -> Vec<(&'static str, Value)> {
         ("eon_liuren", with(json!({}))),
         ("eon_cast", json!({"lines": "789678"})),
         (
+            "eon_saju_search",
+            json!({"year": "庚午", "month": "辛巳", "day": "庚辰", "from_year": 1990, "to_year": 1990}),
+        ),
+        (
+            "eon_zwds_search",
+            json!({"from_year": 1990, "to_year": 1990, "soul_branch": "子", "stars": ["紫微"], "limit": 3}),
+        ),
+        ("eon_city_search", json!({"query": "서울"})),
+        ("eon_calendar", json!({"solar": "2023-03-22"})),
+        (
+            "eon_calendar",
+            json!({"lunar": "2024-01-01", "lunar_calendar": "chinese"}),
+        ),
+        (
             "eon_cast",
             json!({"time": true, "at": "2024-03-15 10:00", "topic": "career", "texts": "both"}),
         ),
         (
             "eon_cast",
             json!({"numbers": [10], "hour_branch": "卯", "month_branch": "卯", "day": "戊寅", "use": "subject"}),
+        ),
+        (
+            "eon_kp_horary",
+            json!({"number": 123, "at": "2024-03-15 13:30", "city": "Seoul"}),
         ),
         ("eon_hexagram", json!({"query": "49"})),
         ("eon_hexagram", json!({"query": "恆", "texts": "none"})),
@@ -291,15 +300,7 @@ fn variants() -> Vec<(&'static str, Value)> {
             json!({"at": "2024-09-24 12:00", "lat": 69.6492, "lon": 18.9553, "tz": "Europe/Oslo"}),
         ),
     ];
-    for system in [
-        "all",
-        "saju",
-        "vedic",
-        "western",
-        "hd",
-        "zwds",
-        "numerology",
-    ] {
+    for system in ["all", "saju", "vedic", "western", "zwds", "numerology"] {
         out.push(("eon_compatibility", pair(json!({"system": system}))));
     }
     out

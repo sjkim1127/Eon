@@ -1,8 +1,8 @@
 use crate::birth::prepare_birth_context;
 use crate::dto::{
     AnalysisMeta, BirthTimePrecision, WesternAnalysisInput, WesternAnalysisOutput,
-    WesternProfectionOutput, WesternProgressionOutput, WesternReturnOutput, WesternSolarArcOutput,
-    WesternSynastryOutput, WesternTransitOutput,
+    WesternProfectionOutput, WesternProgressionOutput, WesternRelocationOutput,
+    WesternReturnOutput, WesternSolarArcOutput, WesternSynastryOutput, WesternTransitOutput,
 };
 use crate::error::ServiceError;
 use chrono::{DateTime, Utc};
@@ -97,7 +97,12 @@ pub fn analyze(input: WesternAnalysisInput) -> Result<WesternAnalysisOutput, Ser
     let result = eon_western::calculate_western_in(dt, input.base.lat, input.base.lon, frame)
         .map_err(|e| ServiceError::Western(e.to_string()))?;
 
+    let accidental_dignities = eon_western::calculate_accidental_dignities(&result, dt);
+    let receptions = eon_western::calculate_receptions(&result);
+
     Ok(WesternAnalysisOutput {
+        accidental_dignities,
+        receptions,
         meta: AnalysisMeta {
             precision: BirthTimePrecision::Exact,
             input_time: birth_ctx.input_time_string,
@@ -108,6 +113,37 @@ pub fn analyze(input: WesternAnalysisInput) -> Result<WesternAnalysisOutput, Ser
             input_calendar: birth_ctx.input_calendar,
         },
         result,
+    })
+}
+
+/// The chart of the birth instant for another latitude and longitude.
+pub fn analyze_relocation(
+    input: WesternAnalysisInput,
+    latitude: f64,
+    longitude: f64,
+) -> Result<WesternRelocationOutput, ServiceError> {
+    // `contains` is false for NaN.
+    if !(-90.0..=90.0).contains(&latitude) || !(-180.0..=180.0).contains(&longitude) {
+        return Err(ServiceError::InvalidInput(format!(
+            "relocation needs a latitude in -90..=90 and a longitude in -180..=180, \
+             got {latitude}, {longitude}"
+        )));
+    }
+    let natal = prepare_natal(&input)?;
+    let result =
+        eon_western::calculate_western_in(natal.birth_utc, latitude, longitude, natal.frame)
+            .map_err(western_err)?;
+    let accidental_dignities =
+        eon_western::calculate_accidental_dignities(&result, natal.birth_utc);
+    let receptions = eon_western::calculate_receptions(&result);
+
+    Ok(WesternRelocationOutput {
+        meta: natal.meta,
+        latitude,
+        longitude,
+        result,
+        accidental_dignities,
+        receptions,
     })
 }
 

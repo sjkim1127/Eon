@@ -2,7 +2,7 @@ use crate::dto::SymbolInterpretation;
 
 pub fn interpret_major_star(star_name: &str) -> Option<SymbolInterpretation> {
     let name_lower = star_name.to_lowercase();
-    if name_lower.contains("pojun") {
+    if name_lower == "pojun" {
         Some(SymbolInterpretation {
             engine: "Zi Wei Dou Shu (Purple Star Astrology)".to_string(),
             symbol: "Major Star: PoJun (The Pioneer & Breaker)".to_string(),
@@ -11,7 +11,7 @@ pub fn interpret_major_star(star_name: &str) -> Option<SymbolInterpretation> {
             shadow_and_caution: "Impatience with routine, destructive rebellion that prematurely dismantles working systems, and volatile resource consumption.".to_string(),
             tactical_remedy: "Channel disruptive energy outwards against real market bottlenecks and engineering challenges, never against your own foundation or personal relationships.".to_string(),
         })
-    } else if name_lower.contains("qisha") {
+    } else if name_lower == "qisha" {
         Some(SymbolInterpretation {
             engine: "Zi Wei Dou Shu (Purple Star Astrology)".to_string(),
             symbol: "Major Star: QiSha (The General of Sovereign Command)".to_string(),
@@ -20,7 +20,7 @@ pub fn interpret_major_star(star_name: &str) -> Option<SymbolInterpretation> {
             shadow_and_caution: "Autocratic isolation, zero tolerance for perceived failure, and burning out team morale through unyielding intensity.".to_string(),
             tactical_remedy: "Cultivate proactive emotional resonance; institutionalize open channels for candid feedback and delegate operational autonomy to trusted lieutenants.".to_string(),
         })
-    } else if name_lower.contains("ziwei") {
+    } else if name_lower == "ziwei" {
         Some(SymbolInterpretation {
             engine: "Zi Wei Dou Shu (Purple Star Astrology)".to_string(),
             symbol: "Major Star: ZiWei (The Emperor & Sovereign Star)".to_string(),
@@ -29,7 +29,7 @@ pub fn interpret_major_star(star_name: &str) -> Option<SymbolInterpretation> {
             shadow_and_caution: "Vulnerability to flatterers, sacrificing concrete commercial substance for aristocratic pride, and neglecting operational detail.".to_string(),
             tactical_remedy: "Surround yourself with pragmatic operational counselors (such as ZuoFu and YouBi) and prioritize operational grounding above prestige.".to_string(),
         })
-    } else if name_lower.contains("wuqu") {
+    } else if name_lower == "wuqu" {
         Some(SymbolInterpretation {
             engine: "Zi Wei Dou Shu (Purple Star Astrology)".to_string(),
             symbol: "Major Star: WuQu (The Financial Sovereign & Diamond Precision)".to_string(),
@@ -38,7 +38,7 @@ pub fn interpret_major_star(star_name: &str) -> Option<SymbolInterpretation> {
             shadow_and_caution: "Transactional callousness, interpersonal isolation caused by excessive calculation, and emotional austerity.".to_string(),
             tactical_remedy: "Intentionally cultivate warm human connection and emotional empathy alongside quantitative rigor.".to_string(),
         })
-    } else if name_lower.contains("taiyang") {
+    } else if name_lower == "taiyang" {
         Some(SymbolInterpretation {
             engine: "Zi Wei Dou Shu (Purple Star Astrology)".to_string(),
             symbol: "Major Star: TaiYang (The Celestial Sun & Benevolent Radiance)".to_string(),
@@ -47,7 +47,7 @@ pub fn interpret_major_star(star_name: &str) -> Option<SymbolInterpretation> {
             shadow_and_caution: "Burnout from exhausting yourself on behalf of ungrateful parties, performative vanity, and overextending into external disputes.".to_string(),
             tactical_remedy: "Fill your own reservoir and defend unit economics before bestowing philanthropic charity; establish airtight contracts before public evangelism.".to_string(),
         })
-    } else if name_lower.contains("taiyin") {
+    } else if name_lower == "taiyin" {
         Some(SymbolInterpretation {
             engine: "Zi Wei Dou Shu (Purple Star Astrology)".to_string(),
             symbol: "Major Star: TaiYin (The Lunar Empress & Receptive Abundance)".to_string(),
@@ -56,7 +56,7 @@ pub fn interpret_major_star(star_name: &str) -> Option<SymbolInterpretation> {
             shadow_and_caution: "Melancholic mood swings, passive-aggressive withdrawal when hurt, and avoiding direct confrontation at the cost of personal boundaries.".to_string(),
             tactical_remedy: "Channel emotional sensitivity into stable tangible investments and creative architecture; spend active hours in direct sunlight.".to_string(),
         })
-    } else if name_lower.contains("tianfu") {
+    } else if name_lower == "tianfu" {
         Some(SymbolInterpretation {
             engine: "Zi Wei Dou Shu (Purple Star Astrology)".to_string(),
             symbol: "Major Star: TianFu (The Celestial Treasury & Sovereign Vault)".to_string(),
@@ -65,7 +65,7 @@ pub fn interpret_major_star(star_name: &str) -> Option<SymbolInterpretation> {
             shadow_and_caution: "Risk aversion bordering on stagnation, reluctance to venture outside comfort zones, and missing generational transitions.".to_string(),
             tactical_remedy: "Carve out an intentional venture sandbox within your reserves to allocate a disciplined portion of capital into asymmetric innovation.".to_string(),
         })
-    } else if name_lower.contains("tanlang") {
+    } else if name_lower == "tanlang" {
         Some(SymbolInterpretation {
             engine: "Zi Wei Dou Shu (Purple Star Astrology)".to_string(),
             symbol: "Major Star: TanLang (The Alchemical Charisma & Opportunity Seeker)".to_string(),
@@ -74,7 +74,7 @@ pub fn interpret_major_star(star_name: &str) -> Option<SymbolInterpretation> {
             shadow_and_caution: "Fragmented focus from chasing too many shiny opportunities, financial leakage through hedonistic indulgence, and superficial alliances.".to_string(),
             tactical_remedy: "Channel your magnetism into a single, high-leverage commercial thesis; anchor desires through meditative focus and spiritual discipline.".to_string(),
         })
-    } else if name_lower.contains("tianliang") {
+    } else if name_lower == "tianliang" {
         Some(SymbolInterpretation {
             engine: "Zi Wei Dou Shu (Purple Star Astrology)".to_string(),
             symbol: "Major Star: TianLiang (The Sage Guardian & Strategic Problem-Solver)".to_string(),

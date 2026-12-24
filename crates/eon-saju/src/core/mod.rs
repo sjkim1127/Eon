@@ -7,6 +7,7 @@ pub mod ganzi;
 pub mod ganzi_utils;
 pub mod nayin;
 pub mod pillars;
+pub mod reverse;
 pub mod stem;
 pub mod ten_gods;
 pub mod twelve_stages;

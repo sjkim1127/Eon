@@ -253,3 +253,39 @@ fn composite_elements_and_modalities_come_from_the_composite_positions() {
     );
     assert!((dominant - max(&modalities)).abs() < 1e-9);
 }
+
+#[test]
+fn composite_day_or_night_follows_the_composite_sun() {
+    // 15:00 UTC is midnight in Seoul: both natal charts are night charts.
+    let lat = 37.5665;
+    let lon = 126.9780;
+    let a = calculate_western(get_test_date(1990, 5, 15, 15), lat, lon, 'P').unwrap();
+    let b = calculate_western(get_test_date(1992, 8, 20, 15), lat, lon, 'P').unwrap();
+    assert!(!a.is_day_birth && !b.is_day_birth);
+
+    let chart = calculate_composite(&a, &b).unwrap().composite_chart;
+    let sun = chart.planets.iter().find(|p| p.name == "Sun").unwrap();
+    assert!((1..=6).contains(&sun.house_number), "{}", sun.house_number);
+    assert!(!chart.is_day_birth);
+    assert!(chart
+        .arabian_parts
+        .iter()
+        .all(|part| part.formula.ends_with("(Night)")));
+}
+
+#[test]
+fn composite_aspects_are_exact_only_within_the_exact_orb() {
+    let lat = 37.5665;
+    let lon = 126.9780;
+    let a = calculate_western(get_test_date(1990, 5, 15, 10), lat, lon, 'P').unwrap();
+    let b = calculate_western(get_test_date(1992, 8, 20, 14), lat, lon, 'P').unwrap();
+    let chart = calculate_composite(&a, &b).unwrap().composite_chart;
+    assert!(!chart.aspects.is_empty());
+    for aspect in &chart.aspects {
+        assert_eq!(
+            matches!(aspect.dynamics, AspectDynamics::Exact),
+            aspect.orb < 0.01,
+            "{aspect:?}"
+        );
+    }
+}

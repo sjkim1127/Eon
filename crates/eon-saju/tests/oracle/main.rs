@@ -12,6 +12,7 @@ mod almanac_oracle;
 mod classical_cases;
 mod classical_stars_oracle;
 mod eot_oracle;
+mod legacy_markers_oracle;
 mod lunar_oracle;
 mod minor_luck_oracle;
 mod pillars_oracle;

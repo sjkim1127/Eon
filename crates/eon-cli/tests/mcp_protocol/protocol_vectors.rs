@@ -8,15 +8,13 @@ const CASES: &str = include_str!("protocol_vectors.json");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The tools every `tools/list` shows, in order, with their titles.
-pub const TOOL_TITLES: [(&str, &str); 16] = [
-    ("eon_analyze", "Combined Seven-Engine Analysis"),
+pub const TOOL_TITLES: [(&str, &str); 14] = [
+    ("eon_analyze", "Combined Six-Engine Analysis"),
     ("eon_saju", "Saju Four Pillars (BaZi) Chart"),
     ("eon_saju_luck", "Saju Luck Cycles"),
     ("eon_vedic", "Vedic (Jyotish) Chart"),
     ("eon_western", "Western Astrology Chart"),
     ("eon_zwds", "Zi Wei Dou Shu Chart"),
-    ("eon_human_design", "Human Design Chart"),
-    ("eon_human_design_penta", "Human Design Penta"),
     ("eon_qimen", "QiMen DunJia Plate"),
     ("eon_liuren", "Da Liu Ren Board"),
     ("eon_numerology", "Numerology Profile"),

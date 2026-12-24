@@ -7,7 +7,7 @@
 
 # Eon
 
-**Eon** is a high-performance, multi-dimensional destiny intelligence platform and metaphysical calculation engine written in 100% native Rust. It brings together 7 ancient and modern metaphysical systems through rigorous systems engineering, reproducible rule engines, and deterministic calculations.
+**Eon** is a high-performance, multi-dimensional destiny intelligence platform and metaphysical calculation engine written in 100% native Rust. It brings together 6 ancient and modern metaphysical systems through rigorous systems engineering, reproducible rule engines, and deterministic calculations.
 
 Engineered specifically for **Large Language Models (LLMs) and autonomous AI Agents**, Eon provides an ultra-fast native CLI (`eon`), formatted context prompt generators, and a stdio **Model Context Protocol (MCP)** server.
 
@@ -33,15 +33,14 @@ Engineered specifically for **Large Language Models (LLMs) and autonomous AI Age
 
 ## Key Capabilities
 
-- **7 Multi-Tradition Calculation Engines**:
+- **6 Multi-Tradition Calculation Engines**:
   1. **Saju (Four Pillars of Destiny / BaZi)**: Stems, Branches, Hidden Stems, Strength diagnostics, Gyeokguk, Yongshin (including the 調候 table of 窮通寶鑑), 胎元 / 胎息, Daewun (10-year luck), 小運 (minor luck), Shinsal and 神煞 markers, 拱 / 夾 / 伏吟, and Five Elements throughput.
   2. **Vedic Astrology (Jyotish)**: Sidereal planetary positions, Varga charts (D1..D60), Shadbala, Ashtakavarga, Vimshottari Dasha, conditional nakshatra and sign Dashas, Sade Sati, and 138 catalogued classical Yogas with their sources.
   3. **Western Astrology**: Tropical positions, Placidus & Whole Sign houses, major and minor aspects, Arabian parts, and complex aspect patterns (Grand Trine, T-Square, Grand Cross, Yod, Kite, Mystic Rectangle, Stellium); exact transit and eclipse searches, planetary returns and an optional sidereal zodiac.
   4. **Zi Wei Dou Shu (Purple Star Astrology)**: 12 Palaces, 14 Major Stars, the 長生/博士/將前/歲前 twelve-god groups, Flying SiHua (Mutagenic Stars) with 大限四化, 小限 and 斗君, 三方四正 queries, and classic destiny configurations.
-  5. **Human Design System**: Type, Profile, Inner Authority (incl. Lunar for Reflectors), 9 Energy Centers, 36 Channels with circuitry (Tribal / Individual / Collective and their sub-circuits) and energy types, and 64 Gates, with gate and channel names, signature and not-self theme, and line fixing (exaltation, detriment, juxtaposition).
-  6. **QiMen DunJia**: Yin/Yang Dun 18 Ju formations, 9 Palaces, 8 Doors, 9 Stars, and 8 Deities with Value Chief and Envoy Door tracking.
-  7. **Numerology (Pythagorean / Chaldean)**: Core Numbers (Life Path, Expression, Soul Urge, Personality, Birthday, Maturity), karmic debts (13/14/16/19), hidden passion, balance, cornerstone/capstone, missing numbers, 4 Pinnacle Cycles, Personal Year / Month / Day vibrations, Universal Year / Month / Day, letter transits and essence by age, and the birth-date grid with its arrows.
-- **Ultra-Fast Native Performance**: Full 7-engine analysis executes in **< 50 milliseconds**.
+  5. **QiMen DunJia**: Yin/Yang Dun 18 Ju formations, 9 Palaces, 8 Doors, 9 Stars, and 8 Deities with Value Chief and Envoy Door tracking.
+  6. **Numerology (Pythagorean / Chaldean)**: Core Numbers (Life Path, Expression, Soul Urge, Personality, Birthday, Maturity), karmic debts (13/14/16/19), hidden passion, balance, cornerstone/capstone, missing numbers, 4 Pinnacle Cycles, Personal Year / Month / Day vibrations, Universal Year / Month / Day, letter transits and essence by age, and the birth-date grid with its arrows.
+- **Ultra-Fast Native Performance**: Full 6-engine analysis executes in **< 50 milliseconds**.
 - **Agent-First Output Formats**:
   - `agent`: High-density markdown prompt context optimized for LLM reasoning.
   - `json`: Fully typed, structured JSON serialization of DTO contracts.
@@ -66,7 +65,6 @@ eon-core (Shared Primitives, Birth Info, Locations)
         ├── eon-vedic (Vedic Astrology / Jyotish Engine)
         ├── eon-western (Western Astrology Engine)
         ├── eon-zwds (Zi Wei Dou Shu Engine)
-        ├── eon-human-design (Human Design Engine)
         ├── eon-qimen (QiMen DunJia Engine)
         ├── eon-liuren (Da Liu Ren Engine; uses eon-saju)
         ├── eon-numerology (Pythagorean Numerology Engine)
@@ -85,21 +83,20 @@ eon-core (Shared Primitives, Birth Info, Locations)
 
 | Crate | Role | Description |
 |---|---|---|
-| [`crates/eon-cli`](file:///Users/sjkim1127/Eon/crates/eon-cli) | User & Agent Interface | High-performance CLI binary (`eon`), prompt generator, and JSON-RPC 2.0 MCP server. |
-| [`crates/eon-service`](file:///Users/sjkim1127/Eon/crates/eon-service) | Service Façade (SSOT) | Unified DTOs, constructors, and façade methods integrating all 7 engines. |
-| [`crates/eon-core`](file:///Users/sjkim1127/Eon/crates/eon-core) | Primitives | Core types (`HeavenlyStem`, `EarthlyBranch`, `BirthInfo`, timezone, coordinates). |
+| [`crates/eon-cli`](crates/eon-cli) | User & Agent Interface | High-performance CLI binary (`eon`), prompt generator, and JSON-RPC 2.0 MCP server. |
+| [`crates/eon-service`](crates/eon-service) | Service Façade (SSOT) | Unified DTOs, constructors, and façade methods integrating all 6 engines. |
+| [`crates/eon-core`](crates/eon-core) | Primitives | Core types (`HeavenlyStem`, `EarthlyBranch`, `BirthInfo`, timezone, coordinates). |
 | [`crates/eon-tz`](crates/eon-tz) | Time Zones | IANA tzdata 2026f (rearguard form) compiled in; `eon_core::tz` re-exports it. |
-| [`crates/eon-data`](file:///Users/sjkim1127/Eon/crates/eon-data) | Calendar & Cache | Binary manseryuk data and Korean or Chinese lunar-solar conversion. |
-| [`crates/eon-astro`](file:///Users/sjkim1127/Eon/crates/eon-astro) | Astronomical Engine | Pure-Rust VSOP87 / ELP2000 (`xalen-ephem`, Apache-2.0) planetary and house calculations, 3100 BCE–5999 CE (Chiron 1950–2050; Pluto from the Meeus series in 1885–2099 and from a fit of JPL DE441 elsewhere), and Sun/Moon rise, set, transit and twilight. |
-| [`crates/eon-saju`](file:///Users/sjkim1127/Eon/crates/eon-saju) | Saju Engine | Four pillars, strength analysis, Gyeokguk, Yongshin, and Shinsal. |
-| [`crates/eon-vedic`](file:///Users/sjkim1127/Eon/crates/eon-vedic) | Vedic Engine | Sidereal rasis, nakshatras, Shadbala, Ashtakavarga, and Yogas. |
-| [`crates/eon-western`](file:///Users/sjkim1127/Eon/crates/eon-western) | Western Engine | Tropical planets, houses (Placidus/Koch/Equal), and aspect configurations. |
-| [`crates/eon-zwds`](file:///Users/sjkim1127/Eon/crates/eon-zwds) | ZWDS Engine | Zi Wei Dou Shu 12 palaces, 14 major stars, SiHua, and destiny patterns. |
-| [`crates/eon-human-design`](file:///Users/sjkim1127/Eon/crates/eon-human-design) | Human Design Engine | Type, authority, 9 centers, 36 channels (with circuitry), and 64 gates. |
-| [`crates/eon-qimen`](file:///Users/sjkim1127/Eon/crates/eon-qimen) | QiMen Engine | 9 Palaces, 8 Doors, 9 Stars, 8 Deities, and Value Chief/Envoy. |
+| [`crates/eon-data`](crates/eon-data) | Calendar & Cache | Binary manseryuk data and Korean or Chinese lunar-solar conversion. |
+| [`crates/eon-astro`](crates/eon-astro) | Astronomical Engine | Pure-Rust VSOP87 / ELP2000 (`xalen-ephem`, Apache-2.0) planetary and house calculations, 3100 BCE–5999 CE (Chiron 1950–2050; Pluto from the Meeus series in 1885–2099 and from a fit of JPL DE441 elsewhere), and Sun/Moon rise, set, transit and twilight. |
+| [`crates/eon-saju`](crates/eon-saju) | Saju Engine | Four pillars, strength analysis, Gyeokguk, Yongshin, and Shinsal. |
+| [`crates/eon-vedic`](crates/eon-vedic) | Vedic Engine | Sidereal rasis, nakshatras, Shadbala, Ashtakavarga, and Yogas. |
+| [`crates/eon-western`](crates/eon-western) | Western Engine | Tropical planets, houses (Placidus/Koch/Equal), and aspect configurations. |
+| [`crates/eon-zwds`](crates/eon-zwds) | ZWDS Engine | Zi Wei Dou Shu 12 palaces, 14 major stars, SiHua, and destiny patterns. |
+| [`crates/eon-qimen`](crates/eon-qimen) | QiMen Engine | 9 Palaces, 8 Doors, 9 Stars, 8 Deities, and Value Chief/Envoy. |
 | [`crates/eon-liuren`](crates/eon-liuren) | Da Liu Ren Engine | 大六壬 plates, four lessons, three transmissions (九宗門), generals, 神煞 and pattern names. |
-| [`crates/eon-numerology`](file:///Users/sjkim1127/Eon/crates/eon-numerology) | Numerology Engine | Life Path, Expression, Soul Urge, Birthday, Maturity, karmic debts, name analysis (Pythagorean + Chaldean), Pinnacle cycles, personal and universal cycles, letter transits and essence, birth-date grid and a heuristic two-person compatibility. |
-| [`crates/eon-iching`](file:///Users/sjkim1127/Eon/crates/eon-iching) | I Ching Engine | Casting, derived hexagrams, 梅花易數 體用, 六爻 charts, 用神 candidates and the 周易 / Legge texts. |
+| [`crates/eon-numerology`](crates/eon-numerology) | Numerology Engine | Life Path, Expression, Soul Urge, Birthday, Maturity, karmic debts, name analysis (Pythagorean + Chaldean), Pinnacle cycles, personal and universal cycles, letter transits and essence, birth-date grid and a heuristic two-person compatibility. |
+| [`crates/eon-iching`](crates/eon-iching) | I Ching Engine | Casting, derived hexagrams, 梅花易數 體用, 六爻 charts, 用神 candidates and the 周易 / Legge texts. |
 
 ---
 
@@ -123,8 +120,8 @@ eon --help
 
 ## CLI Command Reference
 
-### 1. Full 7-Engine Analysis (`analyze`)
-Runs all 7 engines together with the classical interpretation handbook.
+### 1. Full 6-Engine Analysis (`analyze`)
+Runs all 6 engines together with the classical interpretation handbook.
 
 ```bash
 # High-density LLM Agent prompt context (default)
@@ -158,14 +155,16 @@ eon saju --birth "1990-05-15 10:30" --gender m --minor-luck fixed
 # Vedic Astrology (Jyotish)
 eon vedic --birth "1990-05-15 10:30" -f text
 
+# KP horary (prashna) by a number from 1 to 249, judged now or at --at
+eon kp-horary --number 147 --at "2026-12-24 15:00" --city Seoul -f text
+
 # Western Astrology
 eon western --birth "1990-05-15 10:30" --house-system Placidus -f text
+# ... the same birth instant cast for another place (relocated natal chart)
+eon western --birth "1990-05-15 10:30" --relocate-city "New York" -f text
 
 # Zi Wei Dou Shu
 eon zwds --birth "1990-05-15 10:30" --gender m -f text
-
-# Human Design
-eon hd --birth "1990-05-15 10:30" -f text
 
 # QiMen DunJia: plate, void palaces, horse star, formations, per-palace scores
 eon qimen --birth "1990-05-15 10:30" --gender m -f text
@@ -213,6 +212,8 @@ eon vedic --birth "1990-05-15 10:30" --ayanamsa Raman --target-year 2027 -f text
 # holds; also shodashottari ... shattrimsha, sthira, drig, sudasa, narayana, shoola, sudarshana, all
 eon vedic --birth "1990-05-15 10:30" --dasha applicable,sudasa -f text
 eon vedic --birth "1990-05-15 10:30" --dasha drig,sthira --drig-years chara --dasha-levels 1 -f text
+# Vedic: gochara, Sarvatobhadra and Kota chakras of another moment than now
+eon vedic --birth "1990-05-15 10:30" --transit-date "2027-01-01" -f text
 
 # Western: any of 10 house systems
 eon western --birth "1990-05-15 10:30" --house-system Porphyry -f text
@@ -242,16 +243,8 @@ eon zwds --birth "1990-05-15 10:30" --target-year 2027 -f text
 eon zwds --birth "1990-05-15 10:30" --target-date "2027-03-01 10:00" -f text
 eon zwds --birth "1990-05-15 10:30" --school zhongzhou -f text
 
-# Human Design: sky of a date on the natal chart, or a planetary return
-eon hd --birth "1990-05-15 10:30" --transit-at "2027-03-01 10:00" -f text
-eon hd --birth "1990-05-15 10:30" --return solar --year 2027 -f text
-eon hd --birth "1990-05-15 10:30" --return saturn -f text
-
 # Saju luck cycles (yearly / monthly / daily / hourly) at a moment (default: now)
 eon transit --birth "1990-05-15 10:30" --gender m --at "2027-03-01 10:00" -f text
-
-# Human Design Penta for 3 to 5 people ('@city' is optional per member)
-eon penta --member "1990-05-15 10:30" --member "1988-01-02 08:00@Busan" --member "1995-09-30 21:15" -f text
 
 # Sunrise, sunset, moonrise, moonset, meridian transits and twilight of one local day
 # (default: today in Seoul; no birth data needed)
@@ -301,10 +294,28 @@ centre at -6°, -12° and -18°. A day without a crossing is reported as `up all
 by nature (a fraction of an arcminute of refraction moves them by minutes), and before about
 1000 BCE clock times carry the uncertainty of ΔT.
 
+### Searches and calendar conversion
+
+```bash
+# Which birth times in Seoul give these pillars? (the hour is optional)
+eon saju-search --year 庚午 --month 辛巳 --day 庚辰 --hour 辛巳 --from-year 1900 --to-year 2100 -f text
+
+# Which dates and double hours put 紫微 in a 命宮 at 子?
+eon zwds-search --from-year 1990 --to-year 1990 --soul-branch 子 --star 紫微 -f text
+
+# Places by name, and solar/lunar conversion with leap months
+eon city-search "광주" --limit 5 -f text
+eon calendar --solar 2023-03-22 -f text
+eon calendar --lunar 2023-02-01 --leap --lunar-calendar chinese
+```
+
+Ranges are bounded (600 pillar years for Saju, 60 years for Zi Wei Dou Shu) and results are cut at
+`--limit` with `truncated: true`. Rules: [docs/CALCULATION.md](docs/CALCULATION.md), sections 7c and 7d.
+
 ### 5. Two-Person Compatibility (`compat`)
 
 ```bash
-# Saju + Vedic (Ashtakoota, 36 points) + Western (synastry & composite) + Human Design (connection)
+# Saju + Vedic (Ashtakoota, 36 points) + Western (synastry & composite)
 # + Zi Wei Dou Shu (heuristic 合盤) + Numerology (heuristic number pairs)
 eon compat --birth "1990-05-15 10:30" --gender m --city seoul \
            --partner-birth "1992-08-20 18:45" --partner-gender f --partner-city busan -f text
@@ -402,7 +413,7 @@ Add Eon to your `claude_desktop_config.json`:
 ```
 
 ### Available MCP Tools
-- **`eon_analyze`**: all-engine synthesis across all 7 calculation engines.
+- **`eon_analyze`**: all-engine synthesis across the six analysis engines.
   - Parameters:
     - `birth` (string, required): e.g. `"1990-05-15 10:30"`
     - `gender` (string, optional): `"m"` or `"f"` (default: `"m"`)
@@ -410,30 +421,37 @@ Add Eon to your `claude_desktop_config.json`:
     - `lunar`, `leap`, `julian`, `lunar_calendar`, `city`, `lat`, `lon`, `timezone` (optional): as for the tools below
     - `format` (string, optional): `"agent"` (default), `"json"`, or `"markdown"`
 
-Single-engine and relationship tools. All tools in this table except `eon_cast` and `eon_hexagram` take `birth` (plus the optional `gender`, `lunar`, `leap`,
+Single-engine and relationship tools. All tools in this table except `eon_cast`, `eon_hexagram` and `eon_kp_horary` take `birth` (plus the optional `gender`, `lunar`, `leap`,
 `julian`, `lunar_calendar` (`"korean"` or `"chinese"`), `city`, `lat`, `lon`, `timezone`) and a `format` of `"text"` (default, compact) or `"json"` (full):
 
 | Tool | What it returns | Extra parameters |
 |---|---|---|
 | `eon_saju` | Four Pillars, strength, structure, yongshin, 調候, 神煞, major and minor luck | `night_rat`, `eot`, `minor_luck` |
 | `eon_saju_luck` | Current major and minor luck plus yearly/monthly/daily/hourly luck at a moment | `at`, `night_rat`, `minor_luck` |
-| `eon_vedic` | Chart, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, annual chart | `ayanamsa`, `target_year`, `year_type`, `dashas`, `dasha_levels`, `drig_years`, `brahma_sign` |
-| `eon_western` | Planets, houses, aspects, patterns, dignities, antiscia, mutual receptions, midpoints; optionally one timing technique or date-range search | `house_system`, `zodiac`, `ayanamsa`, and at most one of `progress_to`, `transit_at`, `solar_arc_to`, `profection_at`, `solar_return` (+ `return_city`), `lunar_return_after`, `planet_return` (+ `return_after`, `return_city`), `search_transits` (+ `until`, `bodies`, `points`, `aspects`), `search_eclipses` (+ `until`, `points`, `eclipse_orb`) |
+| `eon_vedic` | Chart, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, annual chart, mrityu bhaga, 64th navamsa, 22nd drekkana, Sarvatobhadra and Kota chakras | `ayanamsa`, `target_year`, `year_type`, `dashas`, `dasha_levels`, `drig_years`, `brahma_sign`, `transit_date` |
+| `eon_kp_horary` | KP horary chart of a number (no `birth`): ascendant sub division with star and sub lords, Placidus cusps and planets of the moment, significators | `number` (required), `at`, `city`, `lat`, `lon`, `tz`, `ayanamsa` |
+| `eon_western` | Planets, houses, aspects, patterns, dignities, antiscia, mutual receptions, midpoints; optionally one timing technique or date-range search | `house_system`, `zodiac`, `ayanamsa`, and at most one of `relocate_city` or `relocate_lat` + `relocate_lon`, `progress_to`, `transit_at`, `solar_arc_to`, `profection_at`, `solar_return` (+ `return_city`), `lunar_return_after`, `planet_return` (+ `return_after`, `return_city`), `search_transits` (+ `until`, `bodies`, `points`, `aspects`), `search_eclipses` (+ `until`, `points`, `eclipse_orb`) |
 | `eon_zwds` | Palaces, stars, twelve gods, four transformations, current decade 四化, annual palace, 小限, 斗君, 童限, limit layers, destiny patterns | `target_year` or `target_date`, `school` (`standard`/`zhongzhou`), `leap_month_split`, `late_zi_day_shift` |
-| `eon_human_design` | Type, strategy, signature, not-self theme, authority, centers, gates and channels with names, circuitry, line fixing; optional transit or return overlay | `transit_at`, `return`, `year` |
-| `eon_human_design_penta` | Penta group dynamics | `members` (3 to 5), `city` |
-| `eon_qimen` | QiMen plate with void palaces, horse star, formations and palace scores; optional divination moment and question | `at`, `question`, `scope`, `ju_method`, `hidden_stems` |
+| `eon_qimen` | QiMen plate with void palaces, horse star, formations, palace scores, 旺相休囚 and 十二長生; optional divination moment and question | `at`, `question`, `scope`, `ju_method`, `hidden_stems` |
 | `eon_liuren` | Da Liu Ren board: plates, four lessons, three transmissions, generals, 遁干, 旺衰, 神煞 and pattern names | `at`, `hour_branch`, `month_general`, `nobleman`, `nobleman_table`, `shehai` |
 | `eon_numerology` | Core numbers, karmic debts, name analysis, pinnacles, personal and universal year/month/day, birth-date grid, letter transits and essence | `name`, `target_year`, `target_date`, `system` (`pythagorean`/`chaldean`), `essence_from_age`, `essence_to_age` |
 | `eon_iching` | HeLuo hexagrams and lifetime cycles | |
 | `eon_cast` | Cast hexagram with derived hexagrams, texts, 梅花易數 體用, 六爻 chart and 用神 candidates (no `birth`) | one of `lines`, `coins`, `seed`, `numbers`, `sound`, `time`; `add_hour`, `at`, `city`, `lat`, `lon`, `timezone`, `hour_branch`, `month_branch`, `day`, `night_rat`, `civil_time`, `liuyao`, `topic`, `use`, `gender`, `texts` |
 | `eon_hexagram` | One hexagram: trigrams, 八宮, derived hexagrams and texts (no `birth`) | `query` (required), `texts` |
-| `eon_compatibility` | Saju, Vedic, Western, Human Design, Zi Wei Dou Shu (heuristic 合盤) and Numerology (heuristic number pairs) comparison of two people | `partner_birth` (required) and the other `partner_*` fields (`partner_name`), `system`, `house_system`, `zodiac`, `ayanamsa` |
+| `eon_compatibility` | Saju, Vedic, Western, Zi Wei Dou Shu (heuristic 合盤) and Numerology (heuristic number pairs) comparison of two people | `partner_birth` (required) and the other `partner_*` fields (`partner_name`), `system`, `house_system`, `zodiac`, `ayanamsa` |
 
 The calendar tools take no birth data. `eon_almanac` returns the daily almanac (`date`, `to`,
 `timezone` or `tz`, `hours`, `format`). `eon_select_dates` returns the dates of a range that meet the
 criteria (`from`, `to`, `timezone`, `activities`, `yellow`, `officers`, `exclude_officers`,
 `avoid_clash`, `birth` with `lunar`/`leap`/`julian`/`lunar_calendar`, `weekdays`, `limit`, `format`).
+
+The search and calendar tools take no birth data either. `eon_saju_search` (`year`, `month`, `day`,
+`hour`, `from_year`, `to_year`, `city` or `lat`/`lon`/`timezone`, `night_rat`, `eot`, `limit`) lists the
+birth windows of a set of Four Pillars. `eon_zwds_search` (`from_year`, `to_year`, `soul_branch`,
+`body_branch`, `bureau`, `stars`, `timezone`, `lunar_calendar`, `leap_month_split`,
+`late_zi_day_shift`, `limit`) lists the birth dates and hours of a chart feature. `eon_city_search`
+(`query`, `limit`) searches the city database and `eon_calendar` (`solar`, or `lunar` with `leap`;
+`lunar_calendar`) converts dates. All take `format`.
 
 `eon_rise_set` needs no birth data: it returns the Sun and Moon rise, set, meridian transit and
 twilight of one local day. All its arguments are optional: `date` (`YYYY-MM-DD`, default today),

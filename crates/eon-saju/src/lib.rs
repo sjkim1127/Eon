@@ -23,6 +23,7 @@ pub use core::element::{Element, ElementRelation, Polarity};
 pub use core::ganzi::GanZi;
 pub use core::nayin::NayinType;
 pub use core::pillars::{FourPillars, SajuInput};
+pub use core::reverse::{parse_ganzi, PillarCandidate, PillarQuery, PillarQueryError};
 pub use core::stem::HeavenlyStem;
 pub use core::ten_gods::{TenGod, TenGodAnalysis};
 pub use core::twelve_stages::{TwelveStage, TwelveStageAnalysis};

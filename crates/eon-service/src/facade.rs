@@ -133,7 +133,6 @@ pub fn analyze_all_synthesized_at(
     });
     let western_in = WesternAnalysisInput::new(input.clone(), "Placidus".to_string());
     let zwds_in = ZwdsAnalysisInput::new(input.clone(), is_male, None);
-    let hd_in = HumanDesignAnalysisInput::new(input.clone());
     let qimen_in = QimenAnalysisInput::new(input.clone(), is_male);
     let num_in = NumerologyAnalysisInput::new(input.clone(), name, None);
 
@@ -141,21 +140,23 @@ pub fn analyze_all_synthesized_at(
 
     // Run sequentially on the calling thread: every astronomy engine is sub-millisecond
     // and shares the thread-local ephemeris frame cache for the same birth UTC instant,
-    // whereas spawning 7 OS threads pays thread-creation cost and starts cold caches.
+    // whereas spawning 6 OS threads pays thread-creation cost and starts cold caches.
     let saju = analyze_saju(saju_in)?;
-    // Vedic is mandatory for a known birth time, but intentionally skipped without one.
+    // Vedic is mandatory, but intentionally skipped without a birth time and at a
+    // pole, where there is no Ascendant.
+    let mut skipped_engines = Vec::new();
     let vedic = match analyze_vedic(vedic_in) {
         Ok(v) => Some(v),
-        Err(ServiceError::BirthTimeRequired(_)) if unknown_time => None,
+        Err(e @ ServiceError::BirthTimeRequired(_)) if unknown_time => {
+            skipped_engines.push(skipped_engine("Vedic astrology", &e));
+            None
+        }
+        Err(e) if input.lat.abs() == 90.0 => {
+            skipped_engines.push(skipped_engine("Vedic astrology", &e));
+            None
+        }
         Err(e) => return Err(e),
     };
-    let mut skipped_engines = Vec::new();
-    if vedic.is_none() {
-        skipped_engines.push(skipped_engine(
-            "Vedic astrology",
-            &ServiceError::BirthTimeRequired("Vedic astrology".to_string()),
-        ));
-    }
     let western_res = or_skip(
         "Western astrology",
         analyze_western(western_in),
@@ -164,11 +165,6 @@ pub fn analyze_all_synthesized_at(
     let zwds_res = or_skip(
         "Zi Wei Dou Shu",
         analyze_zwds_at(zwds_in, evaluation_time),
-        &mut skipped_engines,
-    );
-    let hd_res = or_skip(
-        "Human Design",
-        analyze_human_design(hd_in),
         &mut skipped_engines,
     );
     let qimen_res = or_skip(
@@ -187,7 +183,6 @@ pub fn analyze_all_synthesized_at(
         vedic.as_ref(),
         western_res.as_ref(),
         zwds_res.as_ref(),
-        hd_res.as_ref(),
         qimen_res.as_ref(),
         num_res.as_ref(),
     );
@@ -198,7 +193,6 @@ pub fn analyze_all_synthesized_at(
         vedic,
         western: western_res,
         zwds: zwds_res,
-        human_design: hd_res,
         qimen: qimen_res,
         numerology: num_res,
         handbook,
@@ -239,40 +233,6 @@ pub fn analyze_western(input: WesternAnalysisInput) -> Result<WesternAnalysisOut
     crate::services::western::analyze(input)
 }
 
-pub fn analyze_human_design(
-    input: HumanDesignAnalysisInput,
-) -> Result<HumanDesignAnalysisOutput, ServiceError> {
-    crate::services::human_design::analyze(input)
-}
-
-pub fn analyze_hd_connection(
-    input1: HumanDesignAnalysisInput,
-    input2: HumanDesignAnalysisInput,
-) -> Result<eon_human_design::connection::HumanDesignConnectionResult, ServiceError> {
-    crate::services::human_design::analyze_connection(input1, input2)
-}
-
-pub fn analyze_hd_transit(
-    natal_input: HumanDesignAnalysisInput,
-    transit_time: chrono::DateTime<chrono::Utc>,
-) -> Result<eon_human_design::transit::HumanDesignTransitResult, ServiceError> {
-    crate::services::human_design::analyze_transit(natal_input, transit_time)
-}
-
-pub fn analyze_hd_return(
-    natal_input: HumanDesignAnalysisInput,
-    return_type: eon_human_design::transit::ReturnType,
-    target_year: i32,
-) -> Result<eon_human_design::transit::HumanDesignTransitResult, ServiceError> {
-    crate::services::human_design::calculate_return(natal_input, return_type, target_year)
-}
-
-pub fn analyze_hd_penta(
-    inputs: Vec<HumanDesignAnalysisInput>,
-) -> Result<eon_human_design::penta::PentaResult, ServiceError> {
-    crate::services::human_design::analyze_penta(inputs)
-}
-
 /// Numerology; a missing target date reads the system clock.
 /// Use [`analyze_numerology_at`] for a deterministic result.
 pub fn analyze_numerology(
@@ -307,6 +267,15 @@ pub fn analyze_numerology_compatibility_at(
     evaluation_time: DateTime<Utc>,
 ) -> Result<NumerologyCompatibilityOutput, ServiceError> {
     crate::services::numerology::analyze_compatibility_at(a, b, evaluation_time)
+}
+
+/// The natal chart recast for another place (Western astrology).
+pub fn analyze_western_relocation(
+    input: WesternAnalysisInput,
+    latitude: f64,
+    longitude: f64,
+) -> Result<WesternRelocationOutput, ServiceError> {
+    crate::services::western::analyze_relocation(input, latitude, longitude)
 }
 
 /// Synastry and composite chart of two people (Western astrology).
@@ -437,6 +406,11 @@ pub fn hexagram_reference(
     crate::services::casting::reference(query, texts)
 }
 
+/// KP horary chart of a number from 1 to 249. Never reads the clock.
+pub fn analyze_kp_horary(input: KpHoraryInput) -> Result<KpHoraryOutput, ServiceError> {
+    crate::services::kp_horary::analyze(input)
+}
+
 /// Panchanga and muhurta windows of one day at a place. Never reads the clock.
 pub fn analyze_panchanga(input: PanchangaInput) -> Result<PanchangaOutput, ServiceError> {
     crate::services::panchanga::analyze(input)
@@ -468,4 +442,24 @@ pub fn select_dates(input: DateSelectionInput) -> Result<DateSelectionOutput, Se
 /// Da Liu Ren board of the moment in `input`.
 pub fn analyze_liuren(input: LiurenAnalysisInput) -> Result<LiurenAnalysisOutput, ServiceError> {
     crate::services::liuren::analyze_liuren(input)
+}
+
+/// Birth instants that give a set of Four Pillars.
+pub fn search_saju(input: SajuSearchInput) -> Result<SajuSearchOutput, ServiceError> {
+    crate::services::search::search_saju(input)
+}
+
+/// Birth dates and hours that give a Zi Wei Dou Shu chart with the wanted features.
+pub fn search_zwds(input: ZwdsSearchInput) -> Result<ZwdsSearchOutput, ServiceError> {
+    crate::services::search::search_zwds(input)
+}
+
+/// Places matching a name.
+pub fn search_cities(input: CitySearchInput) -> Result<CitySearchOutput, ServiceError> {
+    crate::services::search::search_cities(input)
+}
+
+/// Solar to lunar or lunar to solar conversion (Korean or Chinese rules).
+pub fn convert_calendar(input: CalendarInput) -> Result<CalendarOutput, ServiceError> {
+    crate::services::search::convert_calendar(input)
 }

@@ -12,12 +12,11 @@ use commands::*;
     author = "SJKim <sjkim1127@github.com>",
     version,
     about = "Eon: The Destiny Reversing Intelligence Engine (Native CLI & AI Agent Interface)",
-    long_about = "High-performance native CLI that analyzes destiny across 7 ancient & modern metaphysical systems:\n\
+    long_about = "High-performance native CLI that analyzes destiny across 6 ancient & modern metaphysical systems:\n\
                   - Saju (Four Pillars of Destiny)\n\
                   - Vedic Astrology (Jyotish)\n\
                   - Western Astrology\n\
                   - Zi Wei Dou Shu (Purple Star Astrology)\n\
-                  - Human Design\n\
                   - QiMen DunJia\n\
                   - Pythagorean Numerology\n\n\
                   Built specifically for AI Agents, LLM Context Prompts, and Metaphysical Engineers."
@@ -29,7 +28,7 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
-    /// Comprehensive 7-engine destiny analysis (Saju + Vedic + Western + ZWDS + HD + QiMen + Numerology)
+    /// Comprehensive 6-engine destiny analysis (Saju + Vedic + Western + ZWDS + QiMen + Numerology)
     Analyze(analyze::AnalyzeCommand),
 
     /// Generate an optimized LLM system prompt / context block for AI Agents
@@ -47,14 +46,14 @@ enum Commands {
     /// Vedic Astrology (Jyotish) analysis
     Vedic(vedic::VedicCommand),
 
+    /// KP horary (prashna) chart of a number from 1 to 249
+    KpHorary(kp_horary::KpHoraryCommand),
+
     /// Western Astrology (Big 3, Houses, Aspects) analysis
     Western(western::WesternCommand),
 
     /// Zi Wei Dou Shu (12 Palaces, Stars, Patterns) analysis
     Zwds(zwds::ZwdsCommand),
-
-    /// Human Design (Type, Authority, Centers, Channels) analysis
-    Hd(hd::HdCommand),
 
     /// QiMen DunJia (9 Palaces, 8 Doors, 9 Stars, 8 Deities) analysis
     Qimen(qimen::QimenCommand),
@@ -68,14 +67,11 @@ enum Commands {
     /// Pythagorean Numerology (5 Core Numbers, Pinnacles, Personal Year) analysis
     Numerology(numerology::NumerologyCommand),
 
-    /// Two-person compatibility: Saju, Vedic (Ashtakoota), Western (synastry/composite), Human Design
+    /// Two-person compatibility: Saju, Vedic (Ashtakoota), Western (synastry/composite)
     Compat(compat::CompatCommand),
 
     /// Saju luck cycles (major, yearly, monthly, daily, hourly) at a given moment
     Transit(transit::TransitCommand),
-
-    /// Human Design Penta for a group of 3 to 5 people
-    Penta(penta::PentaCommand),
 
     /// Sun and Moon rise, set, meridian transit and twilight of one local day
     RiseSet(rise_set::RiseSetCommand),
@@ -85,6 +81,18 @@ enum Commands {
 
     /// Run Model Context Protocol (MCP) stdio server for Claude, Cursor, and AI Agents
     Mcp(mcp::McpCommand),
+
+    /// Find the birth windows that give a set of Four Pillars
+    SajuSearch(search::SajuSearchCommand),
+
+    /// Find the birth dates and hours of a Zi Wei Dou Shu chart feature
+    ZwdsSearch(search::ZwdsSearchCommand),
+
+    /// Search the offline city database by name
+    CitySearch(search::CitySearchCommand),
+
+    /// Convert between the solar and lunar calendars
+    Calendar(search::CalendarCommand),
 
     /// I Ching casting: lines, coins, seed, 梅花易數 numbers or time, and 六爻
     Cast(cast::CastCommand),
@@ -103,20 +111,23 @@ fn main() -> Result<()> {
         Commands::SelectDates(cmd) => select_dates::run(cmd),
         Commands::Saju(cmd) => saju::run(cmd),
         Commands::Vedic(cmd) => vedic::run(cmd),
+        Commands::KpHorary(cmd) => kp_horary::run(cmd),
         Commands::Western(cmd) => western::run(cmd),
         Commands::Zwds(cmd) => zwds::run(cmd),
-        Commands::Hd(cmd) => hd::run(cmd),
         Commands::Qimen(cmd) => qimen::run(cmd),
         Commands::Liuren(cmd) => liuren::run(cmd),
         Commands::Iching(cmd) => iching::run(cmd),
         Commands::Numerology(cmd) => numerology::run(cmd),
         Commands::Compat(cmd) => compat::run(cmd),
         Commands::Transit(cmd) => transit::run(cmd),
-        Commands::Penta(cmd) => penta::run(cmd),
         Commands::RiseSet(cmd) => rise_set::run(cmd),
         Commands::Panchanga(cmd) => panchanga::run(cmd),
         Commands::Mcp(cmd) => mcp::run(cmd),
         Commands::Cast(cmd) => cast::run(cmd),
+        Commands::SajuSearch(cmd) => search::run_saju_search(cmd),
+        Commands::ZwdsSearch(cmd) => search::run_zwds_search(cmd),
+        Commands::CitySearch(cmd) => search::run_city_search(cmd),
+        Commands::Calendar(cmd) => search::run_calendar(cmd),
         Commands::Hexagram(cmd) => hexagram::run(cmd),
     }
 }
@@ -235,19 +246,6 @@ mod tests {
         }
         // The partner's birth is mandatory.
         assert!(parse(&["compat", "--birth", "2004-11-27 22:00"]).is_err());
-
-        let penta = parse(&[
-            "penta",
-            "--member",
-            "1990-05-15 10:30",
-            "--member",
-            "1988-01-02 08:00@Busan",
-        ])
-        .expect("penta must parse");
-        match penta.command {
-            Commands::Penta(cmd) => assert_eq!(cmd.members.len(), 2),
-            other => panic!("unexpected command: {other:?}"),
-        }
     }
 
     #[test]
@@ -374,23 +372,6 @@ mod tests {
         ] {
             assert!(parse(bad).is_err(), "{bad:?}");
         }
-    }
-
-    #[test]
-    fn hd_overlay_flags_are_mutually_exclusive() {
-        assert!(parse(&["hd", "--birth", "1990-05-15", "--transit-at", "2027-01-01"]).is_ok());
-        assert!(parse(&["hd", "--birth", "1990-05-15", "--return", "saturn"]).is_ok());
-        assert!(parse(&[
-            "hd",
-            "--birth",
-            "1990-05-15",
-            "--transit-at",
-            "2027-01-01",
-            "--return",
-            "solar"
-        ])
-        .is_err());
-        assert!(parse(&["hd", "--birth", "1990-05-15", "--return", "mars"]).is_err());
     }
 
     #[test]

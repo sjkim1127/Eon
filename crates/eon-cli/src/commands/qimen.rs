@@ -2,6 +2,7 @@ use anyhow::Result;
 use clap::{Args, ValueEnum};
 use eon_qimen::analysis::insights::PalaceReading;
 use eon_qimen::analysis::question::QimenQuestion;
+use eon_qimen::analysis::strength::{PalaceStrength, QimenStrength, StemStage};
 use eon_qimen::core::{JuState, PalaceState, QimenPan};
 use eon_service::dto::{HiddenStemMethod, JuMethod, PlateScope, QimenAnalysisInput};
 use eon_service::facade;
@@ -242,6 +243,51 @@ fn palace_line(state: &PalaceState, reading: Option<&PalaceReading>) -> String {
     line
 }
 
+/// One line of the 旺相休囚 of every palace, door and star; the stem stages are
+/// left to the `qimen` command.
+pub(crate) fn strength_summary(strength: &QimenStrength) -> String {
+    strength
+        .palaces
+        .iter()
+        .map(|p| {
+            let door = p.door_phase.map_or("-", |d| d.hanja());
+            let mut star = p.star_phase.map_or("-", |s| s.hanja()).to_string();
+            if let Some(rider) = p.lodged_star_phase {
+                star = format!("{star}+{}", rider.hanja());
+            }
+            format!(
+                "{} 宮{} 門{door} 星{star}",
+                p.palace.as_u8(),
+                p.palace_phase.hanja()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn strength_line(p: &PalaceStrength) -> String {
+    let phase = |v: Option<&'static str>| v.unwrap_or("-");
+    let mut star = phase(p.star_phase.map(|s| s.hanja())).to_string();
+    if let Some(rider) = p.lodged_star_phase {
+        star = format!("{star}+{}", rider.hanja());
+    }
+    let stages = |v: &[StemStage]| {
+        v.iter()
+            .map(|s| format!("{}{}{}", s.stem.hanja(), s.branch.hanja(), s.stage.hanja()))
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    format!(
+        "{} {}  宮{} 門{} 星{star}  天[{}] 地[{}]",
+        p.palace.as_u8(),
+        p.palace.trigram(),
+        p.palace_phase.hanja(),
+        phase(p.door_phase.map(|d| d.hanja())),
+        stages(&p.heaven_stem_stages),
+        stages(&p.earth_stem_stages)
+    )
+}
+
 pub fn execute(cmd: &QimenCommand) -> Result<Rendered> {
     // A divination chart reuses the birth options for place and timezone but not its date.
     let mut chart_birth = cmd.birth.clone();
@@ -373,6 +419,15 @@ pub fn execute(cmd: &QimenCommand) -> Result<Rendered> {
     for state in &pan.palaces {
         let reading = insights.palace(state.palace);
         writeln!(t, "  {}", palace_line(state, reading))?;
+    }
+
+    writeln!(
+        t,
+        "Seasonal strength (month {}): palace/door/star 旺相休囚, stem 十二長生",
+        report.strength.month_branch.hanja()
+    )?;
+    for p in &report.strength.palaces {
+        writeln!(t, "  {}", strength_line(p))?;
     }
 
     if let Some(r) = &reading {

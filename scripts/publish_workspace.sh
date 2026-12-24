@@ -14,7 +14,6 @@ CRATES=(
   eon-vedic
   eon-zwds
   eon-western
-  eon-human-design
   eon-numerology
   eon-qimen
   eon-liuren

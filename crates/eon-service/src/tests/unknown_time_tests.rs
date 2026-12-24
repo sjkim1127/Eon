@@ -40,10 +40,6 @@ fn time_dependent_engines_refuse_without_birth_time() {
         Err(ServiceError::BirthTimeRequired(_))
     ));
     assert!(matches!(
-        facade::analyze_human_design(HumanDesignAnalysisInput::new(base.clone())),
-        Err(ServiceError::BirthTimeRequired(_))
-    ));
-    assert!(matches!(
         facade::analyze_iching(SajuAnalysisInput::new(base, true, false, None)),
         Err(ServiceError::BirthTimeRequired(_))
     ));
@@ -57,7 +53,6 @@ fn omni_analysis_reports_skipped_engines() {
     assert!(omni.vedic.is_none());
     assert!(omni.western.is_none());
     assert!(omni.zwds.is_none());
-    assert!(omni.human_design.is_none());
     assert!(omni.qimen.is_none());
     assert!(
         omni.numerology.is_some(),
@@ -73,7 +68,6 @@ fn omni_analysis_reports_skipped_engines() {
         "Vedic astrology",
         "Western astrology",
         "Zi Wei Dou Shu",
-        "Human Design",
         "QiMen DunJia",
     ] {
         assert!(
@@ -105,7 +99,6 @@ fn every_engine_without_a_result_is_reported_once() {
             ("Vedic astrology", omni.vedic.is_none()),
             ("Western astrology", omni.western.is_none()),
             ("Zi Wei Dou Shu", omni.zwds.is_none()),
-            ("Human Design", omni.human_design.is_none()),
             ("QiMen DunJia", omni.qimen.is_none()),
             ("Numerology", omni.numerology.is_none()),
         ]
