@@ -93,7 +93,7 @@
 <a href=#93 id=93 data-nosnippet>93</a>    </span>Wolsha,
 <a href=#94 id=94 data-nosnippet>94</a>    <span class="doccomment">/// (將星) - ,
 <a href=#95 id=95 data-nosnippet>95</a>    </span>Jangseong,
-<a href=#96 id=96 data-nosnippet>96</a>    <span class="doccomment">/// (潘鞍煞) -  ,
+<a href=#96 id=96 data-nosnippet>96</a>    <span class="doccomment">/// (攀鞍煞) -  ,
 <a href=#97 id=97 data-nosnippet>97</a>    </span>Banan,
 <a href=#98 id=98 data-nosnippet>98</a>    <span class="doccomment">/// (六害煞) -   
 <a href=#99 id=99 data-nosnippet>99</a>    </span>Yukhae,
@@ -285,7 +285,7 @@
 <a href=#285 id=285 data-nosnippet>285</a>            <span class="self">Self</span>::Nyeonsha =&gt; <span class="string">"年煞"</span>,
 <a href=#286 id=286 data-nosnippet>286</a>            <span class="self">Self</span>::Wolsha =&gt; <span class="string">"月煞"</span>,
 <a href=#287 id=287 data-nosnippet>287</a>            <span class="self">Self</span>::Jangseong =&gt; <span class="string">"將星煞"</span>,
-<a href=#288 id=288 data-nosnippet>288</a>            <span class="self">Self</span>::Banan =&gt; <span class="string">"潘鞍煞"</span>,
+<a href=#288 id=288 data-nosnippet>288</a>            <span class="self">Self</span>::Banan =&gt; <span class="string">"攀鞍煞"</span>,
 <a href=#289 id=289 data-nosnippet>289</a>            <span class="self">Self</span>::Yukhae =&gt; <span class="string">"六害煞"</span>,
 <a href=#290 id=290 data-nosnippet>290</a>            <span class="self">Self</span>::TiandeHe =&gt; <span class="string">"天德合"</span>,
 <a href=#291 id=291 data-nosnippet>291</a>            <span class="self">Self</span>::YuedeHe =&gt; <span class="string">"月德合"</span>,
@@ -781,9 +781,9 @@
 <a href=#781 id=781 data-nosnippet>781</a>        }
 <a href=#782 id=782 data-nosnippet>782</a>
 <a href=#783 id=783 data-nosnippet>783</a>        <span class="comment">// ===  (天文星) ===
-<a href=#784 id=784 data-nosnippet>784</a>        // 亥
+<a href=#784 id=784 data-nosnippet>784</a>        // 天門: 戌 and 亥
 <a href=#785 id=785 data-nosnippet>785</a>        </span><span class="kw">for </span>(branch, pos) <span class="kw">in </span><span class="kw-2">&amp;</span>branches {
-<a href=#786 id=786 data-nosnippet>786</a>            <span class="kw">if </span><span class="kw-2">*</span>branch == EarthlyBranch::Hai {
+<a href=#786 id=786 data-nosnippet>786</a>            <span class="kw">if </span><span class="macro">matches!</span>(branch, EarthlyBranch::Xu | EarthlyBranch::Hai) {
 <a href=#787 id=787 data-nosnippet>787</a>                markers.push(FoundMarker {
 <a href=#788 id=788 data-nosnippet>788</a>                    marker: SpiritMarker::Tianwen,
 <a href=#789 id=789 data-nosnippet>789</a>                    position: <span class="kw-2">*</span>pos,
@@ -833,7 +833,7 @@
 <a href=#833 id=833 data-nosnippet>833</a>
 <a href=#834 id=834 data-nosnippet>834</a>        <span class="comment">// ===  (怨嗔煞) ===
 <a href=#835 id=835 data-nosnippet>835</a>        </span><span class="kw">for </span>(branch, pos) <span class="kw">in </span><span class="kw-2">&amp;</span>branches {
-<a href=#836 id=836 data-nosnippet>836</a>            <span class="kw">if </span><span class="self">Self</span>::is_yuanzhen(year_branch, <span class="kw-2">*</span>branch) {
+<a href=#836 id=836 data-nosnippet>836</a>            <span class="kw">if </span><span class="self">Self</span>::is_yuanzhen(year_branch, <span class="kw-2">*</span>branch) || <span class="self">Self</span>::is_yuanzhen(day_branch, <span class="kw-2">*</span>branch) {
 <a href=#837 id=837 data-nosnippet>837</a>                markers.push(FoundMarker {
 <a href=#838 id=838 data-nosnippet>838</a>                    marker: SpiritMarker::Yuanzhen,
 <a href=#839 id=839 data-nosnippet>839</a>                    position: <span class="kw-2">*</span>pos,
