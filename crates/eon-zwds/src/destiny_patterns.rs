@@ -6,6 +6,10 @@
 //! Pattern conditions vary widely between books. The rules added beyond Eon's original set are the
 //! readings of `x-iztro` 0.10.0 (MIT, Copyright (c) 2026 x-haose); where an original Eon rule is
 //! wider than that reading the union is reported, and `variant` or `broken` marks the difference.
+//!
+//! Where 《紫微斗數全書》 states a condition that reading leaves out or changes, the book is followed
+//! (雄宿朝元, 泛水桃花, 梁馬飄蕩, 極居卯酉, 祿衰馬困, 日月夾財). 丹墀桂墀, 鈴昌陀武 and 文桂文華 have
+//! no condition in the book and follow modern 中州派 and handbook readings.
 
 mod info;
 mod rules;
@@ -247,5 +251,148 @@ mod tests {
 
         let patterns = analyze_destiny_patterns(soul_idx, &star_positions, &palaces_arr);
         assert!(patterns.iter().any(|p| p.name_hanja == "泛水桃花"));
+    }
+
+    use crate::types::{DestinyPattern, PalaceName};
+
+    /// Patterns of a chart holding only `stars`, each placed by its standard branch (子 = 0).
+    /// `soul` is the standard branch of the 命宮.
+    fn view_of(stars: &[(ZwdsStar, usize)]) -> [PalaceData; 12] {
+        std::array::from_fn(|i| PalaceData {
+            index: i,
+            name: PalaceName::Ming,
+            heavenly_stem: String::new(),
+            earthly_branch: String::new(),
+            stars: stars
+                .iter()
+                .filter(|(_, branch)| (branch + 10) % 12 == i)
+                .map(|&(star, _)| StarInPalace {
+                    star,
+                    si_hua: None,
+                    brightness: crate::brightness::get_star_brightness(star, i),
+                })
+                .collect(),
+            daxian_range: None,
+            is_current_liu_nian: false,
+            twelve_gods: None,
+        })
+    }
+
+    fn natal(soul: usize, stars: &[(ZwdsStar, usize)]) -> Vec<DestinyPattern> {
+        rules::evaluate(&PatternView::natal(
+            (soul + 10) % 12,
+            None,
+            &view_of(stars),
+        ))
+    }
+
+    fn has(patterns: &[DestinyPattern], name: &str) -> bool {
+        patterns.iter().any(|p| p.name_hanja == name)
+    }
+
+    const CHOU: usize = 1;
+    const YIN: usize = 2;
+    const MAO: usize = 3;
+    const CHEN: usize = 4;
+    const SI: usize = 5;
+    const WU: usize = 6;
+    const WEI: usize = 7;
+    const XU: usize = 10;
+    const HAI: usize = 11;
+
+    #[test]
+    fn xiong_su_chao_yuan_is_at_wei_or_shen() {
+        use ZwdsStar::LianZhen;
+        assert!(has(&natal(WEI, &[(LianZhen, WEI)]), "雄宿朝元"));
+        assert!(!has(&natal(YIN, &[(LianZhen, YIN)]), "雄宿朝元"));
+    }
+
+    #[test]
+    fn fan_shui_tao_hua_covers_hai() {
+        use ZwdsStar::TanLang;
+        assert!(has(&natal(HAI, &[(TanLang, HAI)]), "泛水桃花"));
+    }
+
+    #[test]
+    fn liang_ma_piao_dang_needs_a_fallen_tian_liang() {
+        use ZwdsStar::{TianLiang, TianMa};
+        assert!(has(
+            &natal(SI, &[(TianLiang, SI), (TianMa, SI)]),
+            "梁馬飄蕩"
+        ));
+        assert!(!has(
+            &natal(YIN, &[(TianLiang, YIN), (TianMa, YIN)]),
+            "梁馬飄蕩"
+        ));
+    }
+
+    #[test]
+    fn dan_chi_gui_chi_needs_the_light_in_its_own_seat() {
+        use ZwdsStar::{TaiYang, TaiYin};
+        assert!(has(&natal(CHEN, &[(TaiYang, CHEN), (TaiYin, XU)]), "丹墀桂墀"));
+        assert!(!has(
+            &natal(MAO, &[(TaiYang, MAO), (TaiYin, HAI)]),
+            "丹墀桂墀"
+        ));
+    }
+
+    #[test]
+    fn ling_chang_tuo_wu_needs_a_life_palace_at_chen_or_xu() {
+        use ZwdsStar::{LingXing, TuoLuo, WenChang, WuQu};
+        let at = |b| [(LingXing, b), (WenChang, b), (TuoLuo, b), (WuQu, b)];
+        assert!(has(&natal(CHEN, &at(CHEN)), "鈴昌陀武"));
+        assert!(!has(&natal(SI, &at(SI)), "鈴昌陀武"));
+    }
+
+    #[test]
+    fn wen_gui_wen_hua_is_at_chou_or_wei() {
+        use ZwdsStar::{WenChang, WenQu};
+        assert!(has(
+            &natal(CHOU, &[(WenChang, CHOU), (WenQu, CHOU)]),
+            "文桂文華"
+        ));
+        assert!(!has(&natal(WU, &[(WenChang, WU), (WenQu, WU)]), "文桂文華"));
+    }
+
+    #[test]
+    fn ji_ju_mao_you_needs_a_malefic() {
+        use ZwdsStar::{DiKong, TanLang, ZiWei};
+        let clean = [(ZiWei, MAO), (TanLang, MAO)];
+        assert!(!has(&natal(MAO, &clean), "極居卯酉"));
+        let hit = [(ZiWei, MAO), (TanLang, MAO), (DiKong, MAO)];
+        assert!(has(&natal(MAO, &hit), "極居卯酉"));
+    }
+
+    #[test]
+    fn lu_ma_patterns_are_read_from_the_life_palace() {
+        use ZwdsStar::{LuCun, TianMa, TianXiang};
+        let outside = natal(YIN, &[(LuCun, MAO), (TianMa, MAO), (TianXiang, MAO)]);
+        assert!(!has(&outside, "祿馬交馳"));
+        assert!(!has(&outside, "祿馬佩印"));
+        let inside = natal(YIN, &[(LuCun, WU), (TianMa, WU), (TianXiang, WU)]);
+        assert!(has(&inside, "祿馬交馳"));
+        assert!(has(&inside, "祿馬佩印"));
+    }
+
+    #[test]
+    fn ri_yue_jia_cai_covers_wu_qu_in_the_life_palace() {
+        use ZwdsStar::{TaiYang, TaiYin, WuQu};
+        let patterns = natal(CHOU, &[(WuQu, CHOU), (TaiYang, 0), (TaiYin, YIN)]);
+        assert!(patterns
+            .iter()
+            .any(|p| p.name_hanja == "日月夾財" && p.variant.as_deref() == Some("wu_qu_soul")));
+    }
+
+    #[test]
+    fn lu_shuai_ma_kun_needs_qi_sha() {
+        use ZwdsStar::{DiKong, LuCun, QiSha, QingYang, TianMa};
+        let stars = [(LuCun, YIN), (DiKong, YIN), (TianMa, WU), (QingYang, WU)];
+        let yearly = |stars: &[(ZwdsStar, usize)]| {
+            rules::evaluate_yearly(&PatternView::natal(0, None, &view_of(stars)))
+        };
+        assert!(!has(&yearly(&stars), "祿衰馬困"));
+        let mut with_killer = stars.to_vec();
+        with_killer.push((QiSha, YIN));
+        assert!(has(&yearly(&with_killer), "祿衰馬困"));
     }
 }
