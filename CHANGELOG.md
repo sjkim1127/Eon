@@ -70,7 +70,9 @@ incompatibly. See "Removed" and the breaking notes below before upgrading from
 - **Breaking:** Human Design is gone: the `eon-human-design` crate, the
   `eon hd` and `eon penta` commands, `eon compat --system hd`, the
   `eon_human_design` and `eon_human_design_penta` MCP tools, and the Human
-  Design types and functions of `eon-service`.
+  Design types and functions of `eon-service`. With them go
+  `ServiceError::HumanDesign`, `SynthesizedOmniAnalysis::human_design`,
+  `SynthesisInput::hd_type` and one parameter of `lexicon::build_handbook`.
 - `eon analyze` and `eon_analyze` combine six engines. Their JSON has no
   `humanDesign` key, and the handbook persona and synthesis text no longer use
   a Human Design type. Published `eon-human-design` versions stay on crates.io.
