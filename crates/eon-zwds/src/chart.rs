@@ -298,10 +298,8 @@ pub fn build_chart_from_lunar_with_options(
     let zi_hua = crate::collisions_zihua::detect_zi_hua_with(&palaces, school);
     let borrowed_stars = crate::collisions_zihua::detect_borrowed_stars(&palaces);
     let collisions = crate::collisions_zihua::detect_triple_sihua_collisions_with(
-        &palaces,
-        &daxian_list,
-        None,
-        school,
+        &palaces, None, // A natal chart has no date, so no decade is in effect.
+        None, school,
     );
 
     Ok(ZwdsChart {

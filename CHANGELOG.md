@@ -7,6 +7,32 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+### Added
+
+- `AstroEngine::find_previous_planet_sidereal_sign_entry_with` takes the
+  ayanamsa as a function of time.
+
+### Changed
+
+- **Breaking:** `detect_triple_sihua_collisions` and
+  `detect_triple_sihua_collisions_with` in `eon-zwds` take the decade in effect
+  as `Option<&DaXian>` instead of the decade list.
+- Sign entry instants (`eon-astro`) are whole seconds.
+
+### Fixed
+
+- Vedic `murtiEntryTime` no longer changes by milliseconds (or, for slow
+  planets, by minutes) with the evaluation instant: the search returns a whole
+  second and uses the ayanamsa of each sampled instant.
+- Zi Wei Dou Shu 化祿/化忌 collisions use the 大限 in effect in the target year,
+  not always the first. `build_chart`, which has no date, reports the natal
+  collisions only.
+- Western composite charts decide day or night from the composite Sun instead
+  of always using the day formulas for the Arabian parts, and label aspects
+  applying or separating instead of calling every one exact.
+- The handbook no longer reads the Zi Wei Dou Shu star 天福 as 天府.
+- README crate links are relative.
+
 ### Removed
 
 - **Breaking:** Human Design is gone: the `eon-human-design` crate, the

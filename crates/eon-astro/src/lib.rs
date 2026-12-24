@@ -560,6 +560,36 @@ mod tests {
         assert!(entry <= Utc.with_ymd_and_hms(2023, 1, 20, 0, 0, 0).unwrap());
     }
 
+    /// The crossing is a property of the sky, not of where the search began.
+    #[test]
+    fn sign_entry_does_not_depend_on_the_search_start() {
+        use chrono::Duration;
+        let engine = AstroEngine::new();
+        let end = Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap();
+        let starts = [
+            Duration::zero(),
+            Duration::milliseconds(1),
+            Duration::milliseconds(777),
+            Duration::seconds(3_600 * 5 + 13),
+        ];
+        for planet in [0, 1, 6] {
+            let previous = |d| {
+                engine
+                    .find_previous_planet_sidereal_sign_entry(end + d, planet, 24.0)
+                    .unwrap()
+            };
+            let next = |d| engine.find_next_planet_sign_entry(end + d, planet).unwrap();
+            for offset in starts {
+                assert_eq!(
+                    previous(offset),
+                    previous(Duration::zero()),
+                    "{planet} {offset}"
+                );
+                assert_eq!(next(offset), next(Duration::zero()), "{planet} {offset}");
+            }
+        }
+    }
+
     /// Reference: Swiss Ephemeris 2.10.3 (Moshier). VSOP87 agrees with it to
     /// ~0.2-0.6" in solar longitude; over 1600-2099 solar-term instants were
     /// measured within 16 s of Swiss Ephemeris.

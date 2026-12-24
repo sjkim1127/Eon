@@ -29,7 +29,7 @@ fn test_zwds_chart_build_and_advanced_analysis() {
     println!("Detected {} Borrowed Stars entries", borrowed_list.len());
 
     // Test Triple Sihua Collision detection
-    let collisions = detect_triple_sihua_collisions(&chart.palaces, &chart.daxian, None);
+    let collisions = detect_triple_sihua_collisions(&chart.palaces, chart.daxian.first(), None);
     println!("Detected {} Triple Sihua Collisions", collisions.len());
 }
 

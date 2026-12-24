@@ -83,20 +83,20 @@ eon-core (Shared Primitives, Birth Info, Locations)
 
 | Crate | Role | Description |
 |---|---|---|
-| [`crates/eon-cli`](file:///Users/sjkim1127/Eon/crates/eon-cli) | User & Agent Interface | High-performance CLI binary (`eon`), prompt generator, and JSON-RPC 2.0 MCP server. |
-| [`crates/eon-service`](file:///Users/sjkim1127/Eon/crates/eon-service) | Service Façade (SSOT) | Unified DTOs, constructors, and façade methods integrating all 6 engines. |
-| [`crates/eon-core`](file:///Users/sjkim1127/Eon/crates/eon-core) | Primitives | Core types (`HeavenlyStem`, `EarthlyBranch`, `BirthInfo`, timezone, coordinates). |
+| [`crates/eon-cli`](crates/eon-cli) | User & Agent Interface | High-performance CLI binary (`eon`), prompt generator, and JSON-RPC 2.0 MCP server. |
+| [`crates/eon-service`](crates/eon-service) | Service Façade (SSOT) | Unified DTOs, constructors, and façade methods integrating all 6 engines. |
+| [`crates/eon-core`](crates/eon-core) | Primitives | Core types (`HeavenlyStem`, `EarthlyBranch`, `BirthInfo`, timezone, coordinates). |
 | [`crates/eon-tz`](crates/eon-tz) | Time Zones | IANA tzdata 2026f (rearguard form) compiled in; `eon_core::tz` re-exports it. |
-| [`crates/eon-data`](file:///Users/sjkim1127/Eon/crates/eon-data) | Calendar & Cache | Binary manseryuk data and Korean or Chinese lunar-solar conversion. |
-| [`crates/eon-astro`](file:///Users/sjkim1127/Eon/crates/eon-astro) | Astronomical Engine | Pure-Rust VSOP87 / ELP2000 (`xalen-ephem`, Apache-2.0) planetary and house calculations, 3100 BCE–5999 CE (Chiron 1950–2050; Pluto from the Meeus series in 1885–2099 and from a fit of JPL DE441 elsewhere), and Sun/Moon rise, set, transit and twilight. |
-| [`crates/eon-saju`](file:///Users/sjkim1127/Eon/crates/eon-saju) | Saju Engine | Four pillars, strength analysis, Gyeokguk, Yongshin, and Shinsal. |
-| [`crates/eon-vedic`](file:///Users/sjkim1127/Eon/crates/eon-vedic) | Vedic Engine | Sidereal rasis, nakshatras, Shadbala, Ashtakavarga, and Yogas. |
-| [`crates/eon-western`](file:///Users/sjkim1127/Eon/crates/eon-western) | Western Engine | Tropical planets, houses (Placidus/Koch/Equal), and aspect configurations. |
-| [`crates/eon-zwds`](file:///Users/sjkim1127/Eon/crates/eon-zwds) | ZWDS Engine | Zi Wei Dou Shu 12 palaces, 14 major stars, SiHua, and destiny patterns. |
-| [`crates/eon-qimen`](file:///Users/sjkim1127/Eon/crates/eon-qimen) | QiMen Engine | 9 Palaces, 8 Doors, 9 Stars, 8 Deities, and Value Chief/Envoy. |
+| [`crates/eon-data`](crates/eon-data) | Calendar & Cache | Binary manseryuk data and Korean or Chinese lunar-solar conversion. |
+| [`crates/eon-astro`](crates/eon-astro) | Astronomical Engine | Pure-Rust VSOP87 / ELP2000 (`xalen-ephem`, Apache-2.0) planetary and house calculations, 3100 BCE–5999 CE (Chiron 1950–2050; Pluto from the Meeus series in 1885–2099 and from a fit of JPL DE441 elsewhere), and Sun/Moon rise, set, transit and twilight. |
+| [`crates/eon-saju`](crates/eon-saju) | Saju Engine | Four pillars, strength analysis, Gyeokguk, Yongshin, and Shinsal. |
+| [`crates/eon-vedic`](crates/eon-vedic) | Vedic Engine | Sidereal rasis, nakshatras, Shadbala, Ashtakavarga, and Yogas. |
+| [`crates/eon-western`](crates/eon-western) | Western Engine | Tropical planets, houses (Placidus/Koch/Equal), and aspect configurations. |
+| [`crates/eon-zwds`](crates/eon-zwds) | ZWDS Engine | Zi Wei Dou Shu 12 palaces, 14 major stars, SiHua, and destiny patterns. |
+| [`crates/eon-qimen`](crates/eon-qimen) | QiMen Engine | 9 Palaces, 8 Doors, 9 Stars, 8 Deities, and Value Chief/Envoy. |
 | [`crates/eon-liuren`](crates/eon-liuren) | Da Liu Ren Engine | 大六壬 plates, four lessons, three transmissions (九宗門), generals, 神煞 and pattern names. |
-| [`crates/eon-numerology`](file:///Users/sjkim1127/Eon/crates/eon-numerology) | Numerology Engine | Life Path, Expression, Soul Urge, Birthday, Maturity, karmic debts, name analysis (Pythagorean + Chaldean), Pinnacle cycles, personal and universal cycles, letter transits and essence, birth-date grid and a heuristic two-person compatibility. |
-| [`crates/eon-iching`](file:///Users/sjkim1127/Eon/crates/eon-iching) | I Ching Engine | Casting, derived hexagrams, 梅花易數 體用, 六爻 charts, 用神 candidates and the 周易 / Legge texts. |
+| [`crates/eon-numerology`](crates/eon-numerology) | Numerology Engine | Life Path, Expression, Soul Urge, Birthday, Maturity, karmic debts, name analysis (Pythagorean + Chaldean), Pinnacle cycles, personal and universal cycles, letter transits and essence, birth-date grid and a heuristic two-person compatibility. |
+| [`crates/eon-iching`](crates/eon-iching) | I Ching Engine | Casting, derived hexagrams, 梅花易數 體用, 六爻 charts, 用神 candidates and the 周易 / Legge texts. |
 
 ---
 

@@ -12,6 +12,7 @@ use chrono::{Datelike, Timelike};
 use eon_core::{BirthInfo, Gender};
 use eon_zwds::annual::calculate_liunian_with;
 use eon_zwds::chart::{build_chart_with_options, LeapMonthRule, ZwdsOptions};
+use eon_zwds::collisions_zihua::detect_triple_sihua_collisions_with;
 use eon_zwds::ZwdsChart;
 
 /// Natal chart plus the meta block shared by every ZWDS entry point.
@@ -154,13 +155,18 @@ pub fn analyze_at(
         .or_else(|| chart.daxian.first().cloned())
         .ok_or_else(|| ServiceError::Zwds("Daxian list is empty".to_string()))?;
 
+    // No 大限 is in effect in the childhood limit or past the twelfth decade.
+    let decade_in_effect = (chart.tong_xian(target_year).is_none()
+        && chart.daxian_for_age(age).is_some())
+    .then_some(&current_daxian);
+    chart.collisions =
+        detect_triple_sihua_collisions_with(&chart.palaces, decade_in_effect, None, input.school);
+    let daxian_si_hua = decade_in_effect.map(|d| chart.daxian_si_hua(d));
+
     // 5. Minor limit (小限), 斗君, current-decade 四化 and the 命宮 三方四正
     let minor_limit = chart.xiaoxian(target_year);
     let dou_jun = chart.dou_jun(target_year);
     let tong_xian = chart.tong_xian(target_year);
-    // No 大限 is in effect in the childhood limit or past the twelfth decade.
-    let daxian_si_hua = (tong_xian.is_none() && chart.daxian_for_age(age).is_some())
-        .then(|| chart.daxian_si_hua(&current_daxian));
     let soul_san_fang_si_zheng = chart.san_fang_si_zheng_at(chart.soul_idx);
 
     Ok(ZwdsAnalysisOutput {
@@ -286,6 +292,33 @@ mod tests {
         assert!(out.daxian_si_hua.is_none());
         assert_eq!(out.current_daxian.index, 0);
         assert!(out.horoscope.is_none());
+    }
+
+    #[test]
+    fn collisions_follow_the_decade_in_effect() {
+        let mut differs_from_first_decade = false;
+        for year in 1991..2090 {
+            let mut input = input_1990();
+            input.target_year = Some(year);
+            let out = analyze(input).unwrap();
+            let age = out.chart.nominal_age(year);
+            let in_effect = out
+                .tong_xian
+                .is_none()
+                .then(|| out.chart.daxian_for_age(age))
+                .flatten();
+            let collisions = |decade: Option<&eon_zwds::DaXian>| {
+                eon_zwds::collisions_zihua::detect_triple_sihua_collisions(
+                    &out.chart.palaces,
+                    decade,
+                    None,
+                )
+            };
+            assert_eq!(out.chart.collisions, collisions(in_effect), "{year}");
+            differs_from_first_decade |=
+                in_effect.is_some() && out.chart.collisions != collisions(out.chart.daxian.first());
+        }
+        assert!(differs_from_first_decade);
     }
 
     #[test]

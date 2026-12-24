@@ -1635,8 +1635,8 @@ pub fn calculate_composite(
             if is_node_axis(&p1.name, &p2.name) {
                 continue;
             }
-            let diff = (p1.longitude - p2.longitude).abs();
-            let angle = if diff > 180.0 { 360.0 - diff } else { diff };
+            let signed_delta = (p1.longitude - p2.longitude + 540.0).rem_euclid(360.0) - 180.0;
+            let angle = signed_delta.abs();
 
             for &asp in &aspect_types {
                 let target = asp.angle();
@@ -1648,7 +1648,8 @@ pub fn calculate_composite(
                         aspect_type: asp,
                         angle_diff: angle,
                         orb,
-                        dynamics: AspectDynamics::Exact,
+                        // From the mean speeds, as `is_retrograde` is.
+                        dynamics: aspect_dynamics(angle, target, signed_delta, p1.speed - p2.speed),
                         is_major: asp.is_major(),
                     });
                 }
@@ -1656,11 +1657,16 @@ pub fn calculate_composite(
         }
     }
 
+    // The composite Sun above the composite horizon, as in a natal chart.
+    let is_day_birth = comp_planets
+        .iter()
+        .any(|p| p.id == 0 && (7..=12).contains(&p.house_number));
     let (elements, modalities, dominant_element, dominant_modality) =
         element_modality_distribution(&comp_planets, comp_asc, comp_mc);
     let dignities = calculate_essential_dignities(&comp_planets);
     let house_rulerships = calculate_house_rulerships(&comp_houses, &comp_planets);
-    let arabian_parts = calculate_arabian_parts(comp_asc, &comp_planets, &comp_houses, true);
+    let arabian_parts =
+        calculate_arabian_parts(comp_asc, &comp_planets, &comp_houses, is_day_birth);
     let aspect_patterns = detect_aspect_patterns(&comp_planets, &comp_aspects);
 
     let comp_result = WesternResult {
@@ -1678,7 +1684,7 @@ pub fn calculate_composite(
         house_rulerships,
         arabian_parts,
         aspect_patterns,
-        is_day_birth: true,
+        is_day_birth,
         antiscia: Vec::new(),
         mutual_receptions: Vec::new(),
         midpoints: Vec::new(),

@@ -67,3 +67,13 @@ fn a_vedic_wealth_yoga_is_claimed_only_when_one_was_found() {
         "{insight}"
     );
 }
+
+#[test]
+fn tian_fu_the_minor_star_is_not_read_as_tian_fu_the_major_star() {
+    use crate::lexicon::zwds::interpret_major_star;
+    use eon_zwds::ZwdsStar;
+
+    let name = |star: ZwdsStar| format!("{star:?}");
+    assert!(interpret_major_star(&name(ZwdsStar::TianFu)).is_some());
+    assert!(interpret_major_star(&name(ZwdsStar::TianFu2)).is_none());
+}
