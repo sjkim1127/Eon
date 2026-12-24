@@ -125,7 +125,7 @@ pub(super) const PATTERNS: [PatternInfo; 74] = [
         "鈴昌陀武",
         "Ling Chang Tuo Wu (Catastrophic Collision Formation)",
         false,
-        "Wuqu, Wenchang, Tuoluo, and Lingxing gather in the three-party, representing a risky astrological configuration that warns against sudden downfalls, legal issues, or financial collapses.",
+        "Wuqu, Wenchang, Tuoluo, and Lingxing gather around a life palace at 辰 or 戌, representing a risky astrological configuration that warns against sudden downfalls, legal issues, or financial collapses.",
     ),
     info(
         K::XingJiJiaYin,
@@ -146,7 +146,7 @@ pub(super) const PATTERNS: [PatternInfo; 74] = [
         "泛水桃花",
         "Fan Shui Tao Hua (Peach Blossom Floating on Water)",
         false,
-        "The Wolf (Tanlang) resides in the Child (Zi Palace - Water) as the Life Palace, amplifying natural charm and emotional entanglements, which requires self-discipline to prevent personal scanadals.",
+        "The Wolf (Tanlang) resides in a water palace (亥 or 子) as the Life Palace, amplifying natural charm and emotional entanglements, which requires self-discipline to prevent personal scandals.",
     ),
     info(
         K::YangTuoJiaJi,
@@ -209,7 +209,7 @@ pub(super) const PATTERNS: [PatternInfo; 74] = [
         "極居卯酉",
         "Ji Ju Mao You (Ziwei and Tanlang at Mao or You)",
         false,
-        "紫微 and 貪狼 in a life palace at 卯 or 酉.",
+        "紫微 and 貪狼 in a life palace at 卯 or 酉, met by a malefic.",
     ),
     info(
         K::ShanYinChaoGang,
@@ -279,14 +279,14 @@ pub(super) const PATTERNS: [PatternInfo; 74] = [
         "丹墀桂墀",
         "Dan Chi Gui Chi (Vermilion and Cassia Steps)",
         true,
-        "Strong 太陽 and 太陰, at least one of them in the life palace.",
+        "Strong 太陽 and 太陰, with 太陽 in a life palace at 辰 or 巳 or 太陰 in one at 酉 or 戌.",
     ),
     info(
         K::RiYueJiaCai,
         "日月夾財",
         "Ri Yue Jia Cai (Sun and Moon Flanking Wealth)",
         true,
-        "太陽 and 太陰 flank a supported wealth palace.",
+        "太陽 and 太陰 flank a supported wealth palace, or a life palace holding 武曲.",
     ),
     info(
         K::YueLangTianMen,
@@ -333,9 +333,9 @@ pub(super) const PATTERNS: [PatternInfo; 74] = [
     info(
         K::XiongSuChaoYuan,
         "雄宿朝元",
-        "Xiong Su Chao Yuan (Lianzhen at Yin or Shen)",
+        "Xiong Su Chao Yuan (Lianzhen at Wei or Shen)",
         true,
-        "廉貞 in a life palace at 寅 or 申.",
+        "廉貞 in a life palace at 未 or 申.",
     ),
     info(
         K::FuXiangChaoYuan,
@@ -363,7 +363,7 @@ pub(super) const PATTERNS: [PatternInfo; 74] = [
         "梁馬飄蕩",
         "Liang Ma Piao Dang (Tianliang with Horse)",
         false,
-        "天梁 and 天馬 share the life or body palace.",
+        "A fallen 天梁 shares the life or body palace with 天馬.",
     ),
     info(
         K::ShaPoLang,
@@ -398,14 +398,14 @@ pub(super) const PATTERNS: [PatternInfo; 74] = [
         "祿衰馬困",
         "Lu Shuai Ma Kun (Weakened Lucun, Trapped Horse)",
         false,
-        "In a limit, 祿存 and 天馬 around the limit palace are both obstructed.",
+        "In a limit that meets 七殺, 祿存 and 天馬 around the limit palace are both obstructed.",
     ),
     info(
         K::LuMaJiaoChi,
         "祿馬交馳",
         "Lu Ma Jiao Chi (Lucun and Tianma Meeting)",
         true,
-        "祿存 and 天馬 meet in one palace or in the life palace's four directions.",
+        "祿存 and 天馬 meet in the life palace's four directions or the body palace.",
     ),
     info(
         K::LuHeYuanYang,
@@ -426,7 +426,7 @@ pub(super) const PATTERNS: [PatternInfo; 74] = [
         "祿馬佩印",
         "Lu Ma Pei Yin (Lucun, Horse and Seal)",
         true,
-        "祿存, 天馬 and 天相 share a palace.",
+        "祿存, 天馬 and 天相 share a palace in the life palace's four directions or the body palace.",
     ),
     info(
         K::LiangChongHuaGai,
@@ -493,10 +493,10 @@ pub(super) const PATTERNS: [PatternInfo; 74] = [
     ),
     info(
         K::WenGuiWenHua,
-        "文貴文華",
+        "文桂文華",
         "Wen Gui Wen Hua (Wenchang and Wenqu Together)",
         true,
-        "文昌 and 文曲 share a palace linked to the life or body palace.",
+        "文昌 and 文曲 share a life or body palace at 丑 or 未.",
     ),
     info(
         K::WenXingChaoMing,

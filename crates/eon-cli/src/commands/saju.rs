@@ -1,8 +1,10 @@
 use anyhow::Result;
 use clap::{Args, ValueEnum};
 use eon_saju::analysis::minor_luck::MinorLuckMethod;
+use eon_saju::analysis::shinsal::EvilSpirit;
 use eon_saju::analysis::spirit_markers::FoundMarker;
 use eon_saju::analysis::tiaohou::Tiaohou;
+use eon_saju::core::pillars::FourPillars;
 use eon_service::dto::SajuAnalysisInput;
 use eon_service::facade;
 use std::fmt::Write as _;
@@ -49,6 +51,31 @@ fn marker_list(markers: &[FoundMarker]) -> String {
         "none".to_string()
     } else {
         listed.join(", ")
+    }
+}
+
+/// Pillar pairs of the natal chart whose branches form 鬼門, as `[first, second]`.
+fn gwimun_pairs(pillars: &FourPillars) -> Vec<[String; 2]> {
+    let name = |position: &str| position.trim_end_matches("_branch").to_string();
+    pillars
+        .shinsal()
+        .special_shinsals
+        .iter()
+        .filter(|(_, _, spirit)| *spirit == EvilSpirit::Gwimun)
+        .map(|(first, second, _)| [name(first), name(second)])
+        .collect()
+}
+
+/// `year-day, month-hour`, or `none`.
+pub(crate) fn gwimun_line(pillars: &FourPillars) -> String {
+    let pairs: Vec<String> = gwimun_pairs(pillars)
+        .iter()
+        .map(|pair| pair.join("-"))
+        .collect();
+    if pairs.is_empty() {
+        "none".to_string()
+    } else {
+        pairs.join(", ")
     }
 }
 
@@ -138,7 +165,10 @@ pub fn execute(cmd: &SajuCommand) -> Result<Rendered> {
         "Spirit markers: {}",
         marker_list(&res.report.spirit_markers.markers)
     )?;
-    Rendered::new(&res, t)
+    writeln!(t, "Gwimun (鬼門): {}", gwimun_line(p))?;
+    let mut json = serde_json::to_value(&res)?;
+    json["gwimunPairs"] = serde_json::to_value(gwimun_pairs(p))?;
+    Ok(Rendered::from_parts(json, t))
 }
 
 pub fn run(cmd: SajuCommand) -> Result<()> {

@@ -15,10 +15,13 @@ const ZI: usize = 0;
 const CHOU: usize = 1;
 const YIN: usize = 2;
 const MAO: usize = 3;
+const CHEN: usize = 4;
+const SI: usize = 5;
 const WU: usize = 6;
 const WEI: usize = 7;
 const SHEN: usize = 8;
 const YOU: usize = 9;
+const XU: usize = 10;
 const HAI: usize = 11;
 
 const SHA6: [ZwdsStar; 6] = [HuoXing, LingXing, QingYang, TuoLuo, DiKong, DiJie];
@@ -207,10 +210,10 @@ fn lu_shuai_ma_kun(v: &V, hits: &mut Hits) {
         Some([ma, trap])
     });
     if let (Some(a), Some(b)) = (decayed, trapped) {
-        let stars = join(a.to_vec(), b);
-        match v.insur(s, QiSha) {
-            Some(qs) => hits.variant(K::LuShuaiMaKun, s, "qisha", Some(join(stars, [qs]))),
-            None => hits.hit(K::LuShuaiMaKun, s, Some(stars)),
+        // 全書 卷一: the limit meets 七殺 while 祿 and 馬 are spoiled.
+        if let Some(qs) = v.insur(s, QiSha) {
+            let stars = join(join(a.to_vec(), b), [qs]);
+            hits.hit(K::LuShuaiMaKun, s, Some(stars));
         }
     }
 }
@@ -336,11 +339,13 @@ fn run(v: &V, extra: Extra<'_>, limit: bool) -> Vec<DestinyPattern> {
         }
     }
 
-    hits.hit(
-        K::LingChangTuoWu,
-        s,
-        v.all_insur(s, &[LingXing, WenChang, TuoLuo, WuQu]),
-    );
+    if matches!(br, CHEN | XU) {
+        hits.hit(
+            K::LingChangTuoWu,
+            s,
+            v.all_insur(s, &[LingXing, WenChang, TuoLuo, WuQu]),
+        );
+    }
 
     if let Some(seal) = v.at(s, TianXiang) {
         let ji = [prev, next].into_iter().find_map(|i| v.hua(i, HuaJi));
@@ -368,7 +373,7 @@ fn run(v: &V, extra: Extra<'_>, limit: bool) -> Vec<DestinyPattern> {
         }
     }
 
-    if br == ZI {
+    if matches!(br, ZI | HAI) {
         hits.hit(K::FanShuiTaoHua, s, v.at(s, TanLang).map(|x| vec![x]));
     }
 
@@ -400,7 +405,8 @@ fn run(v: &V, extra: Extra<'_>, limit: bool) -> Vec<DestinyPattern> {
         hits.hit(K::ZiFuJiaMing, s, Some(join(both, flank)));
     }
 
-    if matches!(br, MAO | YOU) {
+    // 全書 卷三: with 劫空 or the four malefics.
+    if matches!(br, MAO | YOU) && V::sur(s).into_iter().any(|p| !v.any(p, &SHA6).is_empty()) {
         hits.hit(K::JiJuMaoYou, s, pair(v.at(s, ZiWei), v.at(s, TanLang)));
     }
 
@@ -456,7 +462,10 @@ fn run(v: &V, extra: Extra<'_>, limit: bool) -> Vec<DestinyPattern> {
         hits.hit(K::RiYueCangHui, s, Some(join(dim, [gate])));
     }
 
-    if v.bright(s, TaiYang) || v.bright(s, TaiYin) {
+    // The Sun in its 丹墀 (辰巳) or the Moon in its 桂墀 (酉戌).
+    let sun_seat = matches!(br, CHEN | SI) && v.bright(s, TaiYang);
+    let moon_seat = matches!(br, YOU | XU) && v.bright(s, TaiYin);
+    if sun_seat || moon_seat {
         hits.hit(K::DanChiGuiChi, s, bright);
     }
 
@@ -468,6 +477,11 @@ fn run(v: &V, extra: Extra<'_>, limit: bool) -> Vec<DestinyPattern> {
                 auspicious(v, wealth).map(|x| join(flank, [x])),
             );
         }
+    }
+
+    // 全書 卷一: 武曲 in the life palace between the Sun and the Moon.
+    if let (Some(wq), Some(flank)) = (v.at(s, WuQu), v.jia(s, TaiYang, TaiYin)) {
+        hits.variant(K::RiYueJiaCai, s, "wu_qu_soul", Some(join(flank, [wq])));
     }
 
     if br == HAI {
@@ -514,7 +528,7 @@ fn run(v: &V, extra: Extra<'_>, limit: bool) -> Vec<DestinyPattern> {
         }
     }
 
-    if matches!(br, YIN | SHEN) {
+    if matches!(br, WEI | SHEN) {
         if let Some(star) = v.at(s, LianZhen) {
             let broken = V::sur(s).into_iter().any(|i| !v.any(i, &SHA6).is_empty());
             hits.push(K::XiongSuChaoYuan, s, None, broken, vec![star]);
@@ -534,11 +548,13 @@ fn run(v: &V, extra: Extra<'_>, limit: bool) -> Vec<DestinyPattern> {
     }
 
     for &p in &cand {
-        hits.hit(
-            K::LiangMaPiaoDang,
-            p,
-            pair(v.at(p, TianLiang), v.at(p, TianMa)),
-        );
+        if v.dim(p, TianLiang) {
+            hits.hit(
+                K::LiangMaPiaoDang,
+                p,
+                pair(v.at(p, TianLiang), v.at(p, TianMa)),
+            );
+        }
     }
 
     for &p in &cand {
@@ -574,7 +590,12 @@ fn run(v: &V, extra: Extra<'_>, limit: bool) -> Vec<DestinyPattern> {
         lu_shuai_ma_kun(v, &mut hits);
     }
 
-    for i in 0..12 {
+    // The 三方四正 of the life palace and the body palace.
+    let mut read_from_life = V::sur(s).to_vec();
+    read_from_life.extend(v.b.filter(|b| !V::sur(s).contains(b)));
+    read_from_life.sort_unstable();
+
+    for &i in &read_from_life {
         hits.hit(K::LuMaJiaoChi, i, pair(v.at(i, LuCun), v.at(i, TianMa)));
     }
     hits.variant(
@@ -606,7 +627,7 @@ fn run(v: &V, extra: Extra<'_>, limit: bool) -> Vec<DestinyPattern> {
         .or_else(|| pair(v.hua(s, HuaLu), v.at(hidden, LuCun)));
     hits.hit(K::MingLuAnLu, s, open_hidden);
 
-    for i in 0..12 {
+    for &i in &read_from_life {
         let all = [LuCun, TianMa, TianXiang]
             .into_iter()
             .map(|x| v.at(i, x))
@@ -665,10 +686,10 @@ fn run(v: &V, extra: Extra<'_>, limit: bool) -> Vec<DestinyPattern> {
         hits.hit(K::LuFengLiangSha, s, attack.map(|x| vec![cun, void, x]));
     }
 
-    let linked = cand.iter().copied().chain(V::sur(s));
-    for p in linked {
-        // `Hits::push` drops palaces that were already reported.
-        hits.hit(K::WenGuiWenHua, p, pair(v.at(p, WenChang), v.at(p, WenQu)));
+    for &p in &cand {
+        if matches!(V::br(p), CHOU | WEI) {
+            hits.hit(K::WenGuiWenHua, p, pair(v.at(p, WenChang), v.at(p, WenQu)));
+        }
     }
 
     let literary = v.all_insur(s, &[WenChang, WenQu]);

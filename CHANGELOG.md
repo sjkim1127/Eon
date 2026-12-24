@@ -7,6 +7,33 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-24
+
+Fixes found by comparing with published rules and other software. Several
+results change for the same input.
+
+### Fixed
+
+- **Vedic Chara dasha:** antardashas start from the sign after the dasha sign
+  and end with it (K.N. Rao); they started with the dasha sign.
+- **Vedic Ashtottari dasha** (library): with the Moon in Saturn's group, each of
+  its four nakshatras, Abhijit included, holds a quarter of the 10 years
+  (BPHS 46.17-22).
+- **Zi Wei Dou Shu patterns** following 紫微斗數全書: 雄宿朝元 needs 廉貞 at 未
+  or 申 (was 寅 or 申); 泛水桃花 also applies at 亥; 梁馬飄蕩 needs a fallen 天梁;
+  極居卯酉 needs a malefic; 祿衰馬困 needs 七殺 and has no `qisha` variant;
+  日月夾財 also covers 武曲 in the life palace (variant `wu_qu_soul`).
+- Zi Wei Dou Shu patterns following modern readings: 丹墀桂墀 needs 太陽 in a
+  life palace at 辰 or 巳 or 太陰 in one at 酉 or 戌; 鈴昌陀武 needs a life palace
+  at 辰 or 戌; 文桂文華 needs 文昌 and 文曲 in a life or body palace at 丑 or 未;
+  祿馬交馳 and 祿馬佩印 are read from the life palace's four directions and the
+  body palace. 文桂文華 was spelled 文貴文華.
+- **Saju:** 天文 covers 戌 and 亥 (was 亥 only); 怨嗔 is also read from the day
+  branch; 攀鞍 was written 潘鞍.
+- Saju yearly luck names the 三災 years, and `eon saju` (`gwimunPairs`),
+  `eon_saju` and the `agent` and `markdown` analyze reports list the natal 鬼門
+  pairs. Neither was reported before.
+
 ## [4.0.0] - 2026-12-24
 
 Major release: Human Design is removed and public library types changed
@@ -695,7 +722,8 @@ Human Design, QiMen DunJia, numerology and the Destiny Tier synthesis), the
 `eon` CLI and the MCP server. See the
 [release notes](https://github.com/sjkim1127/Eon/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sjkim1127/Eon/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/sjkim1127/Eon/compare/v4.0.1...HEAD
+[4.0.1]: https://github.com/sjkim1127/Eon/compare/v4.0.0...v4.0.1
 [4.0.0]: https://github.com/sjkim1127/Eon/compare/v3.0.0...v4.0.0
 [3.0.0]: https://github.com/sjkim1127/Eon/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/sjkim1127/Eon/compare/v2.2.1...v2.3.0

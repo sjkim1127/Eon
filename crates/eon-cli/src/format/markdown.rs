@@ -101,8 +101,12 @@ Major Luck start age assumes a noon birth.\n\n",
             s.report.strength.strength_type, s.report.strength.strength_score
         ));
         md.push_str(&format!(
-            "- **Structure**: {:?} | **Primary Yongshin**: {:?}\n\n",
+            "- **Structure**: {:?} | **Primary Yongshin**: {:?}\n",
             s.report.structure.structure, s.report.yongshin.primary
+        ));
+        md.push_str(&format!(
+            "- **Gwimun (鬼門)**: {}\n\n",
+            crate::commands::saju::gwimun_line(&s.report.pillars)
         ));
     }
 
