@@ -89,7 +89,6 @@ incompatibly. See "Removed" and the breaking notes below before upgrading from
 - Saju luck pillars use the same 魁罡 and 白虎 pillars as the natal chart.
 - The stated accuracy of Chiron and of transit times near a station matches
   what was measured against Swiss Ephemeris.
-
 - Vedic `murtiEntryTime` no longer changes by milliseconds (or, for slow
   planets, by minutes) with the evaluation instant: the search returns a whole
   second and uses the ayanamsa of each sampled instant.
