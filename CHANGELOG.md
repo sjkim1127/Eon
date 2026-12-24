@@ -7,6 +7,12 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-24
+
+Major release: Human Design is removed and public library types changed
+incompatibly. See "Removed" and the breaking notes below before upgrading from
+3.0.0.
+
 ### Added
 
 - `AstroEngine::find_previous_planet_sidereal_sign_entry_with` takes the
@@ -688,7 +694,8 @@ Human Design, QiMen DunJia, numerology and the Destiny Tier synthesis), the
 `eon` CLI and the MCP server. See the
 [release notes](https://github.com/sjkim1127/Eon/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sjkim1127/Eon/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/sjkim1127/Eon/compare/v4.0.0...HEAD
+[4.0.0]: https://github.com/sjkim1127/Eon/compare/v3.0.0...v4.0.0
 [3.0.0]: https://github.com/sjkim1127/Eon/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/sjkim1127/Eon/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/sjkim1127/Eon/compare/v2.2.0...v2.2.1
