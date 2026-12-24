@@ -441,3 +441,23 @@ pub fn select_dates(input: DateSelectionInput) -> Result<DateSelectionOutput, Se
 pub fn analyze_liuren(input: LiurenAnalysisInput) -> Result<LiurenAnalysisOutput, ServiceError> {
     crate::services::liuren::analyze_liuren(input)
 }
+
+/// Birth instants that give a set of Four Pillars.
+pub fn search_saju(input: SajuSearchInput) -> Result<SajuSearchOutput, ServiceError> {
+    crate::services::search::search_saju(input)
+}
+
+/// Birth dates and hours that give a Zi Wei Dou Shu chart with the wanted features.
+pub fn search_zwds(input: ZwdsSearchInput) -> Result<ZwdsSearchOutput, ServiceError> {
+    crate::services::search::search_zwds(input)
+}
+
+/// Places matching a name.
+pub fn search_cities(input: CitySearchInput) -> Result<CitySearchOutput, ServiceError> {
+    crate::services::search::search_cities(input)
+}
+
+/// Solar to lunar or lunar to solar conversion (Korean or Chinese rules).
+pub fn convert_calendar(input: CalendarInput) -> Result<CalendarOutput, ServiceError> {
+    crate::services::search::convert_calendar(input)
+}

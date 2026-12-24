@@ -82,6 +82,18 @@ enum Commands {
     /// Run Model Context Protocol (MCP) stdio server for Claude, Cursor, and AI Agents
     Mcp(mcp::McpCommand),
 
+    /// Find the birth windows that give a set of Four Pillars
+    SajuSearch(search::SajuSearchCommand),
+
+    /// Find the birth dates and hours of a Zi Wei Dou Shu chart feature
+    ZwdsSearch(search::ZwdsSearchCommand),
+
+    /// Search the offline city database by name
+    CitySearch(search::CitySearchCommand),
+
+    /// Convert between the solar and lunar calendars
+    Calendar(search::CalendarCommand),
+
     /// I Ching casting: lines, coins, seed, 梅花易數 numbers or time, and 六爻
     Cast(cast::CastCommand),
 
@@ -112,6 +124,10 @@ fn main() -> Result<()> {
         Commands::Panchanga(cmd) => panchanga::run(cmd),
         Commands::Mcp(cmd) => mcp::run(cmd),
         Commands::Cast(cmd) => cast::run(cmd),
+        Commands::SajuSearch(cmd) => search::run_saju_search(cmd),
+        Commands::ZwdsSearch(cmd) => search::run_zwds_search(cmd),
+        Commands::CitySearch(cmd) => search::run_city_search(cmd),
+        Commands::Calendar(cmd) => search::run_calendar(cmd),
         Commands::Hexagram(cmd) => hexagram::run(cmd),
     }
 }

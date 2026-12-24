@@ -62,6 +62,15 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   MCP tool and `analyze_kp_horary` in `eon-service`.
 - **Breaking:** `VedicAnalysisOutput` has three new fields.
 
+- Saju reverse search (`eon saju-search`, `eon_saju_search`): the civil birth windows that give a
+  set of Four Pillars at a place, by the same rules as the forward calculation.
+- Zi Wei Dou Shu reverse search (`eon zwds-search`, `eon_zwds_search`): the birth dates and double
+  hours with a given 命宮 or 身宮 branch, 五行局 or major stars in the 命宮.
+- QiMen reports carry `strength`: 旺相休囚 of stars, doors and palaces and the 十二長生 of the plate
+  stems (**breaking:** `QimenAnalysisReport` has a new field).
+- City search (`eon city-search`, `eon_city_search`, `eon_core::search_cities`) and solar/lunar
+  conversion under Korean or Chinese rules (`eon calendar`, `eon_calendar`).
+
 ### Removed
 
 - **Breaking:** Human Design is gone: the `eon-human-design` crate, the

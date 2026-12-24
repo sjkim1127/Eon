@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
 pub use crate::casting_dto::*;
+pub use crate::search_dto::*;
 pub use eon_data::LunarStandard;
 pub use eon_qimen::core::{HiddenStemMethod, JuMethod, PlateScope};
 

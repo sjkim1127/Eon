@@ -172,6 +172,62 @@ details, so the scores rank the palaces of one plate against each other and are 
 - **Divination chart**: `--at` casts the same plate for any moment with the true-solar-time
   convention used for births; there is no separate query-time rule set.
 
+## 7b. QiMen Seasonal Strength (旺相休囚) and 十二長生
+
+Every plate reports, against the element of its month branch (`report.strength`):
+
+| What | Rule | Phases | Source |
+|---|---|---|---|
+| Nine stars | a star is 相 in a month of its own element, 旺 in a month it generates, 廢 in a month that generates it, 休 in a month it controls, 囚 in a month that controls it | 旺相休囚廢 | 《煙波釣叟歌》: 與我同行即為相 (some copies read 我), 我生之月誠為旺, 廢於父母休於財, 囚於鬼兮 |
+| Eight doors and nine palaces | the element of the month is 旺, the one it generates 相, the one that generates it 休, the one that controls it 囚, the one it controls 死 | 旺相休囚死 | 《淮南子·墜形訓》; 蕭吉《五行大義》 論四時休王 |
+| Heaven and earth plate stems | twelve life stages on each branch of the palace; yang stems forward, yin stems backward, 火土同宮 | 長生 to 養 | the table of the Saju engine (`eon-saju`) |
+
+Element of a star: 蓬 water; 芮, 任 and 禽 earth; 沖 and 輔 wood; 心 and 柱 metal; 英 fire. Doors take
+the element of their home palace. Palace branches: 坎 子, 坤 未申, 震 卯, 巽 辰巳, 乾 戌亥, 兌 酉,
+艮 丑寅, 離 午; the centre has none, and its lodged stem is read in Kun 2. The months 辰未戌丑 count as
+earth throughout; the "earth rules the last 18 days of a season" variant is not applied, and neither
+is the rating of the doors by the eight 節 that some lineages use. These phases do not change the
+palace scores of 7a.
+
+## 7c. Reverse Searches
+
+Both searches apply the forward rules; their limits keep a request bounded, and `truncated` says
+when more results exist than `limit` (default 100, at most 1000).
+
+**Saju** (`eon saju-search`, `eon_saju_search`). Input: the year, month and day pillars, an optional
+hour pillar, a place and a range of *pillar years* (a pillar year runs from 立春 to 立春 and is named
+after the year of its 立春, so the last one reaches into the next January). Output: windows of local
+civil minutes, both ends inclusive.
+
+- The month stem must fit the year stem (五虎遁) and the hour stem the day stem (五鼠遁); otherwise
+  the request is an error.
+- The year and month pillars turn at the instant of the solar term; the day and hour pillars follow
+  true solar time (and the equation of time if asked for) as in sections 1 to 5, so daylight saving
+  time and historical offsets are honoured. Times skipped by daylight saving are never listed, and a
+  repeated time means its first occurrence.
+- Without an hour pillar a window is the day as a birth with a known time sees it (23:00 to 23:00
+  on the true solar clock, or midnight to midnight with the night rat hour). A date without a time
+  is calculated with a noon placeholder and no 23:00 rule.
+- Range: years -2999 to 5999, at most 600 years per request.
+
+**Zi Wei Dou Shu** (`eon zwds-search`, `eon_zwds_search`). Features: 命宮 branch, 身宮 branch, 五行局
+and major stars in the 命宮; every given feature must hold. These depend on the lunar year, month,
+day and hour only, not on gender or school. Each result is one date and double hour on the
+standard (non daylight saving) clock that the chart uses, with the same range on the civil clock of
+the timezone. 子時 gives two results per date (00:00 to 00:59 and 23:00 to 23:59); with
+`late_zi_day_shift` the second reads the next lunar date. Range: at most 60 Gregorian years of
+birth dates per request.
+
+## 7d. City Search and Calendar Conversion
+
+- `eon city-search` / `eon_city_search` lists places of the offline database whose English or Korean
+  name equals or starts with the query, exact names first, then by population; `limit` is 1 to 100.
+- `eon calendar` / `eon_calendar` converts a Gregorian date to the lunar calendar or back under the
+  Korean (UTC+9) or Chinese (Beijing) rules of the `eon-data` calendar, with the length of the
+  month, the leap month of that lunar year and the day pillar. A lunar date that does not exist
+  (a 30th day of a 29-day month, a leap month the year does not have) is an error. Years -2999 to
+  5999.
+
 ## 8. Other School-Dependent Choices
 
 - Zi Wei Dou Shu: by default, leap-month births use the lunar month number only and late-Zi

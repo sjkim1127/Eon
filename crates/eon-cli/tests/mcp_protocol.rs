@@ -193,6 +193,10 @@ fn tools_list_exposes_every_engine_and_the_two_person_tools() {
         "eon_panchanga",
         "eon_almanac",
         "eon_select_dates",
+        "eon_saju_search",
+        "eon_zwds_search",
+        "eon_city_search",
+        "eon_calendar",
     ] {
         assert!(
             names.contains(&expected),

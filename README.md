@@ -292,6 +292,24 @@ centre at -6°, -12° and -18°. A day without a crossing is reported as `up all
 by nature (a fraction of an arcminute of refraction moves them by minutes), and before about
 1000 BCE clock times carry the uncertainty of ΔT.
 
+### Searches and calendar conversion
+
+```bash
+# Which birth times in Seoul give these pillars? (the hour is optional)
+eon saju-search --year 庚午 --month 辛巳 --day 庚辰 --hour 辛巳 --from-year 1900 --to-year 2100 -f text
+
+# Which dates and double hours put 紫微 in a 命宮 at 子?
+eon zwds-search --from-year 1990 --to-year 1990 --soul-branch 子 --star 紫微 -f text
+
+# Places by name, and solar/lunar conversion with leap months
+eon city-search "광주" --limit 5 -f text
+eon calendar --solar 2023-03-22 -f text
+eon calendar --lunar 2023-02-01 --leap --lunar-calendar chinese
+```
+
+Ranges are bounded (600 pillar years for Saju, 60 years for Zi Wei Dou Shu) and results are cut at
+`--limit` with `truncated: true`. Rules: [docs/CALCULATION.md](docs/CALCULATION.md), sections 7c and 7d.
+
 ### 5. Two-Person Compatibility (`compat`)
 
 ```bash
@@ -412,7 +430,7 @@ Single-engine and relationship tools. All tools in this table except `eon_cast`,
 | `eon_kp_horary` | KP horary chart of a number (no `birth`): ascendant sub division with star and sub lords, Placidus cusps and planets of the moment, significators | `number` (required), `at`, `city`, `lat`, `lon`, `tz`, `ayanamsa` |
 | `eon_western` | Planets, houses, aspects, patterns, dignities, antiscia, mutual receptions, midpoints; optionally one timing technique or date-range search | `house_system`, `zodiac`, `ayanamsa`, and at most one of `progress_to`, `transit_at`, `solar_arc_to`, `profection_at`, `solar_return` (+ `return_city`), `lunar_return_after`, `planet_return` (+ `return_after`, `return_city`), `search_transits` (+ `until`, `bodies`, `points`, `aspects`), `search_eclipses` (+ `until`, `points`, `eclipse_orb`) |
 | `eon_zwds` | Palaces, stars, twelve gods, four transformations, current decade 四化, annual palace, 小限, 斗君, 童限, limit layers, destiny patterns | `target_year` or `target_date`, `school` (`standard`/`zhongzhou`), `leap_month_split`, `late_zi_day_shift` |
-| `eon_qimen` | QiMen plate with void palaces, horse star, formations and palace scores; optional divination moment and question | `at`, `question`, `scope`, `ju_method`, `hidden_stems` |
+| `eon_qimen` | QiMen plate with void palaces, horse star, formations, palace scores, 旺相休囚 and 十二長生; optional divination moment and question | `at`, `question`, `scope`, `ju_method`, `hidden_stems` |
 | `eon_liuren` | Da Liu Ren board: plates, four lessons, three transmissions, generals, 遁干, 旺衰, 神煞 and pattern names | `at`, `hour_branch`, `month_general`, `nobleman`, `nobleman_table`, `shehai` |
 | `eon_numerology` | Core numbers, karmic debts, name analysis, pinnacles, personal and universal year/month/day, birth-date grid, letter transits and essence | `name`, `target_year`, `target_date`, `system` (`pythagorean`/`chaldean`), `essence_from_age`, `essence_to_age` |
 | `eon_iching` | HeLuo hexagrams and lifetime cycles | |
@@ -424,6 +442,14 @@ The calendar tools take no birth data. `eon_almanac` returns the daily almanac (
 `timezone` or `tz`, `hours`, `format`). `eon_select_dates` returns the dates of a range that meet the
 criteria (`from`, `to`, `timezone`, `activities`, `yellow`, `officers`, `exclude_officers`,
 `avoid_clash`, `birth` with `lunar`/`leap`/`julian`/`lunar_calendar`, `weekdays`, `limit`, `format`).
+
+The search and calendar tools take no birth data either. `eon_saju_search` (`year`, `month`, `day`,
+`hour`, `from_year`, `to_year`, `city` or `lat`/`lon`/`timezone`, `night_rat`, `eot`, `limit`) lists the
+birth windows of a set of Four Pillars. `eon_zwds_search` (`from_year`, `to_year`, `soul_branch`,
+`body_branch`, `bureau`, `stars`, `timezone`, `lunar_calendar`, `leap_month_split`,
+`late_zi_day_shift`, `limit`) lists the birth dates and hours of a chart feature. `eon_city_search`
+(`query`, `limit`) searches the city database and `eon_calendar` (`solar`, or `lunar` with `leap`;
+`lunar_calendar`) converts dates. All take `format`.
 
 `eon_rise_set` needs no birth data: it returns the Sun and Moon rise, set, meridian transit and
 twilight of one local day. All its arguments are optional: `date` (`YYYY-MM-DD`, default today),

@@ -335,6 +335,36 @@ pub fn resolve_city(query: &str) -> Result<&'static CityInfo, CityLookupError> {
     }
 }
 
+/// Places matching a name query, exact names first, then names that start with it; each group
+/// most populous first. The second value is true when more than `limit` places matched.
+///
+/// The query takes the same `name, country-or-region` qualifier as [`resolve_city`].
+pub fn search_cities(query: &str, limit: usize) -> (Vec<&'static CityInfo>, bool) {
+    let (place, qualifier) = query.split_once(',').unwrap_or((query, ""));
+    let key = normalize_key(place);
+    let qkey = normalize_key(qualifier);
+    if key.is_empty() {
+        return (Vec::new(), false);
+    }
+    let mut exact: Vec<Row> = sorted_get(INDEX_TSV, &key)
+        .map(|offsets| rows_at(offsets).collect())
+        .unwrap_or_default();
+    let mut prefixed: Vec<Row> = lines_from(INDEX_TSV, &key)
+        .take_while(|l| line_key(l).starts_with(&key))
+        .filter(|l| line_key(l) != key)
+        .flat_map(|line| rows_at(line.split_once('\t').map_or("", |(_, o)| o)))
+        .collect();
+    exact.sort_by(rank);
+    prefixed.sort_by(rank);
+    let mut seen = std::collections::HashSet::new();
+    let mut found = exact
+        .into_iter()
+        .chain(prefixed)
+        .filter(|r| seen.insert(r.offset) && matches_qualifier(r, &qkey));
+    let cities = found.by_ref().take(limit).map(|r| info(&r)).collect();
+    (cities, found.next().is_some())
+}
+
 fn suggest(key: &str) -> Vec<&'static CityInfo> {
     if key.chars().count() < 2 {
         return Vec::new();
@@ -495,6 +525,20 @@ pub fn timezone_for_coordinates(latitude: f64, longitude: f64) -> (String, Timez
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn search_lists_exact_names_before_prefixes_and_reports_truncation() {
+        let (found, truncated) = search_cities("seoul", 5);
+        assert_eq!(found[0].name, "Seoul");
+        assert!(found.len() <= 5);
+        assert_eq!(search_cities("서울", 5).0[0].name, "Seoul");
+        let (one, truncated_one) = search_cities("san", 1);
+        assert!(one.len() == 1 && truncated_one);
+        let (paris, _) = search_cities("Paris, US", 10);
+        assert!(!paris.is_empty() && paris.iter().all(|c| c.country_code == "US"));
+        assert!(search_cities("  ", 5).0.is_empty());
+        let _ = truncated;
+    }
+
     use super::*;
     #[allow(deprecated)]
     use crate::location::BUILTIN_CITIES;

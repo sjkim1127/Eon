@@ -29,6 +29,7 @@ use super::zwds::{SchoolArg, ZwdsCommand};
 use super::{BirthArgs, EngineFormat, LunarCalendarArg, PartnerArgs, Rendered};
 
 mod casting;
+mod search;
 
 /// Typed access to the `arguments` object of a `tools/call` request.
 ///
@@ -702,6 +703,7 @@ pub fn definitions() -> Vec<Value> {
         select_dates_definition(),
     ];
     tools.extend(casting::definitions());
+    tools.extend(search::definitions());
     tools
 }
 
@@ -1249,6 +1251,10 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
             };
             render(super::iching::execute(&cmd)?, format)
         })(),
+        "eon_saju_search" => search::saju(&a),
+        "eon_zwds_search" => search::zwds(&a),
+        "eon_city_search" => search::city(&a),
+        "eon_calendar" => search::calendar(&a),
         "eon_cast" => casting::cast(&a),
         "eon_hexagram" => casting::hexagram(&a),
         "eon_compatibility" => (|| {

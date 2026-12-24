@@ -243,6 +243,20 @@ fn variants() -> Vec<(&'static str, Value)> {
         ("eon_liuren", with(json!({}))),
         ("eon_cast", json!({"lines": "789678"})),
         (
+            "eon_saju_search",
+            json!({"year": "庚午", "month": "辛巳", "day": "庚辰", "from_year": 1990, "to_year": 1990}),
+        ),
+        (
+            "eon_zwds_search",
+            json!({"from_year": 1990, "to_year": 1990, "soul_branch": "子", "stars": ["紫微"], "limit": 3}),
+        ),
+        ("eon_city_search", json!({"query": "서울"})),
+        ("eon_calendar", json!({"solar": "2023-03-22"})),
+        (
+            "eon_calendar",
+            json!({"lunar": "2024-01-01", "lunar_calendar": "chinese"}),
+        ),
+        (
             "eon_cast",
             json!({"time": true, "at": "2024-03-15 10:00", "topic": "career", "texts": "both"}),
         ),

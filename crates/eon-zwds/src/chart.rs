@@ -94,12 +94,7 @@ pub fn build_chart_with_options(
     )?;
 
     // 3. Optional leap-month 15-day split rule
-    if options.leap_month_rule == LeapMonthRule::SplitAtDay15
-        && lunar.is_leap_month
-        && lunar.day >= 16
-    {
-        lunar.month = (lunar.month % 12) + 1;
-    }
+    crate::search::apply_leap_month_rule(&mut lunar, options.leap_month_rule);
 
     build_chart_from_lunar_with_options(&lunar, birth, options)
 }

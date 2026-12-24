@@ -19,6 +19,7 @@ pub mod prompt;
 pub mod qimen;
 pub mod rise_set;
 pub mod saju;
+pub mod search;
 pub mod select_dates;
 pub mod transit;
 pub mod vedic;

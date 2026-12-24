@@ -7,6 +7,7 @@ pub mod liuren;
 pub mod numerology;
 pub mod panchanga;
 pub mod qimen;
+pub mod search;
 pub mod sun_moon;
 pub mod transit;
 pub mod vedic;
