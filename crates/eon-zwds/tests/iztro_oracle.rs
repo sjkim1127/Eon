@@ -253,3 +253,6 @@ fn matches_iztro_oracle_end_to_end_from_solar_dates() {
 
 #[path = "vectors/brightness.rs"]
 mod brightness;
+
+#[path = "vectors/iztro_full.rs"]
+mod full;
