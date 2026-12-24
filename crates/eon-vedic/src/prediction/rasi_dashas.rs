@@ -1,11 +1,14 @@
 //! Sign (rasi) dashas: Narayana, Shoola, Sthira, Drig and Sudasa.
 //!
-//! - **Narayana**: starts from the stronger of Lagna and 7th house and runs forward or backward
-//!   by the footedness of the 9th sign from that start. A sign's years are the count to its lord
+//! - **Narayana** (after P.V.R. Narasimha Rao, "Vedic Astrology: An Integrated Approach",
+//!   chapter 18): starts from the stronger of Lagna and 7th house. A movable start takes the
+//!   signs in turn, a fixed one every 6th sign and a dual one by trines, forward or backward by
+//!   the footedness of the 9th sign from it. Saturn in the start makes it a plain forward
+//!   sequence; otherwise Ketu there reverses it. One cycle is listed. A sign's years are the count to its lord
 //!   (forward for odd-footed signs, backward for even-footed ones, 12 with the lord in the sign),
 //!   plus 1 for an exalted and minus 1 for a debilitated lord.
-//! - **Shoola**: longevity dasha from the stronger of Lagna and 7th house, 9 years per sign
-//!   (108 years), forward for an odd Lagna and backward for an even one.
+//! - **Shoola** (the same book, chapter 23): longevity dasha from the stronger of Lagna and 7th
+//!   house, 9 years per sign (108 years), always in zodiacal order.
 //! - **Sthira** (BPHS 46.168-173): 7, 8 and 9 years for movable, fixed and dual signs, starting
 //!   from the sign of the Brahma graha.
 //! - **Drig** (BPHS 46.185-187): the 9th, 10th and 11th signs, each followed by the signs it
@@ -13,7 +16,7 @@
 //! - **Sudasa**: from the Sree Lagna (after P.V.R. Narasimha Rao's lesson on the dasha).
 
 use crate::analysis::jaimini::{JaiminiEngine, JaiminiKarakaRole};
-use crate::analysis::sign_dasha::sign_dasha_years;
+use crate::analysis::sign_dasha::{co_lord, sign_dasha_years};
 use crate::calc::upagrahas::shree_lagna_deg;
 use crate::core::chart::{VedicChart, VedicPosition};
 use crate::core::config::VedicYearType;
@@ -98,28 +101,84 @@ fn rasi_lord(rasi: u8) -> VedicPlanet {
     }
 }
 
-/// Sign strength proxy (planet count, then exaltation/own-sign presence) to compare Lagna vs 7th.
-fn stronger_of_pair(chart: &VedicChart, r1: u8, r2: u8) -> u8 {
-    let count = |r: u8| chart.planets.iter().filter(|p| p.rasi == r).count();
-    let c1 = count(r1);
-    let c2 = count(r2);
-    if c1 != c2 {
-        return if c1 > c2 { r1 } else { r2 };
-    }
-    let l1 = rasi_lord(r1);
-    let l2 = rasi_lord(r2);
-    let self_or_ex = |planet: VedicPlanet| {
-        chart
-            .planets
-            .iter()
-            .find(|p| p.planet == planet)
-            .is_some_and(|p| p.rasi == r1 || p.rasi == r2)
+/// The stronger of a sign and its 7th as the Narayana and Shoola dashas start
+/// (the same book, section 15.5.2): more grahas; then more of Jupiter, Mercury
+/// and the sign's lord occupying or aspecting it; then an exalted graha in it;
+/// then a lord in a sign of the other oddity; then the lord further advanced in
+/// its sign. `a` when all of these tie.
+fn stronger_seed(chart: &VedicChart, a: u8, b: u8) -> u8 {
+    let lord = |sign: u8| {
+        match sign {
+            8 => co_lord(chart, sign, VedicPlanet::Mars, VedicPlanet::Ketu),
+            11 => co_lord(chart, sign, VedicPlanet::Saturn, VedicPlanet::Rahu),
+            _ => None,
+        }
+        .map_or_else(|| rasi_lord(sign), |(planet, _)| planet)
     };
-    if self_or_ex(l2) && !self_or_ex(l1) {
-        r2
+    let strength = |sign: u8| {
+        let grahas = || {
+            chart
+                .planets
+                .iter()
+                .filter(move |p| p.rasi == sign && p.planet != VedicPlanet::Ascendant)
+        };
+        let lord = position(chart, lord(sign));
+        let influences = [
+            position(chart, VedicPlanet::Jupiter),
+            position(chart, VedicPlanet::Mercury),
+            lord,
+        ]
+        .into_iter()
+        .flatten()
+        .filter(|p| p.rasi == sign || JaiminiEngine::get_rashi_drishti(p.rasi).contains(&sign))
+        .count();
+        // Modality, the book's next rule, never separates a sign from its 7th.
+        (
+            grahas().count(),
+            influences,
+            grahas().any(|p| p.rasi == p.planet.exaltation_rasi()),
+            lord.is_some_and(|p| p.rasi % 2 != sign % 2),
+        )
+    };
+    // The nodes move backward, so their advance is measured from the sign's end.
+    let advance = |sign: u8| {
+        let planet = lord(sign);
+        let degree = degree_in_sign(position(chart, planet));
+        if matches!(planet, VedicPlanet::Rahu | VedicPlanet::Ketu) {
+            30.0 - degree
+        } else {
+            degree
+        }
+    };
+    let (of_a, of_b) = (strength(a), strength(b));
+    if of_b > of_a || (of_b == of_a && advance(b) > advance(a)) {
+        b
     } else {
-        r1
+        a
     }
+}
+
+/// The signs of one Narayana cycle from `start` (the same book, section 18.2.1).
+fn narayana_signs(chart: &VedicChart, start: u8) -> [u8; 12] {
+    let holds = |planet| position(chart, planet).is_some_and(|p| p.rasi == start);
+    let footed = if is_odd_footed_sign(wrap_rasi(i32::from(start) + 8)) {
+        1
+    } else {
+        -1
+    };
+    let (kind, direction) = if holds(VedicPlanet::Saturn) {
+        (0, 1)
+    } else if holds(VedicPlanet::Ketu) {
+        (modality(start), -footed)
+    } else {
+        (modality(start), footed)
+    };
+    let offsets: [i32; 12] = match kind {
+        0 => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        1 => [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7],
+        _ => [0, 4, 8, 9, 1, 5, 6, 10, 2, 3, 7, 11],
+    };
+    offsets.map(|offset| wrap_rasi(i32::from(start) + direction * offset))
 }
 
 /// Computes the 12-sign **Narayana Dasha** cycle starting from `birth_time`,
@@ -138,23 +197,10 @@ pub fn calculate_narayana_dasha_for_year_type(
     year_type: VedicYearType,
 ) -> Vec<RasiDashaPeriod> {
     let lagna = chart.ascendant.rasi;
-    let seventh = wrap_rasi(lagna as i32 + 6);
-    let start_rasi = stronger_of_pair(chart, lagna, seventh);
-    let ninth_from_start = wrap_rasi(start_rasi as i32 + 8);
-    let forward = is_odd_footed_sign(ninth_from_start);
-
-    // Classic step pattern for Narayana progression: movable +1, fixed +6, dual +5 (mod 12),
-    // simplified here cleanly with sign-order +1/-1 for the 12-sign cycle where unique coverage
-    // is guaranteed (each of the 12 signs appears exactly once in the cycle).
-    let signs = (0..12i32).map(|i| {
-        let rasi = if forward {
-            wrap_rasi(start_rasi as i32 + i)
-        } else {
-            wrap_rasi(start_rasi as i32 - i)
-        };
-        let years = sign_dasha_years(chart, rasi, true);
-        (rasi, years)
-    });
+    let start_rasi = stronger_seed(chart, lagna, wrap_rasi(i32::from(lagna) + 6));
+    let signs = narayana_signs(chart, start_rasi)
+        .into_iter()
+        .map(|rasi| (rasi, sign_dasha_years(chart, rasi, true)));
     timeline(birth_time, year_type, signs)
 }
 
@@ -174,18 +220,8 @@ pub fn calculate_shoola_dasha_for_year_type(
     year_type: VedicYearType,
 ) -> Vec<RasiDashaPeriod> {
     let lagna = chart.ascendant.rasi;
-    let seventh = wrap_rasi(lagna as i32 + 6);
-    let start_rasi = stronger_of_pair(chart, lagna, seventh);
-    let forward = (lagna & 1) == 1;
-
-    let signs = (0..12i32).map(|i| {
-        let rasi = if forward {
-            wrap_rasi(start_rasi as i32 + i)
-        } else {
-            wrap_rasi(start_rasi as i32 - i)
-        };
-        (rasi, 9)
-    });
+    let start_rasi = stronger_seed(chart, lagna, wrap_rasi(i32::from(lagna) + 6));
+    let signs = (0..12i32).map(|i| (wrap_rasi(i32::from(start_rasi) + i), 9));
     timeline(birth_time, year_type, signs)
 }
 
@@ -554,6 +590,95 @@ mod tests {
                 assert!((found - balance).abs() < 1e-6, "{sree_lagna}: {found}");
             }
         }
+    }
+
+    /// Grahas in the order Su, Mo, Ma, Me, Ju, Ve, Sa, Ra, Ke, by sign.
+    fn chart_of_signs(lagna: u8, signs: [u8; 9]) -> VedicChart {
+        let mut chart = chart_a();
+        chart.ascendant.rasi = lagna;
+        for (position, sign) in chart.planets.iter_mut().zip(signs) {
+            position.rasi = sign;
+            position.sidereal_deg = f64::from(sign - 1) * 30.0 + 10.0;
+        }
+        chart
+    }
+
+    fn signs_of(periods: &[RasiDashaPeriod]) -> Vec<u8> {
+        periods.iter().map(|p| p.rasi).collect()
+    }
+
+    /// P.V.R. Narasimha Rao, "Vedic Astrology: An Integrated Approach",
+    /// Examples 63-65, the Saturn and Ketu exceptions and Table 40.
+    #[test]
+    fn narayana_progression_follows_the_modality_of_the_seed() {
+        const SUN: usize = 0;
+        const SATURN: usize = 6;
+        const KETU: usize = 8;
+        for (seed, occupant, expected) in [
+            (8, SUN, [8, 3, 10, 5, 12, 7, 2, 9, 4, 11, 6, 1]),
+            (12, SUN, [12, 4, 8, 9, 1, 5, 6, 10, 2, 3, 7, 11]),
+            (10, SUN, [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 12, 11]),
+            (7, SUN, [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6]),
+            (8, SATURN, [8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6, 7]),
+            (12, SATURN, [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+            (7, KETU, [7, 6, 5, 4, 3, 2, 1, 12, 11, 10, 9, 8]),
+            (8, KETU, [8, 1, 6, 11, 4, 9, 2, 7, 12, 5, 10, 3]),
+            (12, KETU, [12, 8, 4, 3, 11, 7, 6, 2, 10, 9, 5, 1]),
+        ] {
+            // Every other graha stays off the seed and its 7th.
+            let elsewhere = seed % 12 + 1;
+            let mut signs = [elsewhere; 9];
+            signs[occupant] = seed;
+            let found = calculate_narayana_dasha(&chart_of_signs(seed, signs), birth());
+            assert_eq!(signs_of(&found), expected, "seed {seed}, graha {occupant}");
+        }
+    }
+
+    /// The same book, Example 66: Aquarius rising, the 7th house the stronger.
+    #[test]
+    fn narayana_reproduces_the_worked_example() {
+        let chart = chart_of_signs(11, [4, 2, 5, 5, 8, 5, 2, 12, 6]);
+        let found = calculate_narayana_dasha(&chart, birth());
+        assert_eq!(
+            listed(&found),
+            [
+                (5, 1),
+                (10, 8),
+                (3, 2),
+                (8, 9),
+                (1, 4),
+                (6, 1),
+                (11, 9),
+                (4, 3),
+                (9, 11),
+                (2, 3),
+                (7, 10),
+                (12, 4),
+            ]
+        );
+    }
+
+    /// The same book, section 23.2: the order is zodiacal from any sign.
+    #[test]
+    fn shoola_dasas_always_run_in_zodiacal_order() {
+        // Scorpio rising with the 7th house stronger.
+        let chart = chart_of_signs(8, [2, 4, 4, 4, 4, 4, 4, 4, 4]);
+        let found = calculate_shoola_dasha(&chart, birth());
+        assert_eq!(signs_of(&found), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1]);
+    }
+
+    /// The same book, section 15.5.2: with as many grahas in both, the sign
+    /// that Jupiter, Mercury or its lord occupy or aspect is stronger, then the
+    /// one whose lord is in a sign of the other oddity.
+    #[test]
+    fn narayana_and_shoola_compare_signs_by_aspect_and_oddity() {
+        // Aries rising, both empty: Jupiter in Gemini aspects neither Aries nor
+        // Libra, Mercury in Taurus aspects Libra, Mars in Gemini neither.
+        let by_aspect = chart_of_signs(1, [3, 3, 3, 2, 3, 3, 3, 3, 9]);
+        assert_eq!(calculate_shoola_dasha(&by_aspect, birth())[0].rasi, 7);
+        // No aspects on either: Mars in odd Gemini, Venus in even Virgo.
+        let by_oddity = chart_of_signs(1, [3, 3, 3, 3, 3, 6, 3, 3, 9]);
+        assert_eq!(calculate_shoola_dasha(&by_oddity, birth())[0].rasi, 7);
     }
 
     #[test]

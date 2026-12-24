@@ -3,8 +3,9 @@
 //!
 //! Times are located to 1 s of the ephemeris. The physical uncertainty is the
 //! ephemeris error divided by the body's speed: under a minute for the Sun to
-//! Mars, minutes for Jupiter and Saturn, and up to about an hour for Neptune
-//! or Pluto near a station. A point only touched exactly at a station is not
+//! Mars. Near a station it grows: compared with Swiss Ephemeris the largest
+//! differences were about 10 minutes for Jupiter, 1 hour for Saturn and Pluto,
+//! 70 minutes for Uranus, 2 hours for Neptune and 2 days for Chiron. A point only touched exactly at a station is not
 //! reported.
 
 use crate::techniques::natal_points;

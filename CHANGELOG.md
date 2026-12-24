@@ -71,6 +71,19 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ### Fixed
 
+- **Vedic Narayana dasha** (`--dasha narayana`) now follows the progression of
+  the sign it starts from (movable, fixed or dual, with the Saturn and Ketu
+  exceptions); it listed the signs one by one for every chart.
+- **Vedic Shoola dasha** always runs in zodiacal order; it ran backward for an
+  even Lagna. Narayana and Shoola also compare the Lagna and 7th house by the
+  textbook strength rules, which can change the starting sign.
+- Saju 太極貴人 for a 戊 or 己 day stem includes 辰 and 戌.
+- Saju 亡神 and 劫煞 are listed once per pillar; a second rule gave 劫煞
+  branches as 亡神 for 巳酉丑 and 亥卯未 years.
+- Saju luck pillars use the same 魁罡 and 白虎 pillars as the natal chart.
+- The stated accuracy of Chiron and of transit times near a station matches
+  what was measured against Swiss Ephemeris.
+
 - Vedic `murtiEntryTime` no longer changes by milliseconds (or, for slow
   planets, by minutes) with the evaluation instant: the search returns a whole
   second and uses the ayanamsa of each sampled instant.

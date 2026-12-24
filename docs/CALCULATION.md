@@ -277,6 +277,16 @@ birth dates per request.
   流年: 運 and 流). 小限, 流月, 流日 and 流時 carry no patterns.
 - Vedic D6 (Shashtamsa): odd signs start from the sign itself, even signs from the 6th sign from it.
 
+- **Narayana dasha** follows P.V.R. Narasimha Rao, "Vedic Astrology: An
+  Integrated Approach", chapter 18: a movable start runs sign by sign, a fixed
+  one every 6th and a dual one by trines, with the Saturn and Ketu exceptions
+  (Saturn first when both are there). The second cycle and antardashas are not
+  listed.
+- **Shoola dasha** (chapter 23 of the same book) always runs in zodiacal order.
+- Both start from the stronger of Lagna and 7th house by the rules of section
+  15.5.2 of the book. The Sthira and Drig antardashas compare signs by a shorter
+  list without the aspect and oddity rules.
+
 ## 8a. Vedic Sensitive Points, Chakras and KP Horary
 
 Editions cited below are V. Subrahmanya Sastri's Jataka Parijata (1932) and
