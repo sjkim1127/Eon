@@ -1,32 +1,13 @@
 //! 合盤 (two-chart comparison) for Zi Wei Dou Shu.
 //!
-//! **This is a heuristic**, not a classical verdict: there is no single canonical 合盤 score. The
-//! module reads two things from a pair of charts:
+//! The module reports what a pair of charts shows and gives **no score or verdict**: there is no
+//! canonical 合盤 score. It reads two things:
 //!
 //! 1. 飛星 across charts: the stems of each person's 命宮 and 夫妻宮 are flown into the *other*
 //!    person's chart (each stem gives 化祿·化權·化科·化忌, each landing on the palace that holds the
 //!    transformed star in the other chart). This is the usual 合盤 technique ("A 的命宮化忌入 B 的
 //!    夫妻宮").
 //! 2. Star overlaps: stars that stand in both people's 命宮/夫妻宮 (and across 命宮 ↔ 夫妻宮).
-//!
-//! Scoring (`harmony_score`, 0–100): every flight contributes `type_weight × palace_weight`
-//! to either the *supportive* or the *tense* side, and the score is the balance
-//! `50 + 50 × (supportive − tense) / (supportive + tense)` (50 when nothing lands).
-//!
-//! | Transformation | Side | `type_weight` |
-//! |----------------|------|---------------|
-//! | 化祿 | supportive | 1.0 |
-//! | 化科 | supportive | 0.75 |
-//! | 化權 | supportive | 0.5 |
-//! | 化忌 | tense | 1.5 |
-//!
-//! | Landing palace | `palace_weight` |
-//! |----------------|-----------------|
-//! | 命宮, 夫妻宮 | 3.0 |
-//! | 福德宮 | 2.0 |
-//! | any other | 1.0 |
-//!
-//! Star overlaps are reported but do not change the score.
 
 use crate::types::{PalaceName, SiHuaType, ZwdsChart, ZwdsStar};
 use serde::{Deserialize, Serialize};
@@ -51,8 +32,6 @@ pub struct CrossSiHuaHit {
     pub star: ZwdsStar,
     /// Palace of the *other* person's chart where the transformed star stands.
     pub to_palace: PalaceName,
-    /// Signed contribution to the score: positive = supportive, negative = tense.
-    pub contribution: f64,
 }
 
 /// Stars standing in both of two compared palaces.
@@ -72,36 +51,13 @@ pub struct ZwdsCompatibility {
     pub b_to_a: Vec<CrossSiHuaHit>,
     /// Shared stars in 命宮 ↔ 命宮, 夫妻宮 ↔ 夫妻宮, A 命宮 ↔ B 夫妻宮 and A 夫妻宮 ↔ B 命宮.
     pub overlaps: Vec<StarOverlap>,
-    /// Sum of the supportive contributions.
-    pub supportive: f64,
-    /// Sum of the tense contributions (positive number).
-    pub tense: f64,
-    /// 0–100 balance of supportive versus tense flights (heuristic, see the module docs).
-    pub harmony_score: f64,
     pub summary: String,
-    /// Reminder that the score is a heuristic.
+    /// States what the comparison contains and what it leaves out.
     pub method_note: String,
 }
 
 /// Palaces whose stems are flown across the charts.
 pub const SOURCE_PALACES: [PalaceName; 2] = [PalaceName::Ming, PalaceName::Fuqi];
-
-fn type_weight(t: SiHuaType) -> f64 {
-    match t {
-        SiHuaType::HuaLu => 1.0,
-        SiHuaType::HuaKe => 0.75,
-        SiHuaType::HuaQuan => 0.5,
-        SiHuaType::HuaJi => -1.5,
-    }
-}
-
-fn palace_weight(p: PalaceName) -> f64 {
-    match p {
-        PalaceName::Ming | PalaceName::Fuqi => 3.0,
-        PalaceName::Fude => 2.0,
-        _ => 1.0,
-    }
-}
 
 /// Fly the stems of `SOURCE_PALACES` of `from` into `to`.
 pub fn cross_si_hua(from: &ZwdsChart, person: Person, to: &ZwdsChart) -> Vec<CrossSiHuaHit> {
@@ -117,7 +73,6 @@ pub fn cross_si_hua(from: &ZwdsChart, person: Person, to: &ZwdsChart) -> Vec<Cro
                 sihua_type: landing.sihua_type,
                 star: landing.star,
                 to_palace: landing.palace_name,
-                contribution: type_weight(landing.sihua_type) * palace_weight(landing.palace_name),
             });
         }
     }
@@ -157,26 +112,10 @@ pub fn compare_charts(a: &ZwdsChart, b: &ZwdsChart) -> ZwdsCompatibility {
         overlap(a, PalaceName::Fuqi, b, PalaceName::Ming),
     ];
 
-    let (mut supportive, mut tense) = (0.0, 0.0);
-    for hit in a_to_b.iter().chain(&b_to_a) {
-        if hit.contribution >= 0.0 {
-            supportive += hit.contribution;
-        } else {
-            tense -= hit.contribution;
-        }
-    }
-    let total = supportive + tense;
-    let harmony_score = if total > 0.0 {
-        50.0 + 50.0 * (supportive - tense) / total
-    } else {
-        50.0
-    };
-
-    let mut strongest: Vec<&CrossSiHuaHit> = a_to_b.iter().chain(&b_to_a).collect();
-    strongest.sort_by(|x, y| y.contribution.abs().total_cmp(&x.contribution.abs()));
-    let mut parts: Vec<String> = strongest
+    let flights: Vec<&CrossSiHuaHit> = a_to_b.iter().chain(&b_to_a).collect();
+    let mut into_core: Vec<String> = flights
         .iter()
-        .take(3)
+        .filter(|h| matches!(h.to_palace, PalaceName::Ming | PalaceName::Fuqi))
         .map(|h| {
             format!(
                 "{}'s {} stem sends {} ({}) into {}'s {}",
@@ -192,16 +131,14 @@ pub fn compare_charts(a: &ZwdsChart, b: &ZwdsChart) -> ZwdsCompatibility {
             )
         })
         .collect();
-    if parts.is_empty() {
-        parts.push("no cross-chart transformations landed".to_string());
+    if into_core.is_empty() {
+        into_core.push("none".to_string());
     }
     let shared: usize = overlaps.iter().map(|o| o.shared_stars.len()).sum();
     let summary = format!(
-        "Harmony {:.1}/100 (supportive {:.2} vs tense {:.2}); strongest flights: {}; {} shared star(s) across 命宮/夫妻宮.",
-        harmony_score,
-        supportive,
-        tense,
-        parts.join("; "),
+        "{} cross-chart transformations; into 命宮/夫妻宮: {}; {} shared star(s) across 命宮/夫妻宮.",
+        flights.len(),
+        into_core.join("; "),
         shared
     );
 
@@ -209,11 +146,8 @@ pub fn compare_charts(a: &ZwdsChart, b: &ZwdsChart) -> ZwdsCompatibility {
         a_to_b,
         b_to_a,
         overlaps,
-        supportive,
-        tense,
-        harmony_score,
         summary,
-        method_note: "Heuristic: balance of weighted cross-chart 四化 flights from the 命宮 and 夫妻宮 stems; star overlaps are informational. Not a classical verdict.".to_string(),
+        method_note: "Cross-chart 四化 flights from the 命宮 and 夫妻宮 stems, and shared stars. No score or verdict is given.".to_string(),
     }
 }
 
@@ -259,33 +193,22 @@ mod tests {
     }
 
     #[test]
-    fn score_is_a_bounded_balance() {
+    fn comparison_reports_facts_without_a_score() {
         let a = chart(1990, 4, 21, 10, Gender::Male);
         let b = chart(1984, 6, 1, 20, Gender::Female);
         let r = compare_charts(&a, &b);
-        assert!((0.0..=100.0).contains(&r.harmony_score));
-        let expected = 50.0 + 50.0 * (r.supportive - r.tense) / (r.supportive + r.tense);
-        assert!((r.harmony_score - expected).abs() < 1e-9);
         // Deterministic: the same pair yields the identical result.
         assert_eq!(r, compare_charts(&a, &b));
+        let json = serde_json::to_string(&r).unwrap();
+        for key in ["harmony_score", "supportive", "tense", "contribution"] {
+            assert!(!json.contains(key), "{key} in {json}");
+        }
+        assert!(r.summary.starts_with("16 cross-chart transformations; "));
         // A chart compared with itself has overlapping stars in 命宮 ↔ 命宮.
         let same = compare_charts(&a, &a);
         assert_eq!(
             same.overlaps[0].shared_stars.len(),
             a.palace(PalaceName::Ming).stars.len()
         );
-    }
-
-    #[test]
-    fn contribution_signs_follow_the_transformation() {
-        let a = chart(1990, 4, 21, 10, Gender::Male);
-        let b = chart(2001, 11, 3, 4, Gender::Female);
-        let r = compare_charts(&a, &b);
-        for h in r.a_to_b.iter().chain(&r.b_to_a) {
-            match h.sihua_type {
-                SiHuaType::HuaJi => assert!(h.contribution < 0.0),
-                _ => assert!(h.contribution > 0.0),
-            }
-        }
     }
 }

@@ -265,30 +265,26 @@ pub struct NumerologyResult {
     pub summary_en: String,
 }
 
-/// How well one pair of numbers (e.g. the two Life Paths) fits together.
+/// How the temperament groups of one pair of numbers (e.g. the two Life Paths) relate.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct NumberPairScore {
+pub struct NumberPair {
     pub number_a: u8,
     pub number_b: u8,
-    /// 0..=100 heuristic score
-    pub score: u8,
     /// same-number, same-group, complementary-groups or contrasting-groups
     pub relation: String,
     pub description_en: String,
     pub description_ko: String,
 }
 
-/// Two-person numerology compatibility (a heuristic, see [`compare_numerology`]).
+/// Two-person numerology comparison without a score (see [`compare_numerology`]).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct NumerologyCompatibility {
     pub system: NumerologySystem,
-    pub life_path: NumberPairScore,
-    pub expression: Option<NumberPairScore>,
-    pub soul_urge: Option<NumberPairScore>,
-    /// Weighted total, 0..=100
-    pub total_score: f64,
+    pub life_path: NumberPair,
+    pub expression: Option<NumberPair>,
+    pub soul_urge: Option<NumberPair>,
     pub methodology: String,
     pub summary_en: String,
     pub summary_ko: String,
@@ -840,11 +836,6 @@ fn name_insights(name: &str, system: NumerologySystem, counts: [u32; 9]) -> Opti
     })
 }
 
-/// Weights of the pair scores in [`compare_numerology`].
-const LIFE_PATH_WEIGHT: u32 = 50;
-const EXPRESSION_WEIGHT: u32 = 30;
-const SOUL_URGE_WEIGHT: u32 = 20;
-
 /// Temperament group of a number: 0 = {1,5,7} independent seekers, 1 = {2,4,8} builders,
 /// 2 = {3,6,9} expressive humanitarians. Master numbers use their base digit (11 -> 2, ...).
 fn number_group(n: u8) -> u8 {
@@ -855,121 +846,86 @@ fn number_group(n: u8) -> u8 {
     }
 }
 
-fn pair_score(a: u8, b: u8) -> NumberPairScore {
+fn number_pair(a: u8, b: u8) -> NumberPair {
     let (ba, bb) = (
         reduce_number(a as u32, false),
         reduce_number(b as u32, false),
     );
     let (ga, gb) = (number_group(a), number_group(b));
-    let (score, relation, en, ko) = if ba == bb {
+    let (relation, en, ko) = if ba == bb {
         (
-            85,
             "same-number",
             "Same vibration: deep mutual understanding, but shared blind spots too.",
             "같은 진동수: 서로를 깊이 이해하지만 약점도 같이 공유합니다.",
         )
     } else if ga == gb {
         (
-            75,
             "same-group",
             "Same temperament group (1-5-7, 2-4-8 or 3-6-9): natural rapport and similar rhythm.",
             "같은 기질 그룹(1-5-7, 2-4-8, 3-6-9): 자연스러운 공감대와 비슷한 리듬.",
         )
     } else if (ga.min(gb), ga.max(gb)) == (0, 2) {
         (
-            65,
             "complementary-groups",
             "Seekers (1-5-7) and expressives (3-6-9): lively, stimulating pairing that needs shared direction.",
             "탐구형(1-5-7)과 표현형(3-6-9): 활기와 자극이 있으나 공통의 방향이 필요합니다.",
         )
     } else if (ga.min(gb), ga.max(gb)) == (1, 2) {
         (
-            60,
             "complementary-groups",
             "Builders (2-4-8) and expressives (3-6-9): warmth meets stability, with differing priorities.",
             "구축형(2-4-8)과 표현형(3-6-9): 따뜻함과 안정감이 만나지만 우선순위가 다릅니다.",
         )
     } else {
         (
-            50,
             "contrasting-groups",
             "Seekers (1-5-7) and builders (2-4-8): freedom versus security; needs deliberate compromise.",
             "탐구형(1-5-7)과 구축형(2-4-8): 자유와 안정의 대비로 의식적인 타협이 필요합니다.",
         )
     };
-    NumberPairScore {
+    NumberPair {
         number_a: a,
         number_b: b,
-        score,
         relation: relation.to_string(),
         description_en: en.to_string(),
         description_ko: ko.to_string(),
     }
 }
 
-/// Two-person numerology compatibility.
+/// Two-person numerology comparison.
 ///
-/// **This is a heuristic, not a canonical table.** Each pair of core numbers (Life Path,
-/// Expression, Soul Urge) is scored from the temperament groups {1,5,7}, {2,4,8}, {3,6,9}
-/// (master numbers use their base digit): identical number 85, same group 75, groups
-/// {1,5,7}+{3,6,9} 65, {2,4,8}+{3,6,9} 60, {1,5,7}+{2,4,8} 50. The total is the weighted
-/// average Life Path 50%, Expression 30%, Soul Urge 20%; when a name is missing for either
-/// person, only the available pairs are used and the weights are renormalised.
+/// Each pair of core numbers (Life Path, Expression, Soul Urge) is classified by the
+/// temperament groups {1,5,7}, {2,4,8}, {3,6,9} (master numbers use their base digit). The
+/// grouping is a modern convention, not a canonical table, and no score is computed. The
+/// Expression and Soul Urge pairs need a name for both people.
 pub fn compare_numerology(a: &NumerologyResult, b: &NumerologyResult) -> NumerologyCompatibility {
-    let life_path = pair_score(a.core.life_path, b.core.life_path);
+    let life_path = number_pair(a.core.life_path, b.core.life_path);
     let both = |x: Option<u8>, y: Option<u8>| match (x, y) {
-        (Some(x), Some(y)) => Some(pair_score(x, y)),
+        (Some(x), Some(y)) => Some(number_pair(x, y)),
         _ => None,
     };
     let expression = both(a.core.expression, b.core.expression);
     let soul_urge = both(a.core.soul_urge, b.core.soul_urge);
 
-    let mut weighted = LIFE_PATH_WEIGHT * life_path.score as u32;
-    let mut weights = LIFE_PATH_WEIGHT;
-    if let Some(p) = &expression {
-        weighted += EXPRESSION_WEIGHT * p.score as u32;
-        weights += EXPRESSION_WEIGHT;
-    }
-    if let Some(p) = &soul_urge {
-        weighted += SOUL_URGE_WEIGHT * p.score as u32;
-        weights += SOUL_URGE_WEIGHT;
-    }
-    let total_score = (weighted as f64 * 10.0 / weights as f64).round() / 10.0;
-
-    let methodology = "Heuristic: pair scores from temperament groups {1,5,7} {2,4,8} {3,6,9} \
-(same number 85, same group 75, 1-5-7 + 3-6-9 65, 2-4-8 + 3-6-9 60, 1-5-7 + 2-4-8 50); \
-weights Life Path 50 / Expression 30 / Soul Urge 20, renormalised when names are missing."
+    let methodology = "Each pair is classified by the temperament groups {1,5,7} {2,4,8} {3,6,9} \
+(master numbers by their base digit). No score is computed."
         .to_string();
     let used = 1 + expression.is_some() as u8 + soul_urge.is_some() as u8;
+    let pairs = |labels: [&str; 3]| {
+        [Some(&life_path), expression.as_ref(), soul_urge.as_ref()]
+            .into_iter()
+            .zip(labels)
+            .filter_map(|(p, label)| p.map(|p| format!("{label} {} & {}", p.number_a, p.number_b)))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     let summary_en = format!(
-        "Numerology compatibility {:.1}/100 (Life Path {} & {}{}{}; {} pair(s) compared, heuristic score)",
-        total_score,
-        a.core.life_path,
-        b.core.life_path,
-        expression
-            .as_ref()
-            .map(|p| format!(", Expression {} & {}", p.number_a, p.number_b))
-            .unwrap_or_default(),
-        soul_urge
-            .as_ref()
-            .map(|p| format!(", Soul Urge {} & {}", p.number_a, p.number_b))
-            .unwrap_or_default(),
-        used
+        "Numerology comparison: {}; {used} pair(s)",
+        pairs(["Life Path", "Expression", "Soul Urge"])
     );
     let summary_ko = format!(
-        "수비학 궁합 {:.1}/100 (생명수 {} & {}{}{}; {}개 쌍 비교, 휴리스틱 점수)",
-        total_score,
-        a.core.life_path,
-        b.core.life_path,
-        expression
-            .as_ref()
-            .map(|p| format!(", 표현수 {} & {}", p.number_a, p.number_b))
-            .unwrap_or_default(),
-        soul_urge
-            .as_ref()
-            .map(|p| format!(", 영혼수 {} & {}", p.number_a, p.number_b))
-            .unwrap_or_default(),
-        used
+        "수비학 비교: {}; {used}개 쌍",
+        pairs(["생명수", "표현수", "영혼수"])
     );
 
     NumerologyCompatibility {
@@ -977,7 +933,6 @@ weights Life Path 50 / Expression 30 / Soul Urge 20, renormalised when names are
         life_path,
         expression,
         soul_urge,
-        total_score,
         methodology,
         summary_en,
         summary_ko,
@@ -1269,16 +1224,20 @@ mod tests {
         let dave = ext(1990, 5, 15, Some("Dave"), NumerologySystem::Pythagorean);
         let john = ext(1990, 5, 15, Some("John Doe"), NumerologySystem::Pythagorean);
         let c = compare_numerology(&dave, &john);
-        // Life path 3 & 3 -> 85; expression 5 (seekers) & 8 (builders) -> 50;
-        // soul urge 6 (expressive) & 8 (builders) -> 60.
-        assert_eq!(c.life_path.score, 85);
         assert_eq!(c.life_path.relation, "same-number");
-        assert_eq!(c.expression.as_ref().unwrap().score, 50);
-        assert_eq!(c.soul_urge.as_ref().unwrap().score, 60);
-        // (50*85 + 30*50 + 20*60) / 100 = 69.5
-        assert_eq!(c.total_score, 69.5);
-        assert!(c.summary_ko.contains("69.5"));
-        assert!(c.methodology.contains("Heuristic"));
+        assert_eq!(
+            c.expression.as_ref().unwrap().relation,
+            "contrasting-groups"
+        );
+        assert_eq!(
+            c.soul_urge.as_ref().unwrap().relation,
+            "complementary-groups"
+        );
+        assert!(c.summary_ko.starts_with("수비학 비교: 생명수 3 & 3, "));
+        let json = serde_json::to_string(&c).unwrap();
+        for key in ["\"score\":", "\"totalScore\":"] {
+            assert!(!json.contains(key), "{key} in {json}");
+        }
     }
 
     #[test]
@@ -1287,20 +1246,24 @@ mod tests {
         let b = ext(1994, 4, 4, None, NumerologySystem::Pythagorean); // life path 4
         let c = compare_numerology(&a, &b);
         assert!(c.expression.is_none() && c.soul_urge.is_none());
-        assert_eq!(c.life_path.score, 60); // {3,6,9} + {2,4,8}
-        assert_eq!(c.total_score, 60.0);
+        assert_eq!(c.life_path.relation, "complementary-groups");
+        assert_eq!(
+            c.summary_en,
+            "Numerology comparison: Life Path 3 & 4; 1 pair(s)"
+        );
     }
 
     #[test]
     fn compatibility_groups_and_master_numbers() {
-        assert_eq!(pair_score(1, 7).score, 75); // same group {1,5,7}
-        assert_eq!(pair_score(1, 3).score, 65); // {1,5,7} + {3,6,9}
-        assert_eq!(pair_score(2, 9).score, 60); // {2,4,8} + {3,6,9}
-        assert_eq!(pair_score(5, 4).score, 50); // {1,5,7} + {2,4,8}
-        assert_eq!(pair_score(11, 2).score, 85); // 11 reduces to 2
-        assert_eq!(pair_score(22, 8).score, 75); // 22 -> 4, same group as 8
-        assert_eq!(pair_score(3, 7), {
-            let mut p = pair_score(7, 3);
+        let relation = |a, b| number_pair(a, b).relation;
+        assert_eq!(relation(1, 7), "same-group"); // {1,5,7}
+        assert_eq!(relation(1, 3), "complementary-groups"); // {1,5,7} + {3,6,9}
+        assert_eq!(relation(2, 9), "complementary-groups"); // {2,4,8} + {3,6,9}
+        assert_eq!(relation(5, 4), "contrasting-groups"); // {1,5,7} + {2,4,8}
+        assert_eq!(relation(11, 2), "same-number"); // 11 reduces to 2
+        assert_eq!(relation(22, 8), "same-group"); // 22 -> 4, same group as 8
+        assert_eq!(number_pair(3, 7), {
+            let mut p = number_pair(7, 3);
             std::mem::swap(&mut p.number_a, &mut p.number_b);
             p
         });

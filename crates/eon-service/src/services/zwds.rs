@@ -187,7 +187,7 @@ pub fn analyze_at(
     })
 }
 
-/// Two-person Zi Wei Dou Shu 合盤 (heuristic; see `eon_zwds::compat`).
+/// Two-person Zi Wei Dou Shu 合盤 (see `eon_zwds::compat`).
 pub fn analyze_compatibility(
     a: ZwdsAnalysisInput,
     b: ZwdsAnalysisInput,
@@ -257,7 +257,6 @@ mod tests {
         };
         let r = run();
         assert_eq!(r, run());
-        assert!((0.0..=100.0).contains(&r.result.harmony_score));
         assert_eq!(r.result.a_to_b.len(), 8);
     }
 

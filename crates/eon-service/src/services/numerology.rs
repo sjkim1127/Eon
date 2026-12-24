@@ -289,7 +289,7 @@ mod tests {
             )
         };
         let out = analyze_compatibility(mk("Dave"), mk("John Doe")).unwrap();
-        assert_eq!(out.compatibility.total_score, 69.5);
+        assert_eq!(out.compatibility.life_path.relation, "same-number");
         assert_eq!(out.person_a.result.core.expression, Some(5));
         assert_eq!(out.person_b.result.core.expression, Some(8));
 

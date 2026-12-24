@@ -95,7 +95,7 @@ eon-core (Shared Primitives, Birth Info, Locations)
 | [`crates/eon-zwds`](crates/eon-zwds) | ZWDS Engine | Zi Wei Dou Shu 12 palaces, 14 major stars, SiHua, and destiny patterns. |
 | [`crates/eon-qimen`](crates/eon-qimen) | QiMen Engine | 9 Palaces, 8 Doors, 9 Stars, 8 Deities, and Value Chief/Envoy. |
 | [`crates/eon-liuren`](crates/eon-liuren) | Da Liu Ren Engine | 大六壬 plates, four lessons, three transmissions (九宗門), generals, 神煞 and pattern names. |
-| [`crates/eon-numerology`](crates/eon-numerology) | Numerology Engine | Life Path, Expression, Soul Urge, Birthday, Maturity, karmic debts, name analysis (Pythagorean + Chaldean), Pinnacle cycles, personal and universal cycles, letter transits and essence, birth-date grid and a heuristic two-person compatibility. |
+| [`crates/eon-numerology`](crates/eon-numerology) | Numerology Engine | Life Path, Expression, Soul Urge, Birthday, Maturity, karmic debts, name analysis (Pythagorean + Chaldean), Pinnacle cycles, personal and universal cycles, letter transits and essence, birth-date grid and a two-person number comparison. |
 | [`crates/eon-iching`](crates/eon-iching) | I Ching Engine | Casting, derived hexagrams, 梅花易數 體用, 六爻 charts, 用神 candidates and the 周易 / Legge texts. |
 
 ---
@@ -316,14 +316,14 @@ Ranges are bounded (600 pillar years for Saju, 60 years for Zi Wei Dou Shu) and 
 
 ```bash
 # Saju + Vedic (Ashtakoota, 36 points) + Western (synastry & composite)
-# + Zi Wei Dou Shu (heuristic 合盤) + Numerology (heuristic number pairs)
+# + Zi Wei Dou Shu (合盤) + Numerology (number pairs)
 eon compat --birth "1990-05-15 10:30" --gender m --city seoul \
            --partner-birth "1992-08-20 18:45" --partner-gender f --partner-city busan -f text
 
 # One system only
 eon compat --system vedic --birth "1990-05-15 10:30" --partner-birth "1992-08-20 18:45" -f text
 
-# Zi Wei Dou Shu 合盤: cross-chart 四化 flights from each 命宮/夫妻宮 stem (heuristic score)
+# Zi Wei Dou Shu 合盤: cross-chart 四化 flights from each 命宮/夫妻宮 stem
 eon compat --system zwds --birth "1990-05-15 10:30" --gender m --partner-birth "1992-08-20 18:45" -f text
 
 # Numerology pairs (Life Path, plus Expression / Soul Urge when both names are given)
@@ -331,8 +331,11 @@ eon compat --system numerology --birth "1990-05-15" --name "Sujin Kim" \
            --partner-birth "1992-08-20" --partner-name "Minho Park" -f text
 ```
 
-`--system numerology` is a heuristic (temperament groups 1-5-7 / 2-4-8 / 3-6-9, weights
-Life Path 50 / Expression 30 / Soul Urge 20). It is included in `--system all`; the
+Only the Vedic Ashtakoota has a score (36 points). The other systems list what the two charts
+show and give no score or verdict.
+
+`--system numerology` classifies each pair by the temperament groups 1-5-7 / 2-4-8 / 3-6-9.
+It is included in `--system all`; the
 Expression and Soul Urge pairs need `--name` and `--partner-name`, otherwise only the Life Path pair is scored.
 
 The partner takes the same options as the first person with a `--partner-` prefix
@@ -438,7 +441,7 @@ Single-engine and relationship tools. All tools in this table except `eon_cast`,
 | `eon_iching` | HeLuo hexagrams and lifetime cycles | |
 | `eon_cast` | Cast hexagram with derived hexagrams, texts, 梅花易數 體用, 六爻 chart and 用神 candidates (no `birth`) | one of `lines`, `coins`, `seed`, `numbers`, `sound`, `time`; `add_hour`, `at`, `city`, `lat`, `lon`, `timezone`, `hour_branch`, `month_branch`, `day`, `night_rat`, `civil_time`, `liuyao`, `topic`, `use`, `gender`, `texts` |
 | `eon_hexagram` | One hexagram: trigrams, 八宮, derived hexagrams and texts (no `birth`) | `query` (required), `texts` |
-| `eon_compatibility` | Saju, Vedic, Western, Zi Wei Dou Shu (heuristic 合盤) and Numerology (heuristic number pairs) comparison of two people | `partner_birth` (required) and the other `partner_*` fields (`partner_name`), `system`, `house_system`, `zodiac`, `ayanamsa` |
+| `eon_compatibility` | Saju, Vedic, Western, Zi Wei Dou Shu (合盤) and Numerology (number pairs) comparison of two people | `partner_birth` (required) and the other `partner_*` fields (`partner_name`), `system`, `house_system`, `zodiac`, `ayanamsa` |
 
 The calendar tools take no birth data. `eon_almanac` returns the daily almanac (`date`, `to`,
 `timezone` or `tz`, `hours`, `format`). `eon_select_dates` returns the dates of a range that meet the

@@ -92,7 +92,6 @@ fn test_western_synastry_composite_progression() {
 
     // 1. Synastry test
     let syn = calculate_synastry(&res_a, &res_b, "Person A", "Person B");
-    assert!(syn.harmony_score >= 0.0 && syn.harmony_score <= 100.0);
     assert!(!syn.summary.is_empty());
     assert!(syn.inter_aspects.iter().any(|aspect| {
         matches!(

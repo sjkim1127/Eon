@@ -390,11 +390,9 @@ fn compatibility_tool_supports_zwds_and_zwds_tool_reports_the_new_data() {
         ),
     ]);
     let compat: Value = serde_json::from_str(text_of(&r[0])).expect("json");
-    assert!(
-        compat["zwds"]["result"]["harmonyScore"].is_number()
-            || compat["zwds"]["result"]["harmony_score"].is_number(),
-        "{compat}"
-    );
+    let result = &compat["zwds"]["result"];
+    assert!(result["a_to_b"].is_array(), "{compat}");
+    assert!(result.get("harmony_score").is_none(), "{compat}");
     let zwds: Value = serde_json::from_str(text_of(&r[1])).expect("json");
     assert!(
         zwds["minorLimit"].is_object() || zwds["minor_limit"].is_object(),
@@ -510,8 +508,9 @@ fn numerology_tool_supports_system_target_date_and_compatibility() {
     assert!(text_of(&r[2]).contains("pythagorean or chaldean"));
 
     let compat = text_of(&r[3]);
-    assert!(compat.contains("Numerology (heuristic)"), "{compat}");
-    assert!(compat.contains("Total: 57.0 / 100"), "{compat}");
+    assert!(compat.contains("-- Numerology --"), "{compat}");
+    assert!(compat.contains("- Life Path: 3 & 4 ("), "{compat}");
+    assert!(!compat.contains("/ 100"), "{compat}");
 }
 
 #[test]

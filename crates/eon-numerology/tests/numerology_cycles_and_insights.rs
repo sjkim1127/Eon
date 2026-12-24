@@ -138,8 +138,8 @@ fn result_is_deterministic_and_roundtrips_json() {
 
     let other = calculate_numerology(1990, 5, 15, Some("John Doe"), 2026);
     assert_eq!(
-        compare_numerology(&a, &other).total_score,
-        compare_numerology(&other, &a).total_score
+        compare_numerology(&a, &other).life_path.relation,
+        compare_numerology(&other, &a).life_path.relation
     );
 }
 
