@@ -2,7 +2,7 @@ use anyhow::Result;
 use clap::{Args, ValueEnum};
 use eon_qimen::analysis::insights::PalaceReading;
 use eon_qimen::analysis::question::QimenQuestion;
-use eon_qimen::analysis::strength::{PalaceStrength, StemStage};
+use eon_qimen::analysis::strength::{PalaceStrength, QimenStrength, StemStage};
 use eon_qimen::core::{JuState, PalaceState, QimenPan};
 use eon_service::dto::{HiddenStemMethod, JuMethod, PlateScope, QimenAnalysisInput};
 use eon_service::facade;
@@ -241,6 +241,28 @@ fn palace_line(state: &PalaceState, reading: Option<&PalaceReading>) -> String {
         line.push_str(&format!("  [{}]", names.join(", ")));
     }
     line
+}
+
+/// One line of the 旺相休囚 of every palace, door and star; the stem stages are
+/// left to the `qimen` command.
+pub(crate) fn strength_summary(strength: &QimenStrength) -> String {
+    strength
+        .palaces
+        .iter()
+        .map(|p| {
+            let door = p.door_phase.map_or("-", |d| d.hanja());
+            let mut star = p.star_phase.map_or("-", |s| s.hanja()).to_string();
+            if let Some(rider) = p.lodged_star_phase {
+                star = format!("{star}+{}", rider.hanja());
+            }
+            format!(
+                "{} 宮{} 門{door} 星{star}",
+                p.palace.as_u8(),
+                p.palace_phase.hanja()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 fn strength_line(p: &PalaceStrength) -> String {

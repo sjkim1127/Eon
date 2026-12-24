@@ -212,6 +212,8 @@ eon vedic --birth "1990-05-15 10:30" --ayanamsa Raman --target-year 2027 -f text
 # holds; also shodashottari ... shattrimsha, sthira, drig, sudasa, narayana, shoola, sudarshana, all
 eon vedic --birth "1990-05-15 10:30" --dasha applicable,sudasa -f text
 eon vedic --birth "1990-05-15 10:30" --dasha drig,sthira --drig-years chara --dasha-levels 1 -f text
+# Vedic: gochara, Sarvatobhadra and Kota chakras of another moment than now
+eon vedic --birth "1990-05-15 10:30" --transit-date "2027-01-01" -f text
 
 # Western: any of 10 house systems
 eon western --birth "1990-05-15 10:30" --house-system Porphyry -f text
@@ -411,7 +413,7 @@ Add Eon to your `claude_desktop_config.json`:
 ```
 
 ### Available MCP Tools
-- **`eon_analyze`**: all-engine synthesis across all 7 calculation engines.
+- **`eon_analyze`**: all-engine synthesis across the six analysis engines.
   - Parameters:
     - `birth` (string, required): e.g. `"1990-05-15 10:30"`
     - `gender` (string, optional): `"m"` or `"f"` (default: `"m"`)
@@ -426,9 +428,9 @@ Single-engine and relationship tools. All tools in this table except `eon_cast`,
 |---|---|---|
 | `eon_saju` | Four Pillars, strength, structure, yongshin, 調候, 神煞, major and minor luck | `night_rat`, `eot`, `minor_luck` |
 | `eon_saju_luck` | Current major and minor luck plus yearly/monthly/daily/hourly luck at a moment | `at`, `night_rat`, `minor_luck` |
-| `eon_vedic` | Chart, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, annual chart, mrityu bhaga, 64th navamsa, 22nd drekkana, Sarvatobhadra and Kota chakras | `ayanamsa`, `target_year`, `year_type`, `dashas`, `dasha_levels`, `drig_years`, `brahma_sign` |
+| `eon_vedic` | Chart, dashas, yogas, Shadbala, Ashtakavarga, Bhava Bala, gochara, annual chart, mrityu bhaga, 64th navamsa, 22nd drekkana, Sarvatobhadra and Kota chakras | `ayanamsa`, `target_year`, `year_type`, `dashas`, `dasha_levels`, `drig_years`, `brahma_sign`, `transit_date` |
 | `eon_kp_horary` | KP horary chart of a number (no `birth`): ascendant sub division with star and sub lords, Placidus cusps and planets of the moment, significators | `number` (required), `at`, `city`, `lat`, `lon`, `tz`, `ayanamsa` |
-| `eon_western` | Planets, houses, aspects, patterns, dignities, antiscia, mutual receptions, midpoints; optionally one timing technique or date-range search | `house_system`, `zodiac`, `ayanamsa`, and at most one of `progress_to`, `transit_at`, `solar_arc_to`, `profection_at`, `solar_return` (+ `return_city`), `lunar_return_after`, `planet_return` (+ `return_after`, `return_city`), `search_transits` (+ `until`, `bodies`, `points`, `aspects`), `search_eclipses` (+ `until`, `points`, `eclipse_orb`) |
+| `eon_western` | Planets, houses, aspects, patterns, dignities, antiscia, mutual receptions, midpoints; optionally one timing technique or date-range search | `house_system`, `zodiac`, `ayanamsa`, and at most one of `relocate_city` or `relocate_lat` + `relocate_lon`, `progress_to`, `transit_at`, `solar_arc_to`, `profection_at`, `solar_return` (+ `return_city`), `lunar_return_after`, `planet_return` (+ `return_after`, `return_city`), `search_transits` (+ `until`, `bodies`, `points`, `aspects`), `search_eclipses` (+ `until`, `points`, `eclipse_orb`) |
 | `eon_zwds` | Palaces, stars, twelve gods, four transformations, current decade 四化, annual palace, 小限, 斗君, 童限, limit layers, destiny patterns | `target_year` or `target_date`, `school` (`standard`/`zhongzhou`), `leap_month_split`, `late_zi_day_shift` |
 | `eon_qimen` | QiMen plate with void palaces, horse star, formations, palace scores, 旺相休囚 and 十二長生; optional divination moment and question | `at`, `question`, `scope`, `ju_method`, `hidden_stems` |
 | `eon_liuren` | Da Liu Ren board: plates, four lessons, three transmissions, generals, 遁干, 旺衰, 神煞 and pattern names | `at`, `hour_branch`, `month_general`, `nobleman`, `nobleman_table`, `shehai` |

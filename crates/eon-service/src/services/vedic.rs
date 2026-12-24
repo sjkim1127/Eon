@@ -58,8 +58,9 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
         .calculate_at(dt, input.base.lat, input.base.lon, evaluation_time)
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
 
+    let transit_time = input.transit_time.unwrap_or(evaluation_time);
     let transit_chart = calculator
-        .calculate_natal(evaluation_time, input.base.lat, input.base.lon)
+        .calculate_natal(transit_time, input.base.lat, input.base.lon)
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
     let mut gochara = eon_vedic::analysis::gochara::GocharaEngine::analyze(&chart, &transit_chart);
     apply_sign_entry_murti(
@@ -72,7 +73,7 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
             .unwrap_or(0),
         ayanamsa.unwrap_or(VedicConfig::default().ayanamsa),
         &mut gochara,
-        evaluation_time,
+        transit_time,
         input.base.lat,
         input.base.lon,
     )?;

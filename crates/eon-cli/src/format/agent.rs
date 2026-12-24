@@ -164,6 +164,9 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
                 out.push_str(&format!("  * **{}**{quality}: {}\n", y.name, y.description));
             }
         }
+        for (label, value) in crate::commands::vedic::sensitive_lines(v) {
+            out.push_str(&format!("- **{label}**: {value}\n"));
+        }
         out.push('\n');
     }
 
@@ -195,6 +198,11 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
                 "- **Aspect Configurations**: {}\n",
                 patterns.join(", ")
             ));
+        }
+        for (label, value) in
+            crate::commands::western::dignity_lines(&w.accidental_dignities, &w.receptions)
+        {
+            out.push_str(&format!("- **{label}**: {value}\n"));
         }
         out.push('\n');
     }
@@ -301,6 +309,11 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         if let Some(envoy) = &q.report.pan.value_envoy_door {
             out.push_str(&format!("- **Envoy Door (Zhi Shi)**: {:?}\n", envoy));
         }
+        out.push_str(&format!(
+            "- **Seasonal strength (month {}, 旺相休囚 by palace)**: {}\n",
+            q.report.strength.month_branch.hanja(),
+            crate::commands::qimen::strength_summary(&q.report.strength)
+        ));
         out.push('\n');
     }
 

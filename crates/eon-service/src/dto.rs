@@ -204,6 +204,10 @@ pub struct VedicAnalysisInput {
     pub precision: BirthTimePrecision,
     pub current: CurrentContext,
     pub target_year: Option<i32>,
+    /// Instant of the transits (gochara, Sarvatobhadra and Kota chakras);
+    /// the evaluation instant when absent.
+    #[serde(default)]
+    pub transit_time: Option<DateTime<Utc>>,
     #[serde(default)]
     pub year_type: Option<String>,
     /// Ayanamsa: Lahiri (default), FaganBradley, Raman, Krishnamurti
@@ -256,6 +260,7 @@ impl VedicAnalysisInput {
                 analysis_timezone,
             },
             target_year: None,
+            transit_time: None,
             year_type: None,
             ayanamsa: None,
             dashas: Vec::new(),
@@ -1045,6 +1050,7 @@ impl TryFrom<VedicAnalysisRequest> for VedicAnalysisInput {
                 analysis_timezone,
             },
             target_year: req.target_year,
+            transit_time: None,
             year_type: req.year_type,
             ayanamsa: req.ayanamsa,
             dashas: Vec::new(),

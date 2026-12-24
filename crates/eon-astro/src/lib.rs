@@ -49,6 +49,11 @@ pub enum AstroError {
     )]
     InvalidCoordinates,
 
+    /// At latitude ±90 the horizon coincides with the equator, so no point of
+    /// the ecliptic rises.
+    #[error("The Ascendant and houses are undefined at the geographic poles (latitude ±90)")]
+    UndefinedAscendant,
+
     #[error("Invalid house system code: {0}")]
     InvalidHouseSystem(i32),
 
@@ -243,6 +248,9 @@ impl AstroEngine {
             || !(-180.0..=180.0).contains(&longitude)
         {
             return Err(AstroError::InvalidCoordinates);
+        }
+        if latitude.abs() == 90.0 {
+            return Err(AstroError::UndefinedAscendant);
         }
         if !(0..=u8::MAX as i32).contains(&house_system) {
             return Err(AstroError::InvalidHouseSystem(house_system));
@@ -471,7 +479,14 @@ mod tests {
             );
         }
 
-        assert!(engine.get_houses(time, 90.0, 180.0, b'W' as i32).is_ok());
+        // At a pole the horizon is the equator of date: nothing rises.
+        for lat in [90.0, -90.0] {
+            assert_eq!(
+                engine.get_houses(time, lat, 0.0, b'W' as i32),
+                Err(AstroError::UndefinedAscendant)
+            );
+        }
+        assert!(engine.get_houses(time, 89.9, 180.0, b'W' as i32).is_ok());
         assert!(engine.get_houses(time, 0.0, 0.0, b'V' as i32).is_ok());
         assert_eq!(
             engine.get_houses(time, 0.0, 0.0, b'Z' as i32),

@@ -217,7 +217,7 @@ fn partile_distance(a: f64, b: f64) -> Option<u8> {
 }
 
 /// Lilly combusts only within one sign (p. 114).
-fn solar_condition(planet: f64, sun: f64) -> SolarCondition {
+pub(crate) fn solar_condition(planet: f64, sun: f64) -> SolarCondition {
     let distance = separation(planet, sun);
     let same_sign = (planet / 30.0).floor() == (sun / 30.0).floor();
     if distance <= CAZIMI {

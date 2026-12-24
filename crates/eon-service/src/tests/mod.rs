@@ -18,6 +18,8 @@ mod panchanga;
 #[cfg(test)]
 mod qimen_scopes;
 #[cfg(test)]
+mod report_gaps;
+#[cfg(test)]
 mod sun_moon;
 #[cfg(test)]
 mod unknown_time_tests;
@@ -73,6 +75,7 @@ mod tests {
                 analysis_timezone: "Asia/Seoul".to_string(),
             },
             target_year: None,
+            transit_time: None,
             year_type: None,
             ayanamsa: None,
             dashas: Vec::new(),
@@ -138,6 +141,7 @@ mod tests {
                     analysis_timezone: f.input.timezone.clone(),
                 },
                 target_year: None,
+                transit_time: None,
                 year_type: None,
                 ayanamsa: None,
                 dashas: Vec::new(),

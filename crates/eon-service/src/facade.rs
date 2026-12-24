@@ -142,19 +142,21 @@ pub fn analyze_all_synthesized_at(
     // and shares the thread-local ephemeris frame cache for the same birth UTC instant,
     // whereas spawning 6 OS threads pays thread-creation cost and starts cold caches.
     let saju = analyze_saju(saju_in)?;
-    // Vedic is mandatory for a known birth time, but intentionally skipped without one.
+    // Vedic is mandatory, but intentionally skipped without a birth time and at a
+    // pole, where there is no Ascendant.
+    let mut skipped_engines = Vec::new();
     let vedic = match analyze_vedic(vedic_in) {
         Ok(v) => Some(v),
-        Err(ServiceError::BirthTimeRequired(_)) if unknown_time => None,
+        Err(e @ ServiceError::BirthTimeRequired(_)) if unknown_time => {
+            skipped_engines.push(skipped_engine("Vedic astrology", &e));
+            None
+        }
+        Err(e) if input.lat.abs() == 90.0 => {
+            skipped_engines.push(skipped_engine("Vedic astrology", &e));
+            None
+        }
         Err(e) => return Err(e),
     };
-    let mut skipped_engines = Vec::new();
-    if vedic.is_none() {
-        skipped_engines.push(skipped_engine(
-            "Vedic astrology",
-            &ServiceError::BirthTimeRequired("Vedic astrology".to_string()),
-        ));
-    }
     let western_res = or_skip(
         "Western astrology",
         analyze_western(western_in),

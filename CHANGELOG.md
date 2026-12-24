@@ -11,6 +11,39 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 - `AstroEngine::find_previous_planet_sidereal_sign_entry_with` takes the
   ayanamsa as a function of time.
+- Western accidental dignity of the seven classical planets after Lilly's
+  table (house, direct or retrograde, speed, oriental or occidental, cazimi,
+  combust and under the beams, partile aspects, besiegement, Regulus, Spica and
+  Algol), with sect and hayz, and mutual receptions by any essential dignity.
+  `eon western`, `eon_western` and `eon analyze` JSON carry
+  `accidentalDignities` and `receptions`.
+- Relocated natal chart: `eon western --relocate-city` or `--relocate-lat` with
+  `--relocate-lon` (`relocate_city`, `relocate_lat`, `relocate_lon` in
+  `eon_western`), and `facade::analyze_western_relocation`.
+- Synastry house overlays (`a_in_b_houses`, `b_in_a_houses`) and contacts with
+  the other's Ascendant and Midheaven (`angle_contacts`). The harmony score is
+  unchanged.
+- Vedic sensitive points: mrityu bhaga of the nine grahas and the ascendant,
+  and the 64th navamsa and 22nd drekkana from the ascendant and the Moon
+  (`sensitivePoints`).
+- Sarvatobhadra chakra (9x9 grid, vedha by motion, natal nakshatras) and Kota
+  chakra of the transit at the evaluation instant (`sarvatobhadra`, `kota`).
+- KP horary by a number from 1 to 249: `eon kp-horary`, the `eon_kp_horary`
+  MCP tool and `analyze_kp_horary` in `eon-service`.
+- Saju reverse search (`eon saju-search`, `eon_saju_search`): the civil birth windows that give a
+  set of Four Pillars at a place, by the same rules as the forward calculation.
+- Zi Wei Dou Shu reverse search (`eon zwds-search`, `eon_zwds_search`): the birth dates and double
+  hours with a given 命宮 or 身宮 branch, 五行局 or major stars in the 命宮.
+- QiMen reports carry `strength`: 旺相休囚 of stars, doors and palaces and the 十二長生 of the plate
+  stems (**breaking:** `QimenAnalysisReport` has a new field).
+- City search (`eon city-search`, `eon_city_search`, `eon_core::search_cities`) and solar/lunar
+  conversion under Korean or Chinese rules (`eon calendar`, `eon_calendar`).
+- `eon vedic --transit-date` (`transit_date` in `eon_vedic`, `transit_time` in
+  `VedicAnalysisInput`) sets the instant of the gochara and the Sarvatobhadra
+  and Kota chakras; the default is still now.
+- The `agent` and `markdown` formats of `eon analyze` and `eon prompt` show the
+  Western accidental dignity scores and receptions, the Vedic sensitive points,
+  Sarvatobhadra vedha and Kota transits, and the QiMen seasonal strength.
 
 ### Changed
 
@@ -18,6 +51,23 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   `detect_triple_sihua_collisions_with` in `eon-zwds` take the decade in effect
   as `Option<&DaXian>` instead of the decade list.
 - Sign entry instants (`eon-astro`) are whole seconds.
+- **Breaking:** `SynastryResult` and `WesternAnalysisOutput` gain public
+  fields, and `SynastryResult` is `#[non_exhaustive]`.
+- The text output of `eon western` adds the angles, accidental dignities and
+  receptions.
+- **Breaking:** `VedicAnalysisOutput` has three new fields.
+- **Breaking:** `AstroError` has a new `UndefinedAscendant` variant and
+  `VedicAnalysisInput` a new public field.
+
+### Removed
+
+- **Breaking:** Human Design is gone: the `eon-human-design` crate, the
+  `eon hd` and `eon penta` commands, `eon compat --system hd`, the
+  `eon_human_design` and `eon_human_design_penta` MCP tools, and the Human
+  Design types and functions of `eon-service`.
+- `eon analyze` and `eon_analyze` combine six engines. Their JSON has no
+  `humanDesign` key, and the handbook persona and synthesis text no longer use
+  a Human Design type. Published `eon-human-design` versions stay on crates.io.
 
 ### Fixed
 
@@ -32,54 +82,15 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
   applying or separating instead of calling every one exact.
 - The handbook no longer reads the Zi Wei Dou Shu star 天福 as 天府.
 - README crate links are relative.
-
-- Western accidental dignity of the seven classical planets after Lilly's
-  table (house, direct or retrograde, speed, oriental or occidental, cazimi,
-  combust and under the beams, partile aspects, besiegement, Regulus, Spica and
-  Algol), with sect and hayz, and mutual receptions by any essential dignity.
-  `eon western`, `eon_western` and `eon analyze` JSON carry
-  `accidentalDignities` and `receptions`.
-- Relocated natal chart: `eon western --relocate-city` or `--relocate-lat` with
-  `--relocate-lon` (`relocate_city`, `relocate_lat`, `relocate_lon` in
-  `eon_western`), and `facade::analyze_western_relocation`.
-- Synastry house overlays (`a_in_b_houses`, `b_in_a_houses`) and contacts with
-  the other's Ascendant and Midheaven (`angle_contacts`). The harmony score is
-  unchanged.
-
-### Changed
-
-- **Breaking:** `SynastryResult` and `WesternAnalysisOutput` gain public
-  fields, and `SynastryResult` is `#[non_exhaustive]`.
-- The text output of `eon western` adds the angles, accidental dignities and
-  receptions.
-
-- Vedic sensitive points: mrityu bhaga of the nine grahas and the ascendant,
-  and the 64th navamsa and 22nd drekkana from the ascendant and the Moon
-  (`sensitivePoints`).
-- Sarvatobhadra chakra (9x9 grid, vedha by motion, natal nakshatras) and Kota
-  chakra of the transit at the evaluation instant (`sarvatobhadra`, `kota`).
-- KP horary by a number from 1 to 249: `eon kp-horary`, the `eon_kp_horary`
-  MCP tool and `analyze_kp_horary` in `eon-service`.
-- **Breaking:** `VedicAnalysisOutput` has three new fields.
-
-- Saju reverse search (`eon saju-search`, `eon_saju_search`): the civil birth windows that give a
-  set of Four Pillars at a place, by the same rules as the forward calculation.
-- Zi Wei Dou Shu reverse search (`eon zwds-search`, `eon_zwds_search`): the birth dates and double
-  hours with a given 命宮 or 身宮 branch, 五行局 or major stars in the 命宮.
-- QiMen reports carry `strength`: 旺相休囚 of stars, doors and palaces and the 十二長生 of the plate
-  stems (**breaking:** `QimenAnalysisReport` has a new field).
-- City search (`eon city-search`, `eon_city_search`, `eon_core::search_cities`) and solar/lunar
-  conversion under Korean or Chinese rules (`eon calendar`, `eon_calendar`).
-
-### Removed
-
-- **Breaking:** Human Design is gone: the `eon-human-design` crate, the
-  `eon hd` and `eon penta` commands, `eon compat --system hd`, the
-  `eon_human_design` and `eon_human_design_penta` MCP tools, and the Human
-  Design types and functions of `eon-service`.
-- `eon analyze` and `eon_analyze` combine six engines. Their JSON has no
-  `humanDesign` key, and the handbook persona and synthesis text no longer use
-  a Human Design type. Published `eon-human-design` versions stay on crates.io.
+- Zi Wei Dou Shu collisions include the annual (流年) 四化 of the target year, so
+  三化忌 (`Triple HuaJi`) can be reported.
+- Western composite charts report their antiscia, midpoints and mutual
+  receptions instead of empty lists.
+- Horary solar conditions no longer call a planet combust across a sign
+  boundary (Lilly, Christian Astrology p. 114); it is under the beams.
+- At latitude ±90 the Western and Vedic engines report that the Ascendant is
+  undefined instead of returning a meaningless one. `eon analyze` skips both
+  there.
 
 ## [3.0.0] - 2026-12-24
 

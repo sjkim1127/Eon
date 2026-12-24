@@ -1774,6 +1774,21 @@ pub fn calculate_composite(
         calculate_arabian_parts(comp_asc, &comp_planets, &comp_houses, is_day_birth);
     let aspect_patterns = detect_aspect_patterns(&comp_planets, &comp_aspects);
 
+    let sidereal = zodiac::composite_zodiac(chart_a, chart_b)?;
+    // Antiscia mirror across the tropical solstice axis, as in a sidereal natal chart.
+    let offset = sidereal.map_or(0.0, |s| s.value_deg);
+    let mut tropical_planets = comp_planets.clone();
+    for p in &mut tropical_planets {
+        p.longitude = (p.longitude + offset).rem_euclid(360.0);
+    }
+    let antiscia = calculate_antiscia(
+        &tropical_planets,
+        (comp_asc + offset).rem_euclid(360.0),
+        (comp_mc + offset).rem_euclid(360.0),
+    );
+    let mutual_receptions = calculate_mutual_receptions(&comp_planets);
+    let midpoints = calculate_midpoints(&comp_planets, comp_asc, comp_mc);
+
     let comp_result = WesternResult {
         planets: comp_planets,
         houses: comp_houses,
@@ -1790,10 +1805,10 @@ pub fn calculate_composite(
         arabian_parts,
         aspect_patterns,
         is_day_birth,
-        antiscia: Vec::new(),
-        mutual_receptions: Vec::new(),
-        midpoints: Vec::new(),
-        sidereal: zodiac::composite_zodiac(chart_a, chart_b)?,
+        antiscia,
+        mutual_receptions,
+        midpoints,
+        sidereal,
     };
 
     let summary = "Calculated 360-degree midpoint composite chart between both charts.".to_string();

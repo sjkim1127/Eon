@@ -116,10 +116,11 @@ Major Luck start age assumes a noon birth.\n\n",
             "- **Moon Nakshatra**: {}\n",
             v.report.nakshatra_info
         ));
-        md.push_str(&format!(
-            "- **Detected Yogas**: {}\n\n",
-            v.report.yogas.len()
-        ));
+        md.push_str(&format!("- **Detected Yogas**: {}\n", v.report.yogas.len()));
+        for (label, value) in crate::commands::vedic::sensitive_lines(v) {
+            md.push_str(&format!("- **{label}**: {value}\n"));
+        }
+        md.push('\n');
     }
 
     if let Some(w) = western {
@@ -130,9 +131,15 @@ Major Luck start age assumes a noon birth.\n\n",
             w.result.aspects.len()
         ));
         md.push_str(&format!(
-            "- **Aspect Configurations**: {}\n\n",
+            "- **Aspect Configurations**: {}\n",
             w.result.aspect_patterns.len()
         ));
+        for (label, value) in
+            crate::commands::western::dignity_lines(&w.accidental_dignities, &w.receptions)
+        {
+            md.push_str(&format!("- **{label}**: {value}\n"));
+        }
+        md.push('\n');
     }
 
     if let Some(z) = zwds {
@@ -148,7 +155,7 @@ Major Luck start age assumes a noon birth.\n\n",
     if let Some(q) = qimen {
         md.push_str("## 5. QiMen DunJia\n");
         md.push_str(&format!(
-            "- **Chart**: {} Ju {} (9 Palaces Deployed; {})\n\n",
+            "- **Chart**: {} Ju {} (9 Palaces Deployed; {})\n",
             if q.report.pan.is_yin_ju {
                 "Yin Dun"
             } else {
@@ -157,6 +164,12 @@ Major Luck start age assumes a noon birth.\n\n",
             q.report.pan.ju_number,
             crate::commands::qimen::structure_note(&q.report.pan)
         ));
+        md.push_str(&format!(
+            "- **Seasonal strength (month {}, 旺相休囚 by palace)**: {}\n",
+            q.report.strength.month_branch.hanja(),
+            crate::commands::qimen::strength_summary(&q.report.strength)
+        ));
+        md.push('\n');
     }
 
     if let Some(n) = num {

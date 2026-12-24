@@ -159,8 +159,12 @@ pub fn analyze_at(
     let decade_in_effect = (chart.tong_xian(target_year).is_none()
         && chart.daxian_for_age(age).is_some())
     .then_some(&current_daxian);
-    chart.collisions =
-        detect_triple_sihua_collisions_with(&chart.palaces, decade_in_effect, None, input.school);
+    chart.collisions = detect_triple_sihua_collisions_with(
+        &chart.palaces,
+        decade_in_effect,
+        Some(&current_liu_nian),
+        input.school,
+    );
     let daxian_si_hua = decade_in_effect.map(|d| chart.daxian_si_hua(d));
 
     // 5. Minor limit (小限), 斗君, current-decade 四化 and the 命宮 三方四正
@@ -295,8 +299,9 @@ mod tests {
     }
 
     #[test]
-    fn collisions_follow_the_decade_in_effect() {
+    fn collisions_follow_the_decade_and_year_in_effect() {
         let mut differs_from_first_decade = false;
+        let mut triple = false;
         for year in 1991..2090 {
             let mut input = input_1990();
             input.target_year = Some(year);
@@ -311,14 +316,20 @@ mod tests {
                 eon_zwds::collisions_zihua::detect_triple_sihua_collisions(
                     &out.chart.palaces,
                     decade,
-                    None,
+                    Some(&out.current_liu_nian),
                 )
             };
+            triple |= out
+                .chart
+                .collisions
+                .iter()
+                .any(|c| c.collision_type.starts_with("Triple"));
             assert_eq!(out.chart.collisions, collisions(in_effect), "{year}");
             differs_from_first_decade |=
                 in_effect.is_some() && out.chart.collisions != collisions(out.chart.daxian.first());
         }
         assert!(differs_from_first_decade);
+        assert!(triple, "three layers of 化忌 never meet");
     }
 
     #[test]

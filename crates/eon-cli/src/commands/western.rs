@@ -162,6 +162,37 @@ fn relocation_target(cmd: &WesternCommand) -> Result<Option<(f64, f64)>> {
     }
 }
 
+/// One line each of the accidental dignity scores and the receptions.
+pub(crate) fn dignity_lines(
+    dignities: &[AccidentalDignity],
+    receptions: &[DignityReception],
+) -> [(&'static str, String); 2] {
+    let scores: Vec<String> = dignities
+        .iter()
+        .map(|d| format!("{} {:+}", d.planet_name, d.score))
+        .collect();
+    let pairs: Vec<String> = receptions
+        .iter()
+        .map(|x| {
+            format!(
+                "{} in {:?} of {}, {} in {:?} of {}",
+                x.planet_a, x.a_in, x.planet_b, x.planet_b, x.b_in, x.planet_a
+            )
+        })
+        .collect();
+    [
+        ("Accidental Dignities (Lilly)", scores.join(", ")),
+        (
+            "Receptions",
+            if pairs.is_empty() {
+                "none".to_string()
+            } else {
+                pairs.join("; ")
+            },
+        ),
+    ]
+}
+
 /// The chart, accidental dignities and receptions as text.
 fn chart_text(
     t: &mut String,

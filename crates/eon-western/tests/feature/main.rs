@@ -3,6 +3,7 @@
 //! the NASA eclipse catalogs and hand computation, never from Eon.
 
 mod accidental;
+mod composite;
 mod eclipses;
 mod patterns;
 mod returns;
