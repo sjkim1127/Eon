@@ -56,6 +56,12 @@ impl YearlyLuck {
         let shinsal_events =
             crate::analysis::shinsal::ShinsalAnalysis::calculate_for_luck(ganzi, pillars);
         special_events.extend(shinsal_events);
+        // 三災 is counted from the birth year branch and concerns years only.
+        if let Some(stage) =
+            crate::analysis::shinsal::calculate_samjae(pillars.year.branch, ganzi.branch)
+        {
+            special_events.push(stage.hangul().to_string());
+        }
         push_fu_yin(&mut special_events, ganzi, pillars);
 
         Self {

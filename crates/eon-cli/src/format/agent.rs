@@ -135,6 +135,10 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
             "- **Tiaohou (調候)**: {}\n",
             crate::commands::saju::tiaohou_line(&s.report.tiaohou)
         ));
+        out.push_str(&format!(
+            "- **Gwimun (鬼門)**: {}\n",
+            crate::commands::saju::gwimun_line(&s.report.pillars)
+        ));
         out.push('\n');
     }
 

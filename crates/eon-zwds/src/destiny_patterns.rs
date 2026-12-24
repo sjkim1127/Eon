@@ -279,11 +279,7 @@ mod tests {
     }
 
     fn natal(soul: usize, stars: &[(ZwdsStar, usize)]) -> Vec<DestinyPattern> {
-        rules::evaluate(&PatternView::natal(
-            (soul + 10) % 12,
-            None,
-            &view_of(stars),
-        ))
+        rules::evaluate(&PatternView::natal((soul + 10) % 12, None, &view_of(stars)))
     }
 
     fn has(patterns: &[DestinyPattern], name: &str) -> bool {
@@ -329,7 +325,10 @@ mod tests {
     #[test]
     fn dan_chi_gui_chi_needs_the_light_in_its_own_seat() {
         use ZwdsStar::{TaiYang, TaiYin};
-        assert!(has(&natal(CHEN, &[(TaiYang, CHEN), (TaiYin, XU)]), "丹墀桂墀"));
+        assert!(has(
+            &natal(CHEN, &[(TaiYang, CHEN), (TaiYin, XU)]),
+            "丹墀桂墀"
+        ));
         assert!(!has(
             &natal(MAO, &[(TaiYang, MAO), (TaiYin, HAI)]),
             "丹墀桂墀"

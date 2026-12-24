@@ -93,7 +93,7 @@ pub enum SpiritMarker {
     Wolsha,
     /// (將星) - ,
     Jangseong,
-    /// (潘鞍煞) -  ,
+    /// (攀鞍煞) -  ,
     Banan,
     /// (六害煞) -   
     Yukhae,
@@ -285,7 +285,7 @@ impl SpiritMarker {
             Self::Nyeonsha => "年煞",
             Self::Wolsha => "月煞",
             Self::Jangseong => "將星煞",
-            Self::Banan => "潘鞍煞",
+            Self::Banan => "攀鞍煞",
             Self::Yukhae => "六害煞",
             Self::TiandeHe => "天德合",
             Self::YuedeHe => "月德合",
@@ -781,9 +781,9 @@ impl SpiritMarkerAnalysis {
         }
 
         // ===  (天文星) ===
-        // 亥
+        // 天門: 戌 and 亥
         for (branch, pos) in &branches {
-            if *branch == EarthlyBranch::Hai {
+            if matches!(branch, EarthlyBranch::Xu | EarthlyBranch::Hai) {
                 markers.push(FoundMarker {
                     marker: SpiritMarker::Tianwen,
                     position: *pos,
@@ -833,7 +833,7 @@ impl SpiritMarkerAnalysis {
 
         // ===  (怨嗔煞) ===
         for (branch, pos) in &branches {
-            if Self::is_yuanzhen(year_branch, *branch) {
+            if Self::is_yuanzhen(year_branch, *branch) || Self::is_yuanzhen(day_branch, *branch) {
                 markers.push(FoundMarker {
                     marker: SpiritMarker::Yuanzhen,
                     position: *pos,

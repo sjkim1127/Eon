@@ -275,3 +275,26 @@ fn mcp_tools_reject_ineffective_and_mistyped_arguments() {
     let data: Value = serde_json::from_str(text).expect("JSON result");
     assert_eq!(data["primary"]["number"], 43);
 }
+
+/// 子酉 is a 鬼門 pair: the month is 酉 and the day is 子.
+#[test]
+fn saju_reports_the_gwimun_pairs_of_the_natal_chart() {
+    let args = ["saju", "-b", "1990-09-08 10:30"];
+    let report = json(&args);
+    assert_eq!(
+        report["gwimunPairs"],
+        serde_json::json!([["month", "day"]]),
+        "{}",
+        report["report"]["pillars"]
+    );
+    has_all(
+        &text(&["saju", "-b", "1990-09-08 10:30", "-f", "text"]),
+        &["Gwimun (鬼門): month-day"],
+    );
+    for format in ["agent", "markdown"] {
+        has_all(
+            &text(&["analyze", "-b", "1990-09-08 10:30", "-f", format]),
+            &["Gwimun (鬼門)", "month-day"],
+        );
+    }
+}

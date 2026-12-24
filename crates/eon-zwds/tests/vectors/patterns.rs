@@ -150,7 +150,11 @@ fn positive_vectors_with_evidence() {
                 && p.variant.as_deref() == variant
         });
         let mark = if broken { "!" } else { "" };
-        let written = format!("{current}{}{mark}@{}", variant.map_or(String::new(), |v| format!("[{v}]")), f[2]);
+        let written = format!(
+            "{current}{}{mark}@{}",
+            variant.map_or(String::new(), |v| format!("[{v}]")),
+            f[2]
+        );
         if departs(f[0], &written) {
             assert!(hit.is_none(), "{line}: listed as a departure but reported");
             continue;

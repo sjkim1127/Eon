@@ -450,7 +450,8 @@ pub fn definitions() -> Vec<Value> {
                     "meta": meta_schema(),
                     "report": object,
                     "relationships": object,
-                    "voidAnalysis": object
+                    "voidAnalysis": object,
+                    "gwimunPairs": array
                 },
                 "required": ["meta", "report", "relationships", "voidAnalysis"]
             }),
