@@ -20,6 +20,8 @@ pub fn get_v1_fixtures() -> Vec<OracleFixture> {
                 timezone: "Asia/Seoul".to_string(),
                 city: None,
                 unknown_time: false,
+                is_julian: false,
+                lunar_calendar: Default::default(),
             },
             is_male: true,
             expected_saju: ExpectedSaju {
@@ -57,6 +59,8 @@ pub fn get_v1_fixtures() -> Vec<OracleFixture> {
                 timezone: "Asia/Seoul".to_string(),
                 city: None,
                 unknown_time: false,
+                is_julian: false,
+                lunar_calendar: Default::default(),
             },
             is_male: true,
             expected_saju: ExpectedSaju {
@@ -93,6 +97,8 @@ pub fn get_v1_fixtures() -> Vec<OracleFixture> {
                 timezone: "America/New_York".to_string(),
                 city: None,
                 unknown_time: false,
+                is_julian: false,
+                lunar_calendar: Default::default(),
             },
             is_male: false,
             expected_saju: ExpectedSaju {

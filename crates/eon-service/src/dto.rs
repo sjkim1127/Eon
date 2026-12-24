@@ -3,6 +3,15 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
+pub use crate::casting_dto::*;
+pub use eon_data::LunarStandard;
+pub use eon_qimen::core::{HiddenStemMethod, JuMethod, PlateScope};
+
+fn is_korean(standard: &LunarStandard) -> bool {
+    *standard == LunarStandard::Korean
+}
+pub use eon_zwds::{DestinyPattern as ZwdsDestinyPattern, ZwdsSchool};
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AnalysisInput {
@@ -21,6 +30,14 @@ pub struct AnalysisInput {
     /// Birth time of day is unknown (a noon placeholder was supplied).
     #[serde(default)]
     pub unknown_time: bool,
+    /// `year`, `month` and `day` are a proleptic Julian calendar date (year starting
+    /// 1 January). Cannot be combined with `is_lunar`. Omitted from JSON when `false`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_julian: bool,
+    /// Lunar calendar that reads a lunar date and builds Zi Wei Dou Shu charts.
+    /// Omitted from JSON when Korean.
+    #[serde(default, skip_serializing_if = "is_korean")]
+    pub lunar_calendar: LunarStandard,
 }
 
 impl AnalysisInput {
@@ -47,6 +64,8 @@ impl AnalysisInput {
             timezone: timezone.into(),
             city: None,
             unknown_time: false,
+            is_julian: false,
+            lunar_calendar: LunarStandard::Korean,
         }
     }
 
@@ -58,6 +77,45 @@ impl AnalysisInput {
     pub fn with_city(mut self, city: impl Into<String>) -> Self {
         self.city = Some(city.into());
         self
+    }
+
+    /// Reads the date as a proleptic Julian calendar date (year starting 1 January).
+    pub fn with_julian_calendar(mut self, is_julian: bool) -> Self {
+        self.is_julian = is_julian;
+        self
+    }
+
+    /// Selects the lunar calendar (Korean by default).
+    pub fn with_lunar_calendar(mut self, lunar_calendar: LunarStandard) -> Self {
+        self.lunar_calendar = lunar_calendar;
+        self
+    }
+}
+
+/// The calendar of the birth date as it was entered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum InputCalendar {
+    #[default]
+    Gregorian,
+    Julian,
+    KoreanLunar,
+    ChineseLunar,
+}
+
+impl InputCalendar {
+    /// The calendar in which `input` states its date.
+    pub fn of(input: &AnalysisInput) -> Self {
+        match (input.is_julian, input.is_lunar, input.lunar_calendar) {
+            (true, _, _) => Self::Julian,
+            (false, true, LunarStandard::Korean) => Self::KoreanLunar,
+            (false, true, LunarStandard::Chinese) => Self::ChineseLunar,
+            (false, false, _) => Self::Gregorian,
+        }
+    }
+
+    pub fn is_gregorian(&self) -> bool {
+        *self == Self::Gregorian
     }
 }
 
@@ -71,6 +129,9 @@ pub struct SajuAnalysisInput {
     #[serde(default)]
     pub use_equation_of_time: bool,
     pub precision: BirthTimePrecision,
+    /// Rule for 小運 (minor luck)
+    #[serde(default)]
+    pub minor_luck_method: eon_saju::analysis::minor_luck::MinorLuckMethod,
 }
 
 impl SajuAnalysisInput {
@@ -92,11 +153,20 @@ impl SajuAnalysisInput {
             use_night_rat_hour,
             use_equation_of_time: false,
             precision,
+            minor_luck_method: Default::default(),
         }
     }
 
     pub fn with_equation_of_time(mut self, use_eot: bool) -> Self {
         self.use_equation_of_time = use_eot;
+        self
+    }
+
+    pub fn with_minor_luck_method(
+        mut self,
+        method: eon_saju::analysis::minor_luck::MinorLuckMethod,
+    ) -> Self {
+        self.minor_luck_method = method;
         self
     }
 }
@@ -138,6 +208,25 @@ pub struct VedicAnalysisInput {
     /// Ayanamsa: Lahiri (default), FaganBradley, Raman, Krishnamurti
     #[serde(default)]
     pub ayanamsa: Option<String>,
+    /// Extra dashas to calculate: conditional system ids (`shodashottari` ..
+    /// `shattrimsha`), `sthira`, `drig`, `sudasa`, `narayana`, `shoola`,
+    /// `sudarshana`, `applicable` (the conditional systems whose condition
+    /// holds) or `all`.
+    #[serde(default)]
+    pub dashas: Vec<String>,
+    /// Depth of the extra dashas, 1..=3 (default 2).
+    #[serde(default)]
+    pub dasha_levels: Option<u8>,
+    /// Years of the Drig dasha: `sthira` (default) or `chara`.
+    #[serde(default)]
+    pub drig_years: Option<String>,
+    /// Sign (1..=12) that replaces the Brahma graha's sign in the Sthira dasha.
+    #[serde(default)]
+    pub brahma_sign: Option<u8>,
+    /// Read by gender-dependent yogas (Mahabhagya), which are not reported
+    /// without it.
+    #[serde(default)]
+    pub gender: Option<eon_core::Gender>,
 }
 
 impl VedicAnalysisInput {
@@ -168,6 +257,11 @@ impl VedicAnalysisInput {
             target_year: None,
             year_type: None,
             ayanamsa: None,
+            dashas: Vec::new(),
+            dasha_levels: None,
+            drig_years: None,
+            brahma_sign: None,
+            gender: None,
         }
     }
 }
@@ -185,6 +279,13 @@ pub struct ZwdsAnalysisInput {
     /// When `true`, late-Zi (23:00–23:59) births shift to the next solar day before lunar conversion.
     #[serde(default)]
     pub late_zi_day_shift: bool,
+    /// Lineage for the star set, 命主 and 四化.
+    #[serde(default)]
+    pub school: ZwdsSchool,
+    /// Instant whose limit layers are returned as `horoscope`; it also decides the target year,
+    /// so it excludes `target_year`.
+    #[serde(default)]
+    pub target_time: Option<DateTime<Utc>>,
 }
 
 impl ZwdsAnalysisInput {
@@ -195,6 +296,8 @@ impl ZwdsAnalysisInput {
             target_year,
             leap_month_split: false,
             late_zi_day_shift: false,
+            school: ZwdsSchool::default(),
+            target_time: None,
         }
     }
 }
@@ -207,6 +310,14 @@ pub struct QimenAnalysisInput {
     pub is_male: bool,
     #[serde(default)]
     pub use_night_rat_hour: bool,
+    /// Which pillar leads the plate (hour by default)
+    #[serde(default)]
+    pub scope: PlateScope,
+    /// 拆補 (default) or 置閏; hour plates only
+    #[serde(default)]
+    pub ju_method: JuMethod,
+    #[serde(default)]
+    pub hidden_stem_method: HiddenStemMethod,
 }
 
 impl QimenAnalysisInput {
@@ -215,7 +326,25 @@ impl QimenAnalysisInput {
             base,
             is_male,
             use_night_rat_hour: false,
+            scope: PlateScope::default(),
+            ju_method: JuMethod::default(),
+            hidden_stem_method: HiddenStemMethod::default(),
         }
+    }
+
+    pub fn with_scope(mut self, scope: PlateScope) -> Self {
+        self.scope = scope;
+        self
+    }
+
+    pub fn with_ju_method(mut self, ju_method: JuMethod) -> Self {
+        self.ju_method = ju_method;
+        self
+    }
+
+    pub fn with_hidden_stem_method(mut self, method: HiddenStemMethod) -> Self {
+        self.hidden_stem_method = method;
+        self
     }
 }
 
@@ -243,6 +372,9 @@ pub struct AnalysisMeta {
     /// Total UTC offset in hours at birth (base + DST); fractional for zones like +5:30.
     pub dst_offset_hours: Option<f64>,
     pub analysis_timezone: String,
+    /// Calendar of `input_time`; omitted from JSON for Gregorian input.
+    #[serde(default, skip_serializing_if = "InputCalendar::is_gregorian")]
+    pub input_calendar: InputCalendar,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -265,6 +397,48 @@ pub struct VedicAnalysisOutput {
     pub gochara: eon_vedic::analysis::gochara::GocharaSummary,
     pub varga_nakshatra_reports: eon_vedic::analysis::varga_nakshatra_report::VargaNakshatraReports,
     pub kp_analysis: Option<eon_vedic::analysis::kp::KpAnalysis>,
+    /// Whether the birth condition of each conditional dasha holds.
+    #[serde(default)]
+    pub conditional_dasha_applicability: Vec<ConditionalDashaApplicability>,
+    /// The extra dashas named in the input.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dashas: Option<VedicExtraDashas>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConditionalDashaApplicability {
+    pub system: eon_vedic::prediction::conditional::ConditionalDashaSystem,
+    pub applies: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConditionalDashaTimeline {
+    pub system: eon_vedic::prediction::conditional::ConditionalDashaSystem,
+    pub applies: bool,
+    pub periods: Vec<eon_vedic::dasha::DashaPeriod>,
+}
+
+/// Dashas calculated only on request.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VedicExtraDashas {
+    #[serde(default)]
+    pub conditional: Vec<ConditionalDashaTimeline>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sthira: Option<eon_vedic::rasi_dashas::SthiraDasha>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drig: Option<Vec<eon_vedic::rasi_dashas::RasiDashaPeriod>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sudasa: Option<eon_vedic::rasi_dashas::SudasaDasha>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub narayana: Option<Vec<eon_vedic::rasi_dashas::RasiDashaPeriod>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shoola: Option<Vec<eon_vedic::rasi_dashas::RasiDashaPeriod>>,
+    /// The Sudarshana year running at the evaluation instant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sudarshana: Option<eon_vedic::prediction::sudarshana::SudarshanaYear>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -286,6 +460,13 @@ pub struct ZwdsAnalysisOutput {
     /// 三方四正 of the 命宮.
     #[serde(default)]
     pub soul_san_fang_si_zheng: Option<eon_zwds::SanFangSiZheng>,
+    /// 童限, when the target age is below the bureau number. `current_daxian` is then the
+    /// first decade, not yet in effect, and `daxian_si_hua` is absent.
+    #[serde(default)]
+    pub tong_xian: Option<eon_zwds::TongXian>,
+    /// Limit layers at `target_time`.
+    #[serde(default)]
+    pub horoscope: Option<eon_zwds::Horoscope>,
 }
 
 /// Zi Wei Dou Shu two-chart comparison (合盤); the score is a heuristic.
@@ -302,6 +483,8 @@ pub struct ZwdsCompatibilityOutput {
 pub struct IChingAnalysisOutput {
     pub meta: AnalysisMeta,
     pub result: eon_saju::analysis::heluo::HeLuoResult,
+    /// Chinese names of the hexagrams that `result` holds as King Wen numbers.
+    pub hexagram_names: HeLuoHexagramNames,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -310,12 +493,60 @@ pub struct WesternAnalysisInput {
     #[serde(flatten)]
     pub base: AnalysisInput,
     pub house_system: String, // "P", "K", "W", "E", etc.
+    /// "tropical" (default) or "sidereal".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zodiac: Option<String>,
+    /// Ayanamsa of the sidereal zodiac (default Fagan-Bradley).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ayanamsa: Option<String>,
 }
 
 impl WesternAnalysisInput {
     pub fn new(base: AnalysisInput, house_system: String) -> Self {
-        Self { base, house_system }
+        Self {
+            base,
+            house_system,
+            zodiac: None,
+            ayanamsa: None,
+        }
     }
+
+    pub fn with_zodiac(mut self, zodiac: Option<String>, ayanamsa: Option<String>) -> Self {
+        self.zodiac = zodiac;
+        self.ayanamsa = ayanamsa;
+        self
+    }
+}
+
+/// Filters of a transit search by name; an empty list means the default.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WesternSearchFilter {
+    /// Transiting bodies (default Mars to Pluto); "all" is every body but the Moon.
+    #[serde(default)]
+    pub bodies: Vec<String>,
+    /// Natal points (default every planet, the Ascendant and the Midheaven).
+    #[serde(default)]
+    pub points: Vec<String>,
+    /// Aspects (default the five major ones).
+    #[serde(default)]
+    pub aspects: Vec<String>,
+}
+
+/// Exact transit hits over a date range.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WesternTransitSearchOutput {
+    pub meta: AnalysisMeta,
+    pub result: eon_western::TransitSearchResult,
+}
+
+/// Solar and lunar eclipses over a date range.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WesternEclipseOutput {
+    pub meta: AnalysisMeta,
+    pub result: Vec<eon_western::EclipseHit>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -361,7 +592,7 @@ pub struct WesternTransitOutput {
     pub result: eon_western::TransitResult,
 }
 
-/// Solar or lunar return chart compared with the natal chart.
+/// Return chart (Sun, Moon or a planet) compared with the natal chart.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WesternReturnOutput {
@@ -451,6 +682,12 @@ pub struct NumerologyAnalysisInput {
     /// Letter system for the name numbers (default: Pythagorean).
     #[serde(default)]
     pub system: eon_numerology::NumerologySystem,
+    /// First age of a letter-transit and essence table; set together with `essence_to_age`.
+    #[serde(default)]
+    pub essence_from_age: Option<u32>,
+    /// Last age (inclusive, at most 120) of that table.
+    #[serde(default)]
+    pub essence_to_age: Option<u32>,
 }
 
 impl NumerologyAnalysisInput {
@@ -462,7 +699,16 @@ impl NumerologyAnalysisInput {
             target_month: None,
             target_day: None,
             system: eon_numerology::NumerologySystem::default(),
+            essence_from_age: None,
+            essence_to_age: None,
         }
+    }
+
+    /// Adds a table of letter transits and essence for the ages `from..=to`.
+    pub fn with_essence_ages(mut self, from: u32, to: u32) -> Self {
+        self.essence_from_age = Some(from);
+        self.essence_to_age = Some(to);
+        self
     }
 
     /// Calculates the Personal Year, Month and Day for this exact calendar date.
@@ -506,6 +752,32 @@ pub struct TransitAnalysisOutput {
     pub hourly_luck: eon_saju::analysis::periodic_luck::HourlyLuck,
     pub current_age: u32,
     pub current_major_luck: Option<eon_saju::analysis::major_luck::MajorLuck>,
+    /// 小運 of the solar-term year in force. `None` before birth, after the age of 100,
+    /// and for the hour-pillar rule when the birth time is unknown.
+    #[serde(default)]
+    pub minor_luck: Option<eon_saju::analysis::minor_luck::MinorLuck>,
+    /// Natal pillars that the current major or minor luck pillar repeats (伏吟)
+    #[serde(default)]
+    pub luck_repetitions: Vec<LuckRepetition>,
+}
+
+/// Which luck cycle repeats a natal pillar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LuckScope {
+    /// 大運
+    Major,
+    /// 小運
+    Minor,
+}
+
+/// A luck pillar identical to a natal pillar (伏吟).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LuckRepetition {
+    pub scope: LuckScope,
+    pub ganzi: eon_saju::core::ganzi::GanZi,
+    pub natal: eon_saju::analysis::spirit_markers::PillarPosition,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -522,6 +794,10 @@ pub struct AnalysisRequest {
     pub lon: f64,
     pub timezone: String,
     pub unknown_time: Option<bool>,
+    #[serde(default)]
+    pub is_julian: bool,
+    #[serde(default)]
+    pub lunar_calendar: LunarStandard,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -533,6 +809,8 @@ pub struct SajuAnalysisRequest {
     pub use_night_rat_hour: Option<bool>,
     #[serde(default)]
     pub use_equation_of_time: Option<bool>,
+    #[serde(default)]
+    pub minor_luck_method: Option<eon_saju::analysis::minor_luck::MinorLuckMethod>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -543,6 +821,12 @@ pub struct QimenAnalysisRequest {
     pub is_male: bool,
     #[serde(default)]
     pub use_night_rat_hour: Option<bool>,
+    #[serde(default)]
+    pub scope: Option<PlateScope>,
+    #[serde(default)]
+    pub ju_method: Option<JuMethod>,
+    #[serde(default)]
+    pub hidden_stem_method: Option<HiddenStemMethod>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -646,11 +930,14 @@ impl TryFrom<SajuAnalysisRequest> for SajuAnalysisInput {
                 timezone: req.base.timezone,
                 city: None,
                 unknown_time: req.base.unknown_time.unwrap_or(false),
+                is_julian: req.base.is_julian,
+                lunar_calendar: req.base.lunar_calendar,
             },
             is_male: req.is_male,
             use_night_rat_hour: req.use_night_rat_hour.unwrap_or(false),
             use_equation_of_time: req.use_equation_of_time.unwrap_or(false),
             precision,
+            minor_luck_method: req.minor_luck_method.unwrap_or_default(),
         })
     }
 }
@@ -673,9 +960,14 @@ impl TryFrom<QimenAnalysisRequest> for QimenAnalysisInput {
                 timezone: req.base.timezone,
                 city: None,
                 unknown_time: req.base.unknown_time.unwrap_or(false),
+                is_julian: req.base.is_julian,
+                lunar_calendar: req.base.lunar_calendar,
             },
             is_male: req.is_male,
             use_night_rat_hour: req.use_night_rat_hour.unwrap_or(false),
+            scope: req.scope.unwrap_or_default(),
+            ju_method: req.ju_method.unwrap_or_default(),
+            hidden_stem_method: req.hidden_stem_method.unwrap_or_default(),
         })
     }
 }
@@ -736,6 +1028,8 @@ impl TryFrom<VedicAnalysisRequest> for VedicAnalysisInput {
                 timezone: req.base.timezone,
                 city: None,
                 unknown_time: req.base.unknown_time.unwrap_or(false),
+                is_julian: req.base.is_julian,
+                lunar_calendar: req.base.lunar_calendar,
             },
             precision,
             current: CurrentContext {
@@ -745,6 +1039,366 @@ impl TryFrom<VedicAnalysisRequest> for VedicAnalysisInput {
             target_year: req.target_year,
             year_type: req.year_type,
             ayanamsa: req.ayanamsa,
+            dashas: Vec::new(),
+            dasha_levels: None,
+            drig_years: None,
+            brahma_sign: None,
+            gender: None,
         })
     }
+}
+
+// ───────────────────────────── Sun and Moon ─────────────────────────────
+
+/// Request for the Sun and Moon events of one local civil day.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SunMoonInput {
+    /// Local civil date, proleptic Gregorian.
+    pub date: chrono::NaiveDate,
+    /// IANA timezone.
+    pub timezone: String,
+    pub lat: f64,
+    pub lon: f64,
+    /// Height of the observer above the visible horizon, metres.
+    #[serde(default)]
+    pub horizon_height_m: f64,
+    #[serde(default)]
+    pub disc: DiscReferenceDto,
+}
+
+impl SunMoonInput {
+    /// An observer on the horizon, with the upper limb as disc reference.
+    pub fn new(date: chrono::NaiveDate, timezone: String, lat: f64, lon: f64) -> Self {
+        Self {
+            date,
+            timezone,
+            lat,
+            lon,
+            horizon_height_m: 0.0,
+            disc: DiscReferenceDto::UpperLimb,
+        }
+    }
+}
+
+/// What "rising" and "setting" refer to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DiscReferenceDto {
+    /// Upper limb with 34' of refraction.
+    #[default]
+    UpperLimb,
+    /// Centre of the disc, no refraction.
+    Centre,
+}
+
+/// How a body stood to a horizon or twilight altitude during the day.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HorizonStatus {
+    /// At least one crossing.
+    Crosses,
+    AlwaysAbove,
+    AlwaysBelow,
+}
+
+/// Events of one local civil day, `[window_start, window_end)`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SunMoonOutput {
+    pub date: chrono::NaiveDate,
+    pub timezone: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub horizon_height_m: f64,
+    pub disc: DiscReferenceDto,
+    pub window_start: LocalInstant,
+    pub window_end: LocalInstant,
+    pub sun: LuminaryDay,
+    pub moon: LuminaryDay,
+    pub civil_twilight: TwilightDay,
+    pub nautical_twilight: TwilightDay,
+    pub astronomical_twilight: TwilightDay,
+}
+
+/// One instant in UTC and in the requested timezone.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalInstant {
+    pub utc: DateTime<Utc>,
+    /// RFC 3339 with the offset in force.
+    pub local: String,
+}
+
+/// Upper culmination (not an astrological transit).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MeridianTransit {
+    pub time: LocalInstant,
+    /// Airless altitude of the centre, degrees.
+    pub altitude_deg: f64,
+}
+
+/// Events of the Sun or the Moon.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LuminaryDay {
+    /// Usually one; none, or two at high latitudes.
+    pub rises: Vec<LocalInstant>,
+    pub sets: Vec<LocalInstant>,
+    pub transits: Vec<MeridianTransit>,
+    pub status: HorizonStatus,
+}
+
+/// Dawns and dusks of one twilight.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TwilightDay {
+    pub dawns: Vec<LocalInstant>,
+    pub dusks: Vec<LocalInstant>,
+    pub status: HorizonStatus,
+}
+
+// ───────────────────────────── Day panchanga ─────────────────────────────
+
+/// Request for the panchanga and muhurta windows of one day at a place.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PanchangaInput {
+    /// Civil date in `timezone`; ignored when `at` is set.
+    pub date: chrono::NaiveDate,
+    /// IANA timezone.
+    pub timezone: String,
+    pub lat: f64,
+    pub lon: f64,
+    /// Label only; the coordinates decide.
+    #[serde(default)]
+    pub city: Option<String>,
+    /// Instant whose panchanga day is wanted: before that date's sunrise it
+    /// belongs to the previous day.
+    #[serde(default)]
+    pub at: Option<DateTime<Utc>>,
+    /// Lahiri (default), FaganBradley, Raman or Krishnamurti.
+    #[serde(default)]
+    pub ayanamsa: Option<String>,
+    /// panchanga (default), almanac or hindu.
+    #[serde(default)]
+    pub rise_convention: Option<String>,
+    /// Natal Moon nakshatra, 1..=27, for Tarabala.
+    #[serde(default)]
+    pub janma_nakshatra: Option<u8>,
+    /// Natal Moon rasi, 1..=12, for Chandrabala.
+    #[serde(default)]
+    pub janma_rasi: Option<u8>,
+}
+
+impl PanchangaInput {
+    pub fn new(date: chrono::NaiveDate, timezone: impl Into<String>, lat: f64, lon: f64) -> Self {
+        Self {
+            date,
+            timezone: timezone.into(),
+            lat,
+            lon,
+            city: None,
+            at: None,
+            ayanamsa: None,
+            rise_convention: None,
+            janma_nakshatra: None,
+            janma_rasi: None,
+        }
+    }
+
+    pub fn with_at(mut self, at: DateTime<Utc>) -> Self {
+        self.at = Some(at);
+        self
+    }
+
+    pub fn with_city(mut self, city: impl Into<String>) -> Self {
+        self.city = Some(city.into());
+        self
+    }
+
+    pub fn with_ayanamsa(mut self, ayanamsa: impl Into<String>) -> Self {
+        self.ayanamsa = Some(ayanamsa.into());
+        self
+    }
+
+    pub fn with_rise_convention(mut self, convention: impl Into<String>) -> Self {
+        self.rise_convention = Some(convention.into());
+        self
+    }
+
+    pub fn with_janma(mut self, nakshatra: Option<u8>, rasi: Option<u8>) -> Self {
+        self.janma_nakshatra = nakshatra;
+        self.janma_rasi = rasi;
+        self
+    }
+}
+
+/// The panchanga and muhurta windows of one day. Instants are UTC.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PanchangaOutput {
+    /// Civil date of the panchanga day.
+    pub date: chrono::NaiveDate,
+    pub timezone: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub city: Option<String>,
+    pub at: Option<DateTime<Utc>>,
+    pub ayanamsa: String,
+    pub rise_convention: String,
+    pub day: eon_vedic::day_panchanga::DayPanchanga,
+    pub muhurta: eon_vedic::muhurta::Muhurtas,
+}
+
+// ───────────────────────────── almanac (黃曆 / 擇日) ─────────────────────────────
+
+/// A range of civil dates of the daily almanac.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlmanacInput {
+    pub from: chrono::NaiveDate,
+    /// Inclusive; at most 62 days from `from`.
+    pub to: chrono::NaiveDate,
+    /// IANA timezone that decides which date a solar term falls on.
+    pub timezone: String,
+    pub include_hours: bool,
+}
+
+impl AlmanacInput {
+    pub fn new(date: chrono::NaiveDate, timezone: &str) -> Self {
+        Self {
+            from: date,
+            to: date,
+            timezone: timezone.to_string(),
+            include_hours: false,
+        }
+    }
+
+    pub fn with_end(mut self, to: chrono::NaiveDate) -> Self {
+        self.to = to;
+        self
+    }
+
+    pub fn with_hours(mut self) -> Self {
+        self.include_hours = true;
+        self
+    }
+}
+
+/// Filters of a date selection (擇日). Empty lists do not filter.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DateSelectionInput {
+    pub from: chrono::NaiveDate,
+    /// Inclusive; at most 1,100 days from `from`.
+    pub to: chrono::NaiveDate,
+    pub timezone: String,
+    /// Traditional or simplified characters, or an English alias.
+    pub activities: Vec<String>,
+    pub yellow_path_only: bool,
+    pub officers: Vec<String>,
+    pub exclude_officers: Vec<String>,
+    /// Branches (hanja or romanized name) a day must not clash with.
+    pub avoid_clash: Vec<String>,
+    /// `mon` to `sun`.
+    pub weekdays: Vec<String>,
+    /// Most dates returned.
+    pub limit: usize,
+}
+
+impl DateSelectionInput {
+    pub fn new(from: chrono::NaiveDate, to: chrono::NaiveDate, timezone: &str) -> Self {
+        Self {
+            from,
+            to,
+            timezone: timezone.to_string(),
+            activities: Vec::new(),
+            yellow_path_only: false,
+            officers: Vec::new(),
+            exclude_officers: Vec::new(),
+            avoid_clash: Vec::new(),
+            weekdays: Vec::new(),
+            limit: 100,
+        }
+    }
+}
+
+/// A date of the Korean lunisolar calendar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LunarDateDto {
+    pub year: i32,
+    pub month: u32,
+    pub day: u32,
+    pub leap: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlmanacDayOutput {
+    #[serde(flatten)]
+    pub day: eon_saju::almanac::AlmanacDay,
+    /// KST-based; the Chinese lunar calendar can differ by a day.
+    pub korean_lunar_date: Option<LunarDateDto>,
+    pub hours: Option<Vec<eon_saju::almanac::AlmanacHour>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AlmanacOutput {
+    pub timezone: String,
+    /// Compiler of the 宜忌 table.
+    pub yi_ji_source: &'static str,
+    pub days: Vec<AlmanacDayOutput>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DateSelectionOutput {
+    pub timezone: String,
+    pub yi_ji_source: &'static str,
+    /// Days examined.
+    pub scanned: usize,
+    /// True when the limit was reached before the end of the range.
+    pub truncated: bool,
+    pub days: Vec<AlmanacDayOutput>,
+}
+
+/// Input of a Da Liu Ren board. The birth fields give the moment and place of the cast.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiurenAnalysisInput {
+    #[serde(flatten)]
+    pub base: AnalysisInput,
+    #[serde(default)]
+    pub use_night_rat_hour: bool,
+    /// Replaces the month general taken from the Sun.
+    #[serde(default)]
+    pub month_general: Option<eon_saju::EarthlyBranch>,
+    /// Replaces the hour branch of the moment (活時).
+    #[serde(default)]
+    pub hour_branch: Option<eon_saju::EarthlyBranch>,
+    #[serde(default)]
+    pub options: eon_liuren::LiurenOptions,
+}
+
+impl LiurenAnalysisInput {
+    pub fn new(base: AnalysisInput) -> Self {
+        Self {
+            base,
+            use_night_rat_hour: false,
+            month_general: None,
+            hour_branch: None,
+            options: Default::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiurenAnalysisOutput {
+    pub meta: AnalysisMeta,
+    pub chart: eon_liuren::LiurenChart,
 }

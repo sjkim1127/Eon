@@ -183,6 +183,10 @@ impl LunarCalendar {
         day: u32,
         is_leap: bool,
     ) -> Result<NaiveDate, crate::error::DataError> {
+        // Outside this range the scan below would overflow the date type.
+        if !(-9999..=9999).contains(&year) {
+            return Err(crate::error::DataError::InvalidDate);
+        }
         let test_date =
             NaiveDate::from_ymd_opt(year, month, 1).ok_or(crate::error::DataError::InvalidDate)?;
 

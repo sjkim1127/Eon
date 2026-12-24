@@ -158,6 +158,8 @@ const fn pat(
     }
 }
 
+pub use crate::analysis::stem_pairs::{stem_pair, StemPair, STEM_PAIR_TABLE};
+
 use PatternKind::{Auspicious as Good, Inauspicious as Bad};
 
 /// Heaven stem over earth stem in the same palace.

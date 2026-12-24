@@ -96,9 +96,10 @@ fn positions_only_skips_speeds_but_not_geometry() {
 fn optional_bodies_are_reported_unavailable_outside_their_windows() {
     let ancient = Utc.with_ymd_and_hms(-1500, 6, 15, 12, 0, 0).unwrap();
     let geo = calculate_natal_geometry(ancient, 30.0, 31.0, 'P', false).unwrap();
-    assert!(geo.unavailable.contains(&9), "Pluto");
     assert!(geo.unavailable.contains(&15), "Chiron");
     assert!(geo.body(0).is_some() && geo.body(8).is_some());
+    // Pluto covers the whole planet window.
+    assert!(geo.body(9).is_some(), "Pluto");
 
     let modern = Utc.with_ymd_and_hms(1990, 6, 15, 12, 0, 0).unwrap();
     let geo = calculate_natal_geometry(modern, 30.0, 31.0, 'P', false).unwrap();

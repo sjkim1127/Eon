@@ -16,6 +16,7 @@
 //! Unlike the 14 major stars these gods are kept apart from [`crate::PalaceData::stars`]: they are a
 //! per-palace annotation ([`PalaceTwelveGods`]) and never take part in formation or 四化 logic.
 
+use crate::chart::ZwdsSchool;
 use crate::palace::{fix_index, std_idx_to_zwds_idx};
 use crate::types::{FiveElementsClass, PalaceIndex};
 use serde::{Deserialize, Serialize};
@@ -24,10 +25,14 @@ macro_rules! twelve_gods_enum {
     (
         $(#[$meta:meta])*
         $name:ident { $( $variant:ident => ($hanja:literal, $english:literal) ),+ $(,)? }
+        $(school_alias {
+            $(#[$alias_meta:meta])*
+            $alias:ident for $of:ident => ($alias_hanja:literal, $alias_english:literal)
+        })?
     ) => {
         $(#[$meta])*
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-        pub enum $name { $( $variant ),+ }
+        pub enum $name { $( $variant, )+ $($(#[$alias_meta])* $alias)? }
 
         impl $name {
             /// The twelve gods in their canonical order (the order they are laid out along the palaces).
@@ -35,12 +40,12 @@ macro_rules! twelve_gods_enum {
 
             /// Chinese name.
             pub fn hanja(&self) -> &'static str {
-                match self { $( Self::$variant => $hanja ),+ }
+                match self { $( Self::$variant => $hanja, )+ $(Self::$alias => $alias_hanja,)? }
             }
 
             /// Pinyin / English name.
             pub fn english(&self) -> &'static str {
-                match self { $( Self::$variant => $english ),+ }
+                match self { $( Self::$variant => $english, )+ $(Self::$alias => $alias_english,)? }
             }
 
             /// Same as [`Self::english`] (the project convention for the `korean()` accessors).
@@ -50,7 +55,9 @@ macro_rules! twelve_gods_enum {
 
             /// Position of this god in the canonical order (0 = first god of the group).
             pub fn order(&self) -> usize {
-                Self::ALL.iter().position(|g| g == self).unwrap_or(0)
+                let god = *self;
+                $(let god = if god == Self::$alias { Self::$of } else { god };)?
+                Self::ALL.iter().position(|g| *g == god).unwrap_or(0)
             }
         }
     };
@@ -126,6 +133,40 @@ twelve_gods_enum! {
         DiaoKe => ("弔客", "Diao Ke (Condolence Guest)"),
         BingFu => ("病符", "Bing Fu (Sickness Talisman)")
     }
+    school_alias {
+        /// 歲破: the 中州派 name of 大耗. Not part of [`SuiQian::ALL`].
+        SuiPo for DaHao => ("歲破", "Sui Po (Year Breaker)")
+    }
+}
+
+impl SuiQian {
+    /// The name this god carries in `school`.
+    pub fn in_school(self, school: ZwdsSchool) -> Self {
+        match (school, self) {
+            (ZwdsSchool::ZhongZhou, Self::DaHao) => Self::SuiPo,
+            _ => self,
+        }
+    }
+}
+
+/// The 歲前 and 將前 gods of a 流年 on one palace.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AnnualGods {
+    pub sui_qian: SuiQian,
+    pub jiang_qian: JiangQian,
+}
+
+/// 流年 歲前 / 將前 rings for a target-year branch (standard index, 子 = 0), indexed by palace.
+pub fn annual_gods(year_branch_std_idx: usize, school: ZwdsSchool) -> [AnnualGods; 12] {
+    let sq_start = std_idx_to_zwds_idx(year_branch_std_idx % 12) as i32;
+    let jq_start = jiang_xing_start(year_branch_std_idx) as i32;
+    std::array::from_fn(|p| {
+        let p = p as i32;
+        AnnualGods {
+            sui_qian: SuiQian::ALL[fix_index(p - sq_start)].in_school(school),
+            jiang_qian: JiangQian::ALL[fix_index(p - jq_start)],
+        }
+    })
 }
 
 /// The four twelve-god groups as they fall on one palace.

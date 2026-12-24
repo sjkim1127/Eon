@@ -15,10 +15,17 @@
 //! - **Branch Punishments**: Triple (Yin-Si-Shen), Mutual (Chou-Xu-Wei), Self (Chen, Wu, You, Hai)
 //! - **Branch Harms**: Zi-Wei, Chou-Wu, Yin-Si, Mao-Chen, Shen-Hai, You-Xu
 //! - **Branch Destructions**: Zi-You, Chou-Chen, Yin-Hai, Mao-Wu, Si-Shen, Wu-Wei
+//!
+//! ## Pillar Relationships
+//! - **拱 / 夾**: two pillars of one stem imply a branch (三命通會 卷六, 「須日時同干」)
+//! - **伏吟**: two identical pillars, or a luck pillar identical to a natal one
 
+use crate::analysis::classical_stars::natal_pillars;
+use crate::analysis::spirit_markers::PillarPosition;
 use crate::analysis::supplementary_pillars::InterpretationLevel;
 use crate::core::branch::EarthlyBranch;
 use crate::core::element::Element;
+use crate::core::ganzi::GanZi;
 use crate::core::pillars::FourPillars;
 use crate::core::stem::HeavenlyStem;
 use serde::{Deserialize, Serialize};
@@ -767,6 +774,133 @@ pub struct RelationshipDetail {
     pub transformed_element: Option<Element>,
 }
 
+/// How two pillars of one stem imply a third branch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ImpliedKind {
+    /// 拱: the two ends of a 三合 group imply its middle branch
+    Gong,
+    /// 夾: two branches two places apart enclose the one between them
+    Jia,
+}
+
+/// A branch that two pillars of one stem imply.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImpliedBranch {
+    pub kind: ImpliedKind,
+    pub pillars: (PillarPosition, PillarPosition),
+    pub implied: EarthlyBranch,
+    /// The implied branch is already one of the natal branches (填實)
+    pub present_in_chart: bool,
+}
+
+impl std::fmt::Display for ImpliedBranch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let kind = match self.kind {
+            ImpliedKind::Gong => "拱",
+            ImpliedKind::Jia => "夾",
+        };
+        let present = if self.present_in_chart {
+            ", present in chart"
+        } else {
+            ""
+        };
+        write!(
+            f,
+            "{kind} {} ({}-{}{present})",
+            self.implied.hanja(),
+            self.pillars.0.hangul(),
+            self.pillars.1.hangul()
+        )
+    }
+}
+
+/// Two identical natal pillars (伏吟).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PillarRepetition {
+    pub pillars: (PillarPosition, PillarPosition),
+    pub ganzi: GanZi,
+}
+
+impl std::fmt::Display for PillarRepetition {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "伏吟 {} ({}-{})",
+            self.ganzi.hanja(),
+            self.pillars.0.hangul(),
+            self.pillars.1.hangul()
+        )
+    }
+}
+
+/// Natal pillars identical to a luck pillar.
+pub fn repeated_natal_pillars(luck: GanZi, natal: &FourPillars) -> Vec<PillarPosition> {
+    natal_pillars(natal)
+        .into_iter()
+        .filter(|&(_, ganzi)| ganzi == luck)
+        .map(|(position, _)| position)
+        .collect()
+}
+
+/// The middle branch of a 三合 group whose two ends these are.
+fn arched_branch(a: EarthlyBranch, b: EarthlyBranch) -> Option<EarthlyBranch> {
+    use EarthlyBranch::*;
+    match (a, b) {
+        (Shen, Chen) | (Chen, Shen) => Some(Zi),
+        (Hai, Wei) | (Wei, Hai) => Some(Mao),
+        (Yin, Xu) | (Xu, Yin) => Some(Wu),
+        (Si, Chou) | (Chou, Si) => Some(You),
+        _ => None,
+    }
+}
+
+/// The branch between two branches that are two places apart.
+fn enclosed_branch(a: EarthlyBranch, b: EarthlyBranch) -> Option<EarthlyBranch> {
+    let (i, j) = (i32::from(a.index()), i32::from(b.index()));
+    match (j - i).rem_euclid(12) {
+        2 => Some(EarthlyBranch::from_index(i + 1)),
+        10 => Some(EarthlyBranch::from_index(j + 1)),
+        _ => None,
+    }
+}
+
+/// 拱 / 夾 and repeated pillars of the natal chart, in pair order.
+fn pillar_pairs(pillars: &FourPillars) -> (Vec<ImpliedBranch>, Vec<PillarRepetition>) {
+    let natal = natal_pillars(pillars);
+    let mut implied_branches = Vec::new();
+    let mut repetitions = Vec::new();
+    for (i, &(first, a)) in natal.iter().enumerate() {
+        for &(second, b) in &natal[i + 1..] {
+            if a == b {
+                repetitions.push(PillarRepetition {
+                    pillars: (first, second),
+                    ganzi: a,
+                });
+            }
+            if a.stem != b.stem {
+                continue;
+            }
+            let found = arched_branch(a.branch, b.branch)
+                .map(|branch| (ImpliedKind::Gong, branch))
+                .or_else(|| {
+                    enclosed_branch(a.branch, b.branch).map(|branch| (ImpliedKind::Jia, branch))
+                });
+            if let Some((kind, implied)) = found {
+                implied_branches.push(ImpliedBranch {
+                    kind,
+                    pillars: (first, second),
+                    implied,
+                    present_in_chart: natal.iter().any(|(_, g)| g.branch == implied),
+                });
+            }
+        }
+    }
+    (implied_branches, repetitions)
+}
+
 /// Relationship analysis outcome
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -799,6 +933,12 @@ pub struct RelationshipAnalysis {
     pub am_combinations: Vec<(Amhap, String, String)>,
     /// Manifest-hidden combinations (MyungAmHap)
     pub myung_am_combinations: Vec<(MyungAmHap, String, String)>,
+    /// 拱 / 夾: branches implied by two pillars of one stem
+    #[serde(default)]
+    pub implied_branches: Vec<ImpliedBranch>,
+    /// 伏吟: identical natal pillars
+    #[serde(default)]
+    pub repetitions: Vec<PillarRepetition>,
 }
 
 impl RelationshipAnalysis {
@@ -1159,6 +1299,8 @@ impl RelationshipAnalysis {
             });
         }
 
+        let (implied_branches, repetitions) = pillar_pairs(pillars);
+
         Self {
             mapped_relationships,
             stem_combinations,
@@ -1174,6 +1316,8 @@ impl RelationshipAnalysis {
             branch_destructions,
             am_combinations,
             myung_am_combinations,
+            implied_branches,
+            repetitions,
         }
     }
 
@@ -1373,6 +1517,24 @@ impl std::fmt::Display for RelationshipAnalysis {
                 write!(f, "{} ({}-{})", ma.combination.hangul(), p1, p2)?;
             }
             writeln!(f)?;
+        }
+
+        for (label, items) in [
+            (
+                "Implied Branches",
+                self.implied_branches
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>(),
+            ),
+            (
+                "Repeated Pillars",
+                self.repetitions.iter().map(ToString::to_string).collect(),
+            ),
+        ] {
+            if !items.is_empty() {
+                writeln!(f, "{label}: {}", items.join(", "))?;
+            }
         }
 
         Ok(())

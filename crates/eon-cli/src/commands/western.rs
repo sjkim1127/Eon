@@ -1,6 +1,6 @@
 use anyhow::{anyhow, Result};
 use clap::{ArgGroup, Args};
-use eon_service::dto::WesternAnalysisInput;
+use eon_service::dto::{BirthTimePrecision, WesternAnalysisInput, WesternSearchFilter};
 use eon_service::facade;
 use eon_western::{WesternAspectData, SIGN_NAMES};
 use std::fmt::Write as _;
@@ -10,7 +10,7 @@ use super::{BirthArgs, EngineFormat, Rendered};
 #[derive(Args, Debug)]
 #[command(group(
     ArgGroup::new("technique")
-        .args(["progress_to", "transit_at", "solar_arc_to", "profection_at", "solar_return", "lunar_return_after"])
+        .args(["progress_to", "transit_at", "solar_arc_to", "profection_at", "solar_return", "lunar_return_after", "search_transits", "search_eclipses", "planet_return"])
         .multiple(false)
 ))]
 pub struct WesternCommand {
@@ -46,6 +46,52 @@ pub struct WesternCommand {
     /// First lunar return on or after this date
     #[arg(long)]
     pub lunar_return_after: Option<String>,
+
+    /// Zodiac: tropical (default) or sidereal; applies to every technique
+    #[arg(long)]
+    pub zodiac: Option<String>,
+
+    /// Ayanamsa of the sidereal zodiac: FaganBradley (default), Lahiri, Raman, Krishnamurti
+    #[arg(long, requires = "zodiac")]
+    pub ayanamsa: Option<String>,
+
+    /// Exact transit hits from this date to --until, with retrograde pass numbers
+    #[arg(long, value_name = "FROM")]
+    pub search_transits: Option<String>,
+
+    /// Solar and lunar eclipses from this date to --until, with natal contacts
+    #[arg(long, value_name = "FROM")]
+    pub search_eclipses: Option<String>,
+
+    /// End of the search range (exclusive)
+    #[arg(long, value_name = "TO")]
+    pub until: Option<String>,
+
+    /// Transiting bodies, comma-separated (default Mars to Pluto; 'all' is every body but the
+    /// Moon)
+    #[arg(long)]
+    pub bodies: Option<String>,
+
+    /// Natal points, comma-separated (default every planet, ASC and MC)
+    #[arg(long)]
+    pub points: Option<String>,
+
+    /// Aspects of a transit search, comma-separated (default the five major ones)
+    #[arg(long)]
+    pub aspects: Option<String>,
+
+    /// Orb of an eclipse conjunction or opposition to a natal point, 0-10 degrees (default 3;
+    /// an Eon convention, not a classical rule)
+    #[arg(long, value_name = "DEG")]
+    pub eclipse_orb: Option<f64>,
+
+    /// Return of this planet: mercury, venus, mars, jupiter, saturn, chiron
+    #[arg(long)]
+    pub planet_return: Option<String>,
+
+    /// First planet return pass at or after this date (default the birth)
+    #[arg(long)]
+    pub return_after: Option<String>,
 
     /// Cast the return chart for this city instead of the birthplace (relocated return)
     #[arg(long)]
@@ -87,16 +133,221 @@ fn relocation(city: &Option<String>) -> Result<Option<(f64, f64)>> {
     }
 }
 
+/// A comma-separated list option.
+fn list(value: &Option<String>) -> Vec<String> {
+    value
+        .iter()
+        .flat_map(|v| v.split(','))
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// Refuses an option whose technique was not asked for, rather than ignoring it.
+fn check_options(cmd: &WesternCommand) -> Result<()> {
+    let transits = cmd.search_transits.is_some();
+    let eclipses = cmd.search_eclipses.is_some();
+    for (given, allowed, flag, needs) in [
+        (cmd.bodies.is_some(), transits, "bodies", "search-transits"),
+        (
+            cmd.aspects.is_some(),
+            transits,
+            "aspects",
+            "search-transits",
+        ),
+        (
+            cmd.points.is_some(),
+            transits || eclipses,
+            "points",
+            "search-transits or search-eclipses",
+        ),
+        (
+            cmd.until.is_some(),
+            transits || eclipses,
+            "until",
+            "search-transits or search-eclipses",
+        ),
+        (
+            cmd.eclipse_orb.is_some(),
+            eclipses,
+            "eclipse-orb",
+            "search-eclipses",
+        ),
+        (
+            cmd.return_after.is_some(),
+            cmd.planet_return.is_some(),
+            "return-after",
+            "planet-return",
+        ),
+        (
+            cmd.return_city.is_some(),
+            cmd.solar_return.is_some()
+                || cmd.lunar_return_after.is_some()
+                || cmd.planet_return.is_some(),
+            "return-city",
+            "solar-return, lunar-return-after or planet-return",
+        ),
+    ] {
+        if given && !allowed {
+            return Err(anyhow!("--{flag} needs --{needs}"));
+        }
+    }
+    for (value, flag) in [
+        (&cmd.bodies, "bodies"),
+        (&cmd.aspects, "aspects"),
+        (&cmd.points, "points"),
+    ] {
+        if value.is_some() && list(value).is_empty() {
+            return Err(anyhow!("--{flag} needs at least one name"));
+        }
+    }
+    if (transits || eclipses) && cmd.until.is_none() {
+        return Err(anyhow!("a search needs --until"));
+    }
+    Ok(())
+}
+
+fn zodiac_line(t: &mut String, cmd: &WesternCommand) -> Result<()> {
+    if cmd
+        .zodiac
+        .as_deref()
+        .is_some_and(|z| z.trim().eq_ignore_ascii_case("sidereal"))
+    {
+        writeln!(
+            t,
+            "Zodiac: sidereal ({} ayanamsa)",
+            cmd.ayanamsa.as_deref().unwrap_or("FaganBradley")
+        )?;
+    }
+    Ok(())
+}
+
+fn minute(time: chrono::DateTime<chrono::Utc>) -> String {
+    time.format("%Y-%m-%dT%H:%MZ").to_string()
+}
+
+fn search_transits(
+    cmd: &WesternCommand,
+    west_in: WesternAnalysisInput,
+    from: chrono::DateTime<chrono::Utc>,
+    to: chrono::DateTime<chrono::Utc>,
+) -> Result<Rendered> {
+    let filter = WesternSearchFilter {
+        bodies: list(&cmd.bodies),
+        points: list(&cmd.points),
+        aspects: list(&cmd.aspects),
+    };
+    let res = facade::analyze_western_transit_search(west_in, from, to, filter)?;
+
+    let mut t = String::new();
+    writeln!(
+        t,
+        "== Western: Transit Search {} to {} ==",
+        minute(from),
+        minute(to)
+    )?;
+    zodiac_line(&mut t, cmd)?;
+    for h in &res.result.hits {
+        writeln!(
+            t,
+            "{}  {} {} Natal {}  {} {:05.2}  {}  pass {}/{}{}",
+            minute(h.time),
+            h.body,
+            format!("{:?}", h.aspect).to_lowercase(),
+            h.natal_point,
+            sign((h.transit_longitude / 30.0) as usize),
+            h.transit_longitude % 30.0,
+            if h.retrograde { "R" } else { "D" },
+            h.pass,
+            h.passes,
+            if h.series_complete {
+                ""
+            } else {
+                " (series may be incomplete)"
+            }
+        )?;
+    }
+    writeln!(t, "Hits: {}", res.result.hits.len())?;
+    for note in &res.result.notes {
+        writeln!(t, "Note: {note}")?;
+    }
+    for skipped in &res.result.skipped {
+        writeln!(t, "Skipped: {skipped}")?;
+    }
+    Rendered::new(&res, t)
+}
+
+fn search_eclipses(
+    cmd: &WesternCommand,
+    west_in: WesternAnalysisInput,
+    from: chrono::DateTime<chrono::Utc>,
+    to: chrono::DateTime<chrono::Utc>,
+) -> Result<Rendered> {
+    let res =
+        facade::analyze_western_eclipses(west_in, from, to, cmd.eclipse_orb, list(&cmd.points))?;
+
+    let mut t = String::new();
+    writeln!(
+        t,
+        "== Western: Eclipses {} to {} ==",
+        minute(from),
+        minute(to)
+    )?;
+    zodiac_line(&mut t, cmd)?;
+    if res.meta.precision == BirthTimePrecision::UnknownTimeNoonProxy {
+        writeln!(t, "Birth time unknown: no natal contacts")?;
+    }
+    for hit in &res.result {
+        let contacts: Vec<String> = hit
+            .natal_contacts
+            .iter()
+            .map(|c| {
+                format!(
+                    "{} {} (orb {:.2})",
+                    format!("{:?}", c.aspect).to_lowercase(),
+                    c.natal_point,
+                    c.orb
+                )
+            })
+            .collect();
+        let line = format!(
+            "{}  {:?}  {} {:05.2}  {}",
+            minute(hit.eclipse.maximum),
+            hit.eclipse.eclipse_type,
+            sign(hit.sign_index),
+            hit.degree_in_sign,
+            contacts.join(", ")
+        );
+        writeln!(t, "{}", line.trim_end())?;
+    }
+    writeln!(t, "Eclipses: {}", res.result.len())?;
+    Rendered::new(&res, t)
+}
+
 pub fn execute(cmd: &WesternCommand) -> Result<Rendered> {
+    check_options(cmd)?;
     let input = cmd.birth.to_analysis_input()?;
-    let west_in = WesternAnalysisInput::new(input.clone(), cmd.house_system.clone());
+    let west_in = WesternAnalysisInput::new(input.clone(), cmd.house_system.clone())
+        .with_zodiac(cmd.zodiac.clone(), cmd.ayanamsa.clone());
     let when = |text: &str| eon_service::birth::parse_instant(text, &input.timezone);
+
+    if let Some(from) = &cmd.search_transits {
+        let to = when(cmd.until.as_deref().unwrap_or_default())?;
+        return search_transits(cmd, west_in, when(from)?, to);
+    }
+
+    if let Some(from) = &cmd.search_eclipses {
+        let to = when(cmd.until.as_deref().unwrap_or_default())?;
+        return search_eclipses(cmd, west_in, when(from)?, to);
+    }
 
     if let Some(target) = &cmd.progress_to {
         let res = facade::analyze_western_progression(west_in, when(target)?)?;
 
         let mut t = String::new();
         writeln!(t, "== Western: Secondary Progression to {target} ==")?;
+        zodiac_line(&mut t, cmd)?;
         writeln!(
             t,
             "Progressed age: {:.2} years",
@@ -126,6 +377,7 @@ pub fn execute(cmd: &WesternCommand) -> Result<Rendered> {
 
         let mut t = String::new();
         writeln!(t, "== Western: Transits at {target} ==")?;
+        zodiac_line(&mut t, cmd)?;
         for p in &res.result.planets {
             writeln!(
                 t,
@@ -147,6 +399,7 @@ pub fn execute(cmd: &WesternCommand) -> Result<Rendered> {
 
         let mut t = String::new();
         writeln!(t, "== Western: Solar Arc Directions to {target} ==")?;
+        zodiac_line(&mut t, cmd)?;
         writeln!(
             t,
             "Age {:.2} | solar arc {:.2}°",
@@ -172,6 +425,7 @@ pub fn execute(cmd: &WesternCommand) -> Result<Rendered> {
 
         let mut t = String::new();
         writeln!(t, "== Western: Annual Profection at {target} ==")?;
+        zodiac_line(&mut t, cmd)?;
         writeln!(
             t,
             "Age {} -> profected house {} ({})",
@@ -216,6 +470,15 @@ pub fn execute(cmd: &WesternCommand) -> Result<Rendered> {
                 relocation(&cmd.return_city)?,
             )?,
         ))
+    } else if let Some(planet) = &cmd.planet_return {
+        let after = cmd.return_after.as_deref().map(when).transpose()?;
+        let res = facade::analyze_western_planet_return(
+            west_in.clone(),
+            planet,
+            after,
+            relocation(&cmd.return_city)?,
+        )?;
+        Some((format!("{:?} Return", res.result.kind), res))
     } else {
         None
     };
@@ -223,11 +486,23 @@ pub fn execute(cmd: &WesternCommand) -> Result<Rendered> {
         let chart = &res.result.return_chart;
         let mut t = String::new();
         writeln!(t, "== Western: {title} ==")?;
+        zodiac_line(&mut t, cmd)?;
         writeln!(
             t,
             "Exact time (UTC): {}",
             res.result.exact_time.to_rfc3339()
         )?;
+        if let Some(pass) = res.result.pass {
+            writeln!(t, "Pass {pass} of {}", res.result.passes.len())?;
+            for p in &res.result.passes {
+                writeln!(
+                    t,
+                    "  {}  {}",
+                    minute(p.time),
+                    if p.retrograde { "R" } else { "D" }
+                )?;
+            }
+        }
         writeln!(
             t,
             "Ascendant: {} {:05.2}° | Midheaven: {} {:05.2}°",
@@ -260,6 +535,7 @@ pub fn execute(cmd: &WesternCommand) -> Result<Rendered> {
 
     let mut t = String::new();
     writeln!(t, "== Western Astrology ==")?;
+    zodiac_line(&mut t, cmd)?;
     for p in &r.planets {
         writeln!(
             t,

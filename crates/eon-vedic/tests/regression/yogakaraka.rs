@@ -125,7 +125,7 @@ fn test_libra_lagna_saturn_yogakaraka() {
     if let Some(yoga) = raja_yoga {
         assert_eq!(
             yoga.quality,
-            YogaQuality::High,
+            Some(YogaQuality::High),
             "Saturn is Yogakaraka (+3), but Mercury has 12th House Moolatrikona (-2), resulting in High (Score 1)"
         );
     }

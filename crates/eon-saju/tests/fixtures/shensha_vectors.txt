@@ -1,0 +1,179 @@
+# TiandeHe 天德合
+癸丑 乙丑 壬辰 庚戌 F -> month          [cantian+shunshi] month 丑: 天德 庚, partner 乙 (stem)
+戊辰 癸亥 丙子 庚寅 M -> hour           [cantian+shunshi] month 亥: 天德 乙, partner 庚 (stem)
+辛酉 戊戌 癸酉 壬子 M -> year           [cantian+shunshi] month 戌: 天德 丙, partner 辛 (stem)
+
+# YuedeHe 月德合
+己亥 辛未 己未 乙亥 M -> year,day       [cantian+shunshi] month 未: 月德 甲, partner stem 己
+己巳 庚午 辛酉 辛卯 M -> day,hour       [cantian+shunshi] month 午: 月德 丙, partner stem 辛
+辛未 庚寅 戊戌 丁巳 M -> year           [cantian+shunshi] month 寅: 月德 丙, partner stem 辛
+
+# Guoyin 國印貴人
+庚辰 乙酉 辛亥 己丑 M -> year           [cantian+shunshi] day 辛 -> 巳, year 庚 -> 辰
+辛卯 戊戌 己巳 丙寅 M -> day,hour       [cantian+shunshi] day 己 -> 寅, year 辛 -> 巳
+丙寅 辛丑 戊辰 甲寅 F -> month          [cantian+shunshi] day 戊 -> 丑, year 丙 -> 丑
+
+# Feiren 飛刃
+丙子 丁酉 甲辰 丙寅 M -> month          [cantian+shunshi] day 甲: 羊刃 卯, opposite 酉
+丁卯 壬子 丙午 己丑 F -> month          [cantian+shunshi] day 丙: 羊刃 午, opposite 子
+戊戌 甲子 戊寅 己未 F -> month          [cantian+shunshi] day 戊: 羊刃 午, opposite 子
+
+# Xueren 血刃
+丙午 己亥 壬辰 庚戌 M -> month          [cantian+shunshi] month 亥 -> 亥
+庚午 戊寅 辛卯 己丑 F -> hour           [cantian+shunshi] month 寅 -> 丑
+丙辰 丙申 庚午 丁亥 M -> year           [cantian+shunshi] month 申 -> 辰
+
+# Liuxia 流霞
+丁亥 乙巳 辛卯 戊子 M -> day            [cantian+shunshi] day 辛 -> 卯
+癸酉 丙辰 甲寅 戊辰 M -> year           [cantian+shunshi] day 甲 -> 酉
+癸卯 戊午 己酉 乙丑 M -> month          [cantian+shunshi] day 己 -> 午
+
+# Fuxing 福星貴人
+戊辰 己未 癸卯 壬子 F -> day            [cantian+shunshi] day 癸 -> 丑卯, year 戊 -> 申
+己巳 己巳 戊子 庚申 F -> hour           [cantian+shunshi] day 戊 -> 申, year 己 -> 未
+壬子 乙巳 己未 癸酉 M -> day            [cantian+shunshi] day 己 -> 未, year 壬 -> 辰
+
+# Dexiu 德秀貴人
+己亥 乙亥 丁巳 庚子 F -> month,day      [cantian+shunshi] month 亥 (亥卯未): stems 甲乙丁壬
+癸卯 丁巳 辛酉 庚寅 F -> day,hour       [cantian+shunshi] month 巳 (巳酉丑): stems 庚辛乙庚
+戊辰 己未 丁巳 庚戌 M -> day            [cantian+shunshi] month 未 (亥卯未): stems 甲乙丁壬
+
+# Tianchu 天廚貴人
+丙辰 丙申 戊午 庚申 F -> month,hour     [cantian+shunshi] day 戊 -> 申, year 丙 -> 巳
+丙辰 丁酉 戊申 丁巳 F -> day,hour       [cantian+shunshi] day 戊 -> 申, year 丙 -> 巳
+己巳 乙亥 丁酉 壬寅 M -> day            [cantian+shunshi] day 丁 -> 午, year 己 -> 酉
+
+# Tianguan 天官貴人
+辛丑 壬辰 戊戌 己未 F -> day            [cantian] day 戊 -> 戌
+丁丑 丁未 庚辰 丙戌 F -> year           [cantian] day 庚 -> 丑
+壬申 丁未 壬申 壬寅 M -> hour           [cantian] day 壬 -> 寅
+
+# Ciguan 詞館
+戊戌 甲寅 乙未 丙戌 M -> month          [cantian+shunshi] year 戊戌 納音 木 -> 寅
+辛亥 壬辰 癸丑 庚申 M -> hour           [cantian+shunshi] year 辛亥 納音 金 -> 申
+癸巳 壬戌 己亥 乙亥 F -> day,hour       [cantian+shunshi] year 癸巳 納音 水 -> 亥
+
+# Hongluan 紅鸞
+辛亥 壬辰 乙卯 丙戌 M -> month          [cantian+shunshi] year branch 亥: (3 - 11) mod 12 -> 辰
+丙戌 癸巳 乙巳 庚辰 M -> month,day      [cantian+shunshi] year branch 戌: (3 - 10) mod 12 -> 巳
+丙申 乙未 己未 辛未 M -> month,day,hour [cantian+shunshi] year branch 申: (3 - 8) mod 12 -> 未
+
+# Tianxi 天喜
+辛亥 戊戌 壬戌 己酉 F -> month,day      [cantian+shunshi] year branch 亥: (9 - 11) mod 12 -> 戌
+辛巳 庚寅 甲辰 乙丑 M -> day            [cantian+shunshi] year branch 巳: (9 - 5) mod 12 -> 辰
+壬寅 乙巳 丁未 戊申 M -> day            [cantian+shunshi] year branch 寅: (9 - 2) mod 12 -> 未
+
+# Gousha 勾煞
+己巳 戊辰 乙酉 甲申 F -> hour           [cantian+shunshi] yin year female=fwd: 巳+3 -> 申
+癸丑 乙卯 庚辰 甲申 F -> day            [cantian+shunshi] yin year female=fwd: 丑+3 -> 辰
+戊辰 甲寅 己未 壬申 M -> day            [cantian+shunshi] yang year male=fwd: 辰+3 -> 未
+
+# Jiaosha 絞煞
+辛巳 戊戌 甲寅 壬申 F -> day            [hand] yin year female=fwd: 巳-3 -> 寅
+己未 戊辰 辛丑 戊戌 F -> month          [hand] yin year female=fwd: 未-3 -> 辰
+壬戌 癸丑 己未 己巳 F -> month          [hand] yang year female=bwd: 戌+3 -> 丑
+
+# Yuanchen 元辰
+庚午 戊寅 甲寅 乙丑 M -> hour           [cantian+shunshi] yang year male=fwd: 午+7 -> 丑
+壬戌 辛亥 乙卯 丙戌 F -> day            [cantian+shunshi] yang year female=bwd: 戌+5 -> 卯
+戊辰 癸亥 辛巳 庚寅 M -> month          [cantian+shunshi] yang year male=fwd: 辰+7 -> 亥
+
+# Sangmen 喪門
+甲子 戊辰 庚寅 甲申 M -> day            [cantian+shunshi] year 子+2 -> 寅
+己亥 丁丑 辛卯 癸巳 F -> month          [cantian+shunshi] year 亥+2 -> 丑
+丁亥 壬寅 癸丑 辛酉 M -> day            [cantian+shunshi] year 亥+2 -> 丑
+
+# Diaoke 弔客
+丁丑 辛亥 戊寅 丁巳 F -> month          [cantian+shunshi] year 丑-2 -> 亥
+丙午 庚子 壬申 甲辰 M -> hour           [cantian+shunshi] year 午-2 -> 辰
+辛酉 甲午 丙寅 乙未 F -> hour           [cantian+shunshi] year 酉-2 -> 未
+
+# Pima 披麻
+丙午 辛卯 辛卯 戊戌 F -> month,day      [cantian+shunshi] year 午-3 -> 卯
+辛亥 辛丑 庚午 甲申 F -> hour           [cantian+shunshi] year 亥-3 -> 申
+壬寅 戊申 壬午 辛亥 M -> hour           [cantian+shunshi] year 寅-3 -> 亥
+
+# Jinshen 金神
+壬寅 壬寅 己巳 乙丑 M -> day,hour       [cantian+shunshi] day/hour pillar in {乙丑,己巳,癸酉}
+甲子 丙子 己巳 乙亥 F -> day            [cantian+shunshi] day/hour pillar in {乙丑,己巳,癸酉}
+甲子 癸酉 癸酉 丁巳 M -> day            [cantian+shunshi] day/hour pillar in {乙丑,己巳,癸酉}
+
+# JinshenAdvance 進神
+庚寅 己卯 甲子 庚午 F -> day            [cantian] day 甲子 is an advancing day
+戊申 辛酉 甲子 丙寅 M -> day            [cantian] day 甲子 is an advancing day
+癸亥 乙卯 己酉 乙丑 M -> day            [cantian] day 己酉 is an advancing day
+
+# Tianshe 天赦
+己丑 丙寅 戊寅 癸丑 F -> day            [cantian+shunshi] spring -> 戊寅
+癸丑 丙辰 戊寅 甲寅 M -> day            [cantian+shunshi] spring -> 戊寅
+癸巳 壬戌 戊申 己未 F -> day            [cantian+shunshi] autumn -> 戊申
+
+# Sanqi 三奇貴人
+丁卯 甲辰 戊午 庚申 M -> month,day,hour [hand] stems 甲戊庚 at month-day-hour = 甲戊庚 forward
+壬子 癸卯 辛巳 甲午 M -> year,month,day [hand] stems 壬癸辛 at year-month-day = 壬癸辛 forward
+壬寅 癸丑 辛丑 戊子 F -> year,month,day [hand] stems 壬癸辛 at year-month-day = 壬癸辛 forward
+
+# Sifei 四廢
+甲子 庚午 癸亥 壬戌 F -> day            [cantian] summer -> 壬子/癸亥
+壬寅 辛亥 丙午 庚寅 M -> day            [cantian] winter -> 丙午/丁巳
+丁巳 癸丑 丁巳 壬寅 M -> day            [cantian] winter -> 丙午/丁巳
+
+# Yinchayangcuo 陰差陽錯
+辛卯 戊戌 壬辰 甲辰 M -> day            [cantian+shunshi] day 壬辰 in the 12-day list
+戊子 戊午 丁丑 丁未 M -> day            [cantian+shunshi] day 丁丑 in the 12-day list
+丁亥 丁未 丁丑 辛亥 M -> day            [cantian+shunshi] day 丁丑 in the 12-day list
+
+# Shiedabai 十惡大敗
+庚戌 己卯 己丑 辛未 M -> day            [cantian] day 己丑: 祿 午 in void 午未
+丁酉 壬寅 辛巳 庚寅 M -> day            [cantian+shunshi] day 辛巳: 祿 酉 in void 申酉
+癸巳 丁巳 庚辰 庚辰 F -> day            [cantian+shunshi] day 庚辰: 祿 申 in void 申酉
+
+# Guluan 孤鸞
+甲戌 癸酉 辛亥 戊戌 F -> day            [cantian+shunshi] day 辛亥 in list
+丁丑 癸卯 乙巳 庚辰 M -> day            [cantian+shunshi] day 乙巳 in list
+丙辰 丙申 辛亥 辛卯 F -> day            [cantian+shunshi] day 辛亥 in list
+
+# Tianzhuan 天轉
+己酉 壬申 辛酉 丁酉 M -> day            [cantian] autumn -> 辛酉
+癸巳 辛酉 辛酉 癸巳 M -> day            [cantian] autumn -> 辛酉
+癸丑 甲寅 乙卯 辛巳 F -> day            [cantian] spring -> 乙卯
+
+# Dizhuan 地轉
+丁卯 壬子 丙子 己亥 M -> day            [cantian] winter -> 丙子
+乙丑 甲申 癸酉 壬子 M -> day            [cantian] autumn -> 癸酉
+甲午 己巳 戊午 壬子 M -> day            [cantian] summer -> 戊午
+
+# Shiling 十靈
+甲戌 壬申 丙辰 甲午 M -> day            [cantian+shunshi] day 丙辰 in list
+丙申 丙申 壬寅 甲辰 F -> day            [cantian+shunshi] day 壬寅 in list
+壬申 庚戌 庚戌 壬午 M -> day            [cantian+shunshi] day 庚戌 in list
+
+# Liuxiu 六秀
+辛亥 辛卯 己未 甲子 F -> day            [cantian+shunshi] day 己未 in list
+癸丑 戊午 己未 己巳 M -> day            [cantian+shunshi] day 己未 in list
+丁丑 丙午 丙午 癸巳 F -> day            [cantian+shunshi] day 丙午 in list
+
+# Bazhuan 八專
+丁亥 癸卯 辛酉 辛卯 M -> day            [cantian+shunshi] day 辛酉 in list
+庚午 丙戌 己未 乙亥 F -> day            [cantian+shunshi] day 己未 in list
+戊戌 戊午 癸丑 甲寅 F -> day            [cantian+shunshi] day 癸丑 in list
+
+# Jiuchou 九醜
+庚寅 丁亥 戊子 癸丑 F -> day            [cantian+shunshi] day 戊子 in list
+丙戌 乙未 辛卯 甲午 F -> day            [cantian+shunshi] day 辛卯 in list
+庚辰 己丑 己酉 乙亥 M -> day            [cantian+shunshi] day 己酉 in list
+
+# Tongzi 童子煞
+辛未 庚寅 乙酉 庚辰 F -> hour           [cantian+shunshi] spring -> 寅子; year 納音 土 -> 辰巳
+甲辰 丁丑 辛亥 戊戌 F -> hour           [cantian+shunshi] winter -> 卯未辰; year 納音 火 -> 酉戌
+庚辰 己卯 丙子 庚寅 M -> day,hour       [cantian+shunshi] spring -> 寅子; year 納音 金 -> 午卯
+
+# Gonglu 拱祿
+丁未 丙午 癸丑 癸亥 M -> day,hour       [hand] (day,hour) = (癸丑,癸亥) is a listed pair
+辛未 辛丑 戊辰 戊午 M -> day,hour       [hand] (day,hour) = (戊辰,戊午) is a listed pair
+戊辰 丁巳 癸亥 癸丑 F -> day,hour       [hand] (day,hour) = (癸亥,癸丑) is a listed pair
+
+# Gejiao 隔角
+辛巳 辛卯 庚戌 丙子 F -> hour           [cantian] day 戌 / hour 子 is a listed pair
+丙午 丙申 辛未 丁酉 F -> hour           [cantian] day 未 / hour 酉 is a listed pair
+辛巳 丙申 丁丑 癸卯 F -> hour           [cantian] day 丑 / hour 卯 is a listed pair

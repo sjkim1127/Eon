@@ -27,6 +27,17 @@ pub enum VedicYearType {
     Sidereal,  // 365.256363 days
 }
 
+impl VedicYearType {
+    /// Length of one dasha year in days.
+    pub fn days(self) -> f64 {
+        match self {
+            Self::Savana => 360.0,
+            Self::Gregorian => 365.2425,
+            Self::Sidereal => 365.256363,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct VedicConfig {
     pub ayanamsa: AyanamsaSystem,

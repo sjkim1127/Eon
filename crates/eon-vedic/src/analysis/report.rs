@@ -1,7 +1,7 @@
 use crate::analysis::dasha::{DashaPeriod, YoginiDasha};
 use crate::analysis::tajika::{Saham, TajikaBala, TajikaEngine};
 use crate::analysis::varga_interpretation::{VargaInterpretation, VargaInterpretationEngine};
-use crate::analysis::yogas::{YogaEngine, YogaResult};
+use crate::analysis::yogas::{YogaContext, YogaEngine, YogaResult};
 use crate::chart::VedicChart;
 use crate::planets::VedicPlanet;
 use chrono::Utc;
@@ -68,6 +68,8 @@ pub struct TajikaReport {
     pub harsha_bala_summary: Vec<(VedicPlanet, u32)>,
     #[serde(default)]
     pub mudda_dasha: Vec<crate::analysis::tajika::MuddaDashaPeriod>,
+    #[serde(default)]
+    pub patyayini_dasha: Vec<crate::analysis::tajika::PatyayiniPeriod>,
     #[serde(default)]
     pub pancha_vargeeya_bala: Vec<crate::analysis::tajika::PanchaVargeeyaBala>,
     #[serde(default)]
@@ -381,6 +383,18 @@ impl VedicAnalysisReport {
 }
 
 impl VedicAnalysisReport {
+    /// Recomputes the yogas with facts about the person that the chart does not
+    /// hold, such as the gender the Mahabhagya yoga depends on.
+    pub fn apply_yoga_context(
+        &mut self,
+        chart: &VedicChart,
+        birth_time: chrono::DateTime<Utc>,
+        context: YogaContext,
+    ) {
+        self.yogas = YogaEngine::check_yogas_with(chart, context);
+        YogaEngine::attach_dasha_activations(chart, &mut self.yogas, birth_time);
+    }
+
     /// `dasha_focus` text for the Mahadasha that is running at
     /// `evaluation_time` in a Vimshottari `timeline`.
     ///
@@ -398,9 +412,22 @@ impl VedicAnalysisReport {
 }
 
 impl TajikaReport {
+    /// Builds the annual report of `chart`, with the Gregorian dasha year.
     pub fn generate(chart: &VedicChart, birth_lagna_rasi: u8, age_years: u32) -> Self {
+        Self::generate_with_year_days(chart, birth_lagna_rasi, age_years, 365.2425)
+    }
+
+    /// Builds the annual report with a configurable dasha year length, which the
+    /// Patyayini dasha divides.
+    pub fn generate_with_year_days(
+        chart: &VedicChart,
+        birth_lagna_rasi: u8,
+        age_years: u32,
+        year_days: f64,
+    ) -> Self {
         let sahams = TajikaEngine::calculate_all_sahams(chart);
         let mudda_dasha = TajikaEngine::calculate_mudda_dasha(chart);
+        let patyayini_dasha = crate::analysis::tajika::calculate_patyayini(chart, year_days);
         let pancha_vargeeya_bala = TajikaEngine::calculate_pancha_vargeeya_bala(chart);
         let tajika_yogas = TajikaEngine::detect_tajika_yogas(chart);
         let muntha_analysis = TajikaEngine::analyze_muntha(chart, birth_lagna_rasi, age_years);
@@ -428,6 +455,7 @@ impl TajikaReport {
             sahams,
             harsha_bala_summary,
             mudda_dasha,
+            patyayini_dasha,
             pancha_vargeeya_bala,
             tajika_yogas,
             muntha_analysis: Some(muntha_analysis),

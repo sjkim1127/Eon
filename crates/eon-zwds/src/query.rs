@@ -6,11 +6,12 @@
 //! 命宮?", "what is in the 三方四正 of the 財帛宮?") and work for any stem, so the same machinery
 //! serves 大限四化, 小限四化 and the 合盤 cross-chart lookups ([`crate::compat`]).
 
+use crate::chart::ZwdsSchool;
 use crate::limits::{dou_jun_palace, xiaoxian_palace, DouJun, XiaoXian};
 use crate::palace::{
     fix_index, get_palace_name, get_palace_stem, palace_index_of_name, zwds_idx_to_std_idx,
 };
-use crate::transformations::get_sihua_stars;
+use crate::transformations::get_sihua_stars_for;
 use crate::types::{
     DaXian, PalaceData, PalaceIndex, PalaceName, SiHuaType, StarInPalace, ZwdsChart, ZwdsStar,
 };
@@ -81,6 +82,11 @@ impl ZwdsChart {
         HeavenlyStem::from_index(self.birth_lunar.year_stem_idx as i32)
     }
 
+    /// 四化 stars of `stem` in this chart's school: [化祿, 化權, 化科, 化忌].
+    pub fn si_hua_stars(&self, stem: HeavenlyStem) -> [ZwdsStar; 4] {
+        get_sihua_stars_for(stem, self.options.school)
+    }
+
     /// Heavenly stem of a palace (五虎遁 from the natal year stem).
     pub fn palace_stem(&self, palace_idx: PalaceIndex) -> HeavenlyStem {
         get_palace_stem(self.year_stem(), palace_idx % 12)
@@ -114,7 +120,17 @@ impl ZwdsChart {
     /// This is the primitive behind every 飛星 query: pass the stem of a palace of *this* chart
     /// (飛星), of another person's chart (合盤) or of a luck period (大限/小限/流年).
     pub fn si_hua_landings_for_stem(&self, stem: HeavenlyStem) -> Vec<SiHuaLanding> {
-        let stars = get_sihua_stars(stem);
+        self.si_hua_landings_for_stem_with(stem, self.options.school)
+    }
+
+    /// [`Self::si_hua_landings_for_stem`] with the 四化 table of another school: in a two-chart
+    /// comparison the flying chart's table applies.
+    pub fn si_hua_landings_for_stem_with(
+        &self,
+        stem: HeavenlyStem,
+        school: ZwdsSchool,
+    ) -> Vec<SiHuaLanding> {
+        let stars = get_sihua_stars_for(stem, school);
         let types = [
             SiHuaType::HuaLu,
             SiHuaType::HuaQuan,
@@ -240,7 +256,7 @@ impl ZwdsChart {
             palace_name: self.palace_name_at(palace_idx),
             stem_hanja: stem.hanja().to_string(),
             branch_hanja: branch_hanja(palace_idx),
-            si_hua: get_sihua_stars(stem),
+            si_hua: self.si_hua_stars(stem),
         }
     }
 

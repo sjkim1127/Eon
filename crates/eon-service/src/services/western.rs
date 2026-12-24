@@ -6,6 +6,9 @@ use crate::dto::{
 };
 use crate::error::ServiceError;
 use chrono::{DateTime, Utc};
+use eon_astro::Ayanamsa;
+use eon_vedic::core::config::AyanamsaSystem;
+use eon_western::{ChartFrame, Zodiac};
 
 /// House systems accepted by the Western engine (full name or Swiss Ephemeris letter).
 pub const HOUSE_SYSTEMS: &str =
@@ -42,9 +45,48 @@ pub fn parse_house_system(value: &str) -> Result<char, ServiceError> {
     Ok(letter)
 }
 
+/// The zodiac named by the input; an ayanamsa belongs to the sidereal one only.
+fn parse_zodiac(input: &WesternAnalysisInput) -> Result<Zodiac, ServiceError> {
+    const AYANAMSAS: &str = "FaganBradley (default), Lahiri, Raman, Krishnamurti";
+    let zodiac = input.zodiac.as_deref().map(str::trim).unwrap_or("tropical");
+    match zodiac.to_ascii_lowercase().as_str() {
+        "tropical" if input.ayanamsa.is_none() => Ok(Zodiac::Tropical),
+        "tropical" => Err(ServiceError::InvalidInput(
+            "an ayanamsa applies to the sidereal zodiac only".to_string(),
+        )),
+        "sidereal" => {
+            let ayanamsa = match input.ayanamsa.as_deref() {
+                None => Ayanamsa::FaganBradley,
+                Some(name) => match crate::services::vedic::parse_ayanamsa(name) {
+                    Some(AyanamsaSystem::FaganBradley) => Ayanamsa::FaganBradley,
+                    Some(AyanamsaSystem::Lahiri) => Ayanamsa::Lahiri,
+                    Some(AyanamsaSystem::Raman) => Ayanamsa::Raman,
+                    Some(AyanamsaSystem::Krishnamurti) => Ayanamsa::Krishnamurti,
+                    None => {
+                        return Err(ServiceError::InvalidInput(format!(
+                            "Unknown ayanamsa '{name}'. Expected one of: {AYANAMSAS}"
+                        )))
+                    }
+                },
+            };
+            Ok(Zodiac::Sidereal(ayanamsa))
+        }
+        _ => Err(ServiceError::InvalidInput(format!(
+            "Unknown zodiac '{zodiac}'. Expected one of: tropical, sidereal"
+        ))),
+    }
+}
+
+fn parse_frame(input: &WesternAnalysisInput) -> Result<ChartFrame, ServiceError> {
+    Ok(ChartFrame {
+        house_system: parse_house_system(&input.house_system)?,
+        zodiac: parse_zodiac(input)?,
+    })
+}
+
 pub fn analyze(input: WesternAnalysisInput) -> Result<WesternAnalysisOutput, ServiceError> {
     crate::birth::require_known_birth_time(&input.base, "Western astrology")?;
-    let house_char = parse_house_system(&input.house_system)?;
+    let frame = parse_frame(&input)?;
     let birth_ctx = prepare_birth_context(&input.base, None, false)?;
 
     let dt = birth_ctx
@@ -52,7 +94,7 @@ pub fn analyze(input: WesternAnalysisInput) -> Result<WesternAnalysisOutput, Ser
         .to_utc()
         .map_err(|e| ServiceError::BirthInfo(e.to_string()))?;
 
-    let result = eon_western::calculate_western(dt, input.base.lat, input.base.lon, house_char)
+    let result = eon_western::calculate_western_in(dt, input.base.lat, input.base.lon, frame)
         .map_err(|e| ServiceError::Western(e.to_string()))?;
 
     Ok(WesternAnalysisOutput {
@@ -63,6 +105,7 @@ pub fn analyze(input: WesternAnalysisInput) -> Result<WesternAnalysisOutput, Ser
             is_dst: birth_ctx.is_dst,
             dst_offset_hours: birth_ctx.dst_offset_hours,
             analysis_timezone: input.base.timezone.clone(),
+            input_calendar: birth_ctx.input_calendar,
         },
         result,
     })
@@ -80,8 +123,8 @@ pub fn analyze_synastry(
 
     let synastry =
         eon_western::calculate_synastry(&chart_a.result, &chart_b.result, name_a, name_b);
-    let composite = eon_western::calculate_composite(&chart_a.result, &chart_b.result)
-        .map_err(|e| ServiceError::Western(e.to_string()))?;
+    let composite =
+        eon_western::calculate_composite(&chart_a.result, &chart_b.result).map_err(western_err)?;
 
     Ok(WesternSynastryOutput {
         meta_a: chart_a.meta,
@@ -91,16 +134,21 @@ pub fn analyze_synastry(
     })
 }
 
-/// Birth moment, meta and house system shared by the timing techniques.
-struct Natal {
-    meta: AnalysisMeta,
-    birth_utc: DateTime<Utc>,
-    house_char: char,
+/// Birth moment, meta and chart frame shared by the timing techniques.
+pub(crate) struct Natal {
+    pub meta: AnalysisMeta,
+    pub birth_utc: DateTime<Utc>,
+    pub frame: ChartFrame,
 }
 
-fn prepare_natal(input: &WesternAnalysisInput) -> Result<Natal, ServiceError> {
+pub(crate) fn prepare_natal(input: &WesternAnalysisInput) -> Result<Natal, ServiceError> {
     crate::birth::require_known_birth_time(&input.base, "Western astrology")?;
-    let house_char = parse_house_system(&input.house_system)?;
+    prepare_instant(input)
+}
+
+/// [`prepare_natal`] without the requirement of a known birth time.
+pub(crate) fn prepare_instant(input: &WesternAnalysisInput) -> Result<Natal, ServiceError> {
+    let frame = parse_frame(input)?;
     let birth_ctx = prepare_birth_context(&input.base, None, false)?;
     let birth_utc = birth_ctx
         .birth_info
@@ -109,19 +157,24 @@ fn prepare_natal(input: &WesternAnalysisInput) -> Result<Natal, ServiceError> {
 
     Ok(Natal {
         meta: AnalysisMeta {
-            precision: BirthTimePrecision::Exact,
+            precision: if input.base.unknown_time {
+                BirthTimePrecision::UnknownTimeNoonProxy
+            } else {
+                BirthTimePrecision::Exact
+            },
             input_time: birth_ctx.input_time_string,
             corrected_time: birth_ctx.corrected_time_string,
             is_dst: birth_ctx.is_dst,
             dst_offset_hours: birth_ctx.dst_offset_hours,
             analysis_timezone: input.base.timezone.clone(),
+            input_calendar: birth_ctx.input_calendar,
         },
         birth_utc,
-        house_char,
+        frame,
     })
 }
 
-fn western_err(e: eon_western::WesternError) -> ServiceError {
+pub(crate) fn western_err(e: eon_western::WesternError) -> ServiceError {
     match e {
         eon_western::WesternError::InvalidInput(msg) => ServiceError::InvalidInput(msg),
         other => ServiceError::Western(other.to_string()),
@@ -149,12 +202,12 @@ pub fn analyze_progression(
     let natal = prepare_natal(&input)?;
     require_after_birth(&natal, target_time, "Progression")?;
 
-    let result = eon_western::calculate_secondary_progression(
+    let result = eon_western::calculate_secondary_progression_in(
         natal.birth_utc,
         input.base.lat,
         input.base.lon,
         target_time,
-        natal.house_char,
+        natal.frame,
     )
     .map_err(western_err)?;
 
@@ -171,12 +224,12 @@ pub fn analyze_transit(
     target_time: DateTime<Utc>,
 ) -> Result<WesternTransitOutput, ServiceError> {
     let natal = prepare_natal(&input)?;
-    let result = eon_western::calculate_transits(
+    let result = eon_western::calculate_transits_in(
         natal.birth_utc,
         input.base.lat,
         input.base.lon,
         target_time,
-        natal.house_char,
+        natal.frame,
     )
     .map_err(western_err)?;
 
@@ -194,14 +247,14 @@ pub fn analyze_solar_return(
 ) -> Result<WesternReturnOutput, ServiceError> {
     let natal = prepare_natal(&input)?;
     let (lat, lon) = relocation.unwrap_or((input.base.lat, input.base.lon));
-    let result = eon_western::calculate_solar_return(
+    let result = eon_western::calculate_solar_return_in(
         natal.birth_utc,
         input.base.lat,
         input.base.lon,
         year,
         lat,
         lon,
-        natal.house_char,
+        natal.frame,
     )
     .map_err(western_err)?;
 
@@ -220,14 +273,14 @@ pub fn analyze_lunar_return(
     let natal = prepare_natal(&input)?;
     require_after_birth(&natal, after, "Lunar return")?;
     let (lat, lon) = relocation.unwrap_or((input.base.lat, input.base.lon));
-    let result = eon_western::calculate_lunar_return(
+    let result = eon_western::calculate_lunar_return_in(
         natal.birth_utc,
         input.base.lat,
         input.base.lon,
         after,
         lat,
         lon,
-        natal.house_char,
+        natal.frame,
     )
     .map_err(western_err)?;
 
@@ -244,12 +297,12 @@ pub fn analyze_solar_arc(
 ) -> Result<WesternSolarArcOutput, ServiceError> {
     let natal = prepare_natal(&input)?;
     require_after_birth(&natal, target_time, "Solar arc")?;
-    let result = eon_western::calculate_solar_arc(
+    let result = eon_western::calculate_solar_arc_in(
         natal.birth_utc,
         input.base.lat,
         input.base.lon,
         target_time,
-        natal.house_char,
+        natal.frame,
     )
     .map_err(western_err)?;
 
@@ -265,12 +318,12 @@ pub fn analyze_profection(
     target_time: DateTime<Utc>,
 ) -> Result<WesternProfectionOutput, ServiceError> {
     let natal = prepare_natal(&input)?;
-    let result = eon_western::calculate_profection(
+    let result = eon_western::calculate_profection_in(
         natal.birth_utc,
         input.base.lat,
         input.base.lon,
         target_time,
-        natal.house_char,
+        natal.frame,
     )
     .map_err(western_err)?;
 

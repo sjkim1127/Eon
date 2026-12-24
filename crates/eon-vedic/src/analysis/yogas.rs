@@ -1,9 +1,16 @@
 use crate::analysis::avasthas::AvasthaEngine;
 use crate::analysis::nature::{FunctionalNature, FunctionalStatus};
 use crate::analysis::strength::StrengthEngine;
+use crate::analysis::yoga_catalog::{self, CatalogHit};
 use crate::chart::VedicChart;
 use crate::planets::VedicPlanet;
+use eon_core::Gender;
 use serde::{Deserialize, Serialize};
+
+pub use crate::analysis::yoga_catalog::YogaCategory;
+
+/// `source` of the results whose rules predate the classical catalog.
+const LEGACY_SOURCE: &str = "Eon legacy rule";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -18,9 +25,9 @@ pub enum YogaType {
     PanchaMahapurusha,   // Special position for Mars, Mercury, Jupiter, Venus, or Saturn
     NeechaBhanga,        // Cancellation of debilitation
     Parivartana,         // Exchange of house lords (generic)
-    ParivartanaMaha,     // Great exchange (Kendra/Trikona with Kendra/Trikona)
-    ParivartanaKhala,    // Mixed exchange (one dusthana)
-    ParivartanaDainya,   // Difficult exchange (both dusthana 6,8,12)
+    ParivartanaMaha,     // Exchange between houses other than the 3rd, 6th, 8th and 12th
+    ParivartanaKhala,    // Exchange involving the 3rd house but no dusthana
+    ParivartanaDainya,   // Exchange involving the 6th, 8th or 12th house
     // Negative Yogas (Arishta)
     Kemadruma,         // No planets flanking Moon (poverty/hardship)
     VipareetaRajaYoga, // Lord of dusthana in dusthana (vice becomes virtue)
@@ -32,19 +39,22 @@ pub enum YogaType {
     Adhi,      // Benefics in 6, 7, 8 from Moon/Lagna
     Vasumathi, // Benefics in Upachaya (3, 6, 10, 11) houses
     Sakata,    // Moon in 6, 8, 12 from Jupiter
-    // ── Nabhasa Yogas (BPHS) ────────────────────────────────
-    // Sankhya (Distribution-based) - determined by number of occupied Rasis across 9 planets
-    NabhasaGola,   // 9 planets in 1 rasi: extreme concentration, very rare
-    NabhasaYuga,   // 9 planets in 2 rasis: extreme duality, challenging life
-    NabhasaShoola, // 9 planets in 3 rasis: trinity balance, perseverance through hardship
-    NabhasaKedara, // 9 planets in 4 rasis: industriousness, agricultural nature, patience
-    NabhasaPasha,  // 9 planets in 5 rasis: bonding, focus, tenacity
-    NabhasaDaama,  // 9 planets in 6 rasis: generosity, leadership
-    NabhasaVeena,  // 9 planets in 7 rasis: musical, artistic, harmonic talent
-    // Akriti (Sign modality-based) - all planets restricted to one modality
-    NabhasaAshrita, // Chara (Movable) signs only (Aries/Cancer/Libra/Cap): fluidity, adaptability
-    NabhasaSthira,  // Sthira (Fixed) signs only (Taurus/Leo/Scorpio/Aqu): stability, tenacity
-    NabhasaDvisvabhava, // Dvisvabhava (Dual) signs only (Gem/Vir/Sag/Pis): versatility, duality
+    // ── Nabhasa Yogas (BPHS ch. 35), formed by the seven grahas ─────────
+    // Sankhya: the number of signs occupied, reported only when no other
+    // Nabhasa yoga holds.
+    NabhasaGola,   // 1 sign
+    NabhasaYuga,   // 2 signs
+    NabhasaShoola, // 3 signs
+    NabhasaKedara, // 4 signs
+    NabhasaPasha,  // 5 signs
+    NabhasaDaama,  // 6 signs
+    NabhasaVeena,  // 7 signs
+    // Ashraya: every graha in a sign of one modality
+    NabhasaAshrita,     // Rajju: movable signs
+    NabhasaSthira,      // Musala: fixed signs
+    NabhasaDvisvabhava, // Nala: dual signs
+    /// A rule of the classical catalog that has no variant of its own.
+    Classical,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -60,14 +70,39 @@ pub struct YogaActivationPeriod {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct YogaResult {
+    /// Stable identifier, unique within the results of one chart.
+    #[serde(default)]
+    pub id: String,
     pub name: String,
     pub yoga_type: YogaType,
+    #[serde(default)]
+    pub category: YogaCategory,
+    /// Where the rule comes from.
+    #[serde(default)]
+    pub source: String,
     pub description: String,
     pub planets_involved: Vec<VedicPlanet>,
-    pub quality: YogaQuality,
-    pub strength_percentage: f64,
+    /// Heuristic grade, set for the rules that predate the classical catalog.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality: Option<YogaQuality>,
+    /// Heuristic strength, set together with `quality`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strength_percentage: Option<f64>,
+    /// An Ashraya yoga outranked by a Dala or Akriti yoga (Saravali 21.7).
+    #[serde(default)]
+    pub superseded: bool,
+    /// For bhava yogas, whether malefics occupy or aspect the house.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub afflicted: Option<bool>,
     #[serde(default)]
     pub activation_periods: Vec<YogaActivationPeriod>,
+}
+
+/// Facts about the person that a chart does not hold and a few yogas need.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct YogaContext {
+    /// Without it the Mahabhagya yoga is not reported.
+    pub gender: Option<Gender>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -97,40 +132,16 @@ pub enum YogaCondition {
         from: VedicPlanet,
         houses: Vec<u8>,
     },
-    /// Planets (excluding `exclude`) are in 2nd from `from`
-    SunaphaLogic {
-        from: VedicPlanet,
-        exclude: Vec<VedicPlanet>,
-    },
-    /// Planets (excluding `exclude`) are in 12th from `from`
-    AnaphaLogic {
-        from: VedicPlanet,
-        exclude: Vec<VedicPlanet>,
-    },
     /// Special Check: Pancha Mahapurusha Yoga (Own/Exalted in Kendra)
     PanchaMahapurushaCheck(VedicPlanet),
     /// Special Check: Neecha Bhanga (Cancellation of Debilitation) for Planet
     NeechaBhangaCheck(VedicPlanet),
     /// Special Check: Parivartana (Exchange of Lords)
     ParivartanaCheck,
-    /// Special Check: Kemadruma Yoga (No planets flanking Moon)
-    KemadrumaCheck,
     /// Special Check: Vipareeta Raja Yoga (Dusthana lord in dusthana)
     VipareetaRajaYogaCheck,
-    /// Special Check: Harsha Yoga (6th lord in 6th house)
-    HarshaYogaCheck,
-    /// Special Check: Sarala Yoga (8th lord in 8th house)
-    SaralaYogaCheck,
-    /// Special Check: Vimala Yoga (12th lord in 12th house)
-    VimalaYogaCheck,
     /// Special Check: Kala Sarpa Yoga (All planets between Rahu-Ketu axis)
     KalaSarpaCheck,
-    /// Special Check: Adhi Yoga (Benefics in 6, 7, 8 from Moon)
-    AdhiYogaCheck,
-    /// Special Check: Vasumathi Yoga (Benefics in Upachaya houses)
-    VasumathiYogaCheck,
-    /// Special Check: Sakata Yoga (Moon in 6, 8, 12 from Jupiter)
-    SakataYogaCheck,
     /// Special Check: Dhana Yoga (Wealth combinations)
     DhanaYogaCheck,
     /// Composite AND
@@ -147,6 +158,19 @@ pub struct YogaRule {
 }
 
 pub struct YogaEngine;
+
+/// One place in the reporting order of the older rules.
+enum Slot {
+    Rule {
+        id: String,
+        rule: YogaRule,
+    },
+    /// A catalog rule that took over an older one, with the older type.
+    Catalog {
+        id: &'static str,
+        yoga_type: YogaType,
+    },
+}
 
 impl YogaEngine {
     fn shadbala_score(chart: &VedicChart, pos: &crate::chart::VedicPosition) -> f64 {
@@ -168,127 +192,205 @@ impl YogaEngine {
             .map_or_else(|| AvasthaEngine::calculate(pos, chart).score, |a| a.score)
     }
 
+    /// Every yoga of the chart, without facts about the person.
     pub fn check_yogas(chart: &VedicChart) -> Vec<YogaResult> {
-        let rules = Self::get_rules();
+        Self::check_yogas_with(chart, YogaContext::default())
+    }
+
+    /// Every yoga of the chart. The older rules come first in their established
+    /// order, followed by the other rules of the classical catalog.
+    pub fn check_yogas_with(chart: &VedicChart, context: YogaContext) -> Vec<YogaResult> {
+        let mut hits = yoga_catalog::evaluate(chart, context.gender);
         let mut results = Vec::new();
 
-        for rule in rules {
-            // Parivartana is handled separately through classification logic
-            if rule.condition == YogaCondition::ParivartanaCheck {
-                continue;
-            }
-
-            if let Some(mut planets) = Self::evaluate_condition(&rule.condition, chart) {
-                // Determine Quality
-                let mut quality = Self::assess_quality(chart, &planets);
-
-                // [BPHS Refinement] Vipareeta Raja Yoga: Shadbala-based final quality calibration
-                // Planets with score < 80 are already filtered in evaluate_condition;
-                // Here, score range 80~180 (weak Yoga) is categorized as Weak.
-                if rule.yoga_type == YogaType::VipareetaRajaYoga {
-                    let avg_shadbala = planets
-                        .iter()
-                        .filter_map(|&pl| {
-                            chart
-                                .planets
-                                .iter()
-                                .find(|p| p.planet == pl)
-                                .map(|pos| Self::shadbala_score(chart, pos))
-                        })
-                        .sum::<f64>()
-                        / planets.len().max(1) as f64;
-
-                    if avg_shadbala < 180.0 {
-                        quality = YogaQuality::Weak(format!(
-                            "Insufficient Shadbala strength ({:.0}/180) — weak Yoga manifestation",
-                            avg_shadbala
-                        ));
+        for slot in Self::slots() {
+            match slot {
+                Slot::Rule { id, rule } => results.extend(Self::evaluate_rule(id, rule, chart)),
+                Slot::Catalog { id, yoga_type } => {
+                    if let Some(found) = hits.iter().position(|hit| hit.rule.id == *id) {
+                        let hit = hits.remove(found);
+                        let quality = Self::assess_quality(chart, &hit.planets);
+                        results.push(Self::scored_result(chart, hit, yoga_type.clone(), quality));
                     }
                 }
-
-                if rule.yoga_type == YogaType::PanchaMahapurusha {
-                    let avg_shadbala = planets
-                        .iter()
-                        .filter_map(|&pl| {
-                            chart
-                                .planets
-                                .iter()
-                                .find(|p| p.planet == pl)
-                                .map(|pos| Self::shadbala_score(chart, pos))
-                        })
-                        .sum::<f64>()
-                        / planets.len().max(1) as f64;
-
-                    if avg_shadbala < 100.0 {
-                        quality = YogaQuality::Weak(format!(
-                            "Insufficient Shadbala strength ({:.0}/100) — Mahapurusha cannot fully manifest",
-                            avg_shadbala
-                        ));
-                    }
-                }
-
-                if rule.yoga_type == YogaType::NeechaBhanga {
-                    let mut has_kendra_exaltation = false;
-                    for pl in &planets {
-                        if let Some(pos) = chart.planets.iter().find(|p| p.planet == *pl) {
-                            if [1, 4, 7, 10].contains(&pos.house_index) {
-                                has_kendra_exaltation = true;
-                            }
-                        }
-                    }
-                    if !has_kendra_exaltation {
-                        quality = YogaQuality::Weak(
-                            "Exalted or dispositor lord not situated in Kendra; weak Neecha Bhanga"
-                                .to_string(),
-                        );
-                    } else {
-                        quality = YogaQuality::VeryHigh; // Decisive Raja reversal
-                    }
-                }
-
-                // Dedup planets
-                planets.sort();
-                planets.dedup();
-
-                let mut total_avastha = 0.0;
-                let mut valid_planets_count = 0;
-                for pl in &planets {
-                    if let Some(pos) = chart.planets.iter().find(|p| p.planet == *pl) {
-                        total_avastha += Self::avastha_score(chart, pos);
-                        valid_planets_count += 1;
-                    }
-                }
-
-                let mut strength_percentage = if valid_planets_count > 0 {
-                    total_avastha / valid_planets_count as f64
-                } else {
-                    0.0
-                };
-
-                // Adjust strength based on quality
-                if let YogaQuality::Weak(_) = quality {
-                    strength_percentage *= 0.5; // Halve strength if weak
-                }
-
-                results.push(YogaResult {
-                    name: rule.name.clone(),
-                    yoga_type: rule.yoga_type.clone(),
-                    description: rule.description.clone(),
-                    planets_involved: planets,
-                    quality,
-                    strength_percentage,
-                    activation_periods: Vec::new(),
-                });
             }
         }
 
-        // Include Parivartana Yogas with proper classification (Maha, Khala, Dainya)
+        // Parivartana is classified exchange by exchange.
         results.extend(Self::find_parivartana_exchanges(chart));
 
-        // Include Nabhasa Yogas (BPHS planet distribution patterns)
-        results.extend(Self::evaluate_nabhasa_yogas(chart));
+        // The Nabhasa yogas that predate the catalog keep their types and grades.
+        let mut others = Vec::new();
+        for hit in hits {
+            match Self::older_nabhasa(hit.rule.id) {
+                Some((yoga_type, quality)) => {
+                    results.push(Self::scored_result(chart, hit, yoga_type, quality));
+                }
+                None => others.push(hit),
+            }
+        }
+        results.extend(others.into_iter().map(Self::catalog_result));
 
         results
+    }
+
+    fn older_nabhasa(id: &str) -> Option<(YogaType, YogaQuality)> {
+        Some(match id {
+            "gola" => (YogaType::NabhasaGola, YogaQuality::High),
+            "yuga" => (YogaType::NabhasaYuga, YogaQuality::Medium),
+            "shoola" => (YogaType::NabhasaShoola, YogaQuality::Medium),
+            "kedara" => (YogaType::NabhasaKedara, YogaQuality::High),
+            "pasha" => (YogaType::NabhasaPasha, YogaQuality::Medium),
+            "dama" => (YogaType::NabhasaDaama, YogaQuality::High),
+            "veena" => (YogaType::NabhasaVeena, YogaQuality::VeryHigh),
+            "rajju" => (YogaType::NabhasaAshrita, YogaQuality::High),
+            "musala" => (YogaType::NabhasaSthira, YogaQuality::High),
+            "nala" => (YogaType::NabhasaDvisvabhava, YogaQuality::High),
+            _ => return None,
+        })
+    }
+
+    /// A catalog rule as it stands, without heuristic scores.
+    fn catalog_result(hit: CatalogHit) -> YogaResult {
+        YogaResult {
+            id: hit.rule.id.to_string(),
+            name: hit.rule.name.to_string(),
+            yoga_type: YogaType::Classical,
+            category: hit.rule.category,
+            source: hit.rule.source.to_string(),
+            description: hit.rule.description.to_string(),
+            planets_involved: hit.planets,
+            quality: None,
+            strength_percentage: None,
+            superseded: hit.superseded,
+            afflicted: hit.afflicted,
+            activation_periods: Vec::new(),
+        }
+    }
+
+    /// A catalog rule that replaced an older one: it keeps the older type and
+    /// carries the heuristic scores.
+    fn scored_result(
+        chart: &VedicChart,
+        hit: CatalogHit,
+        yoga_type: YogaType,
+        quality: YogaQuality,
+    ) -> YogaResult {
+        let strength = Self::strength_percentage(chart, &hit.planets, &quality);
+        YogaResult {
+            yoga_type,
+            quality: Some(quality),
+            strength_percentage: Some(strength),
+            ..Self::catalog_result(hit)
+        }
+    }
+
+    /// The mean avastha score of the planets, halved for a weak yoga.
+    fn strength_percentage(
+        chart: &VedicChart,
+        planets: &[VedicPlanet],
+        quality: &YogaQuality,
+    ) -> f64 {
+        let mut total_avastha = 0.0;
+        let mut valid_planets_count = 0;
+        for pl in planets {
+            if let Some(pos) = chart.planets.iter().find(|p| p.planet == *pl) {
+                total_avastha += Self::avastha_score(chart, pos);
+                valid_planets_count += 1;
+            }
+        }
+
+        let strength = if valid_planets_count > 0 {
+            total_avastha / f64::from(valid_planets_count)
+        } else {
+            0.0
+        };
+        if matches!(quality, YogaQuality::Weak(_)) {
+            strength * 0.5
+        } else {
+            strength
+        }
+    }
+
+    fn evaluate_rule(id: &str, rule: &YogaRule, chart: &VedicChart) -> Option<YogaResult> {
+        let mut planets = Self::evaluate_condition(&rule.condition, chart)?;
+        // Determine Quality
+        let mut quality = Self::assess_quality(chart, &planets);
+
+        // [BPHS Refinement] Vipareeta Raja Yoga: Shadbala-based final quality calibration
+        // Planets with score < 80 are already filtered in evaluate_condition;
+        // Here, score range 80~180 (weak Yoga) is categorized as Weak.
+        if rule.yoga_type == YogaType::VipareetaRajaYoga {
+            let avg_shadbala = Self::mean_shadbala(chart, &planets);
+            if avg_shadbala < 180.0 {
+                quality = YogaQuality::Weak(format!(
+                    "Insufficient Shadbala strength ({:.0}/180) — weak Yoga manifestation",
+                    avg_shadbala
+                ));
+            }
+        }
+
+        if rule.yoga_type == YogaType::PanchaMahapurusha {
+            let avg_shadbala = Self::mean_shadbala(chart, &planets);
+            if avg_shadbala < 100.0 {
+                quality = YogaQuality::Weak(format!(
+                    "Insufficient Shadbala strength ({:.0}/100) — Mahapurusha cannot fully manifest",
+                    avg_shadbala
+                ));
+            }
+        }
+
+        if rule.yoga_type == YogaType::NeechaBhanga {
+            let has_kendra_exaltation = planets.iter().any(|pl| {
+                chart
+                    .planets
+                    .iter()
+                    .find(|p| p.planet == *pl)
+                    .is_some_and(|pos| [1, 4, 7, 10].contains(&pos.house_index))
+            });
+            if !has_kendra_exaltation {
+                quality = YogaQuality::Weak(
+                    "Exalted or dispositor lord not situated in Kendra; weak Neecha Bhanga"
+                        .to_string(),
+                );
+            } else {
+                quality = YogaQuality::VeryHigh; // Decisive Raja reversal
+            }
+        }
+
+        // Dedup planets
+        planets.sort();
+        planets.dedup();
+
+        let strength = Self::strength_percentage(chart, &planets, &quality);
+        Some(YogaResult {
+            id: id.to_string(),
+            name: rule.name.clone(),
+            yoga_type: rule.yoga_type.clone(),
+            category: YogaCategory::Legacy,
+            source: LEGACY_SOURCE.to_string(),
+            description: rule.description.clone(),
+            planets_involved: planets,
+            quality: Some(quality),
+            strength_percentage: Some(strength),
+            superseded: false,
+            afflicted: None,
+            activation_periods: Vec::new(),
+        })
+    }
+
+    fn mean_shadbala(chart: &VedicChart, planets: &[VedicPlanet]) -> f64 {
+        planets
+            .iter()
+            .filter_map(|&pl| {
+                chart
+                    .planets
+                    .iter()
+                    .find(|p| p.planet == pl)
+                    .map(|pos| Self::shadbala_score(chart, pos))
+            })
+            .sum::<f64>()
+            / planets.len().max(1) as f64
     }
 
     /// Attach Vimshottari Dasha activation periods for each detected Yoga.
@@ -316,7 +418,11 @@ impl YogaEngine {
     ) {
         use chrono::Datelike;
         for yoga in yogas.iter_mut() {
-            if yoga.planets_involved.is_empty() {
+            // Only the older rules and the raja and dhana entries are timed,
+            // which keeps the output bounded.
+            let untimed = yoga.yoga_type == YogaType::Classical
+                && !matches!(yoga.category, YogaCategory::Raja | YogaCategory::Dhana);
+            if untimed || yoga.planets_involved.is_empty() {
                 continue;
             }
             let mut activations = Vec::with_capacity(6);
@@ -349,53 +455,61 @@ impl YogaEngine {
         }
     }
 
-    fn get_rules() -> &'static [YogaRule] {
-        static RULES: std::sync::OnceLock<Vec<YogaRule>> = std::sync::OnceLock::new();
-        RULES.get_or_init(|| {
-            let mut rules = Vec::new();
+    fn slots() -> &'static [Slot] {
+        static SLOTS: std::sync::OnceLock<Vec<Slot>> = std::sync::OnceLock::new();
+        SLOTS.get_or_init(|| {
+            let mut slots = Vec::new();
+            let rule = |id: &str,
+                        name: &str,
+                        yoga_type: YogaType,
+                        description: &str,
+                        condition: YogaCondition| Slot::Rule {
+                id: id.to_string(),
+                rule: YogaRule {
+                    name: name.to_string(),
+                    yoga_type,
+                    description: description.to_string(),
+                    condition,
+                },
+            };
+            let catalog = |id, yoga_type| Slot::Catalog { id, yoga_type };
 
             // 1. Gaja Kesari
-            rules.push(YogaRule {
-                name: "Gaja Kesari Yoga".to_string(),
-                yoga_type: YogaType::GajaKesari,
-                description: "Jupiter in Kendra from Moon. Wisdom, virtue, reputation.".to_string(),
-                condition: YogaCondition::KendraRelationship(
-                    VedicPlanet::Jupiter,
-                    VedicPlanet::Moon,
-                ),
-            });
+            slots.push(catalog("kesari", YogaType::GajaKesari));
 
             // 2. Budhaditya
-            rules.push(YogaRule {
-                name: "Budhaditya Yoga".to_string(),
-                yoga_type: YogaType::Budhaditya,
-                description: "Sun and Mercury conjunction. Intelligence and communication skills."
-                    .to_string(),
-                condition: YogaCondition::Conjunction(VedicPlanet::Sun, VedicPlanet::Mercury),
-            });
+            slots.push(rule(
+                "budhaditya",
+                "Budhaditya Yoga",
+                YogaType::Budhaditya,
+                "Sun and Mercury conjunction. Intelligence and communication skills.",
+                YogaCondition::Conjunction(VedicPlanet::Sun, VedicPlanet::Mercury),
+            ));
 
             // 3. Dharma-Karma Adhipati (9th and 10th Lords)
-            rules.push(YogaRule {
-                name: "Dharma-Karma Adhipati Yoga".to_string(),
-                yoga_type: YogaType::DharmaKarmaAdhipati,
-                description: "Connection of 9th and 10th Lords. Success.".to_string(),
-                condition: YogaCondition::LordConnection(9, 10),
-            });
+            slots.push(rule(
+                "dharma_karma_adhipati",
+                "Dharma-Karma Adhipati Yoga",
+                YogaType::DharmaKarmaAdhipati,
+                "Connection of 9th and 10th Lords. Success.",
+                YogaCondition::LordConnection(9, 10),
+            ));
 
             // 4. Dhana Yogas
-            rules.push(YogaRule {
-                name: "Dhana Yoga (2 in 11)".to_string(),
-                yoga_type: YogaType::DhanaYoga,
-                description: "2nd Lord in 11th House. Wealth.".to_string(),
-                condition: YogaCondition::LordPlacement(2, 11),
-            });
-
-            rules.push(YogaRule {
-                name: "Dhana Yoga (11 in 2)".to_string(),
-                yoga_type: YogaType::DhanaYoga,
-                description: "11th Lord in 2nd House. Wealth.".to_string(),
-                condition: YogaCondition::LordPlacement(11, 2),
-            });
+            slots.push(rule(
+                "dhana_lord2_in_11",
+                "Dhana Yoga (2 in 11)",
+                YogaType::DhanaYoga,
+                "2nd Lord in 11th House. Wealth.",
+                YogaCondition::LordPlacement(2, 11),
+            ));
+            slots.push(rule(
+                "dhana_lord11_in_2",
+                "Dhana Yoga (11 in 2)",
+                YogaType::DhanaYoga,
+                "11th Lord in 2nd House. Wealth.",
+                YogaCondition::LordPlacement(11, 2),
+            ));
 
             // 5. Raja Yogas (Kendra + Trikona Lords)
             let kendras = [1, 4, 7, 10];
@@ -405,54 +519,46 @@ impl YogaEngine {
                     if k == t {
                         continue;
                     } // Skip 1-1
-                    rules.push(YogaRule {
-                        name: format!("Raja Yoga (L{} & L{})", k, t),
-                        yoga_type: YogaType::RajaYoga,
-                        description: format!(
-                            "Connection of Kendra Lord ({}) and Trikona Lord ({}).",
-                            k, t
-                        ),
-                        condition: YogaCondition::LordConnection(k, t),
-                    });
+                    slots.push(rule(
+                        &format!("raja_l{k}_l{t}"),
+                        &format!("Raja Yoga (L{k} & L{t})"),
+                        YogaType::RajaYoga,
+                        &format!("Connection of Kendra Lord ({k}) and Trikona Lord ({t})."),
+                        YogaCondition::LordConnection(k, t),
+                    ));
                 }
             }
 
             // 6. Sunapha / Anapha
-            rules.push(YogaRule {
-                name: "Sunapha Yoga".to_string(),
-                yoga_type: YogaType::Sunapha,
-                description: "Planets in 2nd from Moon (excluding Sun/Nodes).".to_string(),
-                condition: YogaCondition::SunaphaLogic {
-                    from: VedicPlanet::Moon,
-                    exclude: vec![VedicPlanet::Sun, VedicPlanet::Rahu, VedicPlanet::Ketu],
-                },
-            });
-
-            rules.push(YogaRule {
-                name: "Anapha Yoga".to_string(),
-                yoga_type: YogaType::Anapha,
-                description: "Planets in 12th from Moon (excluding Sun/Nodes).".to_string(),
-                condition: YogaCondition::AnaphaLogic {
-                    from: VedicPlanet::Moon,
-                    exclude: vec![VedicPlanet::Sun, VedicPlanet::Rahu, VedicPlanet::Ketu],
-                },
-            });
+            slots.push(catalog("sunapha", YogaType::Sunapha));
+            slots.push(catalog("anapha", YogaType::Anapha));
 
             // 7. Pancha Mahapurusha Yogas
             let mahapurusha_planets = [
-                (VedicPlanet::Mars, "Ruchaka Yoga", "Courage and strength"),
-                (VedicPlanet::Mercury, "Bhadra Yoga", "Intelligence"),
-                (VedicPlanet::Jupiter, "Hamsa Yoga", "Wisdom"),
-                (VedicPlanet::Venus, "Malavya Yoga", "Comforts"),
-                (VedicPlanet::Saturn, "Sasa Yoga", "Authority"),
+                (
+                    VedicPlanet::Mars,
+                    "ruchaka",
+                    "Ruchaka Yoga",
+                    "Courage and strength",
+                ),
+                (
+                    VedicPlanet::Mercury,
+                    "bhadra",
+                    "Bhadra Yoga",
+                    "Intelligence",
+                ),
+                (VedicPlanet::Jupiter, "hamsa", "Hamsa Yoga", "Wisdom"),
+                (VedicPlanet::Venus, "malavya", "Malavya Yoga", "Comforts"),
+                (VedicPlanet::Saturn, "sasa", "Sasa Yoga", "Authority"),
             ];
-            for (p, name, desc) in mahapurusha_planets {
-                rules.push(YogaRule {
-                    name: name.to_string(),
-                    yoga_type: YogaType::PanchaMahapurusha,
-                    description: desc.to_string(),
-                    condition: YogaCondition::PanchaMahapurushaCheck(p),
-                });
+            for (p, id, name, desc) in mahapurusha_planets {
+                slots.push(rule(
+                    id,
+                    name,
+                    YogaType::PanchaMahapurusha,
+                    desc,
+                    YogaCondition::PanchaMahapurushaCheck(p),
+                ));
             }
 
             // 8. Neecha Bhanga
@@ -467,107 +573,47 @@ impl YogaEngine {
                 VedicPlanet::Saturn,
             ];
             for p in planets {
-                rules.push(YogaRule {
-                    name: format!("Neecha Bhanga ({:?})", p),
-                    yoga_type: YogaType::NeechaBhanga,
-                    description: "Cancellation of debilitation.".to_string(),
-                    condition: YogaCondition::NeechaBhangaCheck(p),
-                });
+                slots.push(rule(
+                    &format!("neecha_bhanga_{}", format!("{p:?}").to_lowercase()),
+                    &format!("Neecha Bhanga ({p:?})"),
+                    YogaType::NeechaBhanga,
+                    "Cancellation of debilitation.",
+                    YogaCondition::NeechaBhangaCheck(p),
+                ));
             }
 
-            // 9. Parivartana (with classification)
-            // This will be handled specially in check_yogas
-            rules.push(YogaRule {
-                name: "Parivartana Yoga".to_string(),
-                yoga_type: YogaType::Parivartana,
-                description: "Exchange of House Lords.".to_string(),
-                condition: YogaCondition::ParivartanaCheck,
-            });
+            // 9. Kemadruma Yoga
+            slots.push(catalog("kemadruma", YogaType::Kemadruma));
 
-            // 10. Kemadruma Yoga (No planets flanking Moon)
-            rules.push(YogaRule {
-                name: "Kemadruma Yoga".to_string(),
-                yoga_type: YogaType::Kemadruma,
-                description:
-                    "Moon isolated with no planets in 2nd or 12th houses. Poverty, hardship."
-                        .to_string(),
-                condition: YogaCondition::KemadrumaCheck,
-            });
+            // 10. Vipareeta Raja Yoga (Lord of dusthana in another dusthana)
+            slots.push(rule(
+                "vipareeta_raja",
+                "Vipareeta Raja Yoga",
+                YogaType::VipareetaRajaYoga,
+                "Lord of 6th, 8th, or 12th house in another dusthana. Vice becomes virtue.",
+                YogaCondition::VipareetaRajaYogaCheck,
+            ));
 
-            // 11. Vipareeta Raja Yoga (Lord of dusthana in another dusthana)
-            rules.push(YogaRule {
-                name: "Vipareeta Raja Yoga".to_string(),
-                yoga_type: YogaType::VipareetaRajaYoga,
-                description:
-                    "Lord of 6th, 8th, or 12th house in another dusthana. Vice becomes virtue."
-                        .to_string(),
-                condition: YogaCondition::VipareetaRajaYogaCheck,
-            });
+            // 11. Dusthana lords in their own houses
+            slots.push(catalog("harsha", YogaType::Harsha));
+            slots.push(catalog("sarala", YogaType::Sarala));
+            slots.push(catalog("vimala", YogaType::Vimala));
 
-            // 12. Harsha Yoga (6th lord in 6th house)
-            rules.push(YogaRule {
-                name: "Harsha Yoga".to_string(),
-                yoga_type: YogaType::Harsha,
-                description: "Lord of 6th house in 6th house. Victory over enemies, good health."
-                    .to_string(),
-                condition: YogaCondition::HarshaYogaCheck,
-            });
+            // 12. Kala Sarpa Yoga
+            slots.push(rule(
+                "kala_sarpa",
+                "Kala Sarpa Yoga",
+                YogaType::KalaSarpa,
+                "All planets hemmed between Rahu and Ketu. Intense destiny.",
+                YogaCondition::KalaSarpaCheck,
+            ));
 
-            // 13. Sarala Yoga (8th lord in 8th house)
-            rules.push(YogaRule {
-                name: "Sarala Yoga".to_string(),
-                yoga_type: YogaType::Sarala,
-                description: "Lord of 8th house in 8th house. Long life, fearlessness, prosperity."
-                    .to_string(),
-                condition: YogaCondition::SaralaYogaCheck,
-            });
+            // 13. Adhi, Vasumathi and Sakata
+            slots.push(catalog("adhi_moon", YogaType::Adhi));
+            slots.push(catalog("vasumat", YogaType::Vasumathi));
+            slots.push(catalog("sakata", YogaType::Sakata));
 
-            // 14. Vimala Yoga (12th lord in 12th house)
-            rules.push(YogaRule {
-                name: "Vimala Yoga".to_string(),
-                yoga_type: YogaType::Vimala,
-                description:
-                    "Lord of 12th house in 12th house. Spiritual liberation, charitable nature."
-                        .to_string(),
-                condition: YogaCondition::VimalaYogaCheck,
-            });
-
-            // 15. Kala Sarpa Yoga
-            rules.push(YogaRule {
-                name: "Kala Sarpa Yoga".to_string(),
-                yoga_type: YogaType::KalaSarpa,
-                description: "All planets hemmed between Rahu and Ketu. Intense destiny."
-                    .to_string(),
-                condition: YogaCondition::KalaSarpaCheck,
-            });
-
-            // 16. Adhi Yoga
-            rules.push(YogaRule {
-                name: "Chandra Adhi Yoga".to_string(),
-                yoga_type: YogaType::Adhi,
-                description: "Benefics in 6th, 7th, 8th from Moon. Leadership and fame."
-                    .to_string(),
-                condition: YogaCondition::AdhiYogaCheck,
-            });
-
-            // 17. Vasumathi Yoga
-            rules.push(YogaRule {
-                name: "Vasumathi Yoga".to_string(),
-                yoga_type: YogaType::Vasumathi,
-                description: "Benefics in Upachaya houses (3, 6, 10, 11). Prosperity.".to_string(),
-                condition: YogaCondition::VasumathiYogaCheck,
-            });
-
-            // 18. Sakata Yoga
-            rules.push(YogaRule {
-                name: "Sakata Yoga".to_string(),
-                yoga_type: YogaType::Sakata,
-                description: "Moon in 6th, 8th, or 12th from Jupiter. Financial ups and downs."
-                    .to_string(),
-                condition: YogaCondition::SakataYogaCheck,
-            });
-
-            rules
+            slots
         })
     }
 
@@ -596,35 +642,20 @@ impl YogaEngine {
                             let (yoga_type, quality_desc) = Self::classify_parivartana(h1, h2);
                             let planets = vec![lord1, lord2];
                             let quality = Self::assess_quality(chart, &planets);
-
-                            let mut total_avastha = 0.0;
-                            let mut valid_planets_count = 0;
-                            for pl in &planets {
-                                if let Some(pos) = chart.planets.iter().find(|p| p.planet == *pl) {
-                                    total_avastha += Self::avastha_score(chart, pos);
-                                    valid_planets_count += 1;
-                                }
-                            }
-                            let mut strength_percentage = if valid_planets_count > 0 {
-                                total_avastha / valid_planets_count as f64
-                            } else {
-                                0.0
-                            };
-                            if let YogaQuality::Weak(_) = quality {
-                                strength_percentage *= 0.5;
-                            }
+                            let strength = Self::strength_percentage(chart, &planets, &quality);
 
                             results.push(YogaResult {
+                                id: format!("parivartana_{h1}_{h2}"),
                                 name: format!("Parivartana Yoga: House {} ↔ House {}", h1, h2),
                                 yoga_type,
-                                description: format!(
-                                    "{} ({} exchange)",
-                                    quality_desc,
-                                    if h1 == h2 { "same house" } else { "cross" }
-                                ),
+                                category: YogaCategory::Legacy,
+                                source: LEGACY_SOURCE.to_string(),
+                                description: quality_desc,
                                 planets_involved: planets,
-                                quality,
-                                strength_percentage,
+                                quality: Some(quality),
+                                strength_percentage: Some(strength),
+                                superseded: false,
+                                afflicted: None,
                                 activation_periods: Vec::new(),
                             });
                         }
@@ -636,40 +667,29 @@ impl YogaEngine {
         results
     }
 
-    /// Classify Parivartana Yoga type based on house types (BPHS Standard)
+    /// Classify an exchange of house lords (Phaladeepika 6.32): one involving the
+    /// 6th, 8th or 12th house is Dainya, otherwise one involving the 3rd house is
+    /// Khala, and every other pair is Maha.
     fn classify_parivartana(h1: u8, h2: u8) -> (YogaType, String) {
-        let is_kendra = |h: u8| matches!(h, 1 | 4 | 7 | 10);
-        let is_trikona = |h: u8| matches!(h, 1 | 5 | 9);
         let is_dusthana = |h: u8| matches!(h, 6 | 8 | 12);
 
-        let d1 = is_dusthana(h1);
-        let d2 = is_dusthana(h2);
-
-        if d1 && d2 {
-            // Both dusthana - Dainya (Difficult)
+        let (yoga_type, description) = if is_dusthana(h1) || is_dusthana(h2) {
             (
                 YogaType::ParivartanaDainya,
-                "Dainya Parivartana - Exchange of difficult houses".to_string(),
+                "Dainya Parivartana - Exchange involving the 6th, 8th or 12th house",
             )
-        } else if d1 || d2 {
-            // One dusthana - Khala (Mixed)
+        } else if h1 == 3 || h2 == 3 {
             (
                 YogaType::ParivartanaKhala,
-                "Khala Parivartana - Mixed exchange with one difficult house".to_string(),
-            )
-        } else if (is_kendra(h1) || is_trikona(h1)) && (is_kendra(h2) || is_trikona(h2)) {
-            // Both auspicious - Maha (Great)
-            (
-                YogaType::ParivartanaMaha,
-                "Maha Parivartana - Great exchange of auspicious houses".to_string(),
+                "Khala Parivartana - Exchange involving the 3rd house",
             )
         } else {
-            // Mixed but not involving dusthana - Khala
             (
-                YogaType::ParivartanaKhala,
-                "Khala Parivartana - Mixed exchange".to_string(),
+                YogaType::ParivartanaMaha,
+                "Maha Parivartana - Exchange between two good houses",
             )
-        }
+        };
+        (yoga_type, description.to_string())
     }
 
     fn evaluate_condition(cond: &YogaCondition, chart: &VedicChart) -> Option<Vec<VedicPlanet>> {
@@ -734,41 +754,6 @@ impl YogaEngine {
 
                 if conj || aspect {
                     Some(vec![l1, l2])
-                } else {
-                    None
-                }
-            }
-            YogaCondition::SunaphaLogic { from, exclude } => {
-                let f_pos = chart.planets.iter().find(|p| p.planet == *from)?;
-                let check_rasi = if f_pos.rasi == 12 { 1 } else { f_pos.rasi + 1 };
-
-                let mut found_planets = Vec::new();
-                for p in &chart.planets {
-                    if p.rasi == check_rasi && !exclude.contains(&p.planet) {
-                        found_planets.push(p.planet);
-                    }
-                }
-
-                if !found_planets.is_empty() {
-                    found_planets.push(*from);
-                    Some(found_planets)
-                } else {
-                    None
-                }
-            }
-            YogaCondition::AnaphaLogic { from, exclude } => {
-                let f_pos = chart.planets.iter().find(|p| p.planet == *from)?;
-                let check_rasi = if f_pos.rasi == 1 { 12 } else { f_pos.rasi - 1 };
-
-                let mut found_planets = Vec::new();
-                for p in &chart.planets {
-                    if p.rasi == check_rasi && !exclude.contains(&p.planet) {
-                        found_planets.push(p.planet);
-                    }
-                }
-                if !found_planets.is_empty() {
-                    found_planets.push(*from);
-                    Some(found_planets)
                 } else {
                     None
                 }
@@ -924,64 +909,6 @@ impl YogaEngine {
                     None
                 }
             }
-            YogaCondition::KemadrumaCheck => {
-                // Kemadruma Yoga: Moon with no planets in 2nd or 12th house from it
-                // Exception: If Moon is in Kendra or aspected by benefics (simplified check)
-
-                let moon_pos = chart
-                    .planets
-                    .iter()
-                    .find(|p| p.planet == VedicPlanet::Moon)?;
-                let moon_rasi = moon_pos.rasi;
-
-                // Calculate 2nd and 12th houses from Moon
-                let second_from_moon = ((moon_rasi % 12) + 1).max(1);
-                let twelfth_from_moon = if moon_rasi == 1 { 12 } else { moon_rasi - 1 };
-
-                // Check if any physical planet (excluding Sun, Moon, Rahu, Ketu)
-                // is in the 2nd or 12th house from Moon.
-                let is_excluded = |planet: VedicPlanet| {
-                    matches!(
-                        planet,
-                        VedicPlanet::Moon
-                            | VedicPlanet::Sun
-                            | VedicPlanet::Rahu
-                            | VedicPlanet::Ketu
-                    )
-                };
-                let has_flanking_planets = chart.planets.iter().any(|p| {
-                    if is_excluded(p.planet) {
-                        return false;
-                    }
-                    p.rasi == second_from_moon || p.rasi == twelfth_from_moon
-                });
-
-                // If no flanking planets, Kemadruma Yoga may exist
-                if !has_flanking_planets {
-                    // BPHS Cancellation conditions:
-                    // 1. Moon in Kendra (1,4,7,10) from Lagna
-                    let is_moon_in_kendra = [1, 4, 7, 10].contains(&moon_pos.house_index);
-
-                    // 2. Physical planets in Kendra from Moon (BPHS extension)
-                    let has_kendra_from_moon = chart.planets.iter().any(|p| {
-                        if is_excluded(p.planet) {
-                            return false;
-                        }
-                        let p_rasi = p.rasi;
-                        let diff = ((p_rasi as i32 - moon_rasi as i32 + 12) % 12) as u8;
-                        // Kendra from Moon: 0 (1st), 3 (4th), 6 (7th), 9 (10th) houses
-                        [0, 3, 6, 9].contains(&diff)
-                    });
-
-                    if !is_moon_in_kendra && !has_kendra_from_moon {
-                        Some(vec![VedicPlanet::Moon])
-                    } else {
-                        None // Cancelled by Kendra position or Kendra planets
-                    }
-                } else {
-                    None
-                }
-            }
             YogaCondition::VipareetaRajaYogaCheck => {
                 // Vipareeta Raja Yoga: Lord of 6th, 8th, or 12th in another dusthana
                 //
@@ -1068,51 +995,6 @@ impl YogaEngine {
                     None
                 }
             }
-            YogaCondition::HarshaYogaCheck => {
-                // Harsha Yoga: 6th lord in 6th house
-                let lagna_rasi = chart.ascendant.rasi;
-                let lord_6 = Self::get_lord_of_house(lagna_rasi, 6);
-
-                if let Some(lord_pos) = chart.planets.iter().find(|p| p.planet == lord_6) {
-                    if lord_pos.house_index == 6 {
-                        Some(vec![lord_6])
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
-            }
-            YogaCondition::SaralaYogaCheck => {
-                // Sarala Yoga: 8th lord in 8th house
-                let lagna_rasi = chart.ascendant.rasi;
-                let lord_8 = Self::get_lord_of_house(lagna_rasi, 8);
-
-                if let Some(lord_pos) = chart.planets.iter().find(|p| p.planet == lord_8) {
-                    if lord_pos.house_index == 8 {
-                        Some(vec![lord_8])
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
-            }
-            YogaCondition::VimalaYogaCheck => {
-                // Vimala Yoga: 12th lord in 12th house
-                let lagna_rasi = chart.ascendant.rasi;
-                let lord_12 = Self::get_lord_of_house(lagna_rasi, 12);
-
-                if let Some(lord_pos) = chart.planets.iter().find(|p| p.planet == lord_12) {
-                    if lord_pos.house_index == 12 {
-                        Some(vec![lord_12])
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
-            }
             YogaCondition::KalaSarpaCheck => {
                 // All planets between Rahu and Ketu
                 let rahu = chart
@@ -1159,252 +1041,9 @@ impl YogaEngine {
                     None
                 }
             }
-            YogaCondition::AdhiYogaCheck => {
-                // Benefics (Mer, Jup, Ven) in 6, 7, 8 from Moon
-                let moon = chart
-                    .planets
-                    .iter()
-                    .find(|p| p.planet == VedicPlanet::Moon)?;
-                let moon_house = moon.house_index;
-
-                let mut involved = Vec::new();
-                let benefics = [
-                    VedicPlanet::Mercury,
-                    VedicPlanet::Jupiter,
-                    VedicPlanet::Venus,
-                ];
-
-                for &pl in &benefics {
-                    let pos = chart.planets.iter().find(|p| p.planet == pl)?;
-                    let rel_house = (pos.house_index as i32 - moon_house as i32 + 12) % 12 + 1;
-                    if [6, 7, 8].contains(&(rel_house as u8)) {
-                        involved.push(pl);
-                    }
-                }
-
-                if !involved.is_empty() {
-                    Some(involved)
-                } else {
-                    None
-                }
-            }
-            YogaCondition::VasumathiYogaCheck => {
-                // Benefics in Upachaya (3, 6, 10, 11) from Lagna (and/or Moon)
-                let mut involved = Vec::new();
-                let benefics = [
-                    VedicPlanet::Mercury,
-                    VedicPlanet::Jupiter,
-                    VedicPlanet::Venus,
-                ];
-
-                for &pl in &benefics {
-                    let pos = chart.planets.iter().find(|p| p.planet == pl)?;
-                    if [3, 6, 10, 11].contains(&pos.house_index) {
-                        involved.push(pl);
-                    }
-                }
-
-                if !involved.is_empty() {
-                    Some(involved)
-                } else {
-                    None
-                }
-            }
-            YogaCondition::SakataYogaCheck => {
-                // Moon in 6, 8, 12 from Jupiter
-                let jupiter = chart
-                    .planets
-                    .iter()
-                    .find(|p| p.planet == VedicPlanet::Jupiter)?;
-                let moon = chart
-                    .planets
-                    .iter()
-                    .find(|p| p.planet == VedicPlanet::Moon)?;
-
-                let rel_house =
-                    (moon.house_index as i32 - jupiter.house_index as i32 + 12) % 12 + 1;
-                if [6, 8, 12].contains(&(rel_house as u8)) {
-                    Some(vec![VedicPlanet::Moon, VedicPlanet::Jupiter])
-                } else {
-                    None
-                }
-            }
-
-            YogaCondition::NabhasaCheck => None, // Handled separately via evaluate_nabhasa_yogas
+            YogaCondition::NabhasaCheck => None, // The catalog holds the Nabhasa yogas
             _ => None,
         }
-    }
-
-    // ── Nabhasa Yoga Engine (BPHS) ─────────────────────────────────────────────
-    //
-    // Nabhasa Yogas are based on the DISTRIBUTION of the 9 planets (Sun~Ketu)
-    // across the 12 rasis. Ascendant is excluded from counting.
-    // Two families:
-    //   Sankhya: determined by the COUNT of unique rasis occupied.
-    //   Akriti:  determined by the QUALITY (Chara/Sthira/Dvisvabhava) of all occupied rasis.
-    //
-    // BPHS precedence rule:
-    //   If an Akriti yoga is present AND all rasis share the same quality,
-    //   the Akriti yoga is reported alongside the Sankhya yoga.
-    // ─────────────────────────────────────────────────────────────────────────
-
-    /// Returns the unique rasi numbers occupied by the 9 planets (Ascendant excluded).
-    fn occupied_rasis(chart: &VedicChart) -> std::collections::HashSet<u8> {
-        use std::collections::HashSet;
-        chart
-            .planets
-            .iter()
-            .filter(|p| {
-                // Exclude Ascendant pseudo-planet (planet == Ketu is the mock ascendant sentinel
-                // in tests, but real charts use VedicPlanet::Ascendant).
-                p.planet != VedicPlanet::Ascendant
-            })
-            .map(|p| p.rasi)
-            .collect::<HashSet<u8>>()
-    }
-
-    /// Returns true when ALL 9 non-Ascendant planets fall within rasis of the given quality.
-    /// quality: 0 = Chara (0-indexed rasi % 3 == 0),
-    ///          1 = Sthira (rasi % 3 == 1),
-    ///          2 = Dvisvabhava (rasi % 3 == 2).
-    /// Rasi numbering: 1-Aries, 2-Taurus … 12-Pisces.
-    /// Chara  (Cardinal): Aries(1), Cancer(4), Libra(7), Capricorn(10)  → (rasi-1) % 3 == 0
-    /// Sthira (Fixed):    Taurus(2), Leo(5), Scorpio(8), Aquarius(11)   → (rasi-1) % 3 == 1
-    /// Dvísva (Mutable):  Gemini(3), Virgo(6), Sagittarius(9), Pisces(12)→ (rasi-1) % 3 == 2
-    fn all_planets_in_sign_quality(chart: &VedicChart, quality: u8) -> bool {
-        chart
-            .planets
-            .iter()
-            .filter(|p| p.planet != VedicPlanet::Ascendant)
-            .all(|p| (p.rasi - 1) % 3 == quality)
-    }
-
-    /// Evaluate all Nabhasa Yogas and return the matching results.
-    fn evaluate_nabhasa_yogas(chart: &VedicChart) -> Vec<YogaResult> {
-        let mut results = Vec::new();
-
-        // ── Sankhya Yoga ──────────────────────────────────────────────────────
-        let rasi_count = Self::occupied_rasis(chart).len();
-
-        // Collect all 9-planet list for planets_involved
-        let all_planets: Vec<VedicPlanet> = chart
-            .planets
-            .iter()
-            .filter(|p| p.planet != VedicPlanet::Ascendant)
-            .map(|p| p.planet)
-            .collect();
-
-        let (sankhya_type, sankhya_name, sankhya_desc, sankhya_quality) = match rasi_count {
-            1 => (
-                Some(YogaType::NabhasaGola),
-                "Gola Yoga",
-                "All 9 planets in a single sign. Extreme single-directedness; highly rare. Life shaped by one dominant energy.",
-                YogaQuality::High,
-            ),
-            2 => (
-                Some(YogaType::NabhasaYuga),
-                "Yuga Yoga",
-                "All planets concentrated in 2 signs. Intense duality; life of extreme contrasts and sharp transitions.",
-                YogaQuality::Medium,
-            ),
-            3 => (
-                Some(YogaType::NabhasaShoola),
-                "Shoola Yoga",
-                "Planets span 3 signs. Trident pattern — challenges forge resilience; cycles of hardship and renewal.",
-                YogaQuality::Medium,
-            ),
-            4 => (
-                Some(YogaType::NabhasaKedara),
-                "Kedara Yoga",
-                "Planets in 4 signs. Diligent, agricultural temperament; patience, steadfastness, material grounding.",
-                YogaQuality::High,
-            ),
-            5 => (
-                Some(YogaType::NabhasaPasha),
-                "Pasha Yoga",
-                "Planets in 5 signs. Strong bonds and attachments; focus, loyalty, and sometimes obsession.",
-                YogaQuality::Medium,
-            ),
-            6 => (
-                Some(YogaType::NabhasaDaama),
-                "Daama Yoga",
-                "Planets in 6 signs. Generous leadership; broad influence, charity, and social responsibility.",
-                YogaQuality::High,
-            ),
-            7 => (
-                Some(YogaType::NabhasaVeena),
-                "Veena Yoga",
-                "Planets in 7 signs. Artistic, musical, and harmonious nature; balanced distribution of energy across life domains.",
-                YogaQuality::VeryHigh,
-            ),
-            _ => (None, "", "", YogaQuality::Medium),
-        };
-
-        let mut total_avastha = 0.0;
-        let mut valid_planets_count = 0;
-        for pl in &all_planets {
-            if let Some(pos) = chart.planets.iter().find(|p| p.planet == *pl) {
-                total_avastha += Self::avastha_score(chart, pos);
-                valid_planets_count += 1;
-            }
-        }
-        let strength_percentage = if valid_planets_count > 0 {
-            total_avastha / valid_planets_count as f64
-        } else {
-            0.0
-        };
-
-        if let Some(yoga_type) = sankhya_type {
-            let mut sankhya_strength = strength_percentage;
-            if let YogaQuality::Weak(_) = sankhya_quality {
-                sankhya_strength *= 0.5;
-            }
-            results.push(YogaResult {
-                name: sankhya_name.to_string(),
-                yoga_type,
-                description: sankhya_desc.to_string(),
-                planets_involved: all_planets.clone(),
-                quality: sankhya_quality,
-                strength_percentage: sankhya_strength,
-                activation_periods: Vec::new(),
-            });
-        }
-
-        // ── Akriti Yoga ───────────────────────────────────────────────────────
-        // Only evaluated when ALL planets fall within rasis of the same quality.
-        if Self::all_planets_in_sign_quality(chart, 0) {
-            results.push(YogaResult {
-                name: "Ashrita Yoga".to_string(),
-                yoga_type: YogaType::NabhasaAshrita,
-                description: "All planets in Chara (Cardinal) signs. Restless, adaptable nature; perpetual movement and change.".to_string(),
-                planets_involved: all_planets.clone(),
-                quality: YogaQuality::High,
-                strength_percentage,
-                activation_periods: Vec::new(),
-            });
-        } else if Self::all_planets_in_sign_quality(chart, 1) {
-            results.push(YogaResult {
-                name: "Sthira Yoga".to_string(),
-                yoga_type: YogaType::NabhasaSthira,
-                description: "All planets in Sthira (Fixed) signs. Stable, determined, and persistent; builds enduring structures.".to_string(),
-                planets_involved: all_planets.clone(),
-                quality: YogaQuality::High,
-                strength_percentage,
-                activation_periods: Vec::new(),
-            });
-        } else if Self::all_planets_in_sign_quality(chart, 2) {
-            results.push(YogaResult {
-                name: "Dvisvabhava Yoga".to_string(),
-                yoga_type: YogaType::NabhasaDvisvabhava,
-                description: "All planets in Dvisvabhava (Mutable) signs. Dual nature, versatility, and intellectual flexibility.".to_string(),
-                planets_involved: all_planets,
-                quality: YogaQuality::High,
-                strength_percentage,
-                activation_periods: Vec::new(),
-            });
-        }
-
-        results
     }
 
     fn get_lord_of_house(lagna_rasi: u8, house: u8) -> VedicPlanet {
@@ -1627,9 +1266,35 @@ mod tests {
 
     // ── Nabhasa Yoga Tests ────────────────────────────────────────────────────
 
+    /// Phaladeepika 6.32: 30 Dainya, 8 Khala and 28 Maha exchanges.
+    #[test]
+    fn parivartana_classes_cover_the_66_house_pairs() {
+        let class = |h1, h2| YogaEngine::classify_parivartana(h1, h2).0;
+        let mut counts = [0; 3];
+        for h1 in 1..=12u8 {
+            for h2 in h1 + 1..=12 {
+                let index = match class(h1, h2) {
+                    YogaType::ParivartanaDainya => 0,
+                    YogaType::ParivartanaKhala => 1,
+                    YogaType::ParivartanaMaha => 2,
+                    other => panic!("{other:?}"),
+                };
+                counts[index] += 1;
+                assert_eq!(class(h1, h2), class(h2, h1), "{h1} {h2}");
+            }
+        }
+        assert_eq!(counts, [30, 8, 28]);
+        for (h1, h2) in [(1, 2), (1, 4), (2, 11)] {
+            assert_eq!(class(h1, h2), YogaType::ParivartanaMaha);
+        }
+        assert_eq!(class(3, 5), YogaType::ParivartanaKhala);
+        assert_eq!(class(6, 8), YogaType::ParivartanaDainya);
+        assert_eq!(class(6, 9), YogaType::ParivartanaDainya);
+    }
+
     #[test]
     fn test_nabhasa_veena_yoga_seven_rasi() {
-        // 9 planets spread across 7 distinct rasis → Veena Yoga
+        // The seven grahas in 7 distinct rasis, in no Akriti figure → Veena Yoga
         let planets = vec![
             mock_pos(VedicPlanet::Sun, 1, 1),
             mock_pos(VedicPlanet::Moon, 2, 2),
@@ -1637,22 +1302,22 @@ mod tests {
             mock_pos(VedicPlanet::Mercury, 4, 4),
             mock_pos(VedicPlanet::Jupiter, 5, 5),
             mock_pos(VedicPlanet::Venus, 6, 6),
-            mock_pos(VedicPlanet::Saturn, 7, 7),
-            mock_pos(VedicPlanet::Rahu, 7, 7), // same rasi as Saturn
-            mock_pos(VedicPlanet::Ketu, 1, 1), // same rasi as Sun
+            mock_pos(VedicPlanet::Saturn, 8, 8),
+            mock_pos(VedicPlanet::Rahu, 7, 7), // the nodes are not counted
+            mock_pos(VedicPlanet::Ketu, 1, 1),
         ];
-        // Occupied rasis: {1,2,3,4,5,6,7} = 7 → Veena
+        // Occupied rasis: {1,2,3,4,5,6,8} = 7 → Veena
         let chart = mock_chart(planets);
         let yogas = YogaEngine::check_yogas(&chart);
         assert!(
             yogas.iter().any(|y| y.yoga_type == YogaType::NabhasaVeena),
-            "Veena Yoga should be detected when 9 planets are in 7 rasis"
+            "Veena Yoga should be detected when the seven grahas are in 7 rasis"
         );
     }
 
     #[test]
-    fn test_nabhasa_gola_yoga_one_rasi() {
-        // All 9 planets in rasi 5 (Leo) → Gola Yoga
+    fn a_single_fixed_sign_is_musala_not_gola() {
+        // One sign implies one modality, and Sankhya then gives way to Ashraya.
         let planets = vec![
             mock_pos(VedicPlanet::Sun, 5, 5),
             mock_pos(VedicPlanet::Moon, 5, 5),
@@ -1666,10 +1331,8 @@ mod tests {
         ];
         let chart = mock_chart(planets);
         let yogas = YogaEngine::check_yogas(&chart);
-        assert!(
-            yogas.iter().any(|y| y.yoga_type == YogaType::NabhasaGola),
-            "Gola Yoga should be detected when all planets are in a single rasi"
-        );
+        assert!(yogas.iter().any(|y| y.yoga_type == YogaType::NabhasaSthira));
+        assert!(yogas.iter().all(|y| y.yoga_type != YogaType::NabhasaGola));
     }
 
     #[test]
@@ -1723,7 +1386,7 @@ mod tests {
             !has_akriti,
             "No Akriti Yoga when planets span mixed sign qualities"
         );
-        // But Sankhya (9 rasis) should produce no Sankhya yoga (only 1-7 generate one)
+        // Seven signs in a row form Nauka, which leaves no room for Sankhya.
         let has_sankhya = yogas.iter().any(|y| {
             matches!(
                 y.yoga_type,
@@ -1736,9 +1399,6 @@ mod tests {
                     | YogaType::NabhasaVeena
             )
         });
-        assert!(
-            !has_sankhya,
-            "No Sankhya Yoga when planets are spread across all 9 rasis"
-        );
+        assert!(!has_sankhya, "No Sankhya Yoga when an Akriti yoga holds");
     }
 }

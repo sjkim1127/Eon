@@ -1,7 +1,17 @@
+use crate::analysis::sign_dasha::sign_dasha_years;
 use crate::chart::VedicChart;
 use crate::planets::VedicPlanet;
+use crate::prediction::rasi_dashas::is_odd_footed_sign;
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
+
+/// Whether the Chara Mahadashas (from the lagna) and Antardashas (from the
+/// Mahadasha sign) run forward: the 9th sign from `rasi` is odd-footed
+/// (BPHS 46.167). Counting a sign's years uses the footedness of the sign
+/// itself instead.
+fn is_chara_progression_forward(rasi: u8) -> bool {
+    is_odd_footed_sign((rasi + 7) % 12 + 1)
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -305,8 +315,7 @@ impl JaiminiEngine {
         let lagna_rasi = chart.ascendant.rasi;
         let birth_time = chart.panchanga.current_time;
 
-        let forward_signs = [1, 5, 6, 7, 11, 12];
-        let is_forward_seq = forward_signs.contains(&lagna_rasi);
+        let is_forward_seq = is_chara_progression_forward(lagna_rasi);
 
         let mut sequence = Vec::new();
         for i in 0..12 {
@@ -322,13 +331,13 @@ impl JaiminiEngine {
         let mut current_start = birth_time;
 
         for rasi in sequence {
-            let years = Self::calculate_chara_dasha_years(chart, rasi);
+            let years = sign_dasha_years(chart, rasi, false);
             let duration_seconds = years as f64 * 365.2425 * 86400.0;
             let end_time = current_start + Duration::seconds(duration_seconds as i64);
 
             // Compute 12 Antardasha Sub-Periods
             let sub_duration_seconds = duration_seconds / 12.0;
-            let is_sub_forward = forward_signs.contains(&rasi);
+            let is_sub_forward = is_chara_progression_forward(rasi);
             let mut sub_periods = Vec::new();
             let mut sub_start = current_start;
 
@@ -360,101 +369,6 @@ impl JaiminiEngine {
         }
 
         timeline
-    }
-
-    /// Calculate years for a sign in Chara Dasha
-    pub(crate) fn calculate_chara_dasha_years(chart: &VedicChart, rasi: u8) -> u32 {
-        let forward_signs = [1, 5, 6, 7, 11, 12];
-        let is_counting_forward = forward_signs.contains(&rasi);
-
-        let lord_rasi = match rasi {
-            8 => Self::evaluate_co_ruler_strength(chart, 8, VedicPlanet::Mars, VedicPlanet::Ketu),
-            11 => {
-                Self::evaluate_co_ruler_strength(chart, 11, VedicPlanet::Saturn, VedicPlanet::Rahu)
-            }
-            _ => {
-                let lord = VedicPlanet::get_ruler_of(rasi);
-                chart
-                    .planets
-                    .iter()
-                    .find(|p| p.planet == lord)
-                    .map(|p| p.rasi)
-                    .unwrap_or(rasi)
-            }
-        };
-
-        let dist = if is_counting_forward {
-            (lord_rasi as i16 - rasi as i16 + 12) % 12
-        } else {
-            (rasi as i16 - lord_rasi as i16 + 12) % 12
-        };
-
-        if dist == 0 {
-            12
-        } else {
-            dist as u32
-        }
-    }
-
-    /// Selection rules for Scorpio/Aquarius co-rulers (Jaimini / KN Rao)
-    fn evaluate_co_ruler_strength(
-        chart: &VedicChart,
-        rasi: u8,
-        p1: VedicPlanet,
-        p2: VedicPlanet,
-    ) -> u8 {
-        let pos1 = match chart.planets.iter().find(|p| p.planet == p1) {
-            Some(p) => p,
-            None => return 1,
-        };
-        let pos2 = match chart.planets.iter().find(|p| p.planet == p2) {
-            Some(p) => p,
-            None => return 2,
-        };
-
-        let count_conj = |p_rasi: u8, planet: VedicPlanet| {
-            chart
-                .planets
-                .iter()
-                .filter(|p| p.rasi == p_rasi && p.planet != planet)
-                .count()
-        };
-
-        let c1 = count_conj(pos1.rasi, p1);
-        let c2 = count_conj(pos2.rasi, p2);
-
-        if c1 > c2 {
-            return pos1.rasi;
-        }
-        if c2 > c1 {
-            return pos2.rasi;
-        }
-
-        let is_stronger = |p: VedicPlanet, prasi: u8| {
-            if prasi == rasi {
-                2
-            } else if prasi == p.exaltation_rasi() {
-                3
-            } else {
-                1
-            }
-        };
-
-        let s1 = is_stronger(p1, pos1.rasi);
-        let s2 = is_stronger(p2, pos2.rasi);
-
-        if s1 > s2 {
-            return pos1.rasi;
-        }
-        if s2 > s1 {
-            return pos2.rasi;
-        }
-
-        if pos1.sidereal_deg % 30.0 > pos2.sidereal_deg % 30.0 {
-            pos1.rasi
-        } else {
-            pos2.rasi
-        }
     }
 
     /// Jaimini Rashi Drishti (Sign Aspects)
@@ -698,16 +612,11 @@ mod tests {
 
     #[test]
     fn test_chara_dasha_years_basic() {
-        // Aries (1) lord Mars in Gemini (3)
-        // 1 is forward sign. Dist: (3 - 1) = 2. Years: 2 - 1 = 1 year?
-        // Wait, my impl says (dist == 0 ? 12 : dist).
-        // 3-1 = 2. dist = 2.
+        // Aries is odd-footed: count forward from Aries to Mars in Gemini.
         let planets = vec![mock_position(VedicPlanet::Mars, 3, 5.0)];
         let chart = mock_chart(planets, 1);
-        let years = JaiminiEngine::calculate_chara_dasha_years(&chart, 1);
-        assert_eq!(years, 2); // 1st to 3rd is 3 signs, but Rao uses diff.
-                              // Actually dist is sign index difference. 1 to 3 is 2.
-                              // If dist=2, years=2.
+        let years = sign_dasha_years(&chart, 1, false);
+        assert_eq!(years, 2);
     }
 
     #[test]
@@ -721,13 +630,10 @@ mod tests {
             mock_position(VedicPlanet::Sun, 12, 20.0),
         ];
         let chart = mock_chart(planets, 1);
-        let lord_rasi = JaiminiEngine::evaluate_co_ruler_strength(
-            &chart,
-            8,
-            VedicPlanet::Mars,
-            VedicPlanet::Ketu,
-        );
-        assert_eq!(lord_rasi, 12);
+        let lord_rasi =
+            crate::analysis::sign_dasha::co_lord(&chart, 8, VedicPlanet::Mars, VedicPlanet::Ketu)
+                .map(|(_, rasi)| rasi);
+        assert_eq!(lord_rasi, Some(12));
     }
 
     #[test]

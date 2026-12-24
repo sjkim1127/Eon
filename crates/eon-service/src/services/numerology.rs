@@ -1,6 +1,7 @@
+use crate::birth::civil_date;
 use crate::dto::{
-    AnalysisMeta, BirthTimePrecision, NumerologyAnalysisInput, NumerologyAnalysisOutput,
-    NumerologyCompatibilityOutput,
+    AnalysisMeta, BirthTimePrecision, InputCalendar, NumerologyAnalysisInput,
+    NumerologyAnalysisOutput, NumerologyCompatibilityOutput,
 };
 use crate::error::ServiceError;
 use chrono::{Datelike, NaiveDate};
@@ -32,27 +33,31 @@ pub fn analyze_at(
         ));
     }
 
-    // Numerology counts the Gregorian date, so a lunar birth date is converted first.
-    let date = if input.base.is_lunar {
-        eon_data::LunarCalendar::to_solar(
-            input.base.year,
-            input.base.month,
-            input.base.day,
-            input.base.is_leap_month,
-        )
-        .map_err(|e| {
-            ServiceError::BirthInfo(format!("Cannot convert lunar date to solar date: {e}"))
-        })?
-    } else {
-        NaiveDate::from_ymd_opt(input.base.year, input.base.month, input.base.day).ok_or_else(
-            || {
-                ServiceError::InvalidInput(format!(
-                    "Invalid solar calendar date: {:04}-{:02}-{:02}",
-                    input.base.year, input.base.month, input.base.day
-                ))
-            },
-        )?
+    let essence_ages = match (input.essence_from_age, input.essence_to_age) {
+        (None, None) => None,
+        (Some(from), Some(to)) => {
+            if from > to || to > 120 {
+                return Err(ServiceError::InvalidInput(format!(
+                    "Essence age range must satisfy 0 <= from <= to <= 120 (got {from}..{to})"
+                )));
+            }
+            Some(from..=to)
+        }
+        _ => {
+            return Err(ServiceError::InvalidInput(
+                "Essence age range needs both a first and a last age".to_string(),
+            ))
+        }
     };
+
+    // Numerology counts the Gregorian date, so a lunar or Julian birth date is converted first.
+    let date = civil_date(&input.base)?;
+    if date.year() <= 0 {
+        return Err(ServiceError::InvalidInput(format!(
+            "Birth year must be positive: {}",
+            date.year()
+        )));
+    }
 
     let year = date.year() as u32;
     let month = date.month();
@@ -83,7 +88,7 @@ pub fn analyze_at(
         }
     };
 
-    let res = eon_numerology::calculate_numerology_ext(
+    let mut res = eon_numerology::calculate_numerology_ext(
         year,
         month,
         day,
@@ -91,7 +96,15 @@ pub fn analyze_at(
         target,
         input.system,
     );
+    if let Some(ages) = essence_ages {
+        let essence = res.essence.as_mut().ok_or_else(|| {
+            ServiceError::InvalidInput("Essence table needs a name with Latin letters".to_string())
+        })?;
+        essence.table =
+            eon_numerology::essence_years(&essence.name_parts, input.system, year, ages);
+    }
 
+    let input_calendar = InputCalendar::of(&input.base);
     let meta = AnalysisMeta {
         precision: BirthTimePrecision::Exact,
         input_time: format!(
@@ -102,6 +115,7 @@ pub fn analyze_at(
         is_dst: false,
         dst_offset_hours: None,
         analysis_timezone: input.base.timezone,
+        input_calendar,
     };
 
     Ok(NumerologyAnalysisOutput { meta, result: res })
@@ -284,5 +298,148 @@ mod tests {
             analyze_compatibility(chaldean, mk("John Doe")),
             Err(ServiceError::InvalidInput(_))
         ));
+    }
+
+    fn input(birth: (i32, u32, u32), name: Option<&str>) -> NumerologyAnalysisInput {
+        NumerologyAnalysisInput::new(
+            AnalysisInput::new(birth.0, birth.1, birth.2, 0, 0, "UTC", 0.0, 0.0),
+            name.map(str::to_string),
+            None,
+        )
+    }
+
+    fn summary(rows: &[eon_numerology::EssenceYear]) -> Vec<String> {
+        rows.iter()
+            .map(|e| {
+                let t = |t: &eon_numerology::LetterTransit| {
+                    format!("{}{}[{},{})", t.letter, t.value, t.start_age, t.end_age)
+                };
+                format!(
+                    "{} {}: {} {} {} = {}/{} {:?}",
+                    e.age,
+                    e.start_year,
+                    t(&e.physical),
+                    e.mental.as_ref().map_or("-".to_string(), t),
+                    e.spiritual.as_ref().map_or("-".to_string(), t),
+                    e.sum,
+                    e.number,
+                    e.karmic_debt
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn end_to_end_cycles_essence_and_grid() {
+        use eon_numerology::GridLineStatus;
+        let e1 = input((1962, 7, 3), Some("Thomas Cruise Mapother")).with_target_date(2003, 7, 4);
+        let out = analyze(e1.clone()).unwrap().result;
+        assert_eq!(
+            (out.personal_year, out.personal_month, out.personal_day),
+            (6, Some(4), Some(8))
+        );
+        assert_eq!(
+            (out.universal_year, out.universal_month, out.universal_day),
+            (5, Some(3), Some(7))
+        );
+        let essence = out.essence.unwrap();
+        let age41 = "41 2003: M4[38,42) R9[33,42) R9[33,42) = 22/22 None";
+        assert_eq!(summary(&essence.target), [age41]);
+        assert!(essence.table.is_empty());
+        assert_eq!(out.birth_grid.counts, [1, 1, 1, 0, 0, 1, 1, 0, 1]);
+        let with = |status| -> Vec<[u8; 3]> {
+            out.birth_grid
+                .lines
+                .iter()
+                .filter(|l| l.status == status)
+                .map(|l| l.digits)
+                .collect()
+        };
+        assert_eq!(with(GridLineStatus::Present), [[3, 6, 9], [1, 2, 3]]);
+        assert!(with(GridLineStatus::Absent).is_empty());
+
+        // E4: an age table is added, the target rows stay.
+        let e4 = analyze(e1.with_essence_ages(40, 41)).unwrap().result;
+        let e4 = e4.essence.unwrap();
+        assert_eq!(
+            summary(&e4.table),
+            ["40 2002: M4[38,42) R9[33,42) R9[33,42) = 22/22 None", age41]
+        );
+        assert_eq!(summary(&e4.target), [age41]);
+
+        let e2 =
+            input((1991, 7, 25), Some("Jonathan Livingston Seagull")).with_target_date(2026, 8, 10);
+        let out = analyze(e2).unwrap().result;
+        assert_eq!(
+            (out.personal_year, out.personal_month, out.personal_day),
+            (6, Some(5), Some(6))
+        );
+        assert_eq!(
+            (out.universal_year, out.universal_month, out.universal_day),
+            (1, Some(9), Some(1))
+        );
+        assert_eq!(
+            summary(&out.essence.unwrap().target),
+            ["35 2026: O6[30,36) G7[30,37) G7[30,37) = 20/2 None"]
+        );
+        assert_eq!(out.birth_grid.counts, [2, 1, 0, 0, 1, 0, 1, 0, 2]);
+
+        let mut e3 = input((1990, 5, 15), Some("John Doe"));
+        e3.target_year = Some(2025);
+        let out = analyze(e3).unwrap().result;
+        assert_eq!(out.universal_year, 9);
+        assert_eq!((out.universal_month, out.universal_day), (None, None));
+        assert_eq!(
+            summary(&out.essence.unwrap().target),
+            [
+                "34 2024: H8[27,35) - O6[34,40) = 14/5 Some(14)",
+                "35 2025: N5[35,40) - O6[34,40) = 11/11 None",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_name_without_latin_letters_has_no_essence() {
+        for name in [None, Some("\u{ae40}\u{c218}\u{c9c4}")] {
+            let out = analyze(input((1990, 5, 15), name).with_target_date(2026, 7, 4))
+                .unwrap()
+                .result;
+            assert_eq!(out.essence, None);
+            assert_eq!(out.birth_grid.lines.len(), 8);
+            assert_eq!(out.universal_year, 1);
+        }
+    }
+
+    #[test]
+    fn analyze_rejects_bad_essence_age_ranges() {
+        let message = |input| match analyze(input) {
+            Err(ServiceError::InvalidInput(m)) => m,
+            other => panic!("expected an input error, got {other:?}"),
+        };
+        let named = input((1990, 5, 15), Some("John Doe"));
+        let mut only_from = named.clone();
+        only_from.essence_from_age = Some(1);
+        let mut only_to = named.clone();
+        only_to.essence_to_age = Some(1);
+        for partial in [only_from, only_to] {
+            assert_eq!(
+                message(partial),
+                "Essence age range needs both a first and a last age"
+            );
+        }
+        assert_eq!(
+            message(named.clone().with_essence_ages(10, 5)),
+            "Essence age range must satisfy 0 <= from <= to <= 120 (got 10..5)"
+        );
+        assert_eq!(
+            message(named.clone().with_essence_ages(0, 121)),
+            "Essence age range must satisfy 0 <= from <= to <= 120 (got 0..121)"
+        );
+        assert_eq!(
+            message(input((1990, 5, 15), None).with_essence_ages(0, 1)),
+            "Essence table needs a name with Latin letters"
+        );
+        let full = analyze(named.with_essence_ages(0, 120)).unwrap();
+        assert_eq!(full.result.essence.unwrap().table.len(), 121);
     }
 }

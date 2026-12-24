@@ -26,6 +26,7 @@ pub fn analyze(input: HumanDesignAnalysisInput) -> Result<HumanDesignAnalysisOut
             is_dst: birth_ctx.is_dst,
             dst_offset_hours: birth_ctx.dst_offset_hours,
             analysis_timezone: input.base.timezone.clone(),
+            input_calendar: birth_ctx.input_calendar,
         },
         result,
     })
@@ -84,6 +85,11 @@ pub fn calculate_return(
             let sun_data = engine
                 .get_planet_full(dt, 0, 256)
                 .map_err(|e| ServiceError::HumanDesign(e.to_string()))?;
+            if !(-9999..=9999).contains(&target_year) {
+                return Err(ServiceError::InvalidInput(format!(
+                    "Invalid solar return year: {target_year}. Expected -9999 to 9999"
+                )));
+            }
             let age_diff = i64::from(target_year) - i64::from(dt.year());
             (0, sun_data.0, age_diff as f64) // SE_SUN
         }

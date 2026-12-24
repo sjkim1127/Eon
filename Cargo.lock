@@ -193,7 +193,7 @@ checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
 name = "eon-astro"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "chrono",
  "serde",
@@ -206,7 +206,7 @@ dependencies = [
 
 [[package]]
 name = "eon-bench"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -219,17 +219,20 @@ dependencies = [
 
 [[package]]
 name = "eon-cli"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "anyhow",
  "chrono",
  "clap",
  "eon-core",
  "eon-human-design",
+ "eon-iching",
+ "eon-liuren",
  "eon-numerology",
  "eon-qimen",
  "eon-saju",
  "eon-service",
+ "eon-vedic",
  "eon-western",
  "serde",
  "serde_json",
@@ -237,17 +240,18 @@ dependencies = [
 
 [[package]]
 name = "eon-core"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "chrono",
  "chrono-tz",
+ "eon-tz",
  "serde",
  "thiserror",
 ]
 
 [[package]]
 name = "eon-data"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "bincode",
  "chrono",
@@ -258,7 +262,7 @@ dependencies = [
 
 [[package]]
 name = "eon-human-design"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -268,8 +272,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "eon-iching"
+version = "3.0.0"
+dependencies = [
+ "eon-core",
+ "eon-saju",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "eon-liuren"
+version = "3.0.0"
+dependencies = [
+ "chrono",
+ "eon-astro",
+ "eon-saju",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "eon-numerology"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -278,7 +304,7 @@ dependencies = [
 
 [[package]]
 name = "eon-qimen"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -288,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "eon-saju"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -301,14 +327,15 @@ dependencies = [
 
 [[package]]
 name = "eon-service"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "chrono",
- "chrono-tz",
  "eon-astro",
  "eon-core",
  "eon-data",
  "eon-human-design",
+ "eon-iching",
+ "eon-liuren",
  "eon-numerology",
  "eon-qimen",
  "eon-saju",
@@ -321,12 +348,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "eon-vedic"
-version = "2.3.0"
+name = "eon-tz"
+version = "3.0.0"
 dependencies = [
  "chrono",
- "chrono-tz",
+ "parse-zoneinfo",
+ "phf",
+ "phf_codegen",
+]
+
+[[package]]
+name = "eon-vedic"
+version = "3.0.0"
+dependencies = [
+ "chrono",
  "eon-astro",
+ "eon-core",
  "serde",
  "serde_json",
  "thiserror",
@@ -334,7 +371,7 @@ dependencies = [
 
 [[package]]
 name = "eon-western"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -344,7 +381,7 @@ dependencies = [
 
 [[package]]
 name = "eon-zwds"
-version = "2.3.0"
+version = "3.0.0"
 dependencies = [
  "chrono",
  "eon-core",
@@ -354,6 +391,12 @@ dependencies = [
  "serde_json",
  "thiserror",
 ]
+
+[[package]]
+name = "fastrand"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "find-msvc-tools"
@@ -472,11 +515,37 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
+name = "parse-zoneinfo"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e3c406c9e2aa74554e662d2c2ee11cd3e73756988800be7e6f5eddb16fed4699"
+
+[[package]]
 name = "phf"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "913273894cec178f401a31ec4b656318d95473527be05c0752cc41cdc32be8b7"
 dependencies = [
+ "phf_shared",
+]
+
+[[package]]
+name = "phf_codegen"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "efbdcb6f01d193b17f0b9c3360fa7e0e620991b193ff08702f78b3ce365d7e61"
+dependencies = [
+ "phf_generator",
+ "phf_shared",
+]
+
+[[package]]
+name = "phf_generator"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2cbb1126afed61dd6368748dae63b1ee7dc480191c6262a3b4ff1e29d86a6c5b"
+dependencies = [
+ "fastrand",
  "phf_shared",
 ]
 

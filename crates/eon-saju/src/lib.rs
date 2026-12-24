@@ -10,6 +10,7 @@
 //!
 //! Four Pillars of Destiny (四柱) calculation library.
 
+pub mod almanac;
 pub mod analysis;
 pub mod core;
 pub mod report;
@@ -29,11 +30,19 @@ pub use core::twelve_stages::{TwelveStage, TwelveStageAnalysis};
 pub use analysis::dynamic_luck::DynamicLuckAnalysis;
 pub use analysis::heluo::{calculate_heluo, Era, HeLuoCycle, HeLuoResult};
 pub use analysis::major_luck::{LuckDirection, MajorLuck, MajorLuckAnalysis};
+pub use analysis::minor_luck::{MinorLuck, MinorLuckAnalysis, MinorLuckMethod};
+pub use analysis::pattern_judgement::{
+    Fault, FaultKind, Formation, PatternBasis, PatternJudgement, PatternVerdict, Rescue,
+    SpecialPattern, ZiPingPattern,
+};
 pub use analysis::periodic_luck::{LuckAnalysis, MonthlyLuck, YearlyLuck};
-pub use analysis::relationships::RelationshipAnalysis;
+pub use analysis::relationships::{
+    ImpliedBranch, ImpliedKind, PillarRepetition, RelationshipAnalysis,
+};
 pub use analysis::spirit_markers::{SpiritMarker, SpiritMarkerAnalysis};
 pub use analysis::strength::{StrengthAnalysis, StrengthType};
 pub use analysis::structure::{StructureAnalysis, StructureType};
+pub use analysis::tiaohou::{Tiaohou, TiaohouStem};
 pub use analysis::transformations::{EffectiveElement, TransformationAnalysis};
 pub use analysis::void::VoidAnalysis;
 pub use analysis::yongshin::{YongshinAnalysis, YongshinType};

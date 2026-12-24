@@ -28,6 +28,8 @@ All legacy web UI frontend code (Dioxus/React) has been decommissioned. Eon is n
   6. QiMen DunJia (`eon-qimen`)
   7. Pythagorean Numerology (`eon-numerology`)
 
+- **Casting engines outside the synthesis**: Da Liu Ren (`eon-liuren`), I Ching (`eon-iching`)
+
 ---
 
 ## 2. Directory Map
@@ -51,7 +53,8 @@ Eon/
 │   │   │   └── main.rs          # Clap entrypoint
 │   │   └── Cargo.toml
 │   ├── eon-core/                # Shared primitives (HeavenlyStem, EarthlyBranch, BirthInfo)
-│   ├── eon-data/                # Manseryuk calendar binary data and cache
+│   ├── eon-data/                # Manseryuk calendar binary data, cache and Korean/Chinese lunar rules
+│   ├── eon-tz/                  # IANA time zones: vendored chrono-tz runtime and tzdata (tz/, scripts/update_tzdata.sh)
 │   ├── eon-astro/               # Pure-Rust VSOP87 / ELP2000 ephemeris (xalen-ephem)
 │   ├── eon-saju/                # Four Pillars engine (Pillars, Shinsal, Gyeokguk, Yongshin, Daewun)
 │   ├── eon-vedic/               # Vedic engine (Shadbala, Ashtakavarga, Dasha, Yogas)
@@ -59,7 +62,9 @@ Eon/
 │   ├── eon-zwds/                # Zi Wei Dou Shu (12 Palaces, 14 Major Stars, SiHua, Destiny Patterns)
 │   ├── eon-human-design/        # Human Design (Type, Authority, Centers, Channels, Gates)
 │   ├── eon-qimen/               # QiMen DunJia (9 Palaces, 8 Doors, 9 Stars, 8 Deities)
+│   ├── eon-liuren/              # Da Liu Ren (天地盤, 四課, 三傳 by 九宗門, 天將, 神煞, 課體)
 │   ├── eon-numerology/          # Pythagorean Numerology (Life Path, Expression, Soul Urge, Pinnacles)
+│   ├── eon-iching/              # I Ching casting, derived hexagrams, 梅花易數, 六爻, 周易 and Legge texts
 │   ├── eon-service/             # Unified façade and DTO contract boundary (SSOT)
 │   │   ├── src/dto.rs           # AnalysisInput and engine output structures
 │   │   └── src/facade.rs        # analyze_saju, analyze_all_synthesized, etc.
@@ -99,10 +104,12 @@ The CLI natively supports high-density outputs tailored for LLM reasoning and ag
 - `--format text`: Compact summary for single-engine commands (`saju`, `vedic`, ...); `agent` and `markdown` are accepted there as aliases.
 
 ### 3-3. Model Context Protocol (MCP) Standard
-The `eon mcp` command runs an MCP server over stdio using JSON-RPC 2.0. Any MCP-compatible host (Claude Desktop, Cursor, Antigravity, etc.) can discover and call `eon_analyze` (all-engine synthesis) and the per-engine tools (`eon_saju`, `eon_vedic`, `eon_western`, `eon_zwds`, `eon_human_design`, `eon_qimen`, `eon_numerology`, `eon_iching`, `eon_saju_luck`, `eon_report`, `eon_human_design_penta`, `eon_compatibility`) directly as native agent tools. Each tool wraps the matching CLI command's `execute` function (`crates/eon-cli/src/commands/mcp_tools.rs`), so a new CLI option should be added to the MCP tool as well.
+The `eon mcp` command runs an MCP server over stdio using JSON-RPC 2.0. Any MCP-compatible host (Claude Desktop, Cursor, Antigravity, etc.) can discover and call `eon_analyze` (all-engine synthesis) and the per-engine tools (`eon_saju`, `eon_vedic`, `eon_western`, `eon_zwds`, `eon_human_design`, `eon_qimen`, `eon_liuren`, `eon_numerology`, `eon_iching`, `eon_saju_luck`, `eon_human_design_penta`, `eon_compatibility`, `eon_rise_set`, `eon_panchanga`, `eon_almanac`, `eon_select_dates`) and the I Ching casting tools (`eon_cast`, `eon_hexagram`) directly as native agent tools. Each tool wraps the matching CLI command's `execute` function (`crates/eon-cli/src/commands/mcp_tools.rs`), so a new CLI option should be added to the MCP tool as well. The server speaks the `initialize` revisions 2024-11-05 to 2025-11-25 and the stateless revision 2026-07-28, chosen request by request (`mcp_protocol.rs`). Every tool declares a title, read-only annotations and an `outputSchema`: a new tool passes its title and the schema of its JSON result (`data`) to `tool()`, requires only keys that are always serialized, and gets a variant in `tests/mcp_protocol/structured_output.rs`. A tool that writes or fetches anything must not carry these annotations.
 
 ### 3-4. Ephemeris Dependency Pins
 `xalen-ephem`, `xalen-coords`, `xalen-time` and `vsop87` are pinned to exact versions in the workspace `Cargo.toml`. `crates/eon-astro/src/vsop87a.rs` (backed by `crates/eon-astro/data/vsop87a.bin`, verified by `python3 scripts/extract_vsop87a.py --check`), `crates/eon-astro/src/cheb.rs` (modern 1900–2100 band-split Chebyshev + minimal residuals in `crates/eon-astro/data/cheb_modern.bin`, verified by `cargo run --release -p eon-astro --example gen_cheb_modern -- --check`), `crates/eon-astro/src/lunar.rs`, `crates/eon-astro/src/nutation.rs`, and `crates/eon-astro/src/frame.rs` re-run xalen's apparent-place pipeline with single-pass evaluation, vectorized trigonometric kernels, and lazy shared per-epoch frames for speed. `frame_tests` (`shared_frame_matches_the_provider_within_tolerance` and `positions_with_and_without_speed_are_bit_identical`) verify that every frame body agrees with xalen within `< 1e-9°` and stays bit-identical across speed flags. To bump these crates, regenerate/verify `vsop87a.bin` and `cheb_modern.bin` if needed, update them together, and run that test in release mode (`cargo test -p eon-astro --release frame_tests`). If it fails, fix the astro modules before you merge.
+
+`crates/eon-astro/data/pluto_de441.bin` (read by `crates/eon-astro/src/pluto_long.rs`) holds Pluto outside the Meeus series' 1885–2099 window. It is fitted to JPL DE441 and does not depend on the xalen crates; `python3 scripts/gen_pluto_chebyshev.py --kernels <dir> --out crates/eon-astro/data/pluto_de441.bin --check` reproduces it (numpy and jplephem 2.24; `--fetch <dir>` downloads about 75 MB of kernel excerpts from NAIF first). The committed file is the reference: do not run the check in CI.
 
 ---
 

@@ -1,0 +1,130 @@
+# V-E1 values=877768 month=申 day=癸卯 void=辰巳
+# 32 恒 震木 三世 shi=3 ying=6 -> 28 大過, moving 5
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,8,玄武,辛丑,土,妻財,,休,,,
+2,7,青龍,辛亥,水,父母,,相,,,
+3,7,朱雀,辛酉,金,官鬼,世,旺,day_clash,hidden_moving(month_state),
+4,7,勾陳,庚午,火,子孫,,囚,,,
+5,6,螣蛇,庚申,金,官鬼,,旺,on_month,,丁酉 官鬼 advance
+6,8,白虎,庚戌,土,妻財,應,休,,,
+# hidden: line 2 兄弟 庚寅木 under 辛亥
+# V-E2 values=988969 month=卯 day=乙丑 void=戌亥
+# 21 噬嗑 巽木 五世 shi=5 ying=2 -> 8 比, moving 1,4,5,6
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,9,青龍,庚子,水,父母,,休,,,乙未 妻財 return_control
+2,8,朱雀,庚寅,木,兄弟,應,旺,,,
+3,8,勾陳,庚辰,土,妻財,,死,,,
+4,9,螣蛇,己酉,金,官鬼,,囚,month_break,,戊申 官鬼 retreat
+5,6,白虎,己未,土,妻財,世,死,day_clash,,戊戌 妻財 advance changed_void
+6,9,玄武,己巳,火,子孫,,相,,,戊子 父母 return_control
+# hidden: none
+# V-E3 values=696888 month=酉 day=甲辰 void=寅卯
+# 7 師 坎水 歸魂 shi=3 ying=6 -> 36 明夷, moving 1,2,3
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,6,青龍,戊寅,木,子孫,,死,void,,己卯 子孫 advance changed_void changed_month_break
+2,9,朱雀,戊辰,土,官鬼,,休,on_day,,己丑 官鬼 retreat
+3,6,勾陳,戊午,火,妻財,世,囚,,,己亥 兄弟 return_control
+4,8,螣蛇,癸丑,土,官鬼,,休,,,
+5,8,白虎,癸亥,水,兄弟,,相,,,
+6,8,玄武,癸酉,金,父母,應,旺,on_month,,
+# hidden: none
+# V-E4 values=868888 month=寅 day=己未 void=子丑
+# 2 坤 坤土 本宮 shi=6 ying=3 -> 7 師, moving 2
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,8,螣蛇,乙未,土,兄弟,,死,on_day,,
+2,6,白虎,乙巳,火,父母,,相,,,戊辰 兄弟
+3,8,玄武,乙卯,木,官鬼,應,旺,,,
+4,8,青龍,癸丑,土,兄弟,,死,void day_clash,hidden_moving(day_same_element|moving_support:2),
+5,8,朱雀,癸亥,水,妻財,,休,,,
+6,8,勾陳,癸酉,金,子孫,世,囚,,,
+# hidden: none
+# V-E5 values=877788 month=酉 day=壬辰 void=午未
+# 32 恒 震木 三世 shi=3 ying=6, static
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,8,玄武,辛丑,土,妻財,,休,,,
+2,7,青龍,辛亥,水,父母,,相,,,
+3,7,朱雀,辛酉,金,官鬼,世,旺,on_month,,
+4,7,勾陳,庚午,火,子孫,,囚,void,,
+5,8,螣蛇,庚申,金,官鬼,,旺,,,
+6,8,白虎,庚戌,土,妻財,應,休,day_clash,hidden_moving(day_same_element),
+# hidden: line 2 兄弟 庚寅木 under 辛亥
+# V-E6 values=887777 month=丑 day=壬子 void=寅卯
+# 33 遯 乾金 二世 shi=2 ying=5, static
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,8,玄武,丙辰,土,父母,,旺,,,
+2,8,青龍,丙午,火,官鬼,世,休,day_clash,day_break,
+3,7,朱雀,丙申,金,兄弟,,相,,,
+4,7,勾陳,壬午,火,官鬼,,休,day_clash,day_break,
+5,7,螣蛇,壬申,金,兄弟,應,相,,,
+6,7,白虎,壬戌,土,父母,,旺,,,
+# hidden: line 1 子孫 甲子水 under 丙辰; line 2 妻財 甲寅木 under 丙午
+# V-E7 values=978776 month=亥 day=己丑 void=午未
+# 58 兌 兌金 本宮 shi=6 ying=3 -> 6 訟, moving 1,6
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,9,螣蛇,丁巳,火,官鬼,,死,month_break,,戊寅 妻財 return_generate
+2,7,白虎,丁卯,木,妻財,,相,,,
+3,8,玄武,丁丑,土,父母,應,囚,on_day,,
+4,7,青龍,丁亥,水,子孫,,旺,on_month,,
+5,7,朱雀,丁酉,金,兄弟,,休,,,
+6,6,勾陳,丁未,土,父母,世,囚,void day_clash,,壬戌 父母 advance
+# hidden: none
+# V-E8 values=777977 month=辰 day=戊申 void=寅卯
+# 1 乾 乾金 本宮 shi=6 ying=3 -> 9 小畜, moving 4
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,7,勾陳,甲子,水,子孫,,死,,,
+2,7,螣蛇,甲寅,木,妻財,,囚,void residual_qi day_clash,hidden_moving(residual_qi),
+3,7,白虎,甲辰,土,父母,應,旺,on_month,,
+4,9,玄武,壬午,火,官鬼,,休,,,辛未 父母
+5,7,青龍,壬申,金,兄弟,,相,on_day,,
+6,7,朱雀,壬戌,土,父母,世,旺,month_break,,
+# hidden: none
+# V-K values=888879 month=子 day=己亥 void=辰巳
+# 20 觀 乾金 四世 shi=4 ying=1 -> 8 比, moving 6
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,8,螣蛇,乙未,土,父母,應,囚,,,
+2,8,白虎,乙巳,火,官鬼,,死,void day_clash,hidden_moving(moving_support:6),
+3,8,玄武,乙卯,木,妻財,,相,,,
+4,8,青龍,辛未,土,父母,世,囚,,,
+5,7,朱雀,辛巳,火,官鬼,,死,void day_clash,hidden_moving(moving_support:6),
+6,9,勾陳,辛卯,木,妻財,,相,,,戊子 子孫 return_generate
+# hidden: line 5 兄弟 壬申金 under 辛巳; line 1 子孫 甲子水 under 乙未
+# V-I1 values=787887 month=卯 day=壬辰 void=午未
+# 22 賁 艮土 一世 shi=1 ying=4, static
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,7,玄武,己卯,木,官鬼,世,旺,on_month,,
+2,8,青龍,己丑,土,兄弟,,死,,,
+3,7,朱雀,己亥,水,妻財,,休,,,
+4,8,勾陳,丙戌,土,兄弟,應,死,day_clash,hidden_moving(day_same_element),
+5,8,螣蛇,丙子,水,妻財,,休,,,
+6,7,白虎,丙寅,木,官鬼,,旺,,,
+# hidden: line 2 父母 丙午火 under 己丑 (void); line 3 子孫 丙申金 under 己亥
+# V-I2 values=877888 month=酉 day=丙辰 void=子丑
+# 46 升 震木 四世 shi=4 ying=1, static
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,8,朱雀,辛丑,土,妻財,應,休,void,,
+2,7,勾陳,辛亥,水,父母,,相,,,
+3,7,螣蛇,辛酉,金,官鬼,,旺,on_month,,
+4,8,白虎,癸丑,土,妻財,世,休,void,,
+5,8,玄武,癸亥,水,父母,,相,,,
+6,8,青龍,癸酉,金,官鬼,,旺,on_month,,
+# hidden: line 2 兄弟 庚寅木 under 辛亥; line 4 子孫 庚午火 under 癸丑
+# V-A values=789678 month=卯 day=戊寅 void=申酉 (T1's calendar)
+# 63 既濟 坎水 三世 shi=3 ying=6 -> 17 隨, moving 3,4
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,7,勾陳,己卯,木,子孫,,旺,on_month,,
+2,8,螣蛇,己丑,土,官鬼,,死,,,
+3,9,白虎,己亥,水,兄弟,世,休,,,庚辰 官鬼 return_control
+4,6,玄武,戊申,金,父母,,囚,void day_clash,,丁亥 兄弟
+5,7,青龍,戊戌,土,官鬼,,死,,,
+6,8,朱雀,戊子,水,兄弟,應,休,,,
+# hidden: line 3 妻財 戊午火 under 己亥
+# V-C values=877987 month=午 day=丙辰 void=子丑
+# 50 鼎 離火 二世 shi=2 ying=5 -> 18 蠱, moving 4
+pos,value,spirit,najia,element,relative,role,season,flags,day_clash_effect,changed
+1,8,朱雀,辛丑,土,子孫,,相,void,,
+2,7,勾陳,辛亥,水,官鬼,世,囚,,,
+3,7,螣蛇,辛酉,金,妻財,,死,,,
+4,9,白虎,己酉,金,妻財,,死,,,丙戌 子孫 return_generate
+5,8,玄武,己未,土,子孫,應,相,,,
+6,7,青龍,己巳,火,兄弟,,旺,,,
+# hidden: line 1 父母 己卯木 under 辛丑

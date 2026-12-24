@@ -109,7 +109,7 @@ pub fn cross_si_hua(from: &ZwdsChart, person: Person, to: &ZwdsChart) -> Vec<Cro
     for palace in SOURCE_PALACES {
         let idx = from.palace_index_of(palace);
         let stem = from.palace_stem(idx);
-        for landing in to.si_hua_landings_for_stem(stem) {
+        for landing in to.si_hua_landings_for_stem_with(stem, from.options.school) {
             hits.push(CrossSiHuaHit {
                 from_person: person,
                 from_palace: palace,

@@ -40,6 +40,10 @@ fn blank(pan: &mut QimenPan) {
         p.door = None;
         p.star = None;
         p.deity = None;
+        p.lodged_earth_stem = None;
+        p.lodged_heaven_stem = None;
+        p.lodged_star = None;
+        p.hidden_stem = None;
     }
 }
 

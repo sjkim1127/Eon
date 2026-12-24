@@ -46,7 +46,7 @@ fn verify_location_oracle_snapshots() {
         println!("Verifying Location Snapshot: {}", case.case_id);
 
         // 1. Verify UTC Conversion (Matches logic in prepare_birth_context)
-        let tz: chrono_tz::Tz = case.input.timezone.parse().expect("Invalid timezone");
+        let tz: eon_core::tz::Tz = case.input.timezone.parse().expect("Invalid timezone");
         let local_time = tz
             .with_ymd_and_hms(
                 case.input.year,

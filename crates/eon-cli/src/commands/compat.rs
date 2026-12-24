@@ -42,6 +42,14 @@ pub struct CompatCommand {
     #[arg(long, default_value = "Placidus")]
     pub house_system: String,
 
+    /// Zodiac of the Western charts: tropical (default) or sidereal
+    #[arg(long)]
+    pub zodiac: Option<String>,
+
+    /// Ayanamsa of the sidereal Western charts (default FaganBradley)
+    #[arg(long, requires = "zodiac")]
+    pub ayanamsa: Option<String>,
+
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
     pub format: EngineFormat,
@@ -153,14 +161,19 @@ fn vedic_part(a: &BirthArgs, b: &BirthArgs) -> Result<Part> {
     })
 }
 
-fn western_part(a: &BirthArgs, b: &BirthArgs, house_system: &str) -> Result<Part> {
+fn western_part(
+    a: &BirthArgs,
+    b: &BirthArgs,
+    house_system: &str,
+    zodiac: &Option<String>,
+    ayanamsa: &Option<String>,
+) -> Result<Part> {
     let (ia, ib) = (a.to_analysis_input()?, b.to_analysis_input()?);
-    let res = facade::analyze_western_synastry(
-        WesternAnalysisInput::new(ia, house_system.to_string()),
-        WesternAnalysisInput::new(ib, house_system.to_string()),
-        "Person A",
-        "Person B",
-    )?;
+    let input = |base| {
+        WesternAnalysisInput::new(base, house_system.to_string())
+            .with_zodiac(zodiac.clone(), ayanamsa.clone())
+    };
+    let res = facade::analyze_western_synastry(input(ia), input(ib), "Person A", "Person B")?;
 
     let mut t = String::new();
     writeln!(t, "-- Western (Synastry & Composite) --")?;
@@ -289,7 +302,9 @@ pub fn execute(cmd: &CompatCommand) -> Result<Rendered> {
         match system {
             CompatSystem::Saju => saju_part(a, &b),
             CompatSystem::Vedic => vedic_part(a, &b),
-            CompatSystem::Western => western_part(a, &b, &cmd.house_system),
+            CompatSystem::Western => {
+                western_part(a, &b, &cmd.house_system, &cmd.zodiac, &cmd.ayanamsa)
+            }
             CompatSystem::Hd => hd_part(a, &b),
             CompatSystem::Numerology => numerology_part(a, &b),
             CompatSystem::Zwds => zwds_part(a, &b),

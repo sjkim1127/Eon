@@ -302,6 +302,27 @@ pub(crate) fn true_obliquity(jd_tt: f64) -> f64 {
     xalen_coords::obliquity::true_obliquity(t, delta_eps)
 }
 
+/// Apparent geocentric `(lambda, beta, distance_au)` of the Sun (0) or Moon
+/// (1), radians.
+pub(crate) fn sun_moon_geocentric(jd_tt: f64, planet_id: i32) -> (f64, f64, f64) {
+    if planet_id == 1 {
+        let (c_pos, c_dpsi) = with_frame_mut(jd_tt, false, |entry| {
+            (
+                entry.center.ensure_moon_center(),
+                entry.center.ensure_nut().0,
+            )
+        });
+        let p = lunar::apparent_moon(jd_tt, c_dpsi, c_pos);
+        return (p.longitude, p.latitude, p.distance);
+    }
+    let use_cheb = cheb::is_modern_epoch(jd_tt);
+    let ((t, dpsi, ep), _) = with_frame_mut(jd_tt, false, |entry| {
+        ensure_earth_and_nut(entry, false, use_cheb)
+    });
+    let p = geocentric_sun(t, dpsi, &ep);
+    (p.longitude, p.latitude, p.distance)
+}
+
 /// 43-term Goffin (1989) / Meeus Table 37.A series for Pluto (J2000 dynamical
 /// mean ecliptic).
 type PlutoTerm = (i8, i8, i8, f64, f64, f64, f64, f64, f64);
@@ -655,8 +676,12 @@ fn eval_planet_full_jet(
     geocentric_helio(jd_tt, t, dpsi, ep, jet.pos(), |jde| jet.eval_at(jde))
 }
 
-fn eval_pluto_helio(jd_tt: f64, use_cheb: bool) -> (f64, f64, f64) {
-    if use_cheb {
+/// Heliocentric Pluto. `series` selects the released Meeus sources; otherwise
+/// the DE441 table serves the epoch.
+fn eval_pluto_helio(jd_tt: f64, use_cheb: bool, series: bool) -> (f64, f64, f64) {
+    if !series {
+        crate::pluto_long::helio_pos(jd_tt)
+    } else if use_cheb {
         cheb::pluto_pos(jd_tt)
     } else {
         let c = pluto_helio_cart(jd_tt);
@@ -807,7 +832,9 @@ pub(crate) fn apparent(
             }
         }
     } else if planet_id == 9 {
-        let eval_p = |jde: f64| eval_pluto_helio(jde, use_cheb);
+        // One source for every sample of this epoch (light time and speed wings).
+        let series = crate::pluto_long::series_covers(jd_tt);
+        let eval_p = |jde: f64| eval_pluto_helio(jde, use_cheb, series);
         let pos = geocentric_helio(jd_tt, c_t, c_dpsi, &c_ep, eval_p(jd_tt), eval_p);
         let speed = match wings {
             Some(((m_t, m_dpsi, m_ep), (p_t, p_dpsi, p_ep))) => central_diff_speed(

@@ -206,6 +206,8 @@ impl DynamicLuckAnalysis {
             am_combinations: Vec::new(),
             myung_am_combinations: Vec::new(),
             mapped_relationships: Vec::new(),
+            implied_branches: Vec::new(),
+            repetitions: Vec::new(),
         };
 
         // Evaluate all pairs across stems and branches

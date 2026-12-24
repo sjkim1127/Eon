@@ -54,6 +54,8 @@ When only a date is supplied (`AnalysisInput.unknown_time`, set by the CLI/MCP f
 - Saju runs on three pillars (the Hour pillar, 得時, 命宮 and 身宮 are omitted; the strength score is
   rescaled to the remaining criteria). The Day pillar is computed from a noon placeholder and never
   rolls over at 23:00. Major Luck start age assumes a noon birth and may move by a few months.
+  小運 counted from the hour pillar is left out, and the 調候 cells that change at 夏至 or 秋分
+  are read for noon.
 - Vedic, Western, Zi Wei Dou Shu, Human Design, QiMen and I Ching (HeLuo) need the ascendant, houses
   or an hour-based chart and return `BirthTimeRequired`; the omni analysis lists them in
   `skippedEngines`.
@@ -73,24 +75,53 @@ Years before the first cycle use the natal month pillar.
 that really have an integer age, such as `LuckAnalysis::current_major_luck`;
 `LuckAnalysis::major_luck_for_year` is the year-based counterpart.
 
-## 7. QiMen DunJia Conventions (轉盤 時家奇門, 拆補)
+## 7. QiMen DunJia Conventions (轉盤)
 
-Verified by hand-derived reference pans in `crates/eon-qimen/src/builder/tests.rs`:
+Verified by reference plates in `crates/eon-qimen/src/builder/` and
+`crates/eon-service/src/tests/qimen_scopes.rs`:
 
 - Ju table: the standard 24-term table (陽遁 冬至–芒種, 陰遁 夏至–大雪), upper/middle/lower yuan from
   the 15-day 符頭 cycle (甲子, 己卯, 甲午, 己酉).
 - Earth plate: 戊己庚辛壬癸丁丙乙 laid forward (陽遁) or backward (陰遁) from the Ju palace in 洛書 order.
-- 值符/值使 from the 旬首 stem's palace; the star plate and door plate rotate on the ring
+- The plate is led by the pillar of its scope (hour by default). 值符/值使 come from the palace of
+  that pillar's 旬首儀; the star plate and door plate rotate on the ring
   坎1–艮8–震3–巽4–離9–坤2–兌7–乾6; deities start at the 值符 star's palace (clockwise for 陽遁,
   counter-clockwise for 陰遁).
+- Centre palace 5: 天禽 has no place on the ring and rides with 天芮, so that palace has two heaven
+  stems (its own and the lodged centre stem); palace 2 of the earth plate likewise holds two stems.
+  Palace 5 keeps its own earth stem and has no heaven stem, star, door or deity. The centre always
+  lodges in 坤2. The 值使 counts palace numbers from the actual 旬首 palace, 5 included, and only a
+  landing on 5 moves to 2.
 
-School-dependent choices the engine currently makes (not verified against a single authority):
+Ju of the hour plate:
 
-- The solar term is taken at the birth instant, not at the 符頭 day (a strict 拆補 reading may differ
-  during the days between a term and the next 符頭).
-- The centre palace 5 is entrusted to 坤2 (天禽 stays in the centre; the 值使 count starts from 2
-  when the 旬首 is in the centre).
+- **拆補** (default): the solar term in force at the instant and the yuan of the day pillar.
+- **置閏** (`--ju-method zhirun`): yuan cycles of 15 days headed by an 上元符頭 are assigned to the
+  terms in order, anchored at the latest term that fell on such a day (正授). The cycle of 芒種 or
+  大雪 is repeated (閏奇) when the next term is at least eight days past the would-be 上元. Term days
+  use the clock and day boundary of the day pillar (true solar time; 23:00 unless night rat hour).
+
+Other scopes (`--scope`):
+
+- **年家**: 陰遁; the 立春 year; ju 1, 4 or 7 for 上, 中 and 下元 of 60 years (1864 is 上元 甲子).
+- **月家** (演義): 陰遁; a yuan of five years headed by a 甲/己 year, ju 7, 1, 4 from 甲子.
+- **日家** (統宗 又法): yuan of 60 days starting at the 甲子 nearest to the solstice; 陽遁 1/7/4 after
+  冬至, 陰遁 9/3/6 after 夏至. A fourth 60-day block repeats the 下元.
+
+暗干 (`--hidden-stems`), both modern practice:
+
+- **zhishi** (default, 值使門起): the lead stem (or 旬首儀 for 甲) starts in the palace of the 值使
+  door, or in palace 5 when that palace already has it as earth stem, and runs on through the nine
+  palaces in the direction of the dun.
+- **door** (門地暗干): each outer palace takes the earth stem of the home palace of the door in it.
+
+School-dependent choices (not verified against a single authority):
+
+- Under 拆補 the solar term is taken at the birth instant, not at the 符頭 day.
+- The printed 「陰遁二局」 of the day method is read as 三, and the repeated 下元 in a long half-year is
+  our reading.
 - The hour pillar comes from true solar time, whereas many QiMen tools use the standard clock.
+- 置閏 applies the rules to modern true solar terms; almanacs before 1645 used mean terms.
 
 ## 7a. QiMen Reading (空亡, 馬星, 格局, 用神)
 
@@ -98,11 +129,18 @@ Computed by `eon_qimen::analysis` on top of the plate of section 7. Everything i
 classical tables (《煙波釣叟歌》, 《奇門遁甲統宗》 as summarised in modern manuals); schools disagree on
 details, so the scores rank the palaces of one plate against each other and are not a prediction.
 
+- **Lead pillar**: the pillar of the plate's scope. It sets the lead void, the horse star, the
+  event palace and 天乙伏宮. Only 庚格 of pillars at or above the scope apply, and 五不遇時 is read on
+  hour plates only.
+- **Stem pairs (十干克應)**: every heaven-over-earth pair of a palace, lodged stems included, is listed
+  in `stemPairs` with its name and, where common sources agree, an auspice class. They add no score.
+  Stem-based formations also consider lodged stems, one hit per rule and palace.
 - **空亡 (void)**: the two branches after the last branch of the ten-day 旬 of the hour and of the day
   pillar (甲子旬 戌亥, 甲戌旬 申酉, 甲申旬 午未, 甲午旬 辰巳, 甲辰旬 寅卯, 甲寅旬 子丑). Branches map to
   palaces by the Later Heaven arrangement (子 Kan1, 丑寅 Gen8, 卯 Zhen3, 辰巳 Xun4, 午 Li9, 未申 Kun2,
-  酉 Dui7, 戌亥 Qian6). A void palace keeps half of its door, star and deity score (integer division).
-- **馬星 (horse star)**: of the hour branch: 申子辰 寅, 寅午戌 申, 巳酉丑 亥, 亥卯未 巳.
+  酉 Dui7, 戌亥 Qian6). A palace void for the lead pillar (on an hour plate also for the day pillar) keeps half of its
+  door, star and deity score (integer division).
+- **馬星 (horse star)**: of the lead branch: 申子辰 寅, 寅午戌 申, 巳酉丑 亥, 亥卯未 巳.
 - **Palace score** = door + star + deity (halved in a void palace) - 2 when the door's element
   controls the palace's element (門迫) + 2 per auspicious and - 2 per inauspicious formation in the
   palace. Doors: 開休生 +2, 景杜 0, 傷驚 -2, 死 -3. Stars: 輔心 +2, 禽任沖 +1, 英柱 -1, 蓬芮 -2.
@@ -118,7 +156,7 @@ details, so the scores rank the palaces of one plate against each other and are 
   虎遁 乙/辛+休/生門 in 艮8 or 庚+開門 in 兌7); 三詐 (真詐/重詐/休詐: wonder+開/休/生門+太陰/九地/六合);
   五假 (天假 wonder+景門+九天, 地假 丁/己/癸+杜門+九地/太陰/六合, 人假 壬+驚門+九天,
   神假 丁/己/癸+傷門+九地, 鬼假 丁/己/癸+死門+九地); 天乙飛宮 (值符 over earth 庚) and
-  天乙伏宮 (heaven 庚 over the earth-plate position of the hour xun head);
+  天乙伏宮 (heaven 庚 over the earth-plate position of the lead pillar's xun head);
   年格/月格/日格/時格 (heaven 庚 over the earth-plate position of that pillar's stem; 甲 uses the xun
   head); 伏吟/反吟 of the stars and of the doors (every one at home / every one opposite); and
   五不遇時 (the hour stem is the same-polarity controller of the day stem). The centre palace is
@@ -129,8 +167,8 @@ details, so the scores rank the palaces of one plate against each other and are 
   or 庚 for a woman and 六合; health 天心; travel the envoy door and the horse palace; lawsuit the
   opponent's (hour stem) palace; study 景門, 天輔 and heaven 丁; general the envoy door and the hour
   stem palace. The overall score is half the querent's plus half the mean 用神 score (a lawsuit: the
-  querent's score minus the opponent's). A 用神 that is not on the plate (or only in the centre) is
-  left out.
+  querent's score minus the opponent's). Lodged stems and 天禽 are found in the palace of 天芮. A 用神
+  that is not on the plate (or only in the centre) is left out. 用神 are read on hour plates only.
 - **Divination chart**: `--at` casts the same plate for any moment with the true-solar-time
   convention used for births; there is no separate query-time rule set.
 
@@ -147,18 +185,40 @@ details, so the scores rank the palaces of one plate against each other and are 
   亥 for 木三局, 巳 for 金四局, 寅 for 火六局; 博士 starts at 祿存; both run 順行 for 陽男·陰女 and 逆行 for
   陰男·陽女 (year-stem polarity × gender). 將前 starts at 將星 (寅午戌 → 午, 申子辰 → 子, 巳酉丑 → 酉,
   亥卯未 → 卯) and 歲前 at 歲建 in the birth-year palace; both always run 順行. These are the natal
-  placements; the groups are an annotation and do not enter pattern or 合盤 logic. Some schools
-  (中州派) call the 歲前 大耗 "歲破"; the engine uses 大耗.
+  placements; the groups are an annotation and do not enter 合盤 logic (only 祿衰馬困 reads the 博士
+  ring). The 中州 school calls the 歲前 大耗 "歲破".
 - Zi Wei Dou Shu 小限: age 1 (虛歲, counted from the **lunar** birth year, so a January/February birth
   before the lunar new year is already age 2 in the following Gregorian year) starts at 辰 for 寅午戌, 戌
   for 申子辰, 未 for 巳酉丑, 丑 for 亥卯未; males advance along the branch order, females go backwards.
   The same nominal age now selects the current 大限 (previously the Gregorian year difference).
 - Zi Wei Dou Shu 斗君: start at the 太歲 (target-year branch) palace as month 1, count backwards to the
   lunar birth month, then forwards to the birth-hour branch (子 = 0). Leap months use their month number.
-  The engine does not re-anchor 流月 on the 斗君 by default (流月 starts from the 流年 palace);
-  `eon_zwds::monthly_daily::calculate_liuyue_from_doujun` provides the 斗君-anchored school option.
+  The limit layers (below) start 流月 on the 斗君; the older
+  `eon_zwds::monthly_daily::calculate_liuyue` still starts from the 流年 palace.
 - Zi Wei Dou Shu 大限四化 = the four transformations of the current 大限 palace stem, landing on the
   palaces that hold the transformed stars in the natal chart (`ZwdsChart::daxian_si_hua`).
+- Zi Wei Dou Shu stars placed by the year: 天德 = 酉 + year branch, 月德 = 巳 + year branch (the
+  Wikisource 《全書》 reads "子上起" here, taken as a transcription error), 蜚廉 and 破碎 by table
+  (no classical verse confirmed), 年解 = 戌 − year branch, 截路 / 空亡 by year stem (yang and yin
+  member of the pair), 旬空 the empty branch of the year's 旬 with the parity of the year branch, 天傷
+  in the 奴僕 palace and 天使 in the 疾厄 palace.
+- Zi Wei Dou Shu 中州 option: the star set, 命主 and 四化 changes listed on `ZwdsSchool::ZhongZhou`.
+  Its 四化 rows (戊 科 太陽, 庚 科 天府, 壬 科 天府) rest on three open-source implementations, not
+  on a printed primary table; some students of the school disagree on 戊 / 壬. The lineage's own
+  brightness table is not applied.
+- Zi Wei Dou Shu limit layers (`ZwdsChart::horoscope`, civil time without DST): 虛歲 changes at
+  lunar new year. 童限 (age below the bureau number) walks 命 財帛 疾厄 夫妻 福德 官祿; 大限 and 小限 use
+  their palace ganzhi; 流年 the lunar year; 流月 = 斗君 + (month − 1) with the 五虎遁 stem; 流日 =
+  流月 + (lunar day − 1) with the day ganzhi; 流時 = 流日 + hour branch with the 五鼠遁 stem. A leap
+  month keeps its number unless the chart splits at day 15. 天馬 of a layer is read from its
+  calendar branch (some implementations use the branch of its 命宮). No layer exists past the
+  twelfth decade. The target date is converted in the same lunar calendar as the birth date
+  (`ZwdsOptions::lunar_standard`).
+- Zi Wei Dou Shu patterns: conditions differ widely between books. The 53 added natal and limit
+  patterns are the readings of `x-iztro` 0.10.0; where an original Eon rule is wider, the union is
+  reported and the `hua_lu` variant or the `broken` flag marks the extra part. A limit view reads the
+  layer's 命宮 and 四化 and counts flow 祿羊陀馬昌曲魁鉞鸞喜 as their natal counterparts (大限: 運;
+  流年: 運 and 流). 小限, 流月, 流日 and 流時 carry no patterns.
 - Vedic D6 (Shashtamsa): odd signs start from the sign itself, even signs from the 6th sign from it.
 
 ## 9. Two-Person Comparisons
@@ -236,3 +296,61 @@ All techniques are tropical and use the VSOP87 / ELP2000 positions of `eon-astro
   Station / Ingress event finders.
 - **Primary Directions (`eon_western::primary_directions`)**: Placidus/semi-arc equatorial Direct
   and Converse directions to MC and ASC with Naibod, Ptolemy, and Cardan keys.
+
+## Human Design line fixing
+
+- Each line has up to two exaltation planets and at most one detriment planet
+  (`crates/eon-human-design/src/line_dignities.rs`, see `THIRD_PARTY_NOTICES.md`).
+- A line is fixed by one of those planets when that planet is activated in the line's own gate (any
+  line, the activation itself included) or in a harmonic gate (the other end of a channel). The
+  state is exalted, in detriment, or juxtaposed when both apply.
+- Personality and Design are not distinguished: either side fixes either side.
+- Chiron and the lunar nodes are in no table entry, so they never fix a line; their own lines are
+  evaluated like any other.
+- Line 11.4 takes Venus as a second exaltation planet beside the Moon (GatesOfHumanity). Some
+  other implementations list the Moon only.
+- Temporary fixing across charts (a transit or a partner fixing a natal line) is not computed. A
+  transit or return chart carries the states of its own activations only.
+
+## I Ching casting (`eon-iching`)
+
+- **Lines** are numbered 1 to 6 from the bottom. Three coins: a 背 counts 3 and a 字 counts 2.
+- **Seeded casting**: three SplitMix64 outputs per line, line 1 first; a coin is 背 when the top
+  bit is set. This mapping is part of the output contract.
+- **梅花易數** (卷一): trigrams from the sums modulo 8 (Former Heaven numbers), the moving line from
+  the sum modulo 6. Date casting uses the lunar year branch (changing at lunar New Year, not 立春),
+  the lunar month (a leap month keeps its number), the lunar day and the hour branch.
+- **Calendar**: true solar time and a day change at 23:00 by default (`--civil-time`,
+  `--night-rat`); the lunar calendar is KST based.
+- **六爻** (增删卜易, 卜筮正宗): relatives follow the palace of the primary hexagram, changed lines
+  included. A static line clashed by the day is 暗動 when it is 旺 or 相, has 餘氣, shares the day
+  branch's element or is generated by a moving line, and is not month-broken; otherwise 日破.
+  This rule is a reconstruction from the book's examples; the output lists its basis.
+- **用神**: every candidate is listed. No line is chosen among several and nothing is scored.
+
+## Da Liu Ren (`eon-liuren`)
+
+Rules follow 《六壬大全》 (卷一 起例, 卷二 天將, 卷七 to 卷十 課經). All 720 day boards are pinned by
+tables in `crates/eon-liuren/tests/conformance/data`. The engine reports structure, never a judgment.
+
+- **Time**: true solar time and a day change at 23:00, as in QiMen. The day ganzhi, hour branch and
+  month branch come from the four pillars.
+- **月將**: the tropical sign of the Sun, `(10 - floor(longitude / 30)) mod 12`, changing at each 中氣.
+  The month branch changes at 節; neither is derived from the other. The "change at 節" convention
+  is not offered.
+- **涉害**: by default, the harm met walking from a candidate's ground to its home, both ends
+  excluded, as in the chapter's worked counts. `--shehai meng-zhong-ji` takes 孟 before 仲 before 季
+  without counting (the practice of 《六壬指南》; it changes 17 of the 720 boards). Software that
+  counts the start position differs on 6 boards.
+- **貴人**: the standard table (甲戊庚牛羊) by default, `--nobleman-table jia-yang` (甲羊戊庚牛) as the
+  alternative. Day runs from the 卯 hour to the 申 hour; some schools split by real sunset, and
+  `--nobleman day|night` covers them. Many classical 酉 hour boards use the day 貴人.
+- **昴星, 別責, 八專, 伏吟, 返吟**: 八專 days do not look for 遙剋; on a self-punishing 伏吟 initial
+  transmission the middle one is the other of 干上 and 支上 (杜傳).
+- **旺相休囚死**: by the element of the month branch; the "土 rules the last 18 days of a season"
+  variant is not included.
+- **神煞**: a curated set of position facts. 地網 is the branch opposite 天羅 (the variant "one past
+  the day branch" is not used).
+- **課體**: only predicates that need no judgment of strength. 元胎 and 三交 allow repeated branches
+  (《六壬指南》 requires three different ones), and 游子 accepts 丁神 or 天馬 as the initial one.
+- **Not covered**: 行年 and 本命, 龍德, 時泰, 官爵, 富貴, 三光, 三陽, 九丑, 畢法賦 and all interpretation.

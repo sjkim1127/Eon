@@ -36,6 +36,27 @@ Strength is evaluated from four classical criteria:
 
 ## 3. Climate Balance (調候, JoHu)
 
+The Johu recommendation is the 窮通寶鑑 table (`analysis::tiaohou`): for each day stem and
+solar-term month, the stems the text calls for (`primary`) and their helpers (`support`), each
+with the pillars whose stem shows it (透干) or whose branch hides it (藏干, main qi first; the
+day stem does not count as showing). 乙 day masters born in the 午 or 酉 month have a second
+entry from 夏至 or 秋分. Splitting the prose into the two lists is an editorial reading; the
+source quote of every cell is kept next to the table.
+
 Thermal (`thermal_index`) and humidity (`humidity_index`) indices read the month branch,
-stems and branches to derive warming/cooling and drying/moistening needs (for example,
-winter charts prioritize Fire; summer charts prioritize Water).
+stems and branches. They no longer choose the Johu element; they decide how strongly it
+competes for the primary Yongshin (only from an index of 30 either way).
+
+## 4. Minor Luck (小運), Fetal Breath (胎息) and Pillar Relationships
+
+- **胎息** (`SupplementaryPillars::taixi`): the 五合 partner of the day stem on the 六合
+  partner of the day branch.
+- **小運** (`analysis::minor_luck`): one pillar per year of age in 虛歲, ages 1 to 100, age 1
+  being the solar-term year of birth. `HourPillar` (default) steps from the hour pillar in the
+  direction of 大運 (三命通會, 醉醒子法) and needs the birth time; `FixedStart` steps from 丙寅
+  (men, forward) or 壬申 (women, backward).
+- **拱 / 夾** (`RelationshipAnalysis::implied_branches`): two pillars of one stem imply the
+  middle of a 三合 group whose two ends they hold (拱), or the branch between two branches two
+  places apart (夾).
+- **伏吟** (`repetitions`, `repeated_natal_pillars`): identical natal pillars, and luck pillars
+  identical to a natal one.

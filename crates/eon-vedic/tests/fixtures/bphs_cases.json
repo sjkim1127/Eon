@@ -75,29 +75,29 @@
     },
     {
       "id": "bphs-kemadruma-formed",
-      "source": "BPHS Ch. 37 (Kemadruma Yoga, no flanking planets, Moon not in Kendra)",
+      "source": "BPHS 37.11-13 (no graha but the Sun with or beside the Moon, none in a kendra from the lagna)",
       "asc_deg": 0.0,
       "planets": {
         "Sun": 150.0, "Moon": 45.0, "Mars": 160.0, "Mercury": 170.0,
-        "Jupiter": 180.0, "Venus": 190.0, "Saturn": 200.0, "Rahu": 270.0, "Ketu": 90.0
+        "Jupiter": 215.0, "Venus": 220.0, "Saturn": 225.0, "Rahu": 270.0, "Ketu": 90.0
       },
       "expect_yoga_names": ["Kemadruma"],
       "forbid_yoga_names": []
     },
     {
       "id": "bphs-kemadruma-ignores-rahu-ketu",
-      "source": "BPHS Ch. 37 (shadow planets Rahu/Ketu do not break Kemadruma)",
+      "source": "BPHS 37.11-13 (shadow planets Rahu/Ketu do not break Kemadruma)",
       "asc_deg": 0.0,
       "planets": {
         "Sun": 150.0, "Moon": 45.0, "Mars": 160.0, "Mercury": 170.0,
-        "Jupiter": 180.0, "Venus": 190.0, "Saturn": 200.0, "Rahu": 240.0, "Ketu": 60.0
+        "Jupiter": 215.0, "Venus": 220.0, "Saturn": 225.0, "Rahu": 240.0, "Ketu": 60.0
       },
       "expect_yoga_names": ["Kemadruma"],
       "forbid_yoga_names": []
     },
     {
-      "id": "bphs-kemadruma-cancelled-by-kendra-moon",
-      "source": "BPHS Ch. 37 (Kemadruma cancelled when Moon is in Kendra from Lagna)",
+      "id": "bphs-kemadruma-cancelled-by-kendra-graha",
+      "source": "BPHS 37.11-13 (no Kemadruma when a graha holds a kendra from the lagna)",
       "asc_deg": 0.0,
       "planets": {
         "Sun": 150.0, "Moon": 15.0, "Mars": 160.0, "Mercury": 170.0,

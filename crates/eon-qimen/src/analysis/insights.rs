@@ -6,7 +6,7 @@
 
 use crate::analysis::lore::{self, PatternInfo, PatternKind};
 use crate::builder::pan::get_xun_shou;
-use crate::core::{Deity, Door, Palace, QimenPan, Star};
+use crate::core::{Deity, Door, Palace, PalaceState, PlateScope, QimenPan, Star};
 use eon_saju::core::branch::EarthlyBranch;
 use eon_saju::core::ganzi::GanZi;
 use eon_saju::core::stem::HeavenlyStem;
@@ -56,6 +56,47 @@ pub struct VoidInfo {
     pub palaces: Vec<Palace>,
 }
 
+/// One heaven-over-earth pair of a palace. Pairs carry no score.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StemPairHit {
+    pub id: String,
+    pub heaven: HeavenlyStem,
+    pub earth: HeavenlyStem,
+    pub hanja: String,
+    pub korean: String,
+    pub english: String,
+    pub kind: Option<PatternKind>,
+    /// The heaven stem is the one lodged from the centre
+    pub lodged_heaven: bool,
+    /// The earth stem is the one lodged from the centre
+    pub lodged_earth: bool,
+}
+
+/// The stem pairs of a palace, primary over primary first.
+fn stem_pair_hits(state: &PalaceState) -> Vec<StemPairHit> {
+    let mut hits = Vec::new();
+    for (heaven, lodged_heaven) in [(state.heaven_stem, false), (state.lodged_heaven_stem, true)] {
+        for (earth, lodged_earth) in [(state.earth_stem, false), (state.lodged_earth_stem, true)] {
+            let Some(pair) = heaven.zip(earth).and_then(|(h, e)| lore::stem_pair(h, e)) else {
+                continue;
+            };
+            hits.push(StemPairHit {
+                id: pair.id.to_string(),
+                heaven: pair.heaven,
+                earth: pair.earth,
+                hanja: pair.hanja.to_string(),
+                korean: pair.korean.to_string(),
+                english: pair.english.to_string(),
+                kind: pair.kind,
+                lodged_heaven,
+                lodged_earth,
+            });
+        }
+    }
+    hits
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PatternHit {
@@ -78,11 +119,22 @@ pub struct PalaceReading {
     pub door: Option<Door>,
     pub star: Option<Star>,
     pub deity: Option<Deity>,
+    #[serde(default)]
+    pub lodged_earth_stem: Option<HeavenlyStem>,
+    #[serde(default)]
+    pub lodged_heaven_stem: Option<HeavenlyStem>,
+    #[serde(default)]
+    pub lodged_star: Option<Star>,
+    #[serde(default)]
+    pub hidden_stem: Option<HeavenlyStem>,
     pub door_score: i32,
     pub star_score: i32,
     pub deity_score: i32,
     pub hour_void: bool,
     pub day_void: bool,
+    /// Void of the lead pillar of the plate's scope
+    #[serde(default)]
+    pub lead_void: bool,
     pub horse: bool,
     /// The door's element controls the palace's element (門迫)
     pub door_oppresses_palace: bool,
@@ -90,6 +142,9 @@ pub struct PalaceReading {
     pub patterns: Vec<String>,
     pub score: i32,
     pub verdict: Verdict,
+    /// Every heaven-over-earth pair of the palace (十干克應), lodged stems included
+    #[serde(default)]
+    pub stem_pairs: Vec<StemPairHit>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -97,11 +152,14 @@ pub struct PalaceReading {
 pub struct QimenInsights {
     pub hour_void: VoidInfo,
     pub day_void: VoidInfo,
+    /// Void of the lead pillar (the hour pillar on an hour plate)
+    #[serde(default)]
+    pub lead_void: VoidInfo,
     pub horse_branch: Option<EarthlyBranch>,
     pub horse_palace: Option<Palace>,
     /// Palace of the day stem on the earth plate (日干宮): the querent
     pub self_palace: Option<Palace>,
-    /// Palace of the hour stem on the earth plate (時干宮): the matter at hand
+    /// Palace of the lead stem on the earth plate (時干宮 on an hour plate): the matter at hand
     pub event_palace: Option<Palace>,
     /// Palace holding the value envoy door (值使門)
     pub envoy_palace: Option<Palace>,
@@ -185,6 +243,15 @@ fn base_star_of(palace: u8) -> Star {
     crate::builder::pan::get_base_star(palace)
 }
 
+fn scope_word(scope: PlateScope) -> &'static str {
+    match scope {
+        PlateScope::Hour => "hour",
+        PlateScope::Day => "day",
+        PlateScope::Month => "month",
+        PlateScope::Year => "year",
+    }
+}
+
 /// Formations of the whole plate.
 fn plate_patterns(pan: &QimenPan) -> Vec<PatternHit> {
     let mut hits = Vec::new();
@@ -236,7 +303,10 @@ fn plate_patterns(pan: &QimenPan) -> Vec<PatternHit> {
 
     // 五不遇時: the hour stem is the same-polarity controller (七殺) of the day stem.
     let (day, hour) = (pan.day_pillar.stem, pan.hour_pillar.stem);
-    if hour.element().controls() == day.element() && hour.polarity() == day.polarity() {
+    if pan.scope == PlateScope::Hour
+        && hour.element().controls() == day.element()
+        && hour.polarity() == day.polarity()
+    {
         hits.push(hit(
             lore::WU_BU_YU_SHI,
             None,
@@ -251,20 +321,41 @@ fn plate_patterns(pan: &QimenPan) -> Vec<PatternHit> {
     hits
 }
 
-/// Formations located in one palace.
-fn palace_patterns(
+/// Formations located in one palace: every rule is tried on the primary and the lodged stems and
+/// reported at most once.
+fn palace_patterns(pan: &QimenPan, state: &PalaceState, envoy: Option<Palace>) -> Vec<PatternHit> {
+    let mut hits: Vec<PatternHit> = Vec::new();
+    if state.palace == Palace::Center5 {
+        return hits;
+    }
+    for heaven in [state.heaven_stem, state.lodged_heaven_stem]
+        .into_iter()
+        .flatten()
+    {
+        for earth in [state.earth_stem, state.lodged_earth_stem]
+            .into_iter()
+            .flatten()
+        {
+            for hit in stem_patterns(pan, state, envoy, heaven, earth) {
+                if hits.iter().all(|known| known.id != hit.id) {
+                    hits.push(hit);
+                }
+            }
+        }
+    }
+    hits
+}
+
+/// Formations of one heaven stem over one earth stem in a palace.
+fn stem_patterns(
     pan: &QimenPan,
-    state: &crate::core::PalaceState,
+    state: &PalaceState,
     envoy: Option<Palace>,
+    heaven: HeavenlyStem,
+    earth: HeavenlyStem,
 ) -> Vec<PatternHit> {
     let mut hits = Vec::new();
     let p = state.palace;
-    if p == Palace::Center5 {
-        return hits;
-    }
-    let (Some(heaven), Some(earth)) = (state.heaven_stem, state.earth_stem) else {
-        return hits;
-    };
 
     for (h, e, info) in lore::STEM_PAIRS {
         if heaven == h && earth == e {
@@ -472,26 +563,37 @@ fn palace_patterns(
             "Value Chief (天乙) lands over earth 庚: unfavourable for offensive action".to_string(),
         ));
     }
-    let xun_shou = get_xun_shou(pan.hour_pillar);
-    if heaven == HeavenlyStem::Geng && earth_palace_of(pan, xun_shou, pan.hour_pillar) == Some(p) {
+    let lead = pan.lead_pillar();
+    let xun_shou = get_xun_shou(lead);
+    if heaven == HeavenlyStem::Geng && earth_palace_of(pan, xun_shou, lead) == Some(p) {
         hits.push(hit(
             lore::TIAN_YI_FU_GONG,
             Some(p),
             format!(
-                "Heaven 庚 lands over earth {} (hour xun head): Value Chief oppressed",
-                xun_shou.hanja()
+                "Heaven 庚 lands over earth {} ({} xun head): Value Chief oppressed",
+                xun_shou.hanja(),
+                scope_word(pan.scope)
             ),
         ));
     }
 
-    // 庚格: heaven 庚 over the earth-plate position of a pillar's stem.
+    // 庚格: heaven 庚 over the earth-plate position of the stem of a pillar at or above the scope.
     if heaven == HeavenlyStem::Geng {
+        let pillars = match pan.scope {
+            PlateScope::Year => 1,
+            PlateScope::Month => 2,
+            PlateScope::Day => 3,
+            PlateScope::Hour => 4,
+        };
         for (info, pillar) in [
             (lore::NIAN_GE, pan.year_pillar),
             (lore::YUE_GE, pan.month_pillar),
             (lore::RI_GE, pan.day_pillar),
             (lore::SHI_GE, pan.hour_pillar),
-        ] {
+        ]
+        .into_iter()
+        .take(pillars)
+        {
             if earth_palace_of(pan, pillar.stem, pillar) == Some(p) {
                 hits.push(hit(
                     info,
@@ -509,8 +611,10 @@ fn palace_patterns(
 pub fn analyze_plate(pan: &QimenPan) -> QimenInsights {
     let hour_void = void_info(pan.hour_pillar);
     let day_void = void_info(pan.day_pillar);
+    let lead = pan.lead_pillar();
+    let lead_void = void_info(lead);
 
-    let horse_b = horse_branch(pan.hour_pillar.branch);
+    let horse_b = horse_branch(lead.branch);
     let horse_palace = Some(lore::palace_of_branch(horse_b));
 
     let envoy_palace = pan.value_envoy_door.and_then(|door| {
@@ -534,10 +638,11 @@ pub fn analyze_plate(pan: &QimenPan) -> QimenInsights {
             let deity_score = state.deity.map(lore::deity_score).unwrap_or(0);
             let hour_void_here = hour_void.palaces.contains(&state.palace);
             let day_void_here = day_void.palaces.contains(&state.palace);
+            let lead_void_here = lead_void.palaces.contains(&state.palace);
 
             // A void palace keeps only half of what its door, star and deity promise.
             let mut score = door_score + star_score + deity_score;
-            if hour_void_here || day_void_here {
+            if lead_void_here || (pan.scope == PlateScope::Hour && day_void_here) {
                 score /= 2;
             }
 
@@ -567,26 +672,33 @@ pub fn analyze_plate(pan: &QimenPan) -> QimenInsights {
                 door: state.door,
                 star: state.star,
                 deity: state.deity,
+                lodged_earth_stem: state.lodged_earth_stem,
+                lodged_heaven_stem: state.lodged_heaven_stem,
+                lodged_star: state.lodged_star,
+                hidden_stem: state.hidden_stem,
                 door_score,
                 star_score,
                 deity_score,
                 hour_void: hour_void_here,
                 day_void: day_void_here,
+                lead_void: lead_void_here,
                 horse: horse_palace == Some(state.palace),
                 door_oppresses_palace,
                 patterns: here.iter().map(|h| h.id.clone()).collect(),
                 score,
                 verdict: Verdict::from_score(f64::from(score)),
+                stem_pairs: stem_pair_hits(state),
             }
         })
         .collect();
 
     QimenInsights {
         self_palace: earth_palace_of(pan, pan.day_pillar.stem, pan.day_pillar),
-        event_palace: earth_palace_of(pan, pan.hour_pillar.stem, pan.hour_pillar),
+        event_palace: earth_palace_of(pan, lead.stem, lead),
         envoy_palace,
         hour_void,
         day_void,
+        lead_void,
         horse_branch: Some(horse_b),
         horse_palace,
         patterns,

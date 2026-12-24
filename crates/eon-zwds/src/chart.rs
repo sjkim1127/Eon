@@ -4,22 +4,25 @@
 
 use eon_core::birth::BirthInfo;
 use eon_core::birth::Gender;
+pub use eon_data::LunarStandard;
 use eon_saju::core::branch::EarthlyBranch;
 use eon_saju::core::stem::HeavenlyStem;
+use serde::{Deserialize, Serialize};
 
-use crate::calendar::solar_to_lunar_birth;
+use crate::calendar::solar_to_lunar_birth_with;
 use crate::decadal::calculate_daxian;
 use crate::error::ZwdsError;
 use crate::palace::{
     get_five_elements, get_palace_name, get_palace_stem, get_soul_and_body_index,
     zwds_idx_to_std_idx,
 };
-use crate::stars::place_all_stars;
-use crate::transformations::get_sihua_stars;
+use crate::stars::place_all_stars_with;
+use crate::transformations::get_sihua_stars_for;
+use crate::twelve_gods::PalaceTwelveGods;
 use crate::types::{LunarBirthInfo, PalaceData, StarInPalace, ZwdsChart, ZwdsStar};
 
 /// Leap-month handling rule used by different Zi Wei Dou Shu schools.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum LeapMonthRule {
     /// Use the lunar month number as-is (default Eon convention).
     #[default]
@@ -28,13 +31,33 @@ pub enum LeapMonthRule {
     SplitAtDay15,
 }
 
+/// Lineage whose star set and 四化 table a chart follows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ZwdsSchool {
+    #[default]
+    Standard,
+    /// 中州派. Changes: 截路·空亡 are replaced by 截空, with 龍德 and 大耗 added; 天使·天傷 swap for
+    /// 陰男·陽女; the 歲前 大耗 is called 歲破; 命主 follows the birth-year branch; 四化 科 of
+    /// 戊 is 太陽, and of 庚 and 壬 is 天府.
+    ///
+    /// The 四化 rows rest on three independent open-source implementations, not on a printed
+    /// primary table, and students of the school are reported to disagree on 戊 and 壬. The
+    /// 中州 lineage also has its own brightness table, which this option does not apply.
+    ZhongZhou,
+}
+
 /// Optional school-specific settings for [`build_chart_with_options`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ZwdsOptions {
     pub leap_month_rule: LeapMonthRule,
     /// When `true`, births at 23:00–23:59 (late Zi / 晚子時) advance to the next solar day
     /// before lunar conversion.
     pub late_zi_day_shift: bool,
+    /// Lunar calendar of the solar-to-lunar conversion: Korean (default) or Chinese.
+    pub lunar_standard: LunarStandard,
+    /// Lineage for the star set, 命主 and 四化.
+    pub school: ZwdsSchool,
 }
 
 /// Build `ZwdsChart` from `BirthInfo` using default school rules.
@@ -62,7 +85,13 @@ pub fn build_chart_with_options(
     };
 
     // 2. Solar to lunar calendar conversion
-    let mut lunar = solar_to_lunar_birth(solar_year, solar_month, solar_day, birth.hour)?;
+    let mut lunar = solar_to_lunar_birth_with(
+        solar_year,
+        solar_month,
+        solar_day,
+        birth.hour,
+        options.lunar_standard,
+    )?;
 
     // 3. Optional leap-month 15-day split rule
     if options.leap_month_rule == LeapMonthRule::SplitAtDay15
@@ -72,13 +101,25 @@ pub fn build_chart_with_options(
         lunar.month = (lunar.month % 12) + 1;
     }
 
-    build_chart_from_lunar(&lunar, birth)
+    build_chart_from_lunar_with_options(&lunar, birth, options)
 }
 
-/// Build ZWDS chart from converted lunar birth information.
+/// Build ZWDS chart from converted lunar birth information with the default school rules.
 pub fn build_chart_from_lunar(
     lunar: &LunarBirthInfo,
     birth: &BirthInfo,
+) -> Result<ZwdsChart, ZwdsError> {
+    build_chart_from_lunar_with_options(lunar, birth, ZwdsOptions::default())
+}
+
+/// Build ZWDS chart from converted lunar birth information.
+///
+/// `lunar` is used as given: the leap-month and late-Zi rules of `options` apply to the solar
+/// conversion in [`build_chart_with_options`] and to later limit layers.
+pub fn build_chart_from_lunar_with_options(
+    lunar: &LunarBirthInfo,
+    birth: &BirthInfo,
+    options: ZwdsOptions,
 ) -> Result<ZwdsChart, ZwdsError> {
     let year_stem = HeavenlyStem::from_index(lunar.year_stem_idx as i32);
 
@@ -90,10 +131,19 @@ pub fn build_chart_from_lunar(
     let five_elements = get_five_elements(soul_stem, soul_idx);
 
     // 4. Calculate star placements (HashMap<ZwdsStar, PalaceIndex>)
-    let star_positions = place_all_stars(lunar, five_elements.value(), soul_idx, body_idx);
+    let is_male = !matches!(birth.gender, Some(Gender::Female));
+    let school = options.school;
+    let star_positions = place_all_stars_with(
+        lunar,
+        five_elements.value(),
+        soul_idx,
+        body_idx,
+        school,
+        is_male,
+    );
 
     // 5. Query natal Si Hua stars for birth year stem
-    let sihua_stars = get_sihua_stars(year_stem);
+    let sihua_stars = get_sihua_stars_for(year_stem, school);
 
     // 6. Generate decadal luck periods
     let daxian_list = calculate_daxian(
@@ -104,7 +154,6 @@ pub fn build_chart_from_lunar(
     );
 
     // 6b. Twelve-god groups (長生 / 博士 / 將前 / 歲前)
-    let is_male = !matches!(birth.gender, Some(Gender::Female));
     let lucun_idx = star_positions
         .get(&ZwdsStar::LuCun)
         .copied()
@@ -168,7 +217,7 @@ pub fn build_chart_from_lunar(
             stars: stars_in_palace,
             daxian_range,
             is_current_liu_nian: false, // Updated by service layer for specific target year
-            twelve_gods: Some(twelve_gods[p_idx]),
+            twelve_gods: Some(school_twelve_gods(twelve_gods[p_idx], school)),
         });
     }
 
@@ -177,9 +226,13 @@ pub fn build_chart_from_lunar(
         .map_err(|_| ZwdsError::Internal("Failed to generate 12-palace data".to_string()))?;
 
     // 8. Determine Ming Zhu (Life Master) and Shen Zhu (Body Master)
-    // Ming Zhu determined by Earthly Branch of Ming palace
-    let soul_branch_std_idx = zwds_idx_to_std_idx(soul_idx);
-    let soul_master = match soul_branch_std_idx {
+    // Ming Zhu determined by the Earthly Branch of the Ming palace; 中州派 reads the same
+    // table with the birth-year branch.
+    let soul_master_branch = match school {
+        ZwdsSchool::Standard => zwds_idx_to_std_idx(soul_idx),
+        ZwdsSchool::ZhongZhou => lunar.year_branch_idx,
+    };
+    let soul_master = match soul_master_branch {
         0 => ZwdsStar::TanLang,  // 子
         1 => ZwdsStar::JuMen,    // 丑
         2 => ZwdsStar::LuCun,    // 寅
@@ -213,13 +266,13 @@ pub fn build_chart_from_lunar(
     };
 
     let destiny_patterns =
-        crate::destiny_patterns::analyze_destiny_patterns(soul_idx, &star_positions, &palaces);
+        crate::destiny_patterns::analyze_natal_patterns(soul_idx, body_idx, &palaces);
 
     // 9. Calculate Flying Si Hua between palaces
     let mut flying_sihua = Vec::new();
     for p_idx in 0..12 {
         let p_stem = get_palace_stem(year_stem, p_idx);
-        let sihua_stars = get_sihua_stars(p_stem);
+        let sihua_stars = get_sihua_stars_for(p_stem, school);
         let from_palace = get_palace_name(soul_idx, p_idx);
 
         let types = [
@@ -242,10 +295,14 @@ pub fn build_chart_from_lunar(
         }
     }
 
-    let zi_hua = crate::collisions_zihua::detect_zi_hua(&palaces);
+    let zi_hua = crate::collisions_zihua::detect_zi_hua_with(&palaces, school);
     let borrowed_stars = crate::collisions_zihua::detect_borrowed_stars(&palaces);
-    let collisions =
-        crate::collisions_zihua::detect_triple_sihua_collisions(&palaces, &daxian_list, None);
+    let collisions = crate::collisions_zihua::detect_triple_sihua_collisions_with(
+        &palaces,
+        &daxian_list,
+        None,
+        school,
+    );
 
     Ok(ZwdsChart {
         palaces,
@@ -262,7 +319,14 @@ pub fn build_chart_from_lunar(
         borrowed_stars,
         birth_lunar: lunar.clone(),
         is_male,
+        options,
     })
+}
+
+/// 中州派 calls the 歲前 大耗 "歲破".
+fn school_twelve_gods(mut gods: PalaceTwelveGods, school: ZwdsSchool) -> PalaceTwelveGods {
+    gods.sui_qian = gods.sui_qian.in_school(school);
+    gods
 }
 
 #[cfg(test)]

@@ -2,8 +2,8 @@ use anyhow::Result;
 use clap::{Args, ValueEnum};
 use eon_qimen::analysis::insights::PalaceReading;
 use eon_qimen::analysis::question::QimenQuestion;
-use eon_qimen::core::PalaceState;
-use eon_service::dto::QimenAnalysisInput;
+use eon_qimen::core::{JuState, PalaceState, QimenPan};
+use eon_service::dto::{HiddenStemMethod, JuMethod, PlateScope, QimenAnalysisInput};
 use eon_service::facade;
 use std::fmt::Write as _;
 
@@ -43,6 +43,114 @@ impl QuestionArg {
     }
 }
 
+#[derive(ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ScopeArg {
+    #[default]
+    Hour,
+    Day,
+    Month,
+    Year,
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum JuMethodArg {
+    #[default]
+    Chaibu,
+    Zhirun,
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HiddenStemsArg {
+    #[default]
+    Zhishi,
+    Door,
+}
+
+impl ScopeArg {
+    /// Parses the MCP spelling of a scope.
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::from_str(text, true).ok()
+    }
+}
+
+impl JuMethodArg {
+    /// Parses the MCP spelling of a ju method.
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::from_str(text, true).ok()
+    }
+}
+
+impl HiddenStemsArg {
+    /// Parses the MCP spelling of a hidden stem method.
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::from_str(text, true).ok()
+    }
+}
+
+impl From<ScopeArg> for PlateScope {
+    fn from(value: ScopeArg) -> Self {
+        match value {
+            ScopeArg::Hour => PlateScope::Hour,
+            ScopeArg::Day => PlateScope::Day,
+            ScopeArg::Month => PlateScope::Month,
+            ScopeArg::Year => PlateScope::Year,
+        }
+    }
+}
+
+impl From<JuMethodArg> for JuMethod {
+    fn from(value: JuMethodArg) -> Self {
+        match value {
+            JuMethodArg::Chaibu => JuMethod::ChaiBu,
+            JuMethodArg::Zhirun => JuMethod::ZhiRun,
+        }
+    }
+}
+
+impl From<HiddenStemsArg> for HiddenStemMethod {
+    fn from(value: HiddenStemsArg) -> Self {
+        match value {
+            HiddenStemsArg::Zhishi => HiddenStemMethod::ZhiShi,
+            HiddenStemsArg::Door => HiddenStemMethod::DoorHome,
+        }
+    }
+}
+
+/// Solar terms by index, from 立春.
+const TERMS: [&str; 24] = [
+    "立春", "雨水", "驚蟄", "春分", "清明", "穀雨", "立夏", "小滿", "芒種", "夏至", "小暑", "大暑",
+    "立秋", "處暑", "白露", "秋分", "寒露", "霜降", "立冬", "小雪", "大雪", "冬至", "小寒", "大寒",
+];
+
+/// Scope, method and, for hour and day plates, the solar term and yuan behind the ju.
+pub(crate) fn structure_note(pan: &QimenPan) -> String {
+    let mut note = match (pan.scope, pan.ju_method) {
+        (PlateScope::Hour, JuMethod::ChaiBu) => "hour plate (時家), 拆補".to_string(),
+        (PlateScope::Hour, JuMethod::ZhiRun) => "hour plate (時家), 置閏".to_string(),
+        (PlateScope::Day, _) => "day plate (日家)".to_string(),
+        (PlateScope::Month, _) => "month plate (月家)".to_string(),
+        (PlateScope::Year, _) => "year plate (年家)".to_string(),
+    };
+    let Some(detail) = &pan.ju_detail else {
+        return note;
+    };
+    let term = TERMS[usize::from(detail.solar_term_index) % 24];
+    let yuan = ["上元", "中元", "下元"][usize::from(detail.yuan) % 3];
+    note.push_str(&format!(", {term} {yuan}"));
+    if let (Some(state), Some(days)) = (detail.state, detail.lead_days) {
+        let state = match state {
+            JuState::ZhengShou => "正授",
+            JuState::ChaoShen => "超神",
+            JuState::JieQi => "接氣",
+        };
+        note.push_str(&format!(", {state} {} days", days.abs()));
+    }
+    if detail.leap {
+        note.push_str(", 閏");
+    }
+    note
+}
+
 #[derive(Args, Debug)]
 pub struct QimenCommand {
     #[command(flatten)]
@@ -58,6 +166,18 @@ pub struct QimenCommand {
     #[arg(long, value_enum)]
     pub question: Option<QuestionArg>,
 
+    /// Which plate to cast for the moment: hour (時家), day (日家), month (月家) or year (年家)
+    #[arg(long, value_enum, default_value = "hour")]
+    pub scope: ScopeArg,
+
+    /// How the ju of an hour plate is chosen: chaibu (拆補) or zhirun (置閏)
+    #[arg(long = "ju-method", value_enum, default_value = "chaibu")]
+    pub ju_method: JuMethodArg,
+
+    /// Hidden stems (暗干): zhishi (from the value envoy door) or door (home palace of each door)
+    #[arg(long = "hidden-stems", value_enum, default_value = "zhishi")]
+    pub hidden_stems: HiddenStemsArg,
+
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
     pub format: EngineFormat,
@@ -72,8 +192,15 @@ fn palace_line(state: &PalaceState, reading: Option<&PalaceReading>) -> String {
         s.map(|s| s.hanja().to_string())
             .unwrap_or_else(|| "-".into())
     };
+    let lodged = |primary, lodged: Option<eon_saju::core::stem::HeavenlyStem>| match lodged {
+        Some(l) => format!("{}+{}", stem(primary), l.hanja()),
+        None => stem(primary),
+    };
     let door = state.door.map(|d| d.hanja()).unwrap_or("--");
-    let star = state.star.map(|s| s.hanja()).unwrap_or("--");
+    let mut star = state.star.map(|s| s.hanja()).unwrap_or("--").to_string();
+    if let Some(rider) = state.lodged_star {
+        star = format!("{star}+{}", rider.hanja());
+    }
     let deity = state.deity.map(|d| d.hanja()).unwrap_or("--");
     let mut flags = Vec::new();
     if let Some(r) = reading {
@@ -83,6 +210,10 @@ fn palace_line(state: &PalaceState, reading: Option<&PalaceReading>) -> String {
         if r.day_void {
             flags.push("日空");
         }
+        // An hour plate's lead void is its hour void.
+        if r.lead_void && !r.hour_void {
+            flags.push("主空");
+        }
         if r.horse {
             flags.push("馬星");
         }
@@ -90,19 +221,25 @@ fn palace_line(state: &PalaceState, reading: Option<&PalaceReading>) -> String {
             flags.push("門迫");
         }
     }
-    format!(
-        "{} {}  天{}/地{}  {} {} {}  {}  score {:+} ({})",
+    let mut line = format!(
+        "{} {}  天{}/地{}  {} {} {}  暗{}  {}  score {:+} ({})",
         state.palace.as_u8(),
         state.palace.trigram(),
-        stem(state.heaven_stem),
-        stem(state.earth_stem),
+        lodged(state.heaven_stem, state.lodged_heaven_stem),
+        lodged(state.earth_stem, state.lodged_earth_stem),
         door,
         star,
         deity,
+        stem(state.hidden_stem),
         flags.join(" "),
         reading.map(|r| r.score).unwrap_or(0),
         reading.map(|r| verdict_text(r.verdict)).unwrap_or_default()
-    )
+    );
+    if let Some(r) = reading.filter(|r| !r.stem_pairs.is_empty()) {
+        let names: Vec<&str> = r.stem_pairs.iter().map(|p| p.hanja.as_str()).collect();
+        line.push_str(&format!("  [{}]", names.join(", ")));
+    }
+    line
 }
 
 pub fn execute(cmd: &QimenCommand) -> Result<Rendered> {
@@ -115,7 +252,10 @@ pub fn execute(cmd: &QimenCommand) -> Result<Rendered> {
     }
     let input = chart_birth.to_analysis_input()?;
     let is_male = cmd.birth.is_male()?;
-    let qimen_in = QimenAnalysisInput::new(input, is_male);
+    let qimen_in = QimenAnalysisInput::new(input, is_male)
+        .with_scope(cmd.scope.into())
+        .with_ju_method(cmd.ju_method.into())
+        .with_hidden_stem_method(cmd.hidden_stems.into());
 
     let question = cmd.question.map(QimenQuestion::from);
     let (report, reading, json) = match question {
@@ -147,6 +287,7 @@ pub fn execute(cmd: &QimenCommand) -> Result<Rendered> {
         },
         pan.ju_number
     )?;
+    writeln!(t, "Plate: {}", structure_note(pan))?;
     if let Some(chief) = &pan.value_chief_star {
         writeln!(
             t,
@@ -170,9 +311,24 @@ pub fn execute(cmd: &QimenCommand) -> Result<Rendered> {
     };
     let palaces =
         |v: &[eon_qimen::core::Palace]| v.iter().map(|p| p.trigram()).collect::<Vec<_>>().join("");
+    let lead = match pan.scope {
+        PlateScope::Hour => "hour",
+        PlateScope::Day => "day",
+        PlateScope::Month => "month",
+        PlateScope::Year => "year",
+    };
+    let lead_void = if pan.scope == PlateScope::Hour {
+        String::new()
+    } else {
+        format!(
+            " | lead ({lead}) {} -> {}",
+            branches(&insights.lead_void.branches),
+            palaces(&insights.lead_void.palaces)
+        )
+    };
     writeln!(
         t,
-        "Void (空亡): hour {} -> {} | day {} -> {}",
+        "Void (空亡): hour {} -> {} | day {} -> {}{lead_void}",
         branches(&insights.hour_void.branches),
         palaces(&insights.hour_void.palaces),
         branches(&insights.day_void.branches),
@@ -184,9 +340,15 @@ pub fn execute(cmd: &QimenCommand) -> Result<Rendered> {
     if let (Some(me), Some(event)) = (insights.self_palace, insights.event_palace) {
         writeln!(
             t,
-            "Querent (日干宮): {} {} | Matter of the hour (時干宮): {} {}",
+            "Querent (日干宮): {} {} | Matter of the {lead} ({}干宮): {} {}",
             me.as_u8(),
             me.trigram(),
+            match pan.scope {
+                PlateScope::Hour => "時",
+                PlateScope::Day => "日",
+                PlateScope::Month => "月",
+                PlateScope::Year => "年",
+            },
             event.as_u8(),
             event.trigram()
         )?;

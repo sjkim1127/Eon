@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 pub struct SupplementaryPillars {
     /// Taewon (胎元): Conception Pillar
     pub taewon: GanZi,
+    /// 胎息: the 五合 partner of the day stem on the 六合 partner of the day branch
+    pub taixi: GanZi,
     /// Myeonggung (命宮): Life Palace Pillar (`None` when the birth hour is unknown)
     pub myeonggung: Option<GanZi>,
     /// Singung (身宮): Body Palace Pillar (`None` when the birth hour is unknown)
@@ -66,19 +68,21 @@ impl SupplementaryPillars {
     pub fn calculate_partial(
         year: &GanZi,
         month: &GanZi,
-        _day: &GanZi,
+        day: &GanZi,
         hour: Option<&GanZi>,
     ) -> Self {
         let taewon = Self::calculate_taewon(month);
+        let taixi = Self::calculate_taixi(day);
         let myeonggung = hour.map(|h| Self::calculate_myeonggung(year, month, h));
         let shingung = hour.map(|h| Self::calculate_shingung(year, month, h));
 
         Self {
             taewon,
+            taixi,
             myeonggung,
             shingung,
             meta: SupplementaryPillarsMeta {
-                formula_version: "2.0".to_string(),
+                formula_version: "2.1".to_string(),
                 formula_name: "Traditional (Yin-centric)".to_string(),
                 hour_sensitive: hour.is_some(),
             },
@@ -158,6 +162,14 @@ impl SupplementaryPillars {
         )
     }
 
+    /// 胎息: stem 甲己, 乙庚, 丙辛, 丁壬, 戊癸 and branch 子丑, 寅亥, 卯戌, 辰酉, 巳申, 午未.
+    fn calculate_taixi(day: &GanZi) -> GanZi {
+        GanZi::new(
+            HeavenlyStem::from_index(i32::from(day.stem.index()) + 5),
+            EarthlyBranch::from_index(1 - i32::from(day.branch.index())),
+        )
+    }
+
     /// Calculate Myeonggung (Life Palace): count the birth month backward from 子 (寅 month on
     /// 子), set the birth hour there and count forward to 卯.
     fn calculate_myeonggung(year: &GanZi, month: &GanZi, hour: &GanZi) -> GanZi {
@@ -190,6 +202,7 @@ impl Default for SupplementaryPillars {
     fn default() -> Self {
         Self {
             taewon: GanZi::new(HeavenlyStem::Jia, EarthlyBranch::Zi),
+            taixi: GanZi::new(HeavenlyStem::Jia, EarthlyBranch::Zi),
             myeonggung: Some(GanZi::new(HeavenlyStem::Jia, EarthlyBranch::Zi)),
             shingung: Some(GanZi::new(HeavenlyStem::Jia, EarthlyBranch::Zi)),
             meta: SupplementaryPillarsMeta {

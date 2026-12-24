@@ -1,5 +1,6 @@
 use crate::core::chart::VedicChart;
 use crate::core::planets::VedicPlanet;
+use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -30,6 +31,101 @@ pub struct MuddaDashaPeriod {
     pub duration_days: f64,
     pub start_day_offset: f64,
     pub end_day_offset: f64,
+}
+
+/// A period of the Patyayini annual dasha.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PatyayiniPeriod {
+    /// [`VedicPlanet::Ascendant`] stands for the lagna of the annual chart.
+    pub lord: VedicPlanet,
+    pub patyamsha_deg: f64,
+    pub duration_days: f64,
+    pub start_time: DateTime<Utc>,
+    pub end_time: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sub_periods: Vec<PatyayiniPeriod>,
+}
+
+/// Patyayini dasha of an annual chart, starting at the solar return
+/// (`annual_chart.panchanga.current_time`) and lasting `year_days`.
+///
+/// The lagna and the seven grahas are ordered by their degree within their
+/// signs (ties in the order lagna, Sun, Moon, Mars, Mercury, Jupiter, Venus,
+/// Saturn). Each gets the share of the year that its distance from the previous
+/// degree bears to the highest one, and its antardashas run through the same
+/// order starting with itself (K.S. Charak, *A Textbook of Varshaphala*).
+/// The result is empty when every degree is zero.
+#[must_use]
+pub fn calculate_patyayini(annual_chart: &VedicChart, year_days: f64) -> Vec<PatyayiniPeriod> {
+    let degree = |longitude: f64| longitude.rem_euclid(30.0);
+    let mut order = vec![(
+        VedicPlanet::Ascendant,
+        degree(annual_chart.ascendant.sidereal_deg),
+    )];
+    order.extend(VedicPlanet::GRAHAS[..7].iter().filter_map(|&planet| {
+        annual_chart
+            .planets
+            .iter()
+            .find(|p| p.planet == planet)
+            .map(|p| (planet, degree(p.sidereal_deg)))
+    }));
+    // A stable sort keeps the order above for equal degrees.
+    order.sort_by(|a, b| a.1.total_cmp(&b.1));
+
+    let highest = order.last().map_or(0.0, |entry| entry.1);
+    if highest <= 0.0 {
+        return Vec::new();
+    }
+    let shares: Vec<f64> = order
+        .iter()
+        .scan(0.0, |previous, &(_, degree)| {
+            let share = degree - *previous;
+            *previous = degree;
+            Some(share)
+        })
+        .collect();
+
+    let birth = annual_chart.panchanga.current_time;
+    let after = |days: f64| birth + Duration::milliseconds((days * 86_400_000.0).round() as i64);
+    let period = |lord, share, days, from: f64, to: f64| PatyayiniPeriod {
+        lord,
+        patyamsha_deg: share,
+        duration_days: days,
+        start_time: after(from),
+        end_time: after(to),
+        sub_periods: Vec::new(),
+    };
+
+    let mut elapsed = 0.0;
+    order
+        .iter()
+        .enumerate()
+        .map(|(index, &(lord, degree))| {
+            let days = year_days * shares[index] / highest;
+            let end = year_days * degree / highest;
+            let mut main = period(lord, shares[index], days, elapsed, end);
+
+            let mut run = 0.0;
+            main.sub_periods = (0..order.len())
+                .map(|step| {
+                    let other = (index + step) % order.len();
+                    let part = days * shares[other] / highest;
+                    let from = elapsed + run;
+                    run += part;
+                    // The last antardasha closes the main period exactly.
+                    let to = if step + 1 == order.len() {
+                        end
+                    } else {
+                        elapsed + run
+                    };
+                    period(order[other].0, shares[other], part, from, to)
+                })
+                .collect();
+            elapsed = end;
+            main
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

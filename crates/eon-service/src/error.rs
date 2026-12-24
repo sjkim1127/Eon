@@ -34,6 +34,9 @@ pub enum ServiceError {
     #[error("{0} requires a known birth time of day")]
     BirthTimeRequired(String),
 
+    #[error("almanac failed: {0}")]
+    Almanac(String),
+
     #[error("serialization failed: {0}")]
     Serialization(String),
 }

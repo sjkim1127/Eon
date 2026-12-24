@@ -8,7 +8,8 @@ pub struct HumanDesignConnectionResult {
     pub compromise_channels: Vec<(u8, u8)>,      // One has whole, one has half
     pub dominance_channels: Vec<(u8, u8)>,       // One has whole, one has none
     pub companionship_channels: Vec<(u8, u8)>,   // Both have the whole channel
-    pub defined_centers: HashSet<HdCenter>,      // Combined defined centers
+    #[serde(serialize_with = "crate::sorted_serde::set")]
+    pub defined_centers: HashSet<HdCenter>, // Combined defined centers
 }
 
 pub fn calculate_connection_chart(

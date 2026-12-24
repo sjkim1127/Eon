@@ -1,2 +1,8 @@
+# Tests hash and compare data files, so every checkout keeps LF line endings.
+* text=auto eol=lf
+*.bin binary
+
 # city_index.tsv stores byte offsets into cities.tsv: never convert line endings.
 crates/eon-core/data/*.tsv -text
+# Vendored IANA tzdata (scripts/update_tzdata.sh --check compares it byte for byte).
+crates/eon-tz/tz/* -text

@@ -5,7 +5,7 @@
 
 use crate::analysis::dynamic_luck::{DynamicLuckAnalysis, LuckInfluence};
 use crate::analysis::major_luck::{MajorLuck, MajorLuckAnalysis};
-use crate::analysis::relationships::{BranchClash, StemClash};
+use crate::analysis::relationships::{repeated_natal_pillars, BranchClash, StemClash};
 use crate::core::ganzi::GanZi;
 use crate::core::pillars::FourPillars;
 use crate::core::pillars::SajuError;
@@ -56,6 +56,7 @@ impl YearlyLuck {
         let shinsal_events =
             crate::analysis::shinsal::ShinsalAnalysis::calculate_for_luck(ganzi, pillars);
         special_events.extend(shinsal_events);
+        push_fu_yin(&mut special_events, ganzi, pillars);
 
         Self {
             year,
@@ -137,8 +138,7 @@ impl MonthlyLuck {
         let influence = Some(DynamicLuckAnalysis::get_influence(
             ganzi, "Monthly", pillars,
         ));
-        let special_events =
-            crate::analysis::shinsal::ShinsalAnalysis::calculate_for_luck(ganzi, pillars);
+        let special_events = luck_events(ganzi, pillars);
 
         Self {
             year,
@@ -168,8 +168,7 @@ impl MonthlyLuck {
         let influence = Some(DynamicLuckAnalysis::get_influence(
             ganzi, "Monthly", pillars,
         ));
-        let special_events =
-            crate::analysis::shinsal::ShinsalAnalysis::calculate_for_luck(ganzi, pillars);
+        let special_events = luck_events(ganzi, pillars);
 
         Ok(Self {
             year: dt.year(),
@@ -296,8 +295,7 @@ impl DailyLuck {
         let day_master = pillars.day_master();
 
         let influence = Some(DynamicLuckAnalysis::get_influence(ganzi, "Daily", pillars));
-        let special_events =
-            crate::analysis::shinsal::ShinsalAnalysis::calculate_for_luck(ganzi, pillars);
+        let special_events = luck_events(ganzi, pillars);
 
         Self {
             year,
@@ -315,6 +313,23 @@ impl DailyLuck {
             ),
         }
     }
+}
+
+/// 伏吟: one event per natal pillar the luck pillar repeats.
+fn push_fu_yin(events: &mut Vec<String>, luck: GanZi, natal: &FourPillars) {
+    for position in repeated_natal_pillars(luck, natal) {
+        events.push(format!(
+            "Fu Yin (伏吟): repeats the natal {} pillar",
+            position.hangul()
+        ));
+    }
+}
+
+/// Special events of a month, day or hour luck pillar.
+fn luck_events(luck: GanZi, natal: &FourPillars) -> Vec<String> {
+    let mut events = crate::analysis::shinsal::ShinsalAnalysis::calculate_for_luck(luck, natal);
+    push_fu_yin(&mut events, luck, natal);
+    events
 }
 
 /// Hourly Luck
@@ -339,8 +354,7 @@ impl HourlyLuck {
         let day_master = pillars.day_master();
 
         let influence = Some(DynamicLuckAnalysis::get_influence(ganzi, "Hourly", pillars));
-        let special_events =
-            crate::analysis::shinsal::ShinsalAnalysis::calculate_for_luck(ganzi, pillars);
+        let special_events = luck_events(ganzi, pillars);
 
         Self {
             year,

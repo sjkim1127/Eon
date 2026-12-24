@@ -229,6 +229,14 @@ fn indu_kala(planet: VedicPlanet) -> u32 {
     }
 }
 
+/// Shree (Sree) Lagna: the Lagna advanced by the fraction of the Moon's
+/// nakshatra already traversed, taken of the whole circle.
+pub fn shree_lagna_deg(lagna_deg: f64, moon_deg: f64) -> f64 {
+    let nak_len = 360.0 / 27.0;
+    let frac = (norm360(moon_deg) % nak_len) / nak_len;
+    norm360(lagna_deg + frac * 360.0)
+}
+
 /// Computes `Bhava Lagna` (1 sign / 2h), `Hora Lagna` (1 sign / 1h), `Ghati Lagna` (1 sign / 24m),
 /// `Varnada Lagna`, `Indu Lagna`, and `Shree Lagna`.
 pub fn calculate_special_lagnas(
@@ -286,10 +294,7 @@ pub fn calculate_special_lagnas(
     let indu_rasi = ((m_rasi as u32 - 1 + step - 1) % 12) + 1;
     let indu_deg = (indu_rasi as f64 - 1.0) * 30.0 + moon_deg.rem_euclid(30.0);
 
-    // Shree Lagna: fraction of Moon's nakshatra completed * 360° + Lagna.
-    let nak_len = 360.0 / 27.0;
-    let frac = (norm360(moon_deg) % nak_len) / nak_len;
-    let shree_lagna = norm360(lagna_deg + frac * 360.0);
+    let shree_lagna = shree_lagna_deg(lagna_deg, moon_deg);
 
     SpecialLagnas {
         bhava_lagna: VedicPoint::new("Bhava Lagna", bhava_lagna),

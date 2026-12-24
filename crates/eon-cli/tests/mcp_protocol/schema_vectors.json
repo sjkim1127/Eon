@@ -1,0 +1,23 @@
+{
+"placeholders": {
+  "$META_OK": {"precision":"exact","inputTime":"1990-05-15 10:30","correctedTime":"1990-05-15 09:58","isDst":false,"dstOffsetHours":null,"analysisTimezone":"Asia/Seoul"},
+  "$SAJU": {"meta":"$META_OK","report":{},"relationships":{},"voidAnalysis":{}},
+  "$HD_OVERLAY": {"natal_chart":{},"transit_chart":{},"composite_connection":{},"target_date":"2027-01-01","is_return":null}
+},
+"cases": [
+{"id":"O1","tool":"eon_saju","valid":true,"value":{"format":"text","text":"x"}},
+{"id":"O2","tool":"eon_saju","valid":true,"value":{"format":"json","data":"$SAJU"}},
+{"id":"O3","tool":"eon_saju","valid":false,"value":{"text":"x"}},
+{"id":"O4","tool":"eon_saju","valid":false,"value":{"format":"agent","text":"x"}},
+{"id":"O5","tool":"eon_saju","valid":false,"value":{"format":"json","data":{"meta":"$META_OK","report":{},"relationships":{}}}},
+{"id":"O6","tool":"eon_saju","valid":false,"value":{"format":"json","data":{"meta":{"precision":"guess","inputTime":"1990-05-15 10:30","correctedTime":"1990-05-15 09:58","isDst":false,"dstOffsetHours":null,"analysisTimezone":"Asia/Seoul"},"report":{},"relationships":{},"voidAnalysis":{}}}},
+{"id":"O7","tool":"eon_saju","valid":true,"value":{"format":"json","data":{"meta":"$META_OK","report":{},"relationships":{},"voidAnalysis":{},"extra":1}}},
+{"id":"O8","tool":"eon_human_design","valid":true,"value":{"format":"json","data":{"meta":"$META_OK","result":{}}}},
+{"id":"O9","tool":"eon_human_design","valid":true,"value":{"format":"json","data":"$HD_OVERLAY"}},
+{"id":"O10","tool":"eon_human_design","valid":false,"value":{"format":"json","data":{"meta":"$META_OK"}}},
+{"id":"O11","tool":"eon_compatibility","valid":false,"value":{"format":"json","data":{}}},
+{"id":"O12","tool":"eon_compatibility","valid":false,"value":{"format":"json","data":{"skipped":[{"system":"vedic"}]}}},
+{"id":"O13","tool":"eon_analyze","valid":true,"value":{"format":"markdown","text":"# r"}},
+{"id":"O14","tool":"eon_saju_luck","valid":false,"value":{"format":"json","data":{"meta":"$META_OK","yearlyLuck":{},"monthlyLuck":{},"monthlyLucks":[],"dailyLuck":{},"hourlyLuck":{},"currentAge":36.5,"currentMajorLuck":null}}}
+]
+}

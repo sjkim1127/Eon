@@ -22,7 +22,7 @@ fn test_yoga_engine_detection() {
     for y in &yogas {
         assert!(!y.name.is_empty());
         assert!(!y.description.is_empty());
-        assert!(y.strength_percentage >= 0.0);
+        assert!(y.strength_percentage.is_none_or(|s| s >= 0.0));
     }
 
     // Attach Dasha activations

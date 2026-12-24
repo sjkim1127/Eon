@@ -1,9 +1,11 @@
-use crate::dto::AnalysisInput;
+use crate::dto::{AnalysisInput, InputCalendar};
 use crate::error::ServiceError;
 use chrono::Datelike;
 use chrono::NaiveDate;
-use chrono_tz::Tz;
+use eon_core::calendar::julian_to_gregorian;
+use eon_core::tz::Tz;
 use eon_core::{BirthInfo, Gender, Location};
+use eon_data::LunarCalendar;
 use std::str::FromStr;
 
 pub struct PreparedBirthContext {
@@ -17,6 +19,45 @@ pub struct PreparedBirthContext {
     pub dst_offset_hours: Option<f64>,
     pub input_time_string: String,
     pub corrected_time_string: String,
+    /// The calendar of `input_time_string`.
+    pub input_calendar: InputCalendar,
+}
+
+/// The Gregorian civil date of the birth.
+///
+/// This is the one place that turns the input's `year`, `month` and `day` into a Gregorian
+/// date: it converts a proleptic Julian or a lunar date and checks a Gregorian one.
+pub fn civil_date(input: &AnalysisInput) -> Result<NaiveDate, ServiceError> {
+    let (year, month, day) = (input.year, input.month, input.day);
+    if input.is_julian {
+        if input.is_lunar {
+            return Err(ServiceError::InvalidInput(
+                "julian and lunar cannot be combined".to_string(),
+            ));
+        }
+        return julian_to_gregorian(year, month, day).ok_or_else(|| {
+            ServiceError::InvalidInput(format!(
+                "Invalid Julian calendar date: {year:04}-{month:02}-{day:02}"
+            ))
+        });
+    }
+    if input.is_lunar {
+        return LunarCalendar::to_solar_with(
+            year,
+            month,
+            day,
+            input.is_leap_month,
+            input.lunar_calendar,
+        )
+        .map_err(|e| {
+            ServiceError::BirthInfo(format!("Cannot convert lunar date to solar date: {e}"))
+        });
+    }
+    NaiveDate::from_ymd_opt(year, month, day).ok_or_else(|| {
+        ServiceError::InvalidInput(format!(
+            "Invalid solar calendar date: {year:04}-{month:02}-{day:02}"
+        ))
+    })
 }
 
 pub fn prepare_birth_context(
@@ -33,11 +74,12 @@ pub fn prepare_birth_context_with_options(
     apply_tst: bool,
     apply_eot: bool,
 ) -> Result<PreparedBirthContext, ServiceError> {
-    validate_analysis_input(input)?;
+    let date = validate_analysis_input(input)?;
+    let (year, month, day) = (date.year(), date.month(), date.day());
 
     let location_name = input.city.as_deref().unwrap_or("Birth Location");
-    let dt_naive = chrono::NaiveDate::from_ymd_opt(input.year, input.month, input.day)
-        .and_then(|d| d.and_hms_opt(input.hour, input.minute, 0));
+    // The meridian is the one in force at the Gregorian civil date of the birth.
+    let dt_naive = date.and_hms_opt(input.hour, input.minute, 0);
     let location = Location::new(
         location_name,
         input.lat,
@@ -46,27 +88,16 @@ pub fn prepare_birth_context_with_options(
     );
 
     let mut birth_info = if input.is_lunar {
-        // If lunar calendar, convert to solar date via eon_data and register in BirthInfo.
-        use eon_data::LunarCalendar;
-        let solar_date =
-            LunarCalendar::to_solar(input.year, input.month, input.day, input.is_leap_month)
-                .map_err(|e| {
-                    ServiceError::BirthInfo(format!(
-                        "Cannot convert lunar date to solar date: {}",
-                        e
-                    ))
-                })?;
-
         BirthInfo::lunar(
-            solar_date.year(),
-            solar_date.month(),
-            solar_date.day(),
+            year,
+            month,
+            day,
             input.hour,
             input.minute,
             input.is_leap_month,
         )
     } else {
-        BirthInfo::solar(input.year, input.month, input.day, input.hour, input.minute)
+        BirthInfo::solar(year, month, day, input.hour, input.minute)
     };
 
     birth_info = birth_info
@@ -99,6 +130,7 @@ pub fn prepare_birth_context_with_options(
         dst_offset_hours,
         corrected_time_string,
         input_time_string,
+        input_calendar: InputCalendar::of(input),
     })
 }
 
@@ -154,7 +186,8 @@ pub fn require_known_birth_time(input: &AnalysisInput, engine: &str) -> Result<(
     Ok(())
 }
 
-fn validate_analysis_input(input: &AnalysisInput) -> Result<(), ServiceError> {
+/// Checks the input and returns its Gregorian civil date.
+fn validate_analysis_input(input: &AnalysisInput) -> Result<NaiveDate, ServiceError> {
     if !input.lat.is_finite() || !(-90.0..=90.0).contains(&input.lat) {
         return Err(ServiceError::InvalidInput(format!(
             "Latitude must be a finite number between -90 and 90 degrees: {}",
@@ -173,16 +206,11 @@ fn validate_analysis_input(input: &AnalysisInput) -> Result<(), ServiceError> {
             input.hour, input.minute
         )));
     }
-    if !input.is_lunar && NaiveDate::from_ymd_opt(input.year, input.month, input.day).is_none() {
-        return Err(ServiceError::InvalidInput(format!(
-            "Invalid solar calendar date: {:04}-{:02}-{:02}",
-            input.year, input.month, input.day
-        )));
-    }
+    let date = civil_date(input)?;
     Tz::from_str(&input.timezone).map_err(|_| {
         ServiceError::InvalidInput(format!("Invalid IANA timezone: {}", input.timezone))
     })?;
-    Ok(())
+    Ok(date)
 }
 
 #[cfg(test)]

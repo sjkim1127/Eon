@@ -2,6 +2,9 @@ pub mod circuitry;
 pub mod connection;
 pub mod db;
 pub mod dream_rave;
+pub mod fixing;
+mod line_dignities;
+pub mod names;
 pub mod penta;
 pub mod phs;
 pub mod quarters;
@@ -15,6 +18,13 @@ use std::collections::{HashMap, HashSet, VecDeque};
 pub use circuitry::{
     analyze_circuitry, channel_circuit, channel_circuit_group, ChannelCircuit, Circuit,
     CircuitGroup, CircuitryResult,
+};
+pub use fixing::{
+    apply_line_fixing, harmonic_gates, ActivationSide, FixingSource, FixingState, LineFixation,
+};
+pub use names::{
+    channel_info, channel_name, channel_type, gate_center, gate_info, gate_name, ChannelInfo,
+    ChannelType, GateInfo,
 };
 pub use phs::{
     ArrowDirection, DigestionColor, DigestionVariable, EnvironmentColor, EnvironmentVariable,
@@ -57,6 +67,21 @@ impl HdCenter {
             HdCenter::SolarPlexus => "Solar Plexus",
         }
     }
+
+    /// Korean label (this project's own wording).
+    pub fn name_ko(&self) -> &'static str {
+        match self {
+            HdCenter::Head => "헤드 센터",
+            HdCenter::Ajna => "아즈나 센터",
+            HdCenter::Throat => "목 센터",
+            HdCenter::SelfG => "G 센터",
+            HdCenter::Heart => "심장(에고) 센터",
+            HdCenter::Sacral => "천골 센터",
+            HdCenter::Root => "루트 센터",
+            HdCenter::Spleen => "비장 센터",
+            HdCenter::SolarPlexus => "감정(태양신경총) 센터",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -68,31 +93,18 @@ pub struct HdPlanetData {
     pub color: u8,
     pub tone: u8,
     pub base: u8,
-    /// Line exaltation / detriment of this activation (`db::get_line_fixation`); only set when
-    /// the table holds a planet for the line, which it currently does for none.
+    /// Table planets of this line and, in a natal chart, what fixes it; `None` when the line has
+    /// neither an exaltation nor a detriment planet. `from_degree` sets no state: that needs the
+    /// whole chart ([`apply_line_fixing`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fixation: Option<LineFixation>,
-}
-
-/// Exaltation and detriment planet of a line activation.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct LineFixation {
-    pub exaltation_planet: Option<String>,
-    pub detriment_planet: Option<String>,
 }
 
 impl HdPlanetData {
     /// Build the activation of `name` at ecliptic longitude `degree`.
     pub fn from_degree(name: &str, degree: f64) -> Self {
         let (gate, line, color, tone, base) = degree_to_gate_line(degree);
-        let fix = db::get_line_fixation(gate, line);
-        let fixation =
-            (fix.exaltation_planet.is_some() || fix.detriment_planet.is_some()).then(|| {
-                LineFixation {
-                    exaltation_planet: fix.exaltation_planet.map(str::to_string),
-                    detriment_planet: fix.detriment_planet.map(str::to_string),
-                }
-            });
+        let fixation = LineFixation::from_table(gate, line);
         HdPlanetData {
             name: name.to_string(),
             degree,
@@ -133,6 +145,15 @@ pub struct HumanDesignResult {
     /// Circuit classification of the defined channels.
     #[serde(default)]
     pub circuitry: circuitry::CircuitryResult,
+    /// The feeling of living correctly, per type.
+    #[serde(default)]
+    pub signature: String,
+    /// Name and center of each of `active_gates`, in the same order.
+    #[serde(default)]
+    pub gate_details: Vec<GateInfo>,
+    /// Name, centers, energy type and circuit of each of `active_channels`, in the same order.
+    #[serde(default)]
+    pub channel_details: Vec<ChannelInfo>,
 }
 
 pub const GATE_SEQUENCE: [u8; 64] = [
@@ -492,6 +513,18 @@ pub fn determine_not_self_theme(chart_type: &str) -> String {
     .to_string()
 }
 
+/// The feeling of living correctly, per type.
+pub fn determine_signature(chart_type: &str) -> String {
+    match chart_type {
+        "Manifestor" => "Peace",
+        "Generator" | "Manifesting Generator" => "Satisfaction",
+        "Projector" => "Success",
+        "Reflector" => "Surprise",
+        _ => "Unknown",
+    }
+    .to_string()
+}
+
 pub fn determine_definition_type(
     defined_centers: &HashSet<HdCenter>,
     active_channels: &[(u8, u8)],
@@ -577,7 +610,7 @@ pub fn calculate_human_design(
     birth_time: DateTime<Utc>,
 ) -> Result<HumanDesignResult, HdError> {
     // 1. Personality Positions
-    let personality = get_planet_positions(engine, birth_time)?;
+    let mut personality = get_planet_positions(engine, birth_time)?;
 
     // 2. Design Date Calculation
     // Design time is when the Sun was exactly 88 degrees prior to its birth position.
@@ -590,7 +623,8 @@ pub fn calculate_human_design(
     let design_time = engine.find_time_for_longitude(approx_design_time, target_design_deg)?;
 
     // Calculate Design Positions
-    let design = get_planet_positions(engine, design_time)?;
+    let mut design = get_planet_positions(engine, design_time)?;
+    apply_line_fixing(&mut personality, &mut design);
 
     // 3. Collect active gates
     let mut all_gates = HashSet::new();
@@ -639,6 +673,7 @@ pub fn calculate_human_design(
     let strategy = determine_strategy(&chart_type);
     let not_self_theme = determine_not_self_theme(&chart_type);
     let definition_type = determine_definition_type(&defined_set, &active_channels);
+    let signature = determine_signature(&chart_type);
     let (incarnation_cross, incarnation_cross_ko) =
         determine_incarnation_cross(p_sun_gate, &profile);
     let quarter = ZodiacQuarter::from_gate(p_sun_gate);
@@ -654,6 +689,12 @@ pub fn calculate_human_design(
         personality.get("Sun").unwrap(),
         personality.get("N.Node").unwrap(),
     );
+
+    let gate_details: Vec<GateInfo> = active_gates.iter().filter_map(|&g| gate_info(g)).collect();
+    let channel_details: Vec<ChannelInfo> = active_channels
+        .iter()
+        .filter_map(|&(a, b)| channel_info(a, b))
+        .collect();
 
     Ok(HumanDesignResult {
         chart_type,
@@ -675,6 +716,9 @@ pub fn calculate_human_design(
         phs_variables,
         authority_ko,
         circuitry,
+        signature,
+        gate_details,
+        channel_details,
     })
 }
 
@@ -899,6 +943,7 @@ mod tests {
         ] {
             assert_ne!(determine_strategy(ty), "Unknown", "{ty}");
             assert_ne!(determine_not_self_theme(ty), "Unknown", "{ty}");
+            assert_ne!(determine_signature(ty), "Unknown", "{ty}");
         }
     }
 
@@ -1012,11 +1057,11 @@ mod tests {
             let want = db::get_line_fixation(p.gate, p.line);
             match &p.fixation {
                 Some(f) => {
-                    assert_eq!(f.exaltation_planet.as_deref(), want.exaltation_planet);
+                    assert_eq!(f.exaltation_planets, want.exaltation_planets);
                     assert_eq!(f.detriment_planet.as_deref(), want.detriment_planet);
                 }
                 None => {
-                    assert!(want.exaltation_planet.is_none() && want.detriment_planet.is_none())
+                    assert!(want.exaltation_planets.is_empty() && want.detriment_planet.is_none())
                 }
             }
         }
@@ -1031,8 +1076,13 @@ mod tests {
         let o = v.as_object_mut().unwrap();
         o.remove("circuitry");
         o.remove("authority_ko");
+        o.remove("signature");
+        o.remove("gate_details");
+        o.remove("channel_details");
         let back: HumanDesignResult = serde_json::from_value(v).unwrap();
         assert!(back.circuitry.channels.is_empty());
+        assert!(back.signature.is_empty());
+        assert!(back.gate_details.is_empty() && back.channel_details.is_empty());
         assert_eq!(back.authority, r.authority);
     }
 }

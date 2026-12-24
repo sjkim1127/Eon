@@ -10,7 +10,6 @@ repository.workspace = true
 
 [dependencies]
 chrono = { workspace = true, features = ["serde"] }
-chrono-tz = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -25,6 +24,8 @@ eon-qimen = { workspace = true }
 eon-numerology = { workspace = true }
 eon-astro = { workspace = true }
 eon-data = { workspace = true }
+eon-iching = { workspace = true }
+eon-liuren = { workspace = true }
 
 [lints]
 workspace = true

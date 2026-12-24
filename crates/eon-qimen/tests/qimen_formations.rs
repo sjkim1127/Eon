@@ -27,6 +27,10 @@ fn blank_pan(hour: GanZi) -> QimenPan {
         p.door = None;
         p.star = None;
         p.deity = None;
+        p.lodged_earth_stem = None;
+        p.lodged_heaven_stem = None;
+        p.lodged_star = None;
+        p.hidden_stem = None;
     }
     pan
 }
@@ -226,7 +230,15 @@ fn real_plates_preserve_bijection_and_generate_reports_across_all_jus() {
                     .iter()
                     .find(|p| p.palace == Palace::Center5)
                     .unwrap();
-                assert_eq!(center.star, Some(Star::Qin));
+                assert_eq!(center.star, None);
+                assert_eq!(center.heaven_stem, None);
+                let lodged: Vec<_> = pan
+                    .palaces
+                    .iter()
+                    .filter(|p| p.lodged_star == Some(Star::Qin))
+                    .collect();
+                assert_eq!(lodged.len(), 1);
+                assert_eq!(lodged[0].star, Some(Star::Rui));
                 assert!(center.door.is_none());
                 assert!(center.deity.is_none());
 

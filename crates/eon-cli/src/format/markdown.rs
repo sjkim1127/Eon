@@ -1,4 +1,4 @@
-use super::skipped_engines_note;
+use super::{birth_civil_ymd, birth_date_label, skipped_engines_note};
 use eon_service::dto::*;
 
 #[allow(clippy::too_many_arguments)]
@@ -26,11 +26,12 @@ pub fn format_markdown_report(
         format!("**Coordinates**: ({:.4}, {:.4})", input.lat, input.lon)
     };
 
+    let (year, month, day) = birth_civil_ymd(input);
     let std_meridian = eon_core::standard_meridian_from_tz_for(
         &input.timezone,
-        input.year,
-        input.month,
-        input.day,
+        year,
+        month,
+        day,
         input.hour,
         input.minute,
     );
@@ -49,8 +50,10 @@ pub fn format_markdown_report(
 
     if input.unknown_time {
         md.push_str(&format!(
-            "**Birth**: {:04}-{:02}-{:02} (time of day unknown) | **Timezone**: {} | {}\n\n",
-            input.year, input.month, input.day, input.timezone, loc_str
+            "**Birth**: {} (time of day unknown) | **Timezone**: {} | {}\n\n",
+            birth_date_label(input),
+            input.timezone,
+            loc_str
         ));
         md.push_str(
             "> **Birth time unknown.** The Hour pillar is not evaluated (three-pillar Saju). \
@@ -59,10 +62,8 @@ Major Luck start age assumes a noon birth.\n\n",
         );
     } else {
         md.push_str(&format!(
-            "**Birth**: {:04}-{:02}-{:02} {:02}:{:02} | **Timezone**: {} | {} | {}\n\n",
-            input.year,
-            input.month,
-            input.day,
+            "**Birth**: {} {:02}:{:02} | **Timezone**: {} | {} | {}\n\n",
+            birth_date_label(input),
             input.hour,
             input.minute,
             input.timezone,
@@ -147,26 +148,24 @@ Major Luck start age assumes a noon birth.\n\n",
 
     if let Some(h) = hd {
         md.push_str("## 5. Human Design\n");
-        md.push_str(&format!(
-            "- **Chart Type**: {} | **Profile**: {}\n",
-            h.result.chart_type, h.result.profile
+        md.push_str(&crate::commands::hd::report_bullets(
+            "Chart Type",
+            &h.result,
         ));
-        md.push_str(&format!(
-            "- **Defined Centers**: {}\n\n",
-            h.result.defined_centers.len()
-        ));
+        md.push('\n');
     }
 
     if let Some(q) = qimen {
         md.push_str("## 6. QiMen DunJia\n");
         md.push_str(&format!(
-            "- **Chart**: {} Ju {} (9 Palaces Deployed)\n\n",
+            "- **Chart**: {} Ju {} (9 Palaces Deployed; {})\n\n",
             if q.report.pan.is_yin_ju {
                 "Yin Dun"
             } else {
                 "Yang Dun"
             },
-            q.report.pan.ju_number
+            q.report.pan.ju_number,
+            crate::commands::qimen::structure_note(&q.report.pan)
         ));
     }
 
@@ -182,7 +181,7 @@ Major Luck start age assumes a noon birth.\n\n",
             }
         ));
         md.push_str(&format!(
-            "- **Expression**: {} | **Soul Urge**: {} | **Personal Year**: {}\n\n",
+            "- **Expression**: {} | **Soul Urge**: {} | **Personal Year**: {}\n",
             n.result
                 .core
                 .expression
@@ -195,6 +194,8 @@ Major Luck start age assumes a noon birth.\n\n",
                 .unwrap_or_else(|| "N/A".to_string()),
             n.result.personal_year
         ));
+        md.push_str(&crate::commands::numerology::report_lines(&n.result));
+        md.push('\n');
     }
 
     if let Some(hb) = handbook {

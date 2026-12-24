@@ -286,15 +286,15 @@
       "note": "Pure Earth wealth surrounding 甲 Day Master; 未/辰 hide faint Wood remnants so GaJongJae vs JongJae distinguishes root presence."
     },
     {
-      "id": "spec-qiongtong-winter-fire",
-      "source": "窮通寶鑑 冬月甲木 (spec: extreme cold Johu)",
+      "id": "spec-qiongtong-winter-metal",
+      "source": "窮通寶鑑 十月甲木 (spec: 庚丁 first, 丙戊 next)",
       "school": "qiongtong",
       "pillars": { "year": "癸亥", "month": "癸亥", "day": "甲子", "hour": "壬申" },
       "birth_utc": "2024-11-20T03:00:00Z",
       "expected": {
-        "johu_or_primary_any_of": ["Fire"]
+        "johu_or_primary_any_of": ["Metal"]
       },
-      "note": "Frozen winter Wood chart (亥子亥申 + 壬癸); 窮通寶鑑 requires Fire (丙/丁) to warm the chart."
+      "note": "甲 Day Master in the 亥 month: 窮通寶鑑 lists 庚 first and 丁 second (庚丁为要), then 丙."
     },
     {
       "id": "spec-qiongtong-summer-water",
@@ -366,13 +366,13 @@
   "johu_matrix_cases": [
     { "day_stem": "甲", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "甲子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
     { "day_stem": "乙", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "乙丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
-    { "day_stem": "丙", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "丙子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
-    { "day_stem": "丁", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "丁丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "丙", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "丙子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Water"] },
+    { "day_stem": "丁", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "丁丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Wood"] },
     { "day_stem": "戊", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "戊子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
     { "day_stem": "己", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "己丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
     { "day_stem": "庚", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "庚子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
     { "day_stem": "辛", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "辛丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
-    { "day_stem": "壬", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "壬子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
+    { "day_stem": "壬", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "壬子", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Earth"] },
     { "day_stem": "癸", "season": "winter", "pillars": { "year": "癸亥", "month": "甲子", "day": "癸丑", "hour": "壬申" }, "birth_utc": "2024-12-20T03:00:00Z", "expected_johu": ["Fire"] },
 
     { "day_stem": "甲", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "甲戌", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
@@ -384,6 +384,6 @@
     { "day_stem": "庚", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "庚戌", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
     { "day_stem": "辛", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "辛未", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
     { "day_stem": "壬", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "壬戌", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] },
-    { "day_stem": "癸", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "癸未", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Water"] }
+    { "day_stem": "癸", "season": "summer", "pillars": { "year": "丙午", "month": "甲午", "day": "癸未", "hour": "丙午" }, "birth_utc": "2024-06-20T03:00:00Z", "expected_johu": ["Metal"] }
   ]
 }

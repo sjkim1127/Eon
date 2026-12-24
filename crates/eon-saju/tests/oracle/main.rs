@@ -8,8 +8,13 @@
 //! - `eot_oracle.json`: Swiss Ephemeris `swe.time_equ` Equation of Time (minutes).
 //! - `classical_cases.json`: classical Saryeong / structure / yongshin spec table.
 
+mod almanac_oracle;
 mod classical_cases;
+mod classical_stars_oracle;
 mod eot_oracle;
 mod lunar_oracle;
+mod minor_luck_oracle;
 mod pillars_oracle;
 mod solar_terms_oracle;
+mod tiaohou_oracle;
+mod ziping_oracle;

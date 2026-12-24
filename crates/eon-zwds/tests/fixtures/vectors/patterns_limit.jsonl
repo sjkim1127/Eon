@@ -1,0 +1,20 @@
+{"key":"feng_yun_ji_hui","lunar":"1957-8-29","t":10,"gender":"f","view":"decadal","variant":null,"at":"巳","decadal":"巳乙","minor":"戌","annual":"午","stars":"天馬亥 祿存午"}
+{"key":"feng_yun_ji_hui","lunar":"1957-8-29","t":10,"gender":"f","view":"decadal","variant":"yearly_same_palace","at":"巳","decadal":"巳乙","minor":"戌","annual":"午","stars":"天馬亥 祿存午"}
+{"key":"feng_yun_ji_hui","lunar":"1997-2-28","t":11,"gender":"m","view":"decadal","variant":"yearly","at":"寅","decadal":"寅壬","minor":"子","annual":"午","stars":"祿存午 祿存午"}
+{"key":"feng_yun_ji_hui","lunar":"1983-1-8","t":1,"gender":"f","view":"decadal","variant":"same_palace","at":"巳","decadal":"巳丁","minor":"午","annual":"午","stars":"天馬巳 運祿午"}
+{"key":"lu_shuai_ma_kun","lunar":"1954-6-26","t":9,"gender":"m","view":"yearly","variant":"qisha","at":"午","decadal":"辰戊","minor":"辰","annual":"午","stars":"祿存寅 地空寅 運馬寅 天刑寅 七殺子"}
+{"key":"lu_shuai_ma_kun","lunar":"1976-10-12","t":4,"gender":"m","view":"decadal","variant":null,"at":"亥","decadal":"亥己","minor":"子","annual":"午","stars":"祿存巳 天空巳 運馬巳 運陀巳"}
+{"key":"lu_shuai_ma_kun","lunar":"1967-7-11","t":9,"gender":"f","view":"yearly","variant":null,"at":"午","decadal":"辰甲","minor":"寅","annual":"午","stars":"運祿寅 地空寅 運馬寅 陰煞寅"}
+{"key":"lu_shuai_ma_kun","lunar":"1976-2-5","t":6,"gender":"f","view":"decadal","variant":"qisha","at":"巳","decadal":"巳癸","minor":"申","annual":"午","stars":"祿存巳 天空巳 運馬亥 運陀亥 七殺酉"}
+{"chart":"C1","view":"decadal","limit_only_hits":[]}
+{"chart":"C1","view":"yearly","limit_only_hits":[]}
+{"chart":"C2","view":"decadal","limit_only_hits":["feng_yun_ji_hui","feng_yun_ji_hui[yearly]"]}
+{"chart":"C2","view":"yearly","limit_only_hits":[]}
+{"chart":"C3","view":"decadal","limit_only_hits":["feng_yun_ji_hui","feng_yun_ji_hui[yearly]"]}
+{"chart":"C3","view":"yearly","limit_only_hits":[]}
+{"chart":"C4","view":"decadal","limit_only_hits":["feng_yun_ji_hui","feng_yun_ji_hui[yearly]"]}
+{"chart":"C4","view":"yearly","limit_only_hits":[]}
+{"chart":"C5","view":"decadal","limit_only_hits":["feng_yun_ji_hui","feng_yun_ji_hui[yearly]"]}
+{"chart":"C5","view":"yearly","limit_only_hits":[]}
+{"chart":"C6","view":"decadal","limit_only_hits":[]}
+{"chart":"C6","view":"yearly","limit_only_hits":[]}

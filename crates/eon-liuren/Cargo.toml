@@ -1,0 +1,21 @@
+[package]
+name = "eon-liuren"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Da Liu Ren (大六壬) engine for Eon"
+
+[dependencies]
+eon-saju = { workspace = true }
+eon-astro = { workspace = true }
+serde = { workspace = true }
+chrono = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

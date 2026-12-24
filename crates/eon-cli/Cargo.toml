@@ -15,7 +15,8 @@ path = "src/main.rs"
 [dependencies]
 clap = { workspace = true }
 serde = { workspace = true }
-serde_json = { workspace = true }
+# float_roundtrip: MCP `structuredContent` is parsed from the text block without moving a number.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 anyhow = { workspace = true }
 chrono = { workspace = true }
 
@@ -25,7 +26,10 @@ eon-human-design = { workspace = true }
 eon-numerology = { workspace = true }
 eon-western = { workspace = true }
 eon-qimen = { workspace = true }
+eon-iching = { workspace = true }
+eon-liuren = { workspace = true }
 eon-saju = { workspace = true }
+eon-vedic = { workspace = true }
 
 [lints]
 workspace = true

@@ -11,6 +11,10 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 /// Saju Calculation Input
+///
+/// A lunar date (`is_lunar`) is read with the Korean calendar (UTC+9) only. For the Chinese
+/// calendar, convert first with `eon_data::LunarCalendar::to_solar_with`; for a Julian date,
+/// convert with `eon_core::calendar::julian_to_gregorian`. The service layer does both.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SajuInput {

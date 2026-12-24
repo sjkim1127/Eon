@@ -12,16 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_MANIFEST = ROOT / "Cargo.toml"
 
 PUBLISHABLE_CRATES = (
+    "eon-tz",
     "eon-core",
     "eon-astro",
     "eon-data",
     "eon-saju",
+    "eon-iching",
     "eon-vedic",
     "eon-zwds",
     "eon-western",
     "eon-human-design",
     "eon-numerology",
     "eon-qimen",
+    "eon-liuren",
     "eon-service",
 )
 WORKSPACE_CRATES = PUBLISHABLE_CRATES + ("eon-cli",)

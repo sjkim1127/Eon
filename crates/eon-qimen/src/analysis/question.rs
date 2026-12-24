@@ -58,7 +58,9 @@ fn palace_of_door(pan: &QimenPan, door: Door) -> Option<Palace> {
 fn palace_of_star(pan: &QimenPan, star: Star) -> Option<Palace> {
     pan.palaces
         .iter()
-        .find(|p| p.palace != Palace::Center5 && p.star == Some(star))
+        .find(|p| {
+            p.palace != Palace::Center5 && (p.star == Some(star) || p.lodged_star == Some(star))
+        })
         .map(|p| p.palace)
 }
 
@@ -72,7 +74,10 @@ fn palace_of_deity(pan: &QimenPan, deity: Deity) -> Option<Palace> {
 fn palace_of_heaven_stem(pan: &QimenPan, stem: HeavenlyStem) -> Option<Palace> {
     pan.palaces
         .iter()
-        .find(|p| p.palace != Palace::Center5 && p.heaven_stem == Some(stem))
+        .find(|p| {
+            p.palace != Palace::Center5
+                && (p.heaven_stem == Some(stem) || p.lodged_heaven_stem == Some(stem))
+        })
         .map(|p| p.palace)
 }
 

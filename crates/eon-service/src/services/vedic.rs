@@ -1,11 +1,13 @@
 use crate::birth::prepare_birth_context;
 use crate::dto::{AnalysisMeta, VedicAnalysisInput, VedicAnalysisOutput};
 use crate::error::ServiceError;
+use crate::services::vedic_dashas::{self, DashaRequest};
 use chrono::Datelike;
 use eon_vedic::analysis::report::VedicAnalysisReport;
 use eon_vedic::core::chart::VedicChartCalculator;
 use eon_vedic::core::config::{AyanamsaSystem, VedicConfig, VedicYearType};
 use eon_vedic::core::planets::VedicPlanet;
+use eon_vedic::yogas::YogaContext;
 
 /// Vedic analysis evaluated at `input.current.now_utc`.
 ///
@@ -36,6 +38,8 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
         })?),
         None => None,
     };
+    let dasha_request = DashaRequest::parse(&input)?;
+    let dasha_year_type = year_type.unwrap_or(VedicConfig::default().year_type);
     let calculator = if year_type.is_some() || ayanamsa.is_some() {
         let defaults = VedicConfig::default();
         VedicChartCalculator::with_config(VedicConfig {
@@ -47,7 +51,7 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
         VedicChartCalculator::new()
     };
     let evaluation_time = input.current.now_utc;
-    let chart = calculator
+    let mut chart = calculator
         .calculate_at(dt, input.base.lat, input.base.lon, evaluation_time)
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
 
@@ -70,13 +74,24 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
         input.base.lon,
     )?;
 
-    let report = {
+    let mut report = {
         let mut r =
             VedicAnalysisReport::generate_at(&chart, dt, chart.ascendant.rasi, evaluation_time);
         // Unify Sade Sati for text summary
         r.sade_sati = gochara.sade_sati.clone();
         r
     };
+    if input.gender.is_some() {
+        // The chart knows nothing of the native, so re-read the yogas with it.
+        let context = YogaContext {
+            gender: input.gender,
+        };
+        report.apply_yoga_context(&chart, dt, context);
+        if let Some(mut natal_report) = chart.analysis_report.take() {
+            natal_report.apply_yoga_context(&chart, dt, context);
+            chart.analysis_report = Some(natal_report);
+        }
+    }
 
     // Calculate Annual Chart & Tajika Report
     let target_year = input.target_year.unwrap_or_else(|| evaluation_time.year());
@@ -91,11 +106,14 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
         .map_err(|e| ServiceError::Vedic(e.to_string()))?;
 
     let age_years = (i64::from(target_year) - i64::from(dt.year())).unsigned_abs() as u32;
-    let tajika_report = Some(eon_vedic::analysis::report::TajikaReport::generate(
-        &annual_chart,
-        chart.ascendant.rasi,
-        age_years,
-    ));
+    let tajika_report = Some(
+        eon_vedic::analysis::report::TajikaReport::generate_with_year_days(
+            &annual_chart,
+            chart.ascendant.rasi,
+            age_years,
+            dasha_year_type.days(),
+        ),
+    );
 
     let varga_nakshatra_reports =
         eon_vedic::analysis::varga_nakshatra_report::build_varga_nakshatra_reports(&chart);
@@ -112,6 +130,9 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
         .map_err(ServiceError::Vedic)?,
     );
 
+    let conditional_dasha_applicability = vedic_dashas::applicability(&chart);
+    let dashas = dasha_request.calculate(&chart, dt, evaluation_time, dasha_year_type);
+
     Ok(VedicAnalysisOutput {
         meta: AnalysisMeta {
             precision: input.precision,
@@ -120,6 +141,7 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
             is_dst: birth_ctx.is_dst,
             dst_offset_hours: birth_ctx.dst_offset_hours,
             analysis_timezone: input.current.analysis_timezone,
+            input_calendar: birth_ctx.input_calendar,
         },
         report,
         tajika_report,
@@ -128,10 +150,12 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
         gochara,
         varga_nakshatra_reports,
         kp_analysis,
+        conditional_dasha_applicability,
+        dashas,
     })
 }
 
-fn parse_ayanamsa(value: &str) -> Option<AyanamsaSystem> {
+pub(crate) fn parse_ayanamsa(value: &str) -> Option<AyanamsaSystem> {
     match value.trim().to_ascii_lowercase().as_str() {
         "lahiri" | "chitrapaksha" => Some(AyanamsaSystem::Lahiri),
         "faganbradley" | "fagan-bradley" | "fagan_bradley" | "fagan" => {
@@ -232,6 +256,7 @@ pub fn analyze_compatibility(
             is_dst: male_ctx.is_dst,
             dst_offset_hours: male_ctx.dst_offset_hours,
             analysis_timezone: input.male.timezone,
+            input_calendar: male_ctx.input_calendar,
         },
         report,
     })

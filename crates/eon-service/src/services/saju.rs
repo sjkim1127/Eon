@@ -7,6 +7,7 @@ use crate::error::ServiceError;
 use eon_core::Gender;
 use eon_saju::analysis::compatibility::SajuCompatibilityAnalysis;
 use eon_saju::analysis::major_luck::MajorLuckAnalysis;
+use eon_saju::analysis::minor_luck::MinorLuckAnalysis;
 use eon_saju::core::pillars::{FourPillars, SajuInput};
 use eon_saju::report::SajuReport;
 
@@ -77,6 +78,7 @@ pub fn analyze_compatibility(
         is_dst: ctx.is_dst,
         dst_offset_hours: ctx.dst_offset_hours,
         analysis_timezone: input.base.timezone.clone(),
+        input_calendar: ctx.input_calendar,
     };
 
     Ok(SajuCompatibilityOutput {
@@ -108,6 +110,10 @@ pub fn analyze(input: SajuAnalysisInput) -> Result<SajuAnalysisOutput, ServiceEr
     ) {
         report = report.with_major_luck(major_luck);
     }
+    report = report.with_minor_luck(MinorLuckAnalysis::calculate(
+        &pillars,
+        input.minor_luck_method,
+    ));
 
     Ok(SajuAnalysisOutput {
         meta: AnalysisMeta {
@@ -117,6 +123,7 @@ pub fn analyze(input: SajuAnalysisInput) -> Result<SajuAnalysisOutput, ServiceEr
             is_dst: birth_ctx.is_dst,
             dst_offset_hours: birth_ctx.dst_offset_hours,
             analysis_timezone: input.base.timezone,
+            input_calendar: birth_ctx.input_calendar,
         },
         report,
         relationships,
