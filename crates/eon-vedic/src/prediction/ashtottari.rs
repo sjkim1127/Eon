@@ -35,6 +35,26 @@ pub struct AshtottariPeriod {
 
 pub struct AshtottariDasha;
 
+/// Longitudes bounding the nakshatras of Saturn: Purva Ashadha, Uttara Ashadha, Abhijit and
+/// Shravana.
+const SATURN_BOUNDS: [f64; 5] = [
+    253.0 + 20.0 / 60.0,
+    266.0 + 40.0 / 60.0,
+    276.0 + 40.0 / 60.0,
+    280.0 + 53.0 / 60.0 + 20.0 / 3600.0,
+    293.0 + 20.0 / 60.0,
+];
+
+/// Elapsed share of the Saturn period: each of its four nakshatras holds a quarter of it.
+fn saturn_elapsed(lon: f64) -> f64 {
+    let index = SATURN_BOUNDS[1..4]
+        .iter()
+        .take_while(|&&bound| lon >= bound)
+        .count();
+    let (start, end) = (SATURN_BOUNDS[index], SATURN_BOUNDS[index + 1]);
+    ((index as f64 + (lon - start) / (end - start)) / 4.0).clamp(0.0, 1.0)
+}
+
 impl AshtottariDasha {
     /// Classical BPHS applicability check:
     /// Rahu is in a Kendra (1, 4, 7, 10) or Trikona (5, 9) from the Lagna lord,
@@ -55,8 +75,8 @@ impl AshtottariDasha {
         let ardra_start = 5.0 * (360.0 / 27.0);
         let rel = (lon - ardra_start).rem_euclid(360.0);
 
-        // 28-nakshatra span using standard equal-share Ardra-start mapping (with Abhijit = 276°40'..280°53'20",
-        // approximated on the 27-star wheel by placing 4/3 spans of 13°20' except Saturn's group covering 20..23).
+        // Arc of each lord's group. Saturn's holds Abhijit, so it has four nakshatras in the
+        // arc of three.
         let group_spans_deg = [
             4.0 * (360.0 / 27.0), // Sun: 4 stars (53°20')
             3.0 * (360.0 / 27.0), // Moon: 3 stars (40°00')
@@ -78,6 +98,9 @@ impl AshtottariDasha {
                 break;
             }
             acc += span;
+        }
+        if ASHTOTTARI_ORDER[start_idx].0 == VedicPlanet::Saturn {
+            elapsed_frac = saturn_elapsed(lon);
         }
 
         let mut periods = Vec::with_capacity(8);
@@ -133,5 +156,38 @@ impl AshtottariDasha {
             cursor = md_end;
         }
         periods
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    fn saturn_balance(moon: f64) -> f64 {
+        let birth = Utc.with_ymd_and_hms(2000, 1, 1, 0, 0, 0).unwrap();
+        let first = AshtottariDasha::calculate(moon, birth).remove(0);
+        assert_eq!(first.planet, VedicPlanet::Saturn);
+        first.duration_years
+    }
+
+    /// BPHS 46.17-22: each of the four nakshatras of Saturn, Abhijit included, holds 2.5 of
+    /// the 10 years, although their arcs differ.
+    #[test]
+    fn saturn_years_are_shared_equally_by_its_four_nakshatras() {
+        let ashadha = 253.0 + 20.0 / 60.0;
+        let uttara = 266.0 + 40.0 / 60.0;
+        let abhijit = 276.0 + 40.0 / 60.0;
+        let shravana = 280.0 + 53.0 / 60.0 + 20.0 / 3600.0;
+        for (moon, balance) in [
+            (ashadha, 10.0),
+            (uttara, 7.5),
+            (abhijit, 5.0),
+            (shravana, 2.5),
+            ((abhijit + shravana) / 2.0, 3.75),
+        ] {
+            let got = saturn_balance(moon + 1e-9);
+            assert!((got - balance).abs() < 1e-6, "{moon}: {got} != {balance}");
+        }
     }
 }

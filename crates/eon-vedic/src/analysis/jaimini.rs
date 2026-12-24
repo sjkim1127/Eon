@@ -341,7 +341,8 @@ impl JaiminiEngine {
             let mut sub_periods = Vec::new();
             let mut sub_start = current_start;
 
-            for j in 0..12 {
+            // The antardashas start from the next sign, so the dasha sign comes last.
+            for j in 1..=12 {
                 let sub_rasi = if is_sub_forward {
                     ((rasi as i16 + j - 1) % 12 + 1) as u8
                 } else {
@@ -617,6 +618,21 @@ mod tests {
         let chart = mock_chart(planets, 1);
         let years = sign_dasha_years(&chart, 1, false);
         assert_eq!(years, 2);
+    }
+
+    /// K.N. Rao: each sign takes its own antardasha last, not first.
+    #[test]
+    fn chara_antardashas_end_with_the_dasha_sign() {
+        let timeline = JaiminiEngine::calculate_chara_dasha(&mock_chart(Vec::new(), 1));
+        for period in &timeline {
+            let signs: Vec<u8> = period.sub_periods.iter().map(|s| s.rasi).collect();
+            assert_eq!(signs.last(), Some(&period.rasi), "{signs:?}");
+            let mut sorted = signs.clone();
+            sorted.sort_unstable();
+            assert_eq!(sorted, (1..=12).collect::<Vec<u8>>());
+        }
+        // Aries runs forward, so it starts from Taurus.
+        assert_eq!(timeline[0].sub_periods[0].rasi, 2);
     }
 
     #[test]
