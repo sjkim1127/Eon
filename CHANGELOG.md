@@ -7,6 +7,11 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-24
+
+Major release: the public API of the library crates changed incompatibly. See
+the "Removed" and "Breaking" notes below before upgrading from 2.3.0.
+
 ### Fixed (input handling)
 
 - Out-of-range years (solar return, Zi Wei Dou Shu target year, lunar birth year) are errors instead of crashing the CLI or the MCP server. Zi Wei Dou Shu rejects a target year before the lunar birth year and reports no 大限 past the twelfth decade.
@@ -585,7 +590,8 @@ Human Design, QiMen DunJia, numerology and the Destiny Tier synthesis), the
 `eon` CLI and the MCP server. See the
 [release notes](https://github.com/sjkim1127/Eon/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sjkim1127/Eon/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/sjkim1127/Eon/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/sjkim1127/Eon/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/sjkim1127/Eon/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/sjkim1127/Eon/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/sjkim1127/Eon/compare/v2.1.0...v2.2.0
