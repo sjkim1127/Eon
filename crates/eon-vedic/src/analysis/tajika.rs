@@ -709,57 +709,59 @@ impl TajikaEngine {
                 None => continue,
             };
 
-            // 1. Kshetra Bala (Max 30)
-            let rasi_lord = VedicPlanet::get_ruler_of(pos.rasi);
-            let kshetra = if rasi_lord == planet {
-                30.0
-            } else if pos.rasi == planet.exaltation_rasi() {
-                30.0
-            } else {
-                15.0
+            // Friendship with a division's lord is positional: counted from the planet, the
+            // lord in the 3rd, 5th, 9th or 11th is a friend, in the 1st, 4th, 7th or 10th an
+            // enemy, otherwise neutral.
+            let points = |lord: VedicPlanet, [own, friend, neutral, enemy]: [f64; 4]| {
+                if lord == planet {
+                    return own;
+                }
+                match chart.planets.iter().find(|p| p.planet == lord) {
+                    Some(l) => match (l.rasi + 12 - pos.rasi) % 12 + 1 {
+                        3 | 5 | 9 | 11 => friend,
+                        1 | 4 | 7 | 10 => enemy,
+                        _ => neutral,
+                    },
+                    None => neutral,
+                }
             };
+            let degrees = pos.sidereal_deg.rem_euclid(30.0);
 
-            // 2. Uchcha Bala (Max 20)
-            let deb_long = (planet.exaltation_rasi() as f64 * 30.0 - 15.0 + 180.0) % 360.0;
-            let mut dist = (pos.sidereal_deg - deb_long + 360.0) % 360.0;
+            // 1. Kshetra Bala (Max 30)
+            let kshetra = points(VedicPlanet::get_ruler_of(pos.rasi), [30.0, 22.5, 15.0, 7.5]);
+
+            // 2. Uchcha Bala (Max 20): the arc from the debilitation point over 9.
+            let debilitation = (Self::deep_exaltation(planet) + 180.0) % 360.0;
+            let mut dist = (pos.sidereal_deg - debilitation).rem_euclid(360.0);
             if dist > 180.0 {
                 dist = 360.0 - dist;
             }
-            let uchcha = (dist / 180.0) * 20.0;
+            let uchcha = dist / 9.0;
 
-            // 3. Hadda Bala (Bounds Strength, Max 15)
-            let hadda = match ((pos.sidereal_deg % 30.0) / 6.0).floor() as u8 {
-                0 => 15.0,
-                1 => 11.25,
-                2 => 7.5,
-                3 => 3.75,
-                _ => 3.75,
-            };
+            // 3. Hadda Bala (Max 15)
+            let hadda = points(
+                Self::hadda_lord(pos.rasi, degrees),
+                [15.0, 11.25, 7.5, 3.75],
+            );
 
             // 4. Drekkana Bala (Max 10)
-            let decan = ((pos.sidereal_deg % 30.0) / 10.0).floor() as u8;
-            let drekkana = match (planet, decan) {
-                (VedicPlanet::Sun | VedicPlanet::Mars | VedicPlanet::Jupiter, 0) => 10.0,
-                (VedicPlanet::Mercury | VedicPlanet::Saturn, 1) => 10.0,
-                (VedicPlanet::Moon | VedicPlanet::Venus, 2) => 10.0,
-                _ => 5.0,
-            };
+            let drekkana = points(
+                Self::tajika_drekkana_lord(pos.rasi, degrees),
+                [10.0, 7.5, 5.0, 2.5],
+            );
 
-            // 5. Navamsha Bala (Max 10)
-            let nav_rasi = (pos.sidereal_deg / (360.0 / 108.0)).floor() as u8 % 12 + 1;
-            let nav_lord = VedicPlanet::get_ruler_of(nav_rasi);
-            let navamsha = if nav_lord == planet {
-                10.0
-            } else if nav_rasi == planet.exaltation_rasi() {
-                10.0
-            } else {
-                5.0
-            };
+            // 5. Navamsha Bala (Max 5)
+            let navamsha = points(
+                VedicPlanet::get_ruler_of(Self::navamsha_rasi(pos.sidereal_deg)),
+                [5.0, 3.75, 2.5, 1.25],
+            );
 
             let total_virupas = (kshetra + uchcha + hadda + drekkana + navamsha) / 4.0;
-            let grade = if total_virupas >= 15.0 {
-                "Purna Bala (Strong)".to_string()
+            let grade = if total_virupas > 15.0 {
+                "Parakrami (Very Strong)".to_string()
             } else if total_virupas >= 10.0 {
+                "Poorna Bali (Strong)".to_string()
+            } else if total_virupas >= 5.0 {
                 "Madhya Bala (Moderate)".to_string()
             } else {
                 "Alpa Bala (Weak)".to_string()
@@ -780,61 +782,118 @@ impl TajikaEngine {
         results
     }
 
-    /// Mudda Dasha (1-Year Annual Dasha System)
+    /// Mudda Dasha of the first year of life, read from the Moon of `chart`, which must be
+    /// the natal chart. For an annual chart use [`TajikaEngine::calculate_mudda_dasha_for`].
     pub fn calculate_mudda_dasha(chart: &VedicChart) -> Vec<MuddaDashaPeriod> {
-        let moon_pos = match chart.planets.iter().find(|p| p.planet == VedicPlanet::Moon) {
-            Some(p) => p.sidereal_deg,
-            None => 0.0,
-        };
-
-        // Vimshottari Lord sequence & base proportions (in 120 year scale)
-        let dasha_lords = [
-            (VedicPlanet::Ketu, "Ketu", 7.0),
-            (VedicPlanet::Venus, "Venus", 20.0),
-            (VedicPlanet::Sun, "Sun", 6.0),
-            (VedicPlanet::Moon, "Moon", 10.0),
-            (VedicPlanet::Mars, "Mars", 7.0),
-            (VedicPlanet::Rahu, "Rahu", 18.0),
-            (VedicPlanet::Jupiter, "Jupiter", 16.0),
-            (VedicPlanet::Saturn, "Saturn", 19.0),
-            (VedicPlanet::Mercury, "Mercury", 17.0),
-        ];
-
-        let nak_span = 360.0 / 27.0;
-        let nak_idx = (moon_pos / nak_span).floor() as usize;
-        let lord_start_idx = nak_idx % 9;
-
-        let _nak_progress = (moon_pos % nak_span) / nak_span;
-        let total_year_days = 365.25;
-
-        let mut periods = Vec::new();
-        let mut current_offset = 0.0;
-
-        for i in 0..9 {
-            let idx = (lord_start_idx + i) % 9;
-            let (planet, planet_kr, base_years) = dasha_lords[idx];
-            let duration_days = (base_years / 120.0) * total_year_days;
-
-            let start = current_offset;
-            let end = current_offset + duration_days;
-            current_offset = end;
-
-            periods.push(MuddaDashaPeriod {
-                planet,
-                planet_kr: planet_kr.to_string(),
-                duration_days,
-                start_day_offset: start,
-                end_day_offset: end,
-            });
-        }
-
-        periods
+        let moon = chart
+            .planets
+            .iter()
+            .find(|p| p.planet == VedicPlanet::Moon)
+            .map_or(0.0, |p| p.sidereal_deg);
+        Self::calculate_mudda_dasha_for(moon, 0, 365.25)
     }
 
-    /// Detect 16 Tajika Yogas
-    pub fn detect_tajika_yogas(chart: &VedicChart) -> Vec<TajikaYogaInfo> {
-        let mut yogas = Vec::new();
-        let planets = [
+    /// Mudda Dasha of the year that begins after `completed_years`, for a natal Moon at
+    /// `natal_moon_deg` (sidereal), with the periods scaled to `year_days`.
+    ///
+    /// The first lord is `(completed_years + natal nakshatra - 2) mod 9` in the order Sun,
+    /// Moon, Mars, Rahu, Jupiter, Saturn, Mercury, Ketu, Venus (K. S. Charak). Only the
+    /// untraversed part of its period opens the year; the rest closes it.
+    pub fn calculate_mudda_dasha_for(
+        natal_moon_deg: f64,
+        completed_years: u32,
+        year_days: f64,
+    ) -> Vec<MuddaDashaPeriod> {
+        // Days out of 360.
+        const LORDS: [(VedicPlanet, &str, f64); 9] = [
+            (VedicPlanet::Sun, "Sun", 18.0),
+            (VedicPlanet::Moon, "Moon", 30.0),
+            (VedicPlanet::Mars, "Mars", 21.0),
+            (VedicPlanet::Rahu, "Rahu", 54.0),
+            (VedicPlanet::Jupiter, "Jupiter", 48.0),
+            (VedicPlanet::Saturn, "Saturn", 57.0),
+            (VedicPlanet::Mercury, "Mercury", 51.0),
+            (VedicPlanet::Ketu, "Ketu", 21.0),
+            (VedicPlanet::Venus, "Venus", 60.0),
+        ];
+
+        let nakshatras = natal_moon_deg.rem_euclid(360.0) / (360.0 / 27.0);
+        let nakshatra = nakshatras.floor() as u32 + 1;
+        let traversed = nakshatras.fract();
+        // `nakshatra - 3` is the 0-based index of the rule's 1-based result.
+        let first = (completed_years % 9 + nakshatra + 6) as usize % 9;
+
+        let mut parts: Vec<(usize, f64)> = vec![(first, LORDS[first].2 * (1.0 - traversed))];
+        parts.extend((1..9).map(|i| {
+            let index = (first + i) % 9;
+            (index, LORDS[index].2)
+        }));
+        if traversed > 0.0 {
+            parts.push((first, LORDS[first].2 * traversed));
+        }
+
+        let mut offset = 0.0;
+        parts
+            .into_iter()
+            .map(|(index, days)| {
+                let (planet, planet_kr, _) = LORDS[index];
+                let duration_days = days / 360.0 * year_days;
+                let start = offset;
+                offset += duration_days;
+                MuddaDashaPeriod {
+                    planet,
+                    planet_kr: planet_kr.to_string(),
+                    duration_days,
+                    start_day_offset: start,
+                    end_day_offset: offset,
+                }
+            })
+            .collect()
+    }
+
+    /// Deep exaltation point as a sidereal longitude.
+    fn deep_exaltation(planet: VedicPlanet) -> f64 {
+        match planet {
+            VedicPlanet::Sun => 10.0,
+            VedicPlanet::Moon => 33.0,
+            VedicPlanet::Mars => 298.0,
+            VedicPlanet::Mercury => 165.0,
+            VedicPlanet::Jupiter => 95.0,
+            VedicPlanet::Venus => 357.0,
+            VedicPlanet::Saturn => 200.0,
+            _ => 0.0,
+        }
+    }
+
+    /// Lord of the Tajika Hadda (term) at `degrees` of sign `rasi`.
+    fn hadda_lord(rasi: u8, degrees: f64) -> VedicPlanet {
+        use VedicPlanet::{Jupiter as Ju, Mars as Ma, Mercury as Me, Saturn as Sa, Venus as Ve};
+        // Upper bound of each term, Aries to Pisces.
+        const TERMS: [[(f64, VedicPlanet); 5]; 12] = [
+            [(6.0, Ju), (12.0, Ve), (20.0, Me), (25.0, Ma), (30.0, Sa)],
+            [(8.0, Ve), (14.0, Me), (22.0, Ju), (27.0, Sa), (30.0, Ma)],
+            [(6.0, Me), (12.0, Ve), (17.0, Ju), (24.0, Ma), (30.0, Sa)],
+            [(7.0, Ma), (13.0, Ve), (19.0, Me), (26.0, Ju), (30.0, Sa)],
+            [(6.0, Ju), (11.0, Ve), (18.0, Sa), (24.0, Me), (30.0, Ma)],
+            [(7.0, Me), (17.0, Ve), (21.0, Ju), (28.0, Ma), (30.0, Sa)],
+            [(6.0, Sa), (14.0, Me), (21.0, Ju), (28.0, Ve), (30.0, Ma)],
+            [(7.0, Ma), (11.0, Ve), (19.0, Me), (24.0, Ju), (30.0, Sa)],
+            [(12.0, Ju), (17.0, Ve), (21.0, Me), (26.0, Ma), (30.0, Sa)],
+            [(7.0, Me), (14.0, Ju), (22.0, Ve), (26.0, Sa), (30.0, Ma)],
+            [(7.0, Ve), (13.0, Me), (20.0, Ju), (25.0, Ma), (30.0, Sa)],
+            [(12.0, Ve), (16.0, Ju), (19.0, Me), (28.0, Ma), (30.0, Sa)],
+        ];
+        let terms = &TERMS[usize::from((rasi + 11) % 12)];
+        terms
+            .iter()
+            .find(|(end, _)| degrees < *end)
+            .unwrap_or(&terms[4])
+            .1
+    }
+
+    /// Lord of the Tajika drekkana: the weekday order, running on from Mars at 0 Aries.
+    fn tajika_drekkana_lord(rasi: u8, degrees: f64) -> VedicPlanet {
+        const WEEK: [VedicPlanet; 7] = [
             VedicPlanet::Sun,
             VedicPlanet::Moon,
             VedicPlanet::Mars,
@@ -843,83 +902,169 @@ impl TajikaEngine {
             VedicPlanet::Venus,
             VedicPlanet::Saturn,
         ];
+        let sign = usize::from((rasi + 11) % 12);
+        let decan = (degrees / 10.0) as usize;
+        WEEK[(2 + sign + 5 * decan) % 7]
+    }
 
-        let get_p = |p: VedicPlanet| chart.planets.iter().find(|pos| pos.planet == p);
+    fn navamsha_rasi(longitude: f64) -> u8 {
+        ((longitude / (360.0 / 108.0)).floor() as u32 % 12 + 1) as u8
+    }
 
-        // 1. Ithasala & Esharapha Yogas
-        for i in 0..planets.len() {
-            for j in (i + 1)..planets.len() {
-                let p1 = planets[i];
-                let p2 = planets[j];
-                let pos1 = match get_p(p1) {
-                    Some(p) => p,
-                    None => continue,
-                };
-                let pos2 = match get_p(p2) {
-                    Some(p) => p,
-                    None => continue,
-                };
+    /// Ithasala, Esharapha, Kamboola and Khallasara yogas among the seven planets, as
+    /// K. S. Charak's *A Textbook of Varshaphala* gives them. The other Tajika yogas are not
+    /// computed.
+    pub fn detect_tajika_yogas(chart: &VedicChart) -> Vec<TajikaYogaInfo> {
+        // Fastest first: a fixed rank, not the speed of the day.
+        const PLANETS: [VedicPlanet; 7] = [
+            VedicPlanet::Moon,
+            VedicPlanet::Mercury,
+            VedicPlanet::Venus,
+            VedicPlanet::Sun,
+            VedicPlanet::Mars,
+            VedicPlanet::Jupiter,
+            VedicPlanet::Saturn,
+        ];
 
-                let house_diff = (pos1.rasi as i16 - pos2.rasi as i16 + 12) % 12 + 1;
-                let aspect = Self::get_aspect_type(house_diff as u8);
-
-                if !matches!(aspect, TajikaAspectType::Sama) {
-                    let ithasala =
-                        Self::check_ithasala(pos1.sidereal_deg, 1.0, pos2.sidereal_deg, 0.5, 12.0);
-                    if ithasala {
-                        yogas.push(TajikaYogaInfo {
-                            name: "Ithasala Yoga".to_string(),
-                            name_kr: "Ithasala Yoga (Applying Aspect)".to_string(),
-                            description: format!(
-                                "{:?} and {:?} interact within their Deeptamsha orbs, symbolizing cooperative achievement and task fulfillment.",
-                                p1, p2
-                            ),
-                            planets_involved: vec![p1, p2],
-                            is_benefic: true,
-                        });
-                    } else {
-                        yogas.push(TajikaYogaInfo {
-                            name: "Esharapha Yoga".to_string(),
-                            name_kr: "Isharafa Yoga (Separating Aspect)".to_string(),
-                            description: format!(
-                                "The aspect between {:?} and {:?} is separating, indicating that events have already culminated or passed.",
-                                p1, p2
-                            ),
-                            planets_involved: vec![p1, p2],
-                            is_benefic: false,
-                        });
-                    }
+        let mut pairs = Vec::new();
+        for (i, &fast) in PLANETS.iter().enumerate() {
+            for &slow in &PLANETS[i + 1..] {
+                if let Some(applying) = Self::tajika_contact(chart, fast, slow) {
+                    pairs.push((fast, slow, applying));
                 }
             }
         }
 
-        // 2. Kamboola Yoga (Ithasala with Moon)
-        let moon_pos = get_p(VedicPlanet::Moon);
-        if let Some(m_pos) = moon_pos {
-            if m_pos.rasi != VedicPlanet::Moon.debilitation_rasi() {
-                yogas.push(TajikaYogaInfo {
-                    name: "Kamboola Yoga".to_string(),
-                    name_kr: "Kamboola Yoga (Lunar Benefic Assurance)".to_string(),
-                    description: "The Moon harmoniously links the applying planets, significantly enhancing the annual success probability.".to_string(),
-                    planets_involved: vec![VedicPlanet::Moon],
-                    is_benefic: true,
-                });
+        let yoga =
+            |name: &str, label: &str, description: String, planets, is_benefic| TajikaYogaInfo {
+                name: name.to_string(),
+                name_kr: label.to_string(),
+                description,
+                planets_involved: planets,
+                is_benefic,
+            };
+
+        let mut yogas: Vec<TajikaYogaInfo> = pairs
+            .iter()
+            .map(|&(fast, slow, applying)| {
+                if applying {
+                    yoga(
+                        "Ithasala Yoga",
+                        "Ithasala Yoga (Applying Aspect)",
+                        format!("{fast:?} applies to {slow:?} within their Deeptamsha orbs, symbolizing cooperative achievement and task fulfillment."),
+                        vec![fast, slow],
+                        true,
+                    )
+                } else {
+                    yoga(
+                        "Esharapha Yoga",
+                        "Isharafa Yoga (Separating Aspect)",
+                        format!("{fast:?} has passed {slow:?}: the aspect is separating, so the matter has already culminated or passed."),
+                        vec![fast, slow],
+                        false,
+                    )
+                }
+            })
+            .collect();
+
+        // Kamboola and Khallasara judge an Ithasala of the lagna lord, and what the Moon adds.
+        let lagna_lord = VedicPlanet::get_ruler_of(chart.ascendant.rasi);
+        let moon_applies_to =
+            |other| Self::tajika_contact(chart, VedicPlanet::Moon, other) == Some(true);
+        let moon = chart.planets.iter().find(|p| p.planet == VedicPlanet::Moon);
+        for &(fast, slow, applying) in &pairs {
+            let of_lagna_lord = fast == lagna_lord || slow == lagna_lord;
+            let Some(moon) = moon else { break };
+            if !applying || !of_lagna_lord || fast == VedicPlanet::Moon || slow == VedicPlanet::Moon
+            {
+                continue;
+            }
+            if moon_applies_to(fast) || moon_applies_to(slow) {
+                yogas.push(yoga(
+                    "Kamboola Yoga",
+                    "Kamboola Yoga (Lunar Benefic Assurance)",
+                    format!("The Moon joins the Ithasala of {fast:?} and {slow:?}, strengthening the annual success it promises."),
+                    vec![fast, slow, VedicPlanet::Moon],
+                    true,
+                ));
+            } else if moon.rasi
+                != chart
+                    .planets
+                    .iter()
+                    .find(|p| p.planet == fast)
+                    .map_or(0, |p| p.rasi)
+                && moon.rasi
+                    != chart
+                        .planets
+                        .iter()
+                        .find(|p| p.planet == slow)
+                        .map_or(0, |p| p.rasi)
+                && Self::is_unqualified_moon(chart, moon)
+            {
+                yogas.push(yoga(
+                    "Khallasara Yoga",
+                    "Khallasara Yoga (Isolation & Prematurity)",
+                    format!("The Moon neither supports the Ithasala of {fast:?} and {slow:?} nor has any strength of its own."),
+                    vec![fast, slow, VedicPlanet::Moon],
+                    false,
+                ));
             }
         }
 
-        // 3. Khallasara Yoga (Void of Course Moon)
-        if yogas.is_empty() {
-            yogas.push(TajikaYogaInfo {
-                name: "Khallasara Yoga".to_string(),
-                name_kr: "Khallasara Yoga (Isolation & Prematurity)".to_string(),
-                description: "Lack of harmonious planetary binding indicates independent initiative and discernment are required."
-                    .to_string(),
-                planets_involved: vec![VedicPlanet::Moon],
-                is_benefic: false,
-            });
-        }
-
         yogas
+    }
+
+    /// `Some(true)` for an Ithasala of `fast` to `slow`, `Some(false)` for an Esharapha,
+    /// `None` when their signs have no aspect or the degrees within them are out of orb.
+    fn tajika_contact(chart: &VedicChart, fast: VedicPlanet, slow: VedicPlanet) -> Option<bool> {
+        let orb = |planet| match planet {
+            VedicPlanet::Sun => 15.0,
+            VedicPlanet::Moon => 12.0,
+            VedicPlanet::Mars => 8.0,
+            VedicPlanet::Mercury | VedicPlanet::Venus => 7.0,
+            _ => 9.0,
+        };
+        let find = |planet| chart.planets.iter().find(|p| p.planet == planet);
+        let (f, s) = (find(fast)?, find(slow)?);
+
+        let mut fast_rasi = f.rasi;
+        let mut fast_deg = f.sidereal_deg.rem_euclid(30.0);
+        // In the last degree the faster planet already acts from the next sign.
+        if fast_deg >= 29.0 {
+            fast_rasi = fast_rasi % 12 + 1;
+            fast_deg -= 30.0;
+        }
+        let houses = (s.rasi + 12 - fast_rasi) % 12 + 1;
+        if matches!(Self::get_aspect_type(houses), TajikaAspectType::Sama) {
+            return None;
+        }
+        let ahead = s.sidereal_deg.rem_euclid(30.0) - fast_deg;
+        if ahead.abs() > (orb(fast) + orb(slow)) / 2.0 {
+            return None;
+        }
+        // A retrograde faster planet moves away from the conjunction of degrees.
+        // Up to one degree past still counts as a complete Ithasala.
+        (!f.is_retrograde).then_some(ahead > -1.0)
+    }
+
+    /// A Moon with no dignity and no aspect: not exalted or debilitated, neither aspected nor
+    /// joined by a planet, and in neither its own drekkana nor navamsha (it has no Hadda).
+    fn is_unqualified_moon(chart: &VedicChart, moon: &crate::chart::VedicPosition) -> bool {
+        let degrees = moon.sidereal_deg.rem_euclid(30.0);
+        let has_dignity = moon.rasi == VedicPlanet::Moon.exaltation_rasi()
+            || moon.rasi == VedicPlanet::Moon.debilitation_rasi()
+            || Self::tajika_drekkana_lord(moon.rasi, degrees) == VedicPlanet::Moon
+            || Self::navamsha_rasi(moon.sidereal_deg) == 4;
+        let aspected = chart.planets.iter().any(|p| {
+            !matches!(
+                p.planet,
+                VedicPlanet::Moon | VedicPlanet::Rahu | VedicPlanet::Ketu
+            ) && !matches!(
+                Self::get_aspect_type((p.rasi + 12 - moon.rasi) % 12 + 1),
+                TajikaAspectType::Sama
+            )
+        });
+        !has_dignity && !aspected
     }
 
     /// Tri-Rashi Pati Selection Table

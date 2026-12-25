@@ -116,6 +116,16 @@ pub fn analyze(input: VedicAnalysisInput) -> Result<VedicAnalysisOutput, Service
             chart.ascendant.rasi,
             age_years,
             dasha_year_type.days(),
+        )
+        // The Mudda dasha runs from the natal Moon, not the annual one.
+        .with_natal_moon(
+            chart
+                .planets
+                .iter()
+                .find(|position| position.planet == VedicPlanet::Moon)
+                .map_or(0.0, |position| position.sidereal_deg),
+            age_years,
+            dasha_year_type.days(),
         ),
     );
 

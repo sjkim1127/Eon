@@ -294,6 +294,12 @@ fn zwds_part(a: &BirthArgs, b: &BirthArgs) -> Result<Part> {
 }
 
 pub fn execute(cmd: &CompatCommand) -> Result<Rendered> {
+    let mut warnings = cmd.birth.time_warnings();
+    warnings.extend(cmd.partner.to_birth_args().time_warnings());
+    Ok(compare(cmd)?.warned(warnings))
+}
+
+fn compare(cmd: &CompatCommand) -> Result<Rendered> {
     let a = &cmd.birth;
     let b = cmd.partner.to_birth_args();
 

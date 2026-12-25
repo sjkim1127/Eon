@@ -452,6 +452,10 @@ fn search_eclipses(
 }
 
 pub fn execute(cmd: &WesternCommand) -> Result<Rendered> {
+    Ok(compute(cmd)?.warned(cmd.birth.time_warnings()))
+}
+
+fn compute(cmd: &WesternCommand) -> Result<Rendered> {
     check_options(cmd)?;
     let input = cmd.birth.to_analysis_input()?;
     let west_in = WesternAnalysisInput::new(input.clone(), cmd.house_system.clone())

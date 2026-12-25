@@ -466,6 +466,19 @@ impl TajikaReport {
         }
     }
 
+    /// Replaces the Mudda dasha, which [`TajikaReport::generate`] can only read from the
+    /// chart it is given, with the one of `completed_years` for the natal Moon.
+    pub fn with_natal_moon(
+        mut self,
+        natal_moon_deg: f64,
+        completed_years: u32,
+        year_days: f64,
+    ) -> Self {
+        self.mudda_dasha =
+            TajikaEngine::calculate_mudda_dasha_for(natal_moon_deg, completed_years, year_days);
+        self
+    }
+
     pub fn to_text_summary(&self) -> String {
         self.summary.clone()
     }

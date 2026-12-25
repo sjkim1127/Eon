@@ -91,6 +91,20 @@ impl Rendered {
         Self { json, text }
     }
 
+    /// Adds `warnings` about the input: a `warnings` array in JSON and lines before the text.
+    /// Without warnings the output is unchanged.
+    pub fn warned(mut self, warnings: Vec<String>) -> Self {
+        if warnings.is_empty() {
+            return self;
+        }
+        let lines: String = warnings.iter().map(|w| format!("Warning: {w}\n")).collect();
+        self.text.insert_str(0, &lines);
+        if let Some(object) = self.json.as_object_mut() {
+            object.insert("warnings".to_string(), warnings.into());
+        }
+        self
+    }
+
     pub fn render(&self, format: EngineFormat) -> Result<String> {
         match format {
             EngineFormat::Json => Ok(serde_json::to_string_pretty(&self.json)?),
@@ -255,6 +269,15 @@ impl BirthArgs {
     pub fn has_explicit_time(&self) -> bool {
         let raw = self.birth.trim();
         raw.contains(' ') || raw.contains('T')
+    }
+
+    /// Problems with the local birth time that do not stop the calculation.
+    pub fn time_warnings(&self) -> Vec<String> {
+        self.to_analysis_input()
+            .ok()
+            .and_then(|input| eon_service::birth::local_time_warning(&input))
+            .into_iter()
+            .collect()
     }
 
     pub fn to_analysis_input(&self) -> Result<AnalysisInput> {

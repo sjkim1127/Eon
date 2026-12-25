@@ -129,7 +129,7 @@ pub fn execute(cmd: &LiurenCommand) -> Result<Rendered> {
 
     let out = facade::analyze_liuren(input)?;
     let text = summary(&out.chart, cmd.at.as_deref())?;
-    Rendered::new(&out, text)
+    Ok(Rendered::new(&out, text)?.warned(cast_birth.time_warnings()))
 }
 
 fn summary(chart: &LiurenChart, at: Option<&str>) -> Result<String> {

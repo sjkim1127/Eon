@@ -6,8 +6,6 @@ use std::io::{self, BufRead, Write};
 use super::mcp_protocol::{parse_error, Revision, Session};
 use super::mcp_tools::{describe, reject_unknown_arguments, Args, ToolOutput};
 use super::BirthArgs;
-use crate::format::agent::format_agent_context;
-use crate::format::markdown::format_markdown_report;
 
 #[derive(clap::Args, Debug)]
 pub struct McpCommand {}
@@ -199,40 +197,13 @@ fn analyze(args: &Value) -> Result<ToolOutput, String> {
     )
     .map_err(|e| failed(&e))?;
 
-    let (format, text) = match format.as_str() {
-        "json" => (
-            "json",
-            serde_json::to_string_pretty(&omni).map_err(|e| failed(&e))?,
-        ),
-        "markdown" => (
-            "markdown",
-            format_markdown_report(
-                &omni.input,
-                Some(&omni.saju),
-                omni.vedic.as_ref(),
-                omni.western.as_ref(),
-                omni.zwds.as_ref(),
-                omni.qimen.as_ref(),
-                omni.numerology.as_ref(),
-                Some(&omni.handbook),
-                &omni.skipped_engines,
-            ),
-        ),
-        _ => (
-            "agent",
-            format_agent_context(
-                &omni.input,
-                Some(&omni.saju),
-                omni.vedic.as_ref(),
-                omni.western.as_ref(),
-                omni.zwds.as_ref(),
-                omni.qimen.as_ref(),
-                omni.numerology.as_ref(),
-                Some(&omni.handbook),
-                &omni.skipped_engines,
-            ),
-        ),
+    let format = match format.as_str() {
+        "json" => "json",
+        "markdown" => "markdown",
+        _ => "agent",
     };
+    let text = super::analyze::report(&omni, format, &birth_args.time_warnings())
+        .map_err(|e| failed(&e))?;
     Ok(ToolOutput { format, text })
 }
 

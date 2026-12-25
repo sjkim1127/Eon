@@ -172,3 +172,42 @@ fn prenatal_eclipses_find_2024_great_american_solar_and_lunar_eclipses() {
     );
     assert_eq!(lunar.kind, EclipseKind::LunarPenumbral);
 }
+
+#[test]
+fn prenatal_eclipse_type_follows_the_shadow_not_the_node_distance() {
+    // The lunar eclipse of 2023-10-28 was a partial umbral one (NASA catalog), although the
+    // Moon stood more than 6 degrees from the node.
+    let birth = Utc.with_ymd_and_hms(2023, 11, 15, 0, 0, 0).unwrap();
+    let lunar = find_prenatal_eclipses(birth).unwrap().lunar.unwrap();
+    assert_eq!(lunar.time.date_naive().to_string(), "2023-10-28");
+    assert_eq!(lunar.kind, EclipseKind::LunarUmbral);
+}
+
+#[test]
+fn the_fifteen_behenian_stars_are_the_traditional_ones() {
+    let mut names: Vec<&str> = FIXED_STARS
+        .iter()
+        .filter(|star| star.is_behenian)
+        .map(|star| star.name)
+        .collect();
+    names.sort_unstable();
+    let mut traditional = [
+        "Algol",
+        "Alcyone (Pleiades)",
+        "Aldebaran",
+        "Capella",
+        "Sirius",
+        "Procyon",
+        "Regulus",
+        "Alkaid",
+        "Algorab",
+        "Spica",
+        "Arcturus",
+        "Alphecca",
+        "Antares",
+        "Vega",
+        "Deneb Algedi",
+    ];
+    traditional.sort_unstable();
+    assert_eq!(names, traditional);
+}

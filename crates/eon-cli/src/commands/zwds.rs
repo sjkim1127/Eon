@@ -263,7 +263,7 @@ pub fn execute(cmd: &ZwdsCommand) -> Result<Rendered> {
         }
     }
 
-    Rendered::new(&res, t)
+    Ok(Rendered::new(&res, t)?.warned(cmd.birth.time_warnings()))
 }
 
 pub fn run(cmd: ZwdsCommand) -> Result<()> {

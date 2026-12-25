@@ -60,6 +60,36 @@ pub fn civil_date(input: &AnalysisInput) -> Result<NaiveDate, ServiceError> {
     })
 }
 
+/// Says why the local birth time does not name exactly one instant: the clocks of the zone
+/// skipped it or showed it twice. `None` for an ordinary time, and for input that fails
+/// validation (the calculation reports that).
+pub fn local_time_warning(input: &AnalysisInput) -> Option<String> {
+    use chrono::TimeZone;
+
+    let date = validate_analysis_input(input).ok()?;
+    let naive = date.and_hms_opt(input.hour, input.minute, 0)?;
+    let zone = BirthInfo::solar(
+        date.year(),
+        date.month(),
+        date.day(),
+        input.hour,
+        input.minute,
+    )
+    .with_timezone(&input.timezone)
+    .time_zone()
+    .ok()?;
+    let local = format!("{} in {}", naive.format("%Y-%m-%d %H:%M"), input.timezone);
+    match zone.from_local_datetime(&naive) {
+        chrono::LocalResult::Single(_) => None,
+        chrono::LocalResult::Ambiguous(..) => Some(format!(
+            "Local time {local} occurs twice (the clocks were turned back). The earlier one is used; check which one the birth record means."
+        )),
+        chrono::LocalResult::None => Some(format!(
+            "Local time {local} does not exist (the clocks skipped it). Positions computed from UTC treat it as one hour later; check the recorded time."
+        )),
+    }
+}
+
 pub fn prepare_birth_context(
     input: &AnalysisInput,
     gender: Option<Gender>,

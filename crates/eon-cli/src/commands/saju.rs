@@ -168,7 +168,7 @@ pub fn execute(cmd: &SajuCommand) -> Result<Rendered> {
     writeln!(t, "Gwimun (鬼門): {}", gwimun_line(p))?;
     let mut json = serde_json::to_value(&res)?;
     json["gwimunPairs"] = serde_json::to_value(gwimun_pairs(p))?;
-    Ok(Rendered::from_parts(json, t))
+    Ok(Rendered::from_parts(json, t).warned(cmd.birth.time_warnings()))
 }
 
 pub fn run(cmd: SajuCommand) -> Result<()> {

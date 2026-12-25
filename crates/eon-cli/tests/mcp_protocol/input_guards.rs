@@ -2,6 +2,7 @@
 //! crash or a silently ignored option, and identical calls answer identically.
 
 use super::support::{initialize, parsed_exchange};
+use super::{exchange, text_of, tool_call};
 use serde_json::{json, Value};
 
 const BIRTH: &str = "1990-05-15 10:30";
@@ -127,4 +128,69 @@ fn an_explicitly_empty_cli_search_list_is_an_error() {
         .expect("run eon western");
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("--bodies"));
+}
+
+#[test]
+fn skipped_and_repeated_local_times_are_reported() {
+    // London skips 01:00-02:00 on 2026-03-29 and repeats 01:00-02:00 on 2026-10-25.
+    let r = exchange(&[
+        &tool_call(
+            "eon_saju",
+            r#"{"birth":"2026-03-29 01:30","timezone":"Europe/London","format":"json"}"#,
+        ),
+        &tool_call(
+            "eon_western",
+            r#"{"birth":"2026-10-25 01:30","timezone":"Europe/London"}"#,
+        ),
+        &tool_call(
+            "eon_saju",
+            r#"{"birth":"2026-05-15 10:30","timezone":"Europe/London","format":"json"}"#,
+        ),
+        &tool_call(
+            "eon_analyze",
+            r#"{"birth":"2026-03-29 01:30","timezone":"Europe/London","gender":"m"}"#,
+        ),
+    ]);
+    assert!(
+        text_of(&r[0]).contains("does not exist"),
+        "{}",
+        text_of(&r[0])
+    );
+    assert!(
+        text_of(&r[1]).starts_with("Warning: "),
+        "{}",
+        text_of(&r[1])
+    );
+    assert!(
+        text_of(&r[1]).contains("occurs twice"),
+        "{}",
+        text_of(&r[1])
+    );
+    assert!(!text_of(&r[2]).contains("warnings"), "{}", text_of(&r[2]));
+    assert!(
+        text_of(&r[3]).contains("does not exist"),
+        "{}",
+        text_of(&r[3])
+    );
+}
+
+#[test]
+fn kp_horary_accepts_timezone_and_tz() {
+    for key in ["timezone", "tz"] {
+        let args = format!(
+            r#"{{"number":1,"at":"2026-05-15 10:30","lat":37.5,"lon":127.0,"{key}":"Asia/Tokyo","format":"json"}}"#
+        );
+        let r = exchange(&[&tool_call("eon_kp_horary", &args)]);
+        let json: Value = serde_json::from_str(text_of(&r[0])).expect("json");
+        assert_eq!(json["timezone"], "Asia/Tokyo");
+    }
+}
+
+#[test]
+fn iching_text_prints_the_ti_yong_relation_in_words() {
+    let r = exchange(&[&tool_call(
+        "eon_iching",
+        r#"{"birth":"1990-05-15 10:30","gender":"m"}"#,
+    )]);
+    assert!(!text_of(&r[0]).contains('{'), "{}", text_of(&r[0]));
 }

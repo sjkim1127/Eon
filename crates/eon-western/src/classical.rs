@@ -7,7 +7,7 @@ use crate::{
     WesternPlanetData, WesternResult,
 };
 use chrono::{DateTime, Duration, Utc};
-use eon_astro::AstroEngine;
+use eon_astro::{AstroEngine, EclipseType};
 use serde::{Deserialize, Serialize};
 
 const YEAR_DAYS: f64 = 365.2425;
@@ -323,7 +323,7 @@ pub const FIXED_STARS: &[FixedStar] = &[
         magnitude: 0.96,
         nature: "Mars/Jupiter",
         is_royal: true,
-        is_behenian: false,
+        is_behenian: true,
     },
     FixedStar {
         name: "Fomalhaut",
@@ -459,7 +459,7 @@ pub const FIXED_STARS: &[FixedStar] = &[
         magnitude: 2.75,
         nature: "Saturn/Mars",
         is_royal: false,
-        is_behenian: true,
+        is_behenian: false,
     },
     FixedStar {
         name: "Denebola",
@@ -467,7 +467,7 @@ pub const FIXED_STARS: &[FixedStar] = &[
         magnitude: 2.13,
         nature: "Saturn/Venus",
         is_royal: false,
-        is_behenian: true,
+        is_behenian: false,
     },
     FixedStar {
         name: "Alkaid",
@@ -599,9 +599,31 @@ fn nearest_node_distance(
     Ok(separation(body_lon, north).min(separation(body_lon, south)))
 }
 
+/// What the Sun-Moon syzygy at `exact` was: the eclipse type from the shadow geometry of
+/// [`eon_astro::find_eclipses`], or `None` when there was no eclipse. Outside the years that
+/// function covers, `by_node` (the node-distance estimate) stands.
+fn eclipse_kind(exact: DateTime<Utc>, solar: bool, by_node: EclipseKind) -> Option<EclipseKind> {
+    let Ok(eclipses) =
+        eon_astro::find_eclipses(exact - Duration::days(2), exact + Duration::days(2))
+    else {
+        return Some(by_node);
+    };
+    let found = eclipses
+        .iter()
+        .find(|e| e.eclipse_type.is_solar() == solar)?;
+    Some(match found.eclipse_type {
+        EclipseType::SolarTotal | EclipseType::SolarAnnular | EclipseType::SolarHybrid => {
+            EclipseKind::SolarCentral
+        }
+        EclipseType::SolarPartial => EclipseKind::SolarPartial,
+        EclipseType::LunarTotal | EclipseType::LunarPartial => EclipseKind::LunarUmbral,
+        EclipseType::LunarPenumbral => EclipseKind::LunarPenumbral,
+    })
+}
+
 /// Searches backwards from `birth_time` (up to 220 days) for the most recent prenatal
-/// solar eclipse (New Moon within 18.5° of a node) and lunar eclipse (Full Moon within
-/// 12.5° of a node).
+/// solar eclipse (New Moon) and lunar eclipse (Full Moon). Which syzygies were eclipses, and
+/// of what kind, follows [`eon_astro::find_eclipses`].
 pub fn find_prenatal_eclipses(birth_time: DateTime<Utc>) -> Result<PrenatalEclipses, WesternError> {
     let engine = AstroEngine::new();
     let mut solar = None;
@@ -619,12 +641,13 @@ pub fn find_prenatal_eclipses(birth_time: DateTime<Utc>) -> Result<PrenatalEclip
                 let sun_lon = engine.get_planet_position(exact, 0, 0)?;
                 let nd = nearest_node_distance(&engine, exact, sun_lon)?;
                 if nd <= 18.5 {
-                    solar = Some(EclipseEvent {
-                        kind: if nd <= 9.5 {
-                            EclipseKind::SolarCentral
-                        } else {
-                            EclipseKind::SolarPartial
-                        },
+                    let by_node = if nd <= 9.5 {
+                        EclipseKind::SolarCentral
+                    } else {
+                        EclipseKind::SolarPartial
+                    };
+                    solar = eclipse_kind(exact, true, by_node).map(|kind| EclipseEvent {
+                        kind,
                         time: exact,
                         longitude: sun_lon,
                         node_distance_deg: nd,
@@ -639,13 +662,15 @@ pub fn find_prenatal_eclipses(birth_time: DateTime<Utc>) -> Result<PrenatalEclip
                 let exact = refine_syzygy(&engine, t_lo, t_hi, 180.0)?;
                 let moon_lon = engine.get_planet_position(exact, 1, 0)?;
                 let nd = nearest_node_distance(&engine, exact, moon_lon)?;
-                if nd <= 12.5 {
-                    lunar = Some(EclipseEvent {
-                        kind: if nd <= 6.0 {
-                            EclipseKind::LunarUmbral
-                        } else {
-                            EclipseKind::LunarPenumbral
-                        },
+                if nd <= 18.5 {
+                    let by_node = if nd <= 6.0 {
+                        EclipseKind::LunarUmbral
+                    } else {
+                        EclipseKind::LunarPenumbral
+                    };
+                    // Penumbral eclipses reach a little beyond the 12.5° estimate.
+                    lunar = eclipse_kind(exact, false, by_node).map(|kind| EclipseEvent {
+                        kind,
                         time: exact,
                         longitude: moon_lon,
                         node_distance_deg: nd,
