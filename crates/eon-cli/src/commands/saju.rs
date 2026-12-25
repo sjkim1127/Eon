@@ -1,15 +1,19 @@
 use anyhow::Result;
 use clap::{Args, ValueEnum};
+use eon_saju::analysis::balance::{element_percentages, ten_god_percentages};
 use eon_saju::analysis::minor_luck::MinorLuckMethod;
 use eon_saju::analysis::shinsal::EvilSpirit;
 use eon_saju::analysis::spirit_markers::FoundMarker;
 use eon_saju::analysis::tiaohou::Tiaohou;
+use eon_saju::core::element::Element;
 use eon_saju::core::pillars::FourPillars;
+use eon_saju::core::ten_gods::TenGod;
+use eon_saju::report::SajuReport;
 use eon_service::dto::SajuAnalysisInput;
 use eon_service::facade;
 use std::fmt::Write as _;
 
-use super::{BirthArgs, EngineFormat, Rendered};
+use super::{group_by, BirthArgs, EngineFormat, Rendered};
 
 /// Rule for 小運 (minor luck).
 #[derive(ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -38,15 +42,21 @@ impl From<MinorLuckArg> for MinorLuckMethod {
 }
 
 /// `殺名 Position` for every marker in the chart, in the order of the report.
-fn marker_list(markers: &[FoundMarker]) -> String {
-    // A marker found from two anchors is listed once per position.
-    let mut listed: Vec<String> = Vec::new();
-    for m in markers {
-        let entry = format!("{} {:?}", m.marker.hanja(), m.position);
-        if !listed.contains(&entry) {
-            listed.push(entry);
-        }
-    }
+pub(crate) fn marker_list(markers: &[FoundMarker]) -> String {
+    let listed: Vec<String> = group_by(markers, |m| m.marker.hanja())
+        .into_iter()
+        .map(|(name, group)| {
+            // A marker found from two anchors is listed once per position.
+            let mut positions: Vec<String> = Vec::new();
+            for m in group {
+                let position = format!("{:?}", m.position);
+                if !positions.contains(&position) {
+                    positions.push(position);
+                }
+            }
+            format!("{name} {}", positions.join("/"))
+        })
+        .collect();
     if listed.is_empty() {
         "none".to_string()
     } else {
@@ -110,6 +120,121 @@ pub struct SajuCommand {
     pub format: EngineFormat,
 }
 
+/// Ten gods, balance, void branches, relations and major luck, shared by the text and report
+/// outputs.
+pub(crate) fn detail_fields(report: &SajuReport) -> Vec<(&'static str, String)> {
+    let gods = &report.ten_gods;
+    let pair = |stem: Option<TenGod>, branch: Option<TenGod>| match (stem, branch) {
+        (Some(stem), Some(branch)) => format!("{stem:?}/{branch:?}"),
+        _ => "-".to_string(),
+    };
+    let config = eon_saju::AnalysisConfig::default();
+    let elements = element_percentages(&report.pillars, &config);
+    let balance = ten_god_percentages(&report.pillars, &config);
+    let shares = |names: Vec<String>, values: &[f32]| {
+        names
+            .into_iter()
+            .zip(values)
+            .filter(|(_, value)| **value > 0.0)
+            .map(|(name, value)| format!("{name} {value:.1}%"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+
+    let voids = &report.voids;
+    let void_branches: String = voids.void_branches.iter().map(|b| b.hanja()).collect();
+    let void_positions = if voids.void_positions.is_empty() {
+        "none".to_string()
+    } else {
+        voids.void_positions.join(", ")
+    };
+
+    let relations: Vec<String> = group_by(&report.relationships.mapped_relationships, |r| {
+        r.name.clone()
+    })
+    .into_iter()
+    .map(|(name, group)| {
+        let mut places: Vec<String> = Vec::new();
+        for r in group {
+            let place = r
+                .positions
+                .join("+")
+                .replace("_stem", "干")
+                .replace("_branch", "支");
+            if !places.contains(&place) {
+                places.push(place);
+            }
+        }
+        format!("{name} [{}]", places.join(", "))
+    })
+    .collect();
+
+    let mut fields = vec![
+        (
+            "Ten gods (十神)",
+            format!(
+                "Year {} | Month {} | Day {} | Hour {} (stem/branch)",
+                pair(Some(gods.year_stem), Some(gods.year_branch)),
+                pair(Some(gods.month_stem), Some(gods.month_branch)),
+                pair(Some(gods.day_stem), Some(gods.day_branch)),
+                pair(gods.hour_stem, gods.hour_branch),
+            ),
+        ),
+        (
+            "Elements (五行)",
+            shares(
+                Element::ALL.iter().map(|e| format!("{e:?}")).collect(),
+                &elements,
+            ),
+        ),
+        (
+            "Ten god balance",
+            shares(
+                TenGod::ALL.iter().map(|g| format!("{g:?}")).collect(),
+                &balance,
+            ),
+        ),
+        (
+            "Void (空亡)",
+            format!("{void_branches} (in: {void_positions})"),
+        ),
+        (
+            "Relations",
+            if relations.is_empty() {
+                "none".to_string()
+            } else {
+                relations.join("; ")
+            },
+        ),
+    ];
+    if let Some(luck) = &report.major_luck {
+        let cycles: Vec<String> = luck
+            .cycles
+            .iter()
+            .map(|c| {
+                format!(
+                    "{}-{} {} {:?}/{:?} {}",
+                    c.start_age,
+                    c.end_age,
+                    c.ganzi,
+                    c.stem_god,
+                    c.branch_god,
+                    c.start_date.format("%Y-%m-%d")
+                )
+            })
+            .collect();
+        fields.push((
+            "Major luck (大運)",
+            format!(
+                "{:?} (ages, pillar, stem/branch god, start): {}",
+                luck.direction,
+                cycles.join("; ")
+            ),
+        ));
+    }
+    fields
+}
+
 pub fn execute(cmd: &SajuCommand) -> Result<Rendered> {
     let input = cmd.birth.to_analysis_input()?;
     let is_male = cmd.birth.is_male()?;
@@ -166,6 +291,9 @@ pub fn execute(cmd: &SajuCommand) -> Result<Rendered> {
         marker_list(&res.report.spirit_markers.markers)
     )?;
     writeln!(t, "Gwimun (鬼門): {}", gwimun_line(p))?;
+    for (label, value) in detail_fields(&res.report) {
+        writeln!(t, "{label}: {value}")?;
+    }
     let mut json = serde_json::to_value(&res)?;
     json["gwimunPairs"] = serde_json::to_value(gwimun_pairs(p))?;
     Ok(Rendered::from_parts(json, t).warned(cmd.birth.time_warnings()))

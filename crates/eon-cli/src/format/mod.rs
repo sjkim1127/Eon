@@ -1,8 +1,10 @@
 pub mod agent;
 pub mod markdown;
 
+use crate::commands::group_by;
 use chrono::Datelike;
 use eon_service::birth::civil_date;
+use eon_service::dto::SymbolInterpretation;
 use eon_service::dto::{AnalysisInput, InputCalendar, LunarStandard, SkippedEngine};
 
 /// The Gregorian civil date of the birth, which decides the standard meridian.
@@ -37,6 +39,51 @@ fn birth_date_label(input: &AnalysisInput) -> String {
         )
     } else {
         format!("{entered} ({name} lunar calendar; Gregorian {gregorian})")
+    }
+}
+
+/// Handbook decoders with identical text are listed once, under all their symbol names.
+fn merged_symbols(symbols: &[SymbolInterpretation]) -> Vec<(String, &SymbolInterpretation)> {
+    let text = |s: &SymbolInterpretation| {
+        [
+            s.engine.clone(),
+            s.classical_grounding.clone(),
+            s.modern_translation.clone(),
+            s.shadow_and_caution.clone(),
+            s.tactical_remedy.clone(),
+        ]
+    };
+    group_by(symbols.iter(), |s| text(s))
+        .into_iter()
+        .map(|(_, group)| {
+            let count = group.len();
+            let mut names: Vec<&str> = Vec::new();
+            for s in &group {
+                if !names.contains(&s.symbol.as_str()) {
+                    names.push(&s.symbol);
+                }
+            }
+            let mut heading = names.join(" / ");
+            if count > 1 {
+                heading.push_str(&format!(" ×{count}"));
+            }
+            (heading, group[0])
+        })
+        .collect()
+}
+
+/// `- **Label**: value` bullets.
+fn push_fields(out: &mut String, fields: &[(&str, String)]) {
+    for (label, value) in fields {
+        out.push_str(&format!("- **{label}**: {value}\n"));
+    }
+}
+
+/// A labelled bullet with one indented row per entry.
+fn push_rows(out: &mut String, label: &str, rows: &[String]) {
+    out.push_str(&format!("- **{label}**:\n"));
+    for row in rows {
+        out.push_str(&format!("  - {row}\n"));
     }
 }
 
@@ -78,6 +125,7 @@ mod tests {
                 o.numerology.as_ref(),
                 Some(&o.handbook),
                 &o.skipped_engines,
+                now,
             );
             for label in [
                 "**Accidental Dignities (Lilly)**: Sun ",

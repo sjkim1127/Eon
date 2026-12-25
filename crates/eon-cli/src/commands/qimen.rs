@@ -2,6 +2,7 @@ use anyhow::Result;
 use clap::{Args, ValueEnum};
 use eon_qimen::analysis::insights::PalaceReading;
 use eon_qimen::analysis::question::QimenQuestion;
+use eon_qimen::analysis::report::QimenAnalysisReport;
 use eon_qimen::analysis::strength::{PalaceStrength, QimenStrength, StemStage};
 use eon_qimen::core::{JuState, PalaceState, QimenPan};
 use eon_service::dto::{HiddenStemMethod, JuMethod, PlateScope, QimenAnalysisInput};
@@ -241,6 +242,16 @@ fn palace_line(state: &PalaceState, reading: Option<&PalaceReading>) -> String {
         line.push_str(&format!("  [{}]", names.join(", ")));
     }
     line
+}
+
+/// The nine palaces of the plate, one row each.
+pub(crate) fn palace_rows(report: &QimenAnalysisReport) -> Vec<String> {
+    report
+        .pan
+        .palaces
+        .iter()
+        .map(|state| palace_line(state, report.insights.palace(state.palace)))
+        .collect()
 }
 
 /// One line of the 旺相休囚 of every palace, door and star; the stem stages are

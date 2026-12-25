@@ -135,10 +135,13 @@ eon analyze --birth "1990-05-15 10:30" --gender m -f markdown
 
 # Plain-text context (`text` is an alias of `agent`)
 eon analyze --birth "1990-05-15 10:30" --gender m -f text
+
+# Calculated data only: without the handbook the report is less than half as long
+eon analyze --birth "1990-05-15 10:30" --gender m --no-handbook
 ```
 
 ### 2. LLM System Prompt Generator (`prompt`)
-Formats birth data into an optimized system/user prompt ready for immediate injection into AI chat completions:
+Formats birth data into an optimized system/user prompt ready for immediate injection into AI chat completions (`--no-handbook` keeps the calculated data only, as does `no_handbook` on the `eon_analyze` MCP tool):
 
 ```bash
 eon prompt --birth "1990-05-15 10:30" --gender m --system

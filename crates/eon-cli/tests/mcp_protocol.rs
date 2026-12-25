@@ -1407,3 +1407,20 @@ fn western_search_options_are_validated_through_mcp() {
         assert!(text_of(resp).contains(needle), "{}", text_of(resp));
     }
 }
+
+#[test]
+fn eon_analyze_can_leave_out_the_handbook() {
+    let birth = r#""birth":"1990-05-15 10:30","gender":"m""#;
+    let r = exchange(&[
+        &call(&format!("{{{birth}}}")),
+        &call(&format!(r#"{{{birth},"no_handbook":true}}"#)),
+        &call(&format!(
+            r#"{{{birth},"no_handbook":true,"format":"json"}}"#
+        )),
+    ]);
+    let text = |i: usize| r[i]["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(text(0).contains("Handbook"));
+    assert!(!text(1).contains("Handbook"));
+    assert!(text(1).len() * 2 < text(0).len());
+    assert_eq!(r[2]["result"]["isError"], true, "{}", r[2]);
+}

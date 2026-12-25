@@ -7,7 +7,7 @@ use eon_western::{
 };
 use std::fmt::Write as _;
 
-use super::{BirthArgs, EngineFormat, Rendered};
+use super::{group_by, BirthArgs, EngineFormat, Rendered};
 
 #[derive(Args, Debug)]
 #[command(group(
@@ -148,6 +148,44 @@ fn aspect_lines(t: &mut String, aspects: &[WesternAspectData], limit: usize) -> 
     Ok(())
 }
 
+/// The major aspects grouped by kind, tightest first.
+pub(crate) fn major_aspects(aspects: &[WesternAspectData]) -> String {
+    let mut major: Vec<&WesternAspectData> = aspects.iter().filter(|a| a.is_major).collect();
+    major.sort_by(|a, b| a.orb.total_cmp(&b.orb));
+    if major.is_empty() {
+        return "none".to_string();
+    }
+    let groups: Vec<String> = group_by(major, |a| format!("{:?}", a.aspect_type))
+        .into_iter()
+        .map(|(kind, group)| {
+            let pairs: Vec<String> = group
+                .iter()
+                .map(|a| format!("{}-{} {:.2}", a.body_a_name, a.body_b_name, a.orb))
+                .collect();
+            format!("{kind}: {}", pairs.join(", "))
+        })
+        .collect();
+    format!("(bodies and orb°) {}", groups.join(" | "))
+}
+
+/// Every body's sign, degree and house in one line.
+pub(crate) fn planet_summary(r: &WesternResult) -> String {
+    r.planets
+        .iter()
+        .map(|p| {
+            format!(
+                "{} {} {:05.2}° H{}{}",
+                p.name,
+                sign(p.sign_index),
+                p.degree_in_sign,
+                p.house_number,
+                if p.is_retrograde { " R" } else { "" }
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
 /// The place of a relocated natal chart, if one was asked for.
 fn relocation_target(cmd: &WesternCommand) -> Result<Option<(f64, f64)>> {
     match (&cmd.relocate_city, cmd.relocate_lat, cmd.relocate_lon) {
@@ -218,6 +256,7 @@ fn chart_text(
             p.house_number
         )?;
     }
+    writeln!(t, "Major aspects: {}", major_aspects(&r.aspects))?;
     writeln!(t, "Accidental dignities (Lilly):")?;
     for d in dignities {
         let testimonies: Vec<String> = d

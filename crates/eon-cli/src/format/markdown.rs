@@ -1,4 +1,6 @@
-use super::{birth_civil_ymd, birth_date_label, skipped_engines_note};
+use super::{
+    birth_civil_ymd, birth_date_label, merged_symbols, push_fields, push_rows, skipped_engines_note,
+};
 use eon_service::dto::*;
 
 #[allow(clippy::too_many_arguments)]
@@ -12,6 +14,7 @@ pub fn format_markdown_report(
     num: Option<&NumerologyAnalysisOutput>,
     handbook: Option<&InterpretationHandbook>,
     skipped_engines: &[SkippedEngine],
+    now: chrono::DateTime<chrono::Utc>,
 ) -> String {
     let mut md = String::new();
 
@@ -105,9 +108,15 @@ Major Luck start age assumes a noon birth.\n\n",
             s.report.structure.structure, s.report.yongshin.primary
         ));
         md.push_str(&format!(
-            "- **Gwimun (鬼門)**: {}\n\n",
+            "- **Gwimun (鬼門)**: {}\n",
             crate::commands::saju::gwimun_line(&s.report.pillars)
         ));
+        md.push_str(&format!(
+            "- **Spirit markers**: {}\n",
+            crate::commands::saju::marker_list(&s.report.spirit_markers.markers)
+        ));
+        push_fields(&mut md, &crate::commands::saju::detail_fields(&s.report));
+        md.push('\n');
     }
 
     if let Some(v) = vedic {
@@ -124,6 +133,7 @@ Major Luck start age assumes a noon birth.\n\n",
         for (label, value) in crate::commands::vedic::sensitive_lines(v) {
             md.push_str(&format!("- **{label}**: {value}\n"));
         }
+        push_fields(&mut md, &crate::commands::vedic::chart_fields(v, now));
         md.push('\n');
     }
 
@@ -143,6 +153,19 @@ Major Luck start age assumes a noon birth.\n\n",
         {
             md.push_str(&format!("- **{label}**: {value}\n"));
         }
+        push_fields(
+            &mut md,
+            &[
+                (
+                    "Western planets",
+                    crate::commands::western::planet_summary(&w.result),
+                ),
+                (
+                    "Major aspects",
+                    crate::commands::western::major_aspects(&w.result.aspects),
+                ),
+            ],
+        );
         md.push('\n');
     }
 
@@ -151,9 +174,15 @@ Major Luck start age assumes a noon birth.\n\n",
         let soul = &z.chart.palaces[z.chart.soul_idx];
         md.push_str(&format!("- **Soul Palace**: {}\n", soul.name.english()));
         md.push_str(&format!(
-            "- **Stars in Soul Palace**: {}\n\n",
+            "- **Stars in Soul Palace**: {}\n",
             soul.stars.len()
         ));
+        push_rows(
+            &mut md,
+            "Twelve palaces",
+            &crate::commands::zwds::palace_rows(z),
+        );
+        md.push('\n');
     }
 
     if let Some(q) = qimen {
@@ -173,6 +202,11 @@ Major Luck start age assumes a noon birth.\n\n",
             q.report.strength.month_branch.hanja(),
             crate::commands::qimen::strength_summary(&q.report.strength)
         ));
+        push_rows(
+            &mut md,
+            "Nine palaces",
+            &crate::commands::qimen::palace_rows(&q.report),
+        );
         md.push('\n');
     }
 
@@ -212,8 +246,8 @@ Major Luck start age assumes a noon birth.\n\n",
 
         if !hb.symbols.is_empty() {
             md.push_str("### Pinpoint Classical Symbol Decoders\n\n");
-            for s in &hb.symbols {
-                md.push_str(&format!("#### {} ({})\n", s.symbol, s.engine));
+            for (heading, s) in merged_symbols(&hb.symbols) {
+                md.push_str(&format!("#### {heading} ({})\n", s.engine));
                 md.push_str(&format!(
                     "- **Classical Grounding**: {}\n",
                     s.classical_grounding

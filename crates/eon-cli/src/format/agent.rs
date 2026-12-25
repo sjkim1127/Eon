@@ -1,4 +1,6 @@
-use super::{birth_civil_ymd, birth_date_label, skipped_engines_note};
+use super::{
+    birth_civil_ymd, birth_date_label, merged_symbols, push_fields, push_rows, skipped_engines_note,
+};
 use eon_service::dto::*;
 
 pub(crate) fn zodiac_sign_name(idx: usize) -> &'static str {
@@ -30,6 +32,7 @@ pub fn format_agent_context(
     num: Option<&NumerologyAnalysisOutput>,
     handbook: Option<&InterpretationHandbook>,
     skipped_engines: &[SkippedEngine],
+    now: chrono::DateTime<chrono::Utc>,
 ) -> String {
     let mut out = String::new();
 
@@ -139,6 +142,11 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
             "- **Gwimun (鬼門)**: {}\n",
             crate::commands::saju::gwimun_line(&s.report.pillars)
         ));
+        out.push_str(&format!(
+            "- **Spirit markers**: {}\n",
+            crate::commands::saju::marker_list(&s.report.spirit_markers.markers)
+        ));
+        push_fields(&mut out, &crate::commands::saju::detail_fields(&s.report));
         out.push('\n');
     }
 
@@ -171,6 +179,7 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         for (label, value) in crate::commands::vedic::sensitive_lines(v) {
             out.push_str(&format!("- **{label}**: {value}\n"));
         }
+        push_fields(&mut out, &crate::commands::vedic::chart_fields(v, now));
         out.push('\n');
     }
 
@@ -208,6 +217,19 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         {
             out.push_str(&format!("- **{label}**: {value}\n"));
         }
+        push_fields(
+            &mut out,
+            &[
+                (
+                    "Western planets",
+                    crate::commands::western::planet_summary(&w.result),
+                ),
+                (
+                    "Major aspects",
+                    crate::commands::western::major_aspects(&w.result.aspects),
+                ),
+            ],
+        );
         out.push('\n');
     }
 
@@ -291,6 +313,11 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
                 pats.join(", ")
             ));
         }
+        push_rows(
+            &mut out,
+            "Twelve palaces",
+            &crate::commands::zwds::palace_rows(z),
+        );
         out.push('\n');
     }
 
@@ -318,6 +345,11 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
             q.report.strength.month_branch.hanja(),
             crate::commands::qimen::strength_summary(&q.report.strength)
         ));
+        push_rows(
+            &mut out,
+            "Nine palaces",
+            &crate::commands::qimen::palace_rows(&q.report),
+        );
         out.push('\n');
     }
 
@@ -370,8 +402,8 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
         if !hb.symbols.is_empty() {
             out.push_str("### [A. Pinpoint Classical Symbol Decoders]\n");
             out.push_str("*Classical grounding of each detected symbol, decoded into modern executive psychology:*\n\n");
-            for s in &hb.symbols {
-                out.push_str(&format!("#### {} [{}]\n", s.symbol, s.engine));
+            for (heading, s) in merged_symbols(&hb.symbols) {
+                out.push_str(&format!("#### {heading} [{}]\n", s.engine));
                 out.push_str(&format!(
                     "- **Classical Grounding**: {}\n",
                     s.classical_grounding
@@ -415,7 +447,11 @@ Major Luck start age assumes a noon birth and may shift by a few months. Do not 
     }
 
     out.push_str("---\n");
-    out.push_str("*Instructions for AI Agent: Ground your analysis strictly on the verified multi-disciplinary calculation data and the classical-to-modern decoders in Section 8. Interpret the detected symbols directly without hallucination, resolve engine nuances using the Cross-Engine Synthesis Guidelines, and deliver actionable counseling following the Tactical DOs & DON'Ts.*\n");
+    if handbook.is_some() {
+        out.push_str("*Instructions for AI Agent: Ground your analysis strictly on the verified multi-disciplinary calculation data and the classical-to-modern decoders in Section 8. Interpret the detected symbols directly without hallucination, resolve engine nuances using the Cross-Engine Synthesis Guidelines, and deliver actionable counseling following the Tactical DOs & DON'Ts.*\n");
+    } else {
+        out.push_str("*Instructions for AI Agent: Ground your analysis strictly on the calculation data above and do not add symbols that are not listed.*\n");
+    }
 
     out
 }
