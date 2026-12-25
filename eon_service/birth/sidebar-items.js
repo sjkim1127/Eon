@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["civil_date","parse_instant","prepare_birth_context","prepare_birth_context_with_options","require_known_birth_time"],"struct":["PreparedBirthContext"]};
+window.SIDEBAR_ITEMS = {"fn":["civil_date","local_time_warning","parse_instant","prepare_birth_context","prepare_birth_context_with_options","require_known_birth_time"],"struct":["PreparedBirthContext"]};

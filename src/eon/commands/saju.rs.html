@@ -168,7 +168,7 @@
 <a href=#168 id=168 data-nosnippet>168</a>    <span class="macro">writeln!</span>(t, <span class="string">"Gwimun (鬼門): {}"</span>, gwimun_line(p))<span class="question-mark">?</span>;
 <a href=#169 id=169 data-nosnippet>169</a>    <span class="kw">let </span><span class="kw-2">mut </span>json = serde_json::to_value(<span class="kw-2">&amp;</span>res)<span class="question-mark">?</span>;
 <a href=#170 id=170 data-nosnippet>170</a>    json[<span class="string">"gwimunPairs"</span>] = serde_json::to_value(gwimun_pairs(p))<span class="question-mark">?</span>;
-<a href=#171 id=171 data-nosnippet>171</a>    <span class="prelude-val">Ok</span>(Rendered::from_parts(json, t))
+<a href=#171 id=171 data-nosnippet>171</a>    <span class="prelude-val">Ok</span>(Rendered::from_parts(json, t).warned(cmd.birth.time_warnings()))
 <a href=#172 id=172 data-nosnippet>172</a>}
 <a href=#173 id=173 data-nosnippet>173</a>
 <a href=#174 id=174 data-nosnippet>174</a><span class="kw">pub fn </span>run(cmd: SajuCommand) -&gt; <span class="prelude-ty">Result</span>&lt;()&gt; {

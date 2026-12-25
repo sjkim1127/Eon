@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["run"],"struct":["AnalyzeCommand"]};
+window.SIDEBAR_ITEMS = {"fn":["report","run"],"struct":["AnalyzeCommand"]};

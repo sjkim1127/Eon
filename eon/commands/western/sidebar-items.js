@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["aspect_lines","chart_text","check_options","dignity_lines","execute","list","minute","relocation","relocation_target","run","search_eclipses","search_transits","sign","zodiac_line"],"struct":["WesternCommand"]};
+window.SIDEBAR_ITEMS = {"fn":["aspect_lines","chart_text","check_options","compute","dignity_lines","execute","list","minute","relocation","relocation_target","run","search_eclipses","search_transits","sign","zodiac_line"],"struct":["WesternCommand"]};

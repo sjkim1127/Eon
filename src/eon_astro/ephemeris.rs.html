@@ -131,350 +131,361 @@
 <a href=#131 id=131 data-nosnippet>131</a><span class="doccomment">/// Swiss flag bits that select a frame/center this engine does not implement.
 <a href=#132 id=132 data-nosnippet>132</a>/// `SEFLG_SWIEPH` (2) and `SEFLG_MOSEPH` (4) only choose an ephemeris source
 <a href=#133 id=133 data-nosnippet>133</a>/// and are accepted.
-<a href=#134 id=134 data-nosnippet>134</a></span><span class="kw">const </span>UNSUPPORTED_FLAGS: i32 = <span class="number">8 </span><span class="comment">/* HELCTR */ </span>| <span class="number">16 </span><span class="comment">/* TRUEPOS */ </span>| <span class="number">2048 </span><span class="comment">/* EQUATORIAL */ </span>| <span class="number">65536 </span><span class="comment">/* SIDEREAL */</span>;
-<a href=#135 id=135 data-nosnippet>135</a>
-<a href=#136 id=136 data-nosnippet>136</a><span class="doccomment">/// House systems `compat::swe_houses_ex` understands (Swiss letters).
-<a href=#137 id=137 data-nosnippet>137</a></span><span class="kw">const </span>SUPPORTED_HOUSE_SYSTEMS: <span class="kw-2">&amp;</span>[u8] = <span class="string">b"PKORCAEWMBTXVUSGiILQFY"</span>;
-<a href=#138 id=138 data-nosnippet>138</a>
-<a href=#139 id=139 data-nosnippet>139</a><span class="kw">fn </span>ffi(e: <span class="kw">impl </span>std::fmt::Display) -&gt; AstroError {
-<a href=#140 id=140 data-nosnippet>140</a>    AstroError::FfiError(e.to_string())
-<a href=#141 id=141 data-nosnippet>141</a>}
-<a href=#142 id=142 data-nosnippet>142</a>
-<a href=#143 id=143 data-nosnippet>143</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>jd_tt(jd_ut: f64) -&gt; f64 {
-<a href=#144 id=144 data-nosnippet>144</a>    JdUT1(jd_ut).to_tt(<span class="kw-2">&amp;</span>DELTA_T_MODEL).as_f64()
-<a href=#145 id=145 data-nosnippet>145</a>}
+<a href=#134 id=134 data-nosnippet>134</a></span><span class="kw">const </span>UNSUPPORTED_FLAGS: i32 = <span class="number">8 </span><span class="comment">/* HELCTR */
+<a href=#135 id=135 data-nosnippet>135</a>    </span>| <span class="number">16 </span><span class="comment">/* TRUEPOS */
+<a href=#136 id=136 data-nosnippet>136</a>    </span>| <span class="number">32 </span><span class="comment">/* J2000 */
+<a href=#137 id=137 data-nosnippet>137</a>    </span>| <span class="number">64 </span><span class="comment">/* NONUT */
+<a href=#138 id=138 data-nosnippet>138</a>    </span>| <span class="number">512 </span><span class="comment">/* NOGDEFL */
+<a href=#139 id=139 data-nosnippet>139</a>    </span>| <span class="number">1024 </span><span class="comment">/* NOABERR */
+<a href=#140 id=140 data-nosnippet>140</a>    </span>| <span class="number">2048 </span><span class="comment">/* EQUATORIAL */
+<a href=#141 id=141 data-nosnippet>141</a>    </span>| <span class="number">4096 </span><span class="comment">/* XYZ */
+<a href=#142 id=142 data-nosnippet>142</a>    </span>| <span class="number">8192 </span><span class="comment">/* RADIANS */
+<a href=#143 id=143 data-nosnippet>143</a>    </span>| <span class="number">16384 </span><span class="comment">/* BARYCTR */
+<a href=#144 id=144 data-nosnippet>144</a>    </span>| <span class="number">32768 </span><span class="comment">/* TOPOCTR */
+<a href=#145 id=145 data-nosnippet>145</a>    </span>| <span class="number">65536 </span><span class="comment">/* SIDEREAL */</span>;
 <a href=#146 id=146 data-nosnippet>146</a>
-<a href=#147 id=147 data-nosnippet>147</a><span class="doccomment">/// Apparent geocentric `(longitude, latitude, longitude speed)` in degrees.
-<a href=#148 id=148 data-nosnippet>148</a></span><span class="kw">fn </span>ecliptic(jd_ut: f64, planet_id: i32, with_speed: bool) -&gt; <span class="prelude-ty">Result</span>&lt;[f64; <span class="number">3</span>], AstroError&gt; {
-<a href=#149 id=149 data-nosnippet>149</a>    <span class="kw">match </span>planet_id {
-<a href=#150 id=150 data-nosnippet>150</a>        <span class="number">0</span>..=<span class="number">15 </span>=&gt; {}
-<a href=#151 id=151 data-nosnippet>151</a>        <span class="number">16 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="string">"ephemeris not available for Pholus"</span>)),
-<a href=#152 id=152 data-nosnippet>152</a>        <span class="number">17 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="string">"ephemeris not available for Ceres"</span>)),
-<a href=#153 id=153 data-nosnippet>153</a>        <span class="number">18 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="string">"ephemeris not available for Pallas"</span>)),
-<a href=#154 id=154 data-nosnippet>154</a>        <span class="number">19 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="string">"ephemeris not available for Juno"</span>)),
-<a href=#155 id=155 data-nosnippet>155</a>        <span class="number">20 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="string">"ephemeris not available for Vesta"</span>)),
-<a href=#156 id=156 data-nosnippet>156</a>        <span class="kw">_ </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(<span class="string">"Unsupported planet ID: {planet_id}"</span>))),
-<a href=#157 id=157 data-nosnippet>157</a>    }
-<a href=#158 id=158 data-nosnippet>158</a>
-<a href=#159 id=159 data-nosnippet>159</a>    <span class="kw">if </span>planet_id == SE_CHIRON {
-<a href=#160 id=160 data-nosnippet>160</a>        <span class="comment">// The speed is a ±0.5 day central difference, so both ends must be in range.
-<a href=#161 id=161 data-nosnippet>161</a>        </span><span class="kw">let </span>margin = <span class="kw">if </span>with_speed { <span class="number">0.5 </span>} <span class="kw">else </span>{ <span class="number">0.0 </span>};
-<a href=#162 id=162 data-nosnippet>162</a>        <span class="kw">if </span>!is_chiron_epoch_valid(jd_tt(jd_ut - margin))
-<a href=#163 id=163 data-nosnippet>163</a>            || !is_chiron_epoch_valid(jd_tt(jd_ut + margin))
-<a href=#164 id=164 data-nosnippet>164</a>        {
-<a href=#165 id=165 data-nosnippet>165</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(
-<a href=#166 id=166 data-nosnippet>166</a>                <span class="string">"Chiron is only available for 1950-2050 (JD {jd_ut})"
-<a href=#167 id=167 data-nosnippet>167</a>            </span>)));
-<a href=#168 id=168 data-nosnippet>168</a>        }
-<a href=#169 id=169 data-nosnippet>169</a>    }
-<a href=#170 id=170 data-nosnippet>170</a>
-<a href=#171 id=171 data-nosnippet>171</a>    <span class="comment">// The speed is a ±0.5 day central difference. The extended provider also
-<a href=#172 id=172 data-nosnippet>172</a>    // covers the nominal window, so take it whenever the early end falls before
-<a href=#173 id=173 data-nosnippet>173</a>    // that window and both ends stay on one path.
-<a href=#174 id=174 data-nosnippet>174</a>    </span><span class="kw">let </span>jd_tt_early = jd_tt(jd_ut - <span class="number">0.5</span>);
-<a href=#175 id=175 data-nosnippet>175</a>    <span class="kw">let </span>window_start = <span class="kw">if </span>jd_tt_early &lt; VSOP87_START_JD_TT {
-<a href=#176 id=176 data-nosnippet>176</a>        <span class="kw">if </span>jd_tt_early &lt; EXTENDED_START_JD_TT {
-<a href=#177 id=177 data-nosnippet>177</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(
-<a href=#178 id=178 data-nosnippet>178</a>                <span class="string">"ephemeris is only available from 3100 BCE (JD {jd_ut})"
-<a href=#179 id=179 data-nosnippet>179</a>            </span>)));
-<a href=#180 id=180 data-nosnippet>180</a>        }
-<a href=#181 id=181 data-nosnippet>181</a>        EXTENDED_START_JD_TT
-<a href=#182 id=182 data-nosnippet>182</a>    } <span class="kw">else </span>{
-<a href=#183 id=183 data-nosnippet>183</a>        VSOP87_START_JD_TT
-<a href=#184 id=184 data-nosnippet>184</a>    };
-<a href=#185 id=185 data-nosnippet>185</a>
-<a href=#186 id=186 data-nosnippet>186</a>    <span class="kw">if </span>planet_id == SE_PLUTO {
-<a href=#187 id=187 data-nosnippet>187</a>        <span class="kw">return </span>pluto_ecliptic(jd_ut, jd_tt_early, window_start, with_speed);
-<a href=#188 id=188 data-nosnippet>188</a>    }
-<a href=#189 id=189 data-nosnippet>189</a>
-<a href=#190 id=190 data-nosnippet>190</a>    <span class="comment">// All 15 frame bodies (Sun, Moon, Mercury–Neptune, Pluto, lunar nodes and
-<a href=#191 id=191 data-nosnippet>191</a>    // apogees, and Chiron) share lazy per-epoch frames and SIMD/Chebyshev paths.
-<a href=#192 id=192 data-nosnippet>192</a>    // Boundary epochs near a window edge take the provider path, which owns
-<a href=#193 id=193 data-nosnippet>193</a>    // the exact coverage rules.
-<a href=#194 id=194 data-nosnippet>194</a>    </span><span class="kw">if </span><span class="kw">crate</span>::frame::is_frame_body(planet_id) {
-<a href=#195 id=195 data-nosnippet>195</a>        <span class="kw">let </span>tt = jd_tt(jd_ut);
-<a href=#196 id=196 data-nosnippet>196</a>        <span class="kw">let </span>in_frame = <span class="kw">match </span>planet_id {
-<a href=#197 id=197 data-nosnippet>197</a>            <span class="number">15 </span>=&gt; <span class="kw">crate</span>::frame::is_chiron_frame_epoch(tt),
-<a href=#198 id=198 data-nosnippet>198</a>            <span class="kw">_ </span>=&gt; tt - <span class="number">0.5 </span>&gt;= window_start &amp;&amp; tt + <span class="number">0.5 </span>&lt;= VSOP87_END_JD_TT,
-<a href=#199 id=199 data-nosnippet>199</a>        };
-<a href=#200 id=200 data-nosnippet>200</a>        <span class="kw">if </span>in_frame {
-<a href=#201 id=201 data-nosnippet>201</a>            <span class="kw">return </span><span class="kw">crate</span>::frame::apparent(tt, planet_id, with_speed);
-<a href=#202 id=202 data-nosnippet>202</a>        }
-<a href=#203 id=203 data-nosnippet>203</a>    }
-<a href=#204 id=204 data-nosnippet>204</a>    provider_ecliptic(jd_ut, jd_tt_early, planet_id, with_speed)
-<a href=#205 id=205 data-nosnippet>205</a>}
-<a href=#206 id=206 data-nosnippet>206</a>
-<a href=#207 id=207 data-nosnippet>207</a><span class="doccomment">/// Pluto: the released Meeus series where it yields a position (unchanged
-<a href=#208 id=208 data-nosnippet>208</a>/// results), the DE441 table everywhere else in the planet window.
-<a href=#209 id=209 data-nosnippet>209</a></span><span class="kw">fn </span>pluto_ecliptic(
-<a href=#210 id=210 data-nosnippet>210</a>    jd_ut: f64,
-<a href=#211 id=211 data-nosnippet>211</a>    jd_tt_early: f64,
-<a href=#212 id=212 data-nosnippet>212</a>    window_start: f64,
-<a href=#213 id=213 data-nosnippet>213</a>    with_speed: bool,
-<a href=#214 id=214 data-nosnippet>214</a>) -&gt; <span class="prelude-ty">Result</span>&lt;[f64; <span class="number">3</span>], AstroError&gt; {
-<a href=#215 id=215 data-nosnippet>215</a>    <span class="kw">let </span>tt = jd_tt(jd_ut);
-<a href=#216 id=216 data-nosnippet>216</a>    <span class="kw">if </span>!<span class="kw">crate</span>::pluto_long::series_covers(tt) {
-<a href=#217 id=217 data-nosnippet>217</a>        <span class="kw">let </span>margin = <span class="kw">if </span>with_speed { <span class="number">0.5 </span>} <span class="kw">else </span>{ <span class="number">0.0 </span>};
-<a href=#218 id=218 data-nosnippet>218</a>        <span class="kw">if </span>tt - margin &lt; window_start || tt + margin &gt; VSOP87_END_JD_TT {
-<a href=#219 id=219 data-nosnippet>219</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(<span class="string">"Pluto is not available at JD {jd_ut}"</span>)));
-<a href=#220 id=220 data-nosnippet>220</a>        }
-<a href=#221 id=221 data-nosnippet>221</a>        <span class="kw">return </span><span class="kw">crate</span>::frame::apparent(tt, SE_PLUTO, with_speed);
-<a href=#222 id=222 data-nosnippet>222</a>    }
-<a href=#223 id=223 data-nosnippet>223</a>    <span class="kw">if </span><span class="kw">crate</span>::frame::is_pluto_frame_epoch(tt) {
-<a href=#224 id=224 data-nosnippet>224</a>        <span class="kw">return </span><span class="kw">crate</span>::frame::apparent(tt, SE_PLUTO, with_speed);
-<a href=#225 id=225 data-nosnippet>225</a>    }
-<a href=#226 id=226 data-nosnippet>226</a>    <span class="comment">// Edge slivers of the series window: position from the provider as before;
-<a href=#227 id=227 data-nosnippet>227</a>    // the speed, which the provider cannot give for some of these instants,
-<a href=#228 id=228 data-nosnippet>228</a>    // then comes from the same series.
-<a href=#229 id=229 data-nosnippet>229</a>    </span><span class="kw">let </span>[lon, lat, <span class="kw">_</span>] = provider_ecliptic(jd_ut, jd_tt_early, SE_PLUTO, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
-<a href=#230 id=230 data-nosnippet>230</a>    <span class="kw">let </span>speed = <span class="kw">if </span>with_speed {
-<a href=#231 id=231 data-nosnippet>231</a>        <span class="kw">match </span>provider_ecliptic(jd_ut, jd_tt_early, SE_PLUTO, <span class="bool-val">true</span>) {
-<a href=#232 id=232 data-nosnippet>232</a>            <span class="prelude-val">Ok</span>([<span class="kw">_</span>, <span class="kw">_</span>, speed]) =&gt; speed,
-<a href=#233 id=233 data-nosnippet>233</a>            <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; <span class="kw">crate</span>::frame::apparent(tt, SE_PLUTO, <span class="bool-val">true</span>)<span class="question-mark">?</span>[<span class="number">2</span>],
-<a href=#234 id=234 data-nosnippet>234</a>        }
-<a href=#235 id=235 data-nosnippet>235</a>    } <span class="kw">else </span>{
-<a href=#236 id=236 data-nosnippet>236</a>        <span class="number">0.0
-<a href=#237 id=237 data-nosnippet>237</a>    </span>};
-<a href=#238 id=238 data-nosnippet>238</a>    <span class="prelude-val">Ok</span>([lon, lat, speed])
-<a href=#239 id=239 data-nosnippet>239</a>}
-<a href=#240 id=240 data-nosnippet>240</a>
-<a href=#241 id=241 data-nosnippet>241</a><span class="doccomment">/// The `xalen-ephem` provider path for any body (after the range checks above).
-<a href=#242 id=242 data-nosnippet>242</a></span><span class="kw">fn </span>provider_ecliptic(
-<a href=#243 id=243 data-nosnippet>243</a>    jd_ut: f64,
-<a href=#244 id=244 data-nosnippet>244</a>    jd_tt_early: f64,
-<a href=#245 id=245 data-nosnippet>245</a>    planet_id: i32,
-<a href=#246 id=246 data-nosnippet>246</a>    with_speed: bool,
-<a href=#247 id=247 data-nosnippet>247</a>) -&gt; <span class="prelude-ty">Result</span>&lt;[f64; <span class="number">3</span>], AstroError&gt; {
-<a href=#248 id=248 data-nosnippet>248</a>    <span class="kw">let </span>tt = jd_tt(jd_ut);
-<a href=#249 id=249 data-nosnippet>249</a>    <span class="kw">if </span>jd_tt_early &lt; VSOP87_START_JD_TT {
-<a href=#250 id=250 data-nosnippet>250</a>        <span class="kw">let </span>body = extended_body(planet_id).ok_or_else(|| {
-<a href=#251 id=251 data-nosnippet>251</a>            ffi(<span class="macro">format!</span>(
-<a href=#252 id=252 data-nosnippet>252</a>                <span class="string">"planet {planet_id} is not available before 2001 BCE (JD {jd_ut})"
-<a href=#253 id=253 data-nosnippet>253</a>            </span>))
-<a href=#254 id=254 data-nosnippet>254</a>        })<span class="question-mark">?</span>;
-<a href=#255 id=255 data-nosnippet>255</a>        <span class="kw">return </span>query_provider(tt, body, with_speed, EXTENDED_START_JD_TT);
-<a href=#256 id=256 data-nosnippet>256</a>    }
-<a href=#257 id=257 data-nosnippet>257</a>
-<a href=#258 id=258 data-nosnippet>258</a>    <span class="kw">let </span>body = provider_body(planet_id)
-<a href=#259 id=259 data-nosnippet>259</a>        .ok_or_else(|| ffi(<span class="macro">format!</span>(<span class="string">"Unsupported planet ID: {planet_id}"</span>)))<span class="question-mark">?</span>;
-<a href=#260 id=260 data-nosnippet>260</a>    query_provider(tt, body, with_speed, VSOP87_START_JD_TT)
-<a href=#261 id=261 data-nosnippet>261</a>}
-<a href=#262 id=262 data-nosnippet>262</a>
-<a href=#263 id=263 data-nosnippet>263</a><span class="doccomment">/// Apparent geocentric position: `(longitude, speed)` in degrees and degrees/day.
-<a href=#264 id=264 data-nosnippet>264</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>planet_full(jd_ut: f64, planet_id: i32, flag: i32) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, f64), AstroError&gt; {
-<a href=#265 id=265 data-nosnippet>265</a>    <span class="kw">if </span>flag &amp; UNSUPPORTED_FLAGS != <span class="number">0 </span>{
-<a href=#266 id=266 data-nosnippet>266</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(AstroError::FfiError(<span class="macro">format!</span>(
-<a href=#267 id=267 data-nosnippet>267</a>            <span class="string">"flag {flag:#x} is not supported"
-<a href=#268 id=268 data-nosnippet>268</a>        </span>)));
-<a href=#269 id=269 data-nosnippet>269</a>    }
-<a href=#270 id=270 data-nosnippet>270</a>    <span class="kw">let </span>[lon, <span class="kw">_</span>, speed] = ecliptic(jd_ut, planet_id, flag &amp; <span class="number">256 </span>!= <span class="number">0</span>)<span class="question-mark">?</span>;
-<a href=#271 id=271 data-nosnippet>271</a>    <span class="prelude-val">Ok</span>((lon, speed))
+<a href=#147 id=147 data-nosnippet>147</a><span class="doccomment">/// House systems `compat::swe_houses_ex` understands (Swiss letters).
+<a href=#148 id=148 data-nosnippet>148</a></span><span class="kw">const </span>SUPPORTED_HOUSE_SYSTEMS: <span class="kw-2">&amp;</span>[u8] = <span class="string">b"PKORCAEWMBTXVUSGiILQFY"</span>;
+<a href=#149 id=149 data-nosnippet>149</a>
+<a href=#150 id=150 data-nosnippet>150</a><span class="kw">fn </span>ffi(e: <span class="kw">impl </span>std::fmt::Display) -&gt; AstroError {
+<a href=#151 id=151 data-nosnippet>151</a>    AstroError::FfiError(e.to_string())
+<a href=#152 id=152 data-nosnippet>152</a>}
+<a href=#153 id=153 data-nosnippet>153</a>
+<a href=#154 id=154 data-nosnippet>154</a><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>jd_tt(jd_ut: f64) -&gt; f64 {
+<a href=#155 id=155 data-nosnippet>155</a>    JdUT1(jd_ut).to_tt(<span class="kw-2">&amp;</span>DELTA_T_MODEL).as_f64()
+<a href=#156 id=156 data-nosnippet>156</a>}
+<a href=#157 id=157 data-nosnippet>157</a>
+<a href=#158 id=158 data-nosnippet>158</a><span class="doccomment">/// Apparent geocentric `(longitude, latitude, longitude speed)` in degrees.
+<a href=#159 id=159 data-nosnippet>159</a></span><span class="kw">fn </span>ecliptic(jd_ut: f64, planet_id: i32, with_speed: bool) -&gt; <span class="prelude-ty">Result</span>&lt;[f64; <span class="number">3</span>], AstroError&gt; {
+<a href=#160 id=160 data-nosnippet>160</a>    <span class="kw">match </span>planet_id {
+<a href=#161 id=161 data-nosnippet>161</a>        <span class="number">0</span>..=<span class="number">15 </span>=&gt; {}
+<a href=#162 id=162 data-nosnippet>162</a>        <span class="number">16 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="string">"ephemeris not available for Pholus"</span>)),
+<a href=#163 id=163 data-nosnippet>163</a>        <span class="number">17 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="string">"ephemeris not available for Ceres"</span>)),
+<a href=#164 id=164 data-nosnippet>164</a>        <span class="number">18 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="string">"ephemeris not available for Pallas"</span>)),
+<a href=#165 id=165 data-nosnippet>165</a>        <span class="number">19 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="string">"ephemeris not available for Juno"</span>)),
+<a href=#166 id=166 data-nosnippet>166</a>        <span class="number">20 </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="string">"ephemeris not available for Vesta"</span>)),
+<a href=#167 id=167 data-nosnippet>167</a>        <span class="kw">_ </span>=&gt; <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(<span class="string">"Unsupported planet ID: {planet_id}"</span>))),
+<a href=#168 id=168 data-nosnippet>168</a>    }
+<a href=#169 id=169 data-nosnippet>169</a>
+<a href=#170 id=170 data-nosnippet>170</a>    <span class="kw">if </span>planet_id == SE_CHIRON {
+<a href=#171 id=171 data-nosnippet>171</a>        <span class="comment">// The speed is a ±0.5 day central difference, so both ends must be in range.
+<a href=#172 id=172 data-nosnippet>172</a>        </span><span class="kw">let </span>margin = <span class="kw">if </span>with_speed { <span class="number">0.5 </span>} <span class="kw">else </span>{ <span class="number">0.0 </span>};
+<a href=#173 id=173 data-nosnippet>173</a>        <span class="kw">if </span>!is_chiron_epoch_valid(jd_tt(jd_ut - margin))
+<a href=#174 id=174 data-nosnippet>174</a>            || !is_chiron_epoch_valid(jd_tt(jd_ut + margin))
+<a href=#175 id=175 data-nosnippet>175</a>        {
+<a href=#176 id=176 data-nosnippet>176</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(
+<a href=#177 id=177 data-nosnippet>177</a>                <span class="string">"Chiron is only available for 1950-2050 (JD {jd_ut})"
+<a href=#178 id=178 data-nosnippet>178</a>            </span>)));
+<a href=#179 id=179 data-nosnippet>179</a>        }
+<a href=#180 id=180 data-nosnippet>180</a>    }
+<a href=#181 id=181 data-nosnippet>181</a>
+<a href=#182 id=182 data-nosnippet>182</a>    <span class="comment">// The speed is a ±0.5 day central difference. The extended provider also
+<a href=#183 id=183 data-nosnippet>183</a>    // covers the nominal window, so take it whenever the early end falls before
+<a href=#184 id=184 data-nosnippet>184</a>    // that window and both ends stay on one path.
+<a href=#185 id=185 data-nosnippet>185</a>    </span><span class="kw">let </span>jd_tt_early = jd_tt(jd_ut - <span class="number">0.5</span>);
+<a href=#186 id=186 data-nosnippet>186</a>    <span class="kw">let </span>window_start = <span class="kw">if </span>jd_tt_early &lt; VSOP87_START_JD_TT {
+<a href=#187 id=187 data-nosnippet>187</a>        <span class="kw">if </span>jd_tt_early &lt; EXTENDED_START_JD_TT {
+<a href=#188 id=188 data-nosnippet>188</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(
+<a href=#189 id=189 data-nosnippet>189</a>                <span class="string">"ephemeris is only available from 3100 BCE (JD {jd_ut})"
+<a href=#190 id=190 data-nosnippet>190</a>            </span>)));
+<a href=#191 id=191 data-nosnippet>191</a>        }
+<a href=#192 id=192 data-nosnippet>192</a>        EXTENDED_START_JD_TT
+<a href=#193 id=193 data-nosnippet>193</a>    } <span class="kw">else </span>{
+<a href=#194 id=194 data-nosnippet>194</a>        VSOP87_START_JD_TT
+<a href=#195 id=195 data-nosnippet>195</a>    };
+<a href=#196 id=196 data-nosnippet>196</a>
+<a href=#197 id=197 data-nosnippet>197</a>    <span class="kw">if </span>planet_id == SE_PLUTO {
+<a href=#198 id=198 data-nosnippet>198</a>        <span class="kw">return </span>pluto_ecliptic(jd_ut, jd_tt_early, window_start, with_speed);
+<a href=#199 id=199 data-nosnippet>199</a>    }
+<a href=#200 id=200 data-nosnippet>200</a>
+<a href=#201 id=201 data-nosnippet>201</a>    <span class="comment">// All 15 frame bodies (Sun, Moon, Mercury–Neptune, Pluto, lunar nodes and
+<a href=#202 id=202 data-nosnippet>202</a>    // apogees, and Chiron) share lazy per-epoch frames and SIMD/Chebyshev paths.
+<a href=#203 id=203 data-nosnippet>203</a>    // Boundary epochs near a window edge take the provider path, which owns
+<a href=#204 id=204 data-nosnippet>204</a>    // the exact coverage rules.
+<a href=#205 id=205 data-nosnippet>205</a>    </span><span class="kw">if </span><span class="kw">crate</span>::frame::is_frame_body(planet_id) {
+<a href=#206 id=206 data-nosnippet>206</a>        <span class="kw">let </span>tt = jd_tt(jd_ut);
+<a href=#207 id=207 data-nosnippet>207</a>        <span class="kw">let </span>in_frame = <span class="kw">match </span>planet_id {
+<a href=#208 id=208 data-nosnippet>208</a>            <span class="number">15 </span>=&gt; <span class="kw">crate</span>::frame::is_chiron_frame_epoch(tt),
+<a href=#209 id=209 data-nosnippet>209</a>            <span class="kw">_ </span>=&gt; tt - <span class="number">0.5 </span>&gt;= window_start &amp;&amp; tt + <span class="number">0.5 </span>&lt;= VSOP87_END_JD_TT,
+<a href=#210 id=210 data-nosnippet>210</a>        };
+<a href=#211 id=211 data-nosnippet>211</a>        <span class="kw">if </span>in_frame {
+<a href=#212 id=212 data-nosnippet>212</a>            <span class="kw">return </span><span class="kw">crate</span>::frame::apparent(tt, planet_id, with_speed);
+<a href=#213 id=213 data-nosnippet>213</a>        }
+<a href=#214 id=214 data-nosnippet>214</a>    }
+<a href=#215 id=215 data-nosnippet>215</a>    provider_ecliptic(jd_ut, jd_tt_early, planet_id, with_speed)
+<a href=#216 id=216 data-nosnippet>216</a>}
+<a href=#217 id=217 data-nosnippet>217</a>
+<a href=#218 id=218 data-nosnippet>218</a><span class="doccomment">/// Pluto: the released Meeus series where it yields a position (unchanged
+<a href=#219 id=219 data-nosnippet>219</a>/// results), the DE441 table everywhere else in the planet window.
+<a href=#220 id=220 data-nosnippet>220</a></span><span class="kw">fn </span>pluto_ecliptic(
+<a href=#221 id=221 data-nosnippet>221</a>    jd_ut: f64,
+<a href=#222 id=222 data-nosnippet>222</a>    jd_tt_early: f64,
+<a href=#223 id=223 data-nosnippet>223</a>    window_start: f64,
+<a href=#224 id=224 data-nosnippet>224</a>    with_speed: bool,
+<a href=#225 id=225 data-nosnippet>225</a>) -&gt; <span class="prelude-ty">Result</span>&lt;[f64; <span class="number">3</span>], AstroError&gt; {
+<a href=#226 id=226 data-nosnippet>226</a>    <span class="kw">let </span>tt = jd_tt(jd_ut);
+<a href=#227 id=227 data-nosnippet>227</a>    <span class="kw">if </span>!<span class="kw">crate</span>::pluto_long::series_covers(tt) {
+<a href=#228 id=228 data-nosnippet>228</a>        <span class="kw">let </span>margin = <span class="kw">if </span>with_speed { <span class="number">0.5 </span>} <span class="kw">else </span>{ <span class="number">0.0 </span>};
+<a href=#229 id=229 data-nosnippet>229</a>        <span class="kw">if </span>tt - margin &lt; window_start || tt + margin &gt; VSOP87_END_JD_TT {
+<a href=#230 id=230 data-nosnippet>230</a>            <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(<span class="string">"Pluto is not available at JD {jd_ut}"</span>)));
+<a href=#231 id=231 data-nosnippet>231</a>        }
+<a href=#232 id=232 data-nosnippet>232</a>        <span class="kw">return </span><span class="kw">crate</span>::frame::apparent(tt, SE_PLUTO, with_speed);
+<a href=#233 id=233 data-nosnippet>233</a>    }
+<a href=#234 id=234 data-nosnippet>234</a>    <span class="kw">if </span><span class="kw">crate</span>::frame::is_pluto_frame_epoch(tt) {
+<a href=#235 id=235 data-nosnippet>235</a>        <span class="kw">return </span><span class="kw">crate</span>::frame::apparent(tt, SE_PLUTO, with_speed);
+<a href=#236 id=236 data-nosnippet>236</a>    }
+<a href=#237 id=237 data-nosnippet>237</a>    <span class="comment">// Edge slivers of the series window: position from the provider as before;
+<a href=#238 id=238 data-nosnippet>238</a>    // the speed, which the provider cannot give for some of these instants,
+<a href=#239 id=239 data-nosnippet>239</a>    // then comes from the same series.
+<a href=#240 id=240 data-nosnippet>240</a>    </span><span class="kw">let </span>[lon, lat, <span class="kw">_</span>] = provider_ecliptic(jd_ut, jd_tt_early, SE_PLUTO, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
+<a href=#241 id=241 data-nosnippet>241</a>    <span class="kw">let </span>speed = <span class="kw">if </span>with_speed {
+<a href=#242 id=242 data-nosnippet>242</a>        <span class="kw">match </span>provider_ecliptic(jd_ut, jd_tt_early, SE_PLUTO, <span class="bool-val">true</span>) {
+<a href=#243 id=243 data-nosnippet>243</a>            <span class="prelude-val">Ok</span>([<span class="kw">_</span>, <span class="kw">_</span>, speed]) =&gt; speed,
+<a href=#244 id=244 data-nosnippet>244</a>            <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; <span class="kw">crate</span>::frame::apparent(tt, SE_PLUTO, <span class="bool-val">true</span>)<span class="question-mark">?</span>[<span class="number">2</span>],
+<a href=#245 id=245 data-nosnippet>245</a>        }
+<a href=#246 id=246 data-nosnippet>246</a>    } <span class="kw">else </span>{
+<a href=#247 id=247 data-nosnippet>247</a>        <span class="number">0.0
+<a href=#248 id=248 data-nosnippet>248</a>    </span>};
+<a href=#249 id=249 data-nosnippet>249</a>    <span class="prelude-val">Ok</span>([lon, lat, speed])
+<a href=#250 id=250 data-nosnippet>250</a>}
+<a href=#251 id=251 data-nosnippet>251</a>
+<a href=#252 id=252 data-nosnippet>252</a><span class="doccomment">/// The `xalen-ephem` provider path for any body (after the range checks above).
+<a href=#253 id=253 data-nosnippet>253</a></span><span class="kw">fn </span>provider_ecliptic(
+<a href=#254 id=254 data-nosnippet>254</a>    jd_ut: f64,
+<a href=#255 id=255 data-nosnippet>255</a>    jd_tt_early: f64,
+<a href=#256 id=256 data-nosnippet>256</a>    planet_id: i32,
+<a href=#257 id=257 data-nosnippet>257</a>    with_speed: bool,
+<a href=#258 id=258 data-nosnippet>258</a>) -&gt; <span class="prelude-ty">Result</span>&lt;[f64; <span class="number">3</span>], AstroError&gt; {
+<a href=#259 id=259 data-nosnippet>259</a>    <span class="kw">let </span>tt = jd_tt(jd_ut);
+<a href=#260 id=260 data-nosnippet>260</a>    <span class="kw">if </span>jd_tt_early &lt; VSOP87_START_JD_TT {
+<a href=#261 id=261 data-nosnippet>261</a>        <span class="kw">let </span>body = extended_body(planet_id).ok_or_else(|| {
+<a href=#262 id=262 data-nosnippet>262</a>            ffi(<span class="macro">format!</span>(
+<a href=#263 id=263 data-nosnippet>263</a>                <span class="string">"planet {planet_id} is not available before 2001 BCE (JD {jd_ut})"
+<a href=#264 id=264 data-nosnippet>264</a>            </span>))
+<a href=#265 id=265 data-nosnippet>265</a>        })<span class="question-mark">?</span>;
+<a href=#266 id=266 data-nosnippet>266</a>        <span class="kw">return </span>query_provider(tt, body, with_speed, EXTENDED_START_JD_TT);
+<a href=#267 id=267 data-nosnippet>267</a>    }
+<a href=#268 id=268 data-nosnippet>268</a>
+<a href=#269 id=269 data-nosnippet>269</a>    <span class="kw">let </span>body = provider_body(planet_id)
+<a href=#270 id=270 data-nosnippet>270</a>        .ok_or_else(|| ffi(<span class="macro">format!</span>(<span class="string">"Unsupported planet ID: {planet_id}"</span>)))<span class="question-mark">?</span>;
+<a href=#271 id=271 data-nosnippet>271</a>    query_provider(tt, body, with_speed, VSOP87_START_JD_TT)
 <a href=#272 id=272 data-nosnippet>272</a>}
 <a href=#273 id=273 data-nosnippet>273</a>
-<a href=#274 id=274 data-nosnippet>274</a><span class="kw">fn </span>ecliptic_to_equatorial_deg(jd_ut: f64, lon: f64, lat: f64) -&gt; (f64, f64) {
-<a href=#275 id=275 data-nosnippet>275</a>    <span class="kw">let </span>eps = <span class="kw">crate</span>::frame::true_obliquity(jd_tt(jd_ut));
-<a href=#276 id=276 data-nosnippet>276</a>    <span class="kw">let </span>(lambda, beta) = (lon.to_radians(), lat.to_radians());
-<a href=#277 id=277 data-nosnippet>277</a>    <span class="kw">let </span>ra = (lambda.sin() * eps.cos() - beta.tan() * eps.sin()).atan2(lambda.cos());
-<a href=#278 id=278 data-nosnippet>278</a>    <span class="kw">let </span>dec = (beta.sin() * eps.cos() + beta.cos() * eps.sin() * lambda.sin()).asin();
-<a href=#279 id=279 data-nosnippet>279</a>    (ra.to_degrees().rem_euclid(<span class="number">360.0</span>), dec.to_degrees())
-<a href=#280 id=280 data-nosnippet>280</a>}
-<a href=#281 id=281 data-nosnippet>281</a>
-<a href=#282 id=282 data-nosnippet>282</a><span class="doccomment">/// Apparent geocentric `(right ascension, declination)` in degrees, using the
-<a href=#283 id=283 data-nosnippet>283</a>/// true obliquity of date (IAU 2006 mean obliquity + IAU 2000B nutation).
-<a href=#284 id=284 data-nosnippet>284</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>planet_equatorial(jd_ut: f64, planet_id: i32) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, f64), AstroError&gt; {
-<a href=#285 id=285 data-nosnippet>285</a>    <span class="kw">let </span>[lon, lat, <span class="kw">_</span>] = ecliptic(jd_ut, planet_id, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
-<a href=#286 id=286 data-nosnippet>286</a>    <span class="prelude-val">Ok</span>(ecliptic_to_equatorial_deg(jd_ut, lon, lat))
-<a href=#287 id=287 data-nosnippet>287</a>}
-<a href=#288 id=288 data-nosnippet>288</a>
-<a href=#289 id=289 data-nosnippet>289</a><span class="doccomment">/// Apparent geocentric `(longitude, speed, right ascension, declination)` in a
-<a href=#290 id=290 data-nosnippet>290</a>/// single ephemeris pass.
-<a href=#291 id=291 data-nosnippet>291</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>planet_full_and_equatorial(
-<a href=#292 id=292 data-nosnippet>292</a>    jd_ut: f64,
-<a href=#293 id=293 data-nosnippet>293</a>    planet_id: i32,
-<a href=#294 id=294 data-nosnippet>294</a>    flag: i32,
-<a href=#295 id=295 data-nosnippet>295</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, f64, f64, f64), AstroError&gt; {
-<a href=#296 id=296 data-nosnippet>296</a>    <span class="kw">if </span>flag &amp; UNSUPPORTED_FLAGS != <span class="number">0 </span>{
-<a href=#297 id=297 data-nosnippet>297</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(AstroError::FfiError(<span class="macro">format!</span>(
-<a href=#298 id=298 data-nosnippet>298</a>            <span class="string">"flag {flag:#x} is not supported"
-<a href=#299 id=299 data-nosnippet>299</a>        </span>)));
-<a href=#300 id=300 data-nosnippet>300</a>    }
-<a href=#301 id=301 data-nosnippet>301</a>    <span class="kw">let </span>[lon, lat, speed] = ecliptic(jd_ut, planet_id, flag &amp; <span class="number">256 </span>!= <span class="number">0</span>)<span class="question-mark">?</span>;
-<a href=#302 id=302 data-nosnippet>302</a>    <span class="kw">let </span>(ra, dec) = ecliptic_to_equatorial_deg(jd_ut, lon, lat);
-<a href=#303 id=303 data-nosnippet>303</a>    <span class="prelude-val">Ok</span>((lon, speed, ra, dec))
-<a href=#304 id=304 data-nosnippet>304</a>}
-<a href=#305 id=305 data-nosnippet>305</a>
-<a href=#306 id=306 data-nosnippet>306</a><span class="doccomment">/// House cusps 1..=12 and the Swiss `ascmc` angle array.
-<a href=#307 id=307 data-nosnippet>307</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>houses(
-<a href=#308 id=308 data-nosnippet>308</a>    jd_ut: f64,
-<a href=#309 id=309 data-nosnippet>309</a>    latitude: f64,
-<a href=#310 id=310 data-nosnippet>310</a>    longitude: f64,
-<a href=#311 id=311 data-nosnippet>311</a>    house_system: u8,
-<a href=#312 id=312 data-nosnippet>312</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;f64&gt;, [f64; <span class="number">10</span>]), AstroError&gt; {
-<a href=#313 id=313 data-nosnippet>313</a>    <span class="kw">if </span>!SUPPORTED_HOUSE_SYSTEMS.contains(<span class="kw-2">&amp;</span>house_system) {
-<a href=#314 id=314 data-nosnippet>314</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(AstroError::InvalidHouseSystem(house_system <span class="kw">as </span>i32));
-<a href=#315 id=315 data-nosnippet>315</a>    }
+<a href=#274 id=274 data-nosnippet>274</a><span class="doccomment">/// Apparent geocentric position: `(longitude, speed)` in degrees and degrees/day.
+<a href=#275 id=275 data-nosnippet>275</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>planet_full(jd_ut: f64, planet_id: i32, flag: i32) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, f64), AstroError&gt; {
+<a href=#276 id=276 data-nosnippet>276</a>    <span class="kw">if </span>flag &amp; UNSUPPORTED_FLAGS != <span class="number">0 </span>{
+<a href=#277 id=277 data-nosnippet>277</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(AstroError::FfiError(<span class="macro">format!</span>(
+<a href=#278 id=278 data-nosnippet>278</a>            <span class="string">"flag {flag:#x} is not supported"
+<a href=#279 id=279 data-nosnippet>279</a>        </span>)));
+<a href=#280 id=280 data-nosnippet>280</a>    }
+<a href=#281 id=281 data-nosnippet>281</a>    <span class="kw">let </span>[lon, <span class="kw">_</span>, speed] = ecliptic(jd_ut, planet_id, flag &amp; <span class="number">256 </span>!= <span class="number">0</span>)<span class="question-mark">?</span>;
+<a href=#282 id=282 data-nosnippet>282</a>    <span class="prelude-val">Ok</span>((lon, speed))
+<a href=#283 id=283 data-nosnippet>283</a>}
+<a href=#284 id=284 data-nosnippet>284</a>
+<a href=#285 id=285 data-nosnippet>285</a><span class="kw">fn </span>ecliptic_to_equatorial_deg(jd_ut: f64, lon: f64, lat: f64) -&gt; (f64, f64) {
+<a href=#286 id=286 data-nosnippet>286</a>    <span class="kw">let </span>eps = <span class="kw">crate</span>::frame::true_obliquity(jd_tt(jd_ut));
+<a href=#287 id=287 data-nosnippet>287</a>    <span class="kw">let </span>(lambda, beta) = (lon.to_radians(), lat.to_radians());
+<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw">let </span>ra = (lambda.sin() * eps.cos() - beta.tan() * eps.sin()).atan2(lambda.cos());
+<a href=#289 id=289 data-nosnippet>289</a>    <span class="kw">let </span>dec = (beta.sin() * eps.cos() + beta.cos() * eps.sin() * lambda.sin()).asin();
+<a href=#290 id=290 data-nosnippet>290</a>    (ra.to_degrees().rem_euclid(<span class="number">360.0</span>), dec.to_degrees())
+<a href=#291 id=291 data-nosnippet>291</a>}
+<a href=#292 id=292 data-nosnippet>292</a>
+<a href=#293 id=293 data-nosnippet>293</a><span class="doccomment">/// Apparent geocentric `(right ascension, declination)` in degrees, using the
+<a href=#294 id=294 data-nosnippet>294</a>/// true obliquity of date (IAU 2006 mean obliquity + IAU 2000B nutation).
+<a href=#295 id=295 data-nosnippet>295</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>planet_equatorial(jd_ut: f64, planet_id: i32) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, f64), AstroError&gt; {
+<a href=#296 id=296 data-nosnippet>296</a>    <span class="kw">let </span>[lon, lat, <span class="kw">_</span>] = ecliptic(jd_ut, planet_id, <span class="bool-val">false</span>)<span class="question-mark">?</span>;
+<a href=#297 id=297 data-nosnippet>297</a>    <span class="prelude-val">Ok</span>(ecliptic_to_equatorial_deg(jd_ut, lon, lat))
+<a href=#298 id=298 data-nosnippet>298</a>}
+<a href=#299 id=299 data-nosnippet>299</a>
+<a href=#300 id=300 data-nosnippet>300</a><span class="doccomment">/// Apparent geocentric `(longitude, speed, right ascension, declination)` in a
+<a href=#301 id=301 data-nosnippet>301</a>/// single ephemeris pass.
+<a href=#302 id=302 data-nosnippet>302</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>planet_full_and_equatorial(
+<a href=#303 id=303 data-nosnippet>303</a>    jd_ut: f64,
+<a href=#304 id=304 data-nosnippet>304</a>    planet_id: i32,
+<a href=#305 id=305 data-nosnippet>305</a>    flag: i32,
+<a href=#306 id=306 data-nosnippet>306</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(f64, f64, f64, f64), AstroError&gt; {
+<a href=#307 id=307 data-nosnippet>307</a>    <span class="kw">if </span>flag &amp; UNSUPPORTED_FLAGS != <span class="number">0 </span>{
+<a href=#308 id=308 data-nosnippet>308</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(AstroError::FfiError(<span class="macro">format!</span>(
+<a href=#309 id=309 data-nosnippet>309</a>            <span class="string">"flag {flag:#x} is not supported"
+<a href=#310 id=310 data-nosnippet>310</a>        </span>)));
+<a href=#311 id=311 data-nosnippet>311</a>    }
+<a href=#312 id=312 data-nosnippet>312</a>    <span class="kw">let </span>[lon, lat, speed] = ecliptic(jd_ut, planet_id, flag &amp; <span class="number">256 </span>!= <span class="number">0</span>)<span class="question-mark">?</span>;
+<a href=#313 id=313 data-nosnippet>313</a>    <span class="kw">let </span>(ra, dec) = ecliptic_to_equatorial_deg(jd_ut, lon, lat);
+<a href=#314 id=314 data-nosnippet>314</a>    <span class="prelude-val">Ok</span>((lon, speed, ra, dec))
+<a href=#315 id=315 data-nosnippet>315</a>}
 <a href=#316 id=316 data-nosnippet>316</a>
-<a href=#317 id=317 data-nosnippet>317</a>    <span class="kw">let </span>res = compat::swe_houses_ex(jd_ut, latitude, longitude, house_system <span class="kw">as </span>char, <span class="bool-val">false</span>)
-<a href=#318 id=318 data-nosnippet>318</a>        .map_err(|<span class="kw">_</span>| AstroError::HouseCalculationError)<span class="question-mark">?</span>;
-<a href=#319 id=319 data-nosnippet>319</a>
-<a href=#320 id=320 data-nosnippet>320</a>    <span class="kw">let </span><span class="kw-2">mut </span>ascmc = [<span class="number">0.0</span>; <span class="number">10</span>];
-<a href=#321 id=321 data-nosnippet>321</a>    ascmc[<span class="number">0</span>] = res.ascendant;
-<a href=#322 id=322 data-nosnippet>322</a>    ascmc[<span class="number">1</span>] = res.mc;
-<a href=#323 id=323 data-nosnippet>323</a>    ascmc[<span class="number">2</span>] = res.armc;
-<a href=#324 id=324 data-nosnippet>324</a>    ascmc[<span class="number">3</span>] = res.vertex;
-<a href=#325 id=325 data-nosnippet>325</a>    ascmc[<span class="number">4</span>] = res.equatorial_ascendant;
-<a href=#326 id=326 data-nosnippet>326</a>    ascmc[<span class="number">5</span>] = res.co_ascendant_koch;
-<a href=#327 id=327 data-nosnippet>327</a>    ascmc[<span class="number">6</span>] = res.co_ascendant_munkasey;
-<a href=#328 id=328 data-nosnippet>328</a>    ascmc[<span class="number">7</span>] = res.polar_ascendant_munkasey;
-<a href=#329 id=329 data-nosnippet>329</a>
-<a href=#330 id=330 data-nosnippet>330</a>    <span class="prelude-val">Ok</span>((res.cusps, ascmc))
-<a href=#331 id=331 data-nosnippet>331</a>}
-<a href=#332 id=332 data-nosnippet>332</a>
-<a href=#333 id=333 data-nosnippet>333</a><span class="doccomment">/// Ayanamsa in degrees for a Swiss sidereal mode number.
-<a href=#334 id=334 data-nosnippet>334</a>///
-<a href=#335 id=335 data-nosnippet>335</a>/// `t0` / `ayan_t0` (Swiss user-defined mode 255) are not supported; an
-<a href=#336 id=336 data-nosnippet>336</a>/// unknown mode yields `0.0`, as the previous Swiss Ephemeris engine did.
-<a href=#337 id=337 data-nosnippet>337</a>/// [`try_ayanamsa`] reports those cases as errors instead.
-<a href=#338 id=338 data-nosnippet>338</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>ayanamsa(jd_ut: f64, method_id: i32, _t0: f64, _ayan_t0: f64) -&gt; f64 {
-<a href=#339 id=339 data-nosnippet>339</a>    try_ayanamsa(jd_ut, method_id).unwrap_or(<span class="number">0.0</span>)
-<a href=#340 id=340 data-nosnippet>340</a>}
-<a href=#341 id=341 data-nosnippet>341</a>
-<a href=#342 id=342 data-nosnippet>342</a><span class="doccomment">/// Ayanamsa in degrees, or an error for an unsupported mode or a
-<a href=#343 id=343 data-nosnippet>343</a>/// non-finite result.
-<a href=#344 id=344 data-nosnippet>344</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>try_ayanamsa(jd_ut: f64, method_id: i32) -&gt; <span class="prelude-ty">Result</span>&lt;f64, AstroError&gt; {
-<a href=#345 id=345 data-nosnippet>345</a>    <span class="kw">if </span>!jd_ut.is_finite() {
-<a href=#346 id=346 data-nosnippet>346</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(<span class="string">"non-finite Julian day {jd_ut}"</span>)));
-<a href=#347 id=347 data-nosnippet>347</a>    }
-<a href=#348 id=348 data-nosnippet>348</a>    <span class="kw">let </span>deg = compat::swe_get_ayanamsa_ut_ex(jd_ut, method_id)
-<a href=#349 id=349 data-nosnippet>349</a>        .map_err(|e| ffi(<span class="macro">format!</span>(<span class="string">"sidereal mode {method_id}: {e}"</span>)))<span class="question-mark">?</span>;
-<a href=#350 id=350 data-nosnippet>350</a>    <span class="kw">if </span>deg.is_finite() {
-<a href=#351 id=351 data-nosnippet>351</a>        <span class="prelude-val">Ok</span>(deg)
-<a href=#352 id=352 data-nosnippet>352</a>    } <span class="kw">else </span>{
-<a href=#353 id=353 data-nosnippet>353</a>        <span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(
-<a href=#354 id=354 data-nosnippet>354</a>            <span class="string">"sidereal mode {method_id} gave {deg} at JD {jd_ut}"
-<a href=#355 id=355 data-nosnippet>355</a>        </span>)))
-<a href=#356 id=356 data-nosnippet>356</a>    }
-<a href=#357 id=357 data-nosnippet>357</a>}
-<a href=#358 id=358 data-nosnippet>358</a>
-<a href=#359 id=359 data-nosnippet>359</a><span class="attr">#[cfg(test)]
-<a href=#360 id=360 data-nosnippet>360</a></span><span class="kw">mod </span>frame_tests {
-<a href=#361 id=361 data-nosnippet>361</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#362 id=362 data-nosnippet>362</a>
-<a href=#363 id=363 data-nosnippet>363</a>    <span class="kw">fn </span>assert_close(jd_ut: f64, id: i32, with_speed: bool) {
-<a href=#364 id=364 data-nosnippet>364</a>        <span class="kw">let </span>fast = ecliptic(jd_ut, id, with_speed).unwrap();
-<a href=#365 id=365 data-nosnippet>365</a>        <span class="kw">let </span>slow = provider_ecliptic(jd_ut, jd_tt(jd_ut - <span class="number">0.5</span>), id, with_speed).unwrap();
-<a href=#366 id=366 data-nosnippet>366</a>        <span class="kw">let </span>dlon = ((fast[<span class="number">0</span>] - slow[<span class="number">0</span>] + <span class="number">180.0</span>).rem_euclid(<span class="number">360.0</span>) - <span class="number">180.0</span>).abs();
-<a href=#367 id=367 data-nosnippet>367</a>        <span class="kw">let </span>dlat = (fast[<span class="number">1</span>] - slow[<span class="number">1</span>]).abs();
-<a href=#368 id=368 data-nosnippet>368</a>        <span class="kw">let </span>dspd = (fast[<span class="number">2</span>] - slow[<span class="number">2</span>]).abs();
-<a href=#369 id=369 data-nosnippet>369</a>        <span class="macro">assert!</span>(
-<a href=#370 id=370 data-nosnippet>370</a>            dlon &lt; <span class="number">1e-9 </span>&amp;&amp; dlat &lt; <span class="number">1e-9 </span>&amp;&amp; dspd &lt; <span class="number">1e-9</span>,
-<a href=#371 id=371 data-nosnippet>371</a>            <span class="string">"JD {jd_ut} id {id} speed {with_speed}: fast={fast:?} vs slow={slow:?} (dlon={dlon:.3e}, dlat={dlat:.3e}, dspd={dspd:.3e})"
-<a href=#372 id=372 data-nosnippet>372</a>        </span>);
-<a href=#373 id=373 data-nosnippet>373</a>    }
-<a href=#374 id=374 data-nosnippet>374</a>
-<a href=#375 id=375 data-nosnippet>375</a>    <span class="doccomment">/// The shared-frame path must match the upstream provider within `&lt; 1e-9°`
-<a href=#376 id=376 data-nosnippet>376</a>    /// across Sun, Moon, Mercury–Neptune, lunar nodes and apogees
-<a href=#377 id=377 data-nosnippet>377</a>    /// (3100 BCE–6000 CE), Pluto (1886–2098), and Chiron (1951–2049).
-<a href=#378 id=378 data-nosnippet>378</a>    </span><span class="attr">#[test]
-<a href=#379 id=379 data-nosnippet>379</a>    </span><span class="kw">fn </span>shared_frame_matches_the_provider_within_tolerance() {
-<a href=#380 id=380 data-nosnippet>380</a>        <span class="kw">let </span><span class="kw-2">mut </span>state = <span class="number">0x9E37_79B9_7F4A_7C15_u64</span>;
-<a href=#381 id=381 data-nosnippet>381</a>        <span class="kw">let </span><span class="kw-2">mut </span>next = || {
-<a href=#382 id=382 data-nosnippet>382</a>            state = state
-<a href=#383 id=383 data-nosnippet>383</a>                .wrapping_mul(<span class="number">6_364_136_223_846_793_005</span>)
-<a href=#384 id=384 data-nosnippet>384</a>                .wrapping_add(<span class="number">1_442_695_040_888_963_407</span>);
-<a href=#385 id=385 data-nosnippet>385</a>            (state &gt;&gt; <span class="number">11</span>) <span class="kw">as </span>f64 / (<span class="number">1u64 </span>&lt;&lt; <span class="number">53</span>) <span class="kw">as </span>f64
-<a href=#386 id=386 data-nosnippet>386</a>        };
-<a href=#387 id=387 data-nosnippet>387</a>        <span class="kw">let </span>(vsop_epochs, extra_epochs) = <span class="kw">if </span><span class="macro">cfg!</span>(debug_assertions) {
-<a href=#388 id=388 data-nosnippet>388</a>            (<span class="number">60</span>, <span class="number">20</span>)
-<a href=#389 id=389 data-nosnippet>389</a>        } <span class="kw">else </span>{
-<a href=#390 id=390 data-nosnippet>390</a>            (<span class="number">1500</span>, <span class="number">200</span>)
-<a href=#391 id=391 data-nosnippet>391</a>        };
-<a href=#392 id=392 data-nosnippet>392</a>        <span class="kw">let </span>(lo, hi) = (EXTENDED_START_JD_TT + <span class="number">2.0</span>, VSOP87_END_JD_TT - <span class="number">2.0</span>);
-<a href=#393 id=393 data-nosnippet>393</a>        <span class="kw">let </span><span class="kw-2">mut </span>checked = <span class="number">0</span>;
-<a href=#394 id=394 data-nosnippet>394</a>        <span class="kw">let </span>vsop_ids = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">10</span>, <span class="number">11</span>, <span class="number">12</span>, <span class="number">13</span>];
-<a href=#395 id=395 data-nosnippet>395</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..vsop_epochs {
-<a href=#396 id=396 data-nosnippet>396</a>            <span class="comment">// Spread over 3100 BCE-6000 CE, with extra weight on the modern era.
-<a href=#397 id=397 data-nosnippet>397</a>            </span><span class="kw">let </span>jd_ut = <span class="kw">if </span>i % <span class="number">3 </span>== <span class="number">0 </span>{
-<a href=#398 id=398 data-nosnippet>398</a>                lo + (hi - lo) * next()
-<a href=#399 id=399 data-nosnippet>399</a>            } <span class="kw">else </span>{
-<a href=#400 id=400 data-nosnippet>400</a>                <span class="number">2_415_020.5 </span>+ <span class="number">73_000.0 </span>* next()
-<a href=#401 id=401 data-nosnippet>401</a>            };
-<a href=#402 id=402 data-nosnippet>402</a>            <span class="kw">for </span>id <span class="kw">in </span>vsop_ids {
-<a href=#403 id=403 data-nosnippet>403</a>                <span class="kw">for </span>with_speed <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
-<a href=#404 id=404 data-nosnippet>404</a>                    assert_close(jd_ut, id, with_speed);
-<a href=#405 id=405 data-nosnippet>405</a>                    checked += <span class="number">1</span>;
-<a href=#406 id=406 data-nosnippet>406</a>                }
-<a href=#407 id=407 data-nosnippet>407</a>            }
-<a href=#408 id=408 data-nosnippet>408</a>        }
-<a href=#409 id=409 data-nosnippet>409</a>        <span class="macro">assert_eq!</span>(checked, vsop_epochs * vsop_ids.len() * <span class="number">2</span>);
-<a href=#410 id=410 data-nosnippet>410</a>
-<a href=#411 id=411 data-nosnippet>411</a>        <span class="comment">// Pluto: cover both pre-1900 analytic fallback (1886-1899) and modern Chebyshev (1900-2098).
-<a href=#412 id=412 data-nosnippet>412</a>        </span><span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..extra_epochs {
-<a href=#413 id=413 data-nosnippet>413</a>            <span class="kw">let </span>jd_ut = <span class="kw">if </span>i % <span class="number">4 </span>== <span class="number">0 </span>{
-<a href=#414 id=414 data-nosnippet>414</a>                <span class="number">2_410_000.5 </span>+ (<span class="number">2_414_990.5 </span>- <span class="number">2_410_000.5</span>) * next()
-<a href=#415 id=415 data-nosnippet>415</a>            } <span class="kw">else </span>{
-<a href=#416 id=416 data-nosnippet>416</a>                <span class="number">2_415_020.5 </span>+ (<span class="number">2_487_500.5 </span>- <span class="number">2_415_020.5</span>) * next()
-<a href=#417 id=417 data-nosnippet>417</a>            };
-<a href=#418 id=418 data-nosnippet>418</a>            <span class="kw">for </span>with_speed <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
-<a href=#419 id=419 data-nosnippet>419</a>                assert_close(jd_ut, <span class="number">9</span>, with_speed);
-<a href=#420 id=420 data-nosnippet>420</a>            }
-<a href=#421 id=421 data-nosnippet>421</a>        }
-<a href=#422 id=422 data-nosnippet>422</a>        <span class="kw">for _ in </span><span class="number">0</span>..extra_epochs {
-<a href=#423 id=423 data-nosnippet>423</a>            <span class="kw">let </span>jd_ut = <span class="number">2_433_650.5 </span>+ (<span class="number">2_469_440.5 </span>- <span class="number">2_433_650.5</span>) * next();
-<a href=#424 id=424 data-nosnippet>424</a>            <span class="kw">for </span>with_speed <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
-<a href=#425 id=425 data-nosnippet>425</a>                assert_close(jd_ut, <span class="number">15</span>, with_speed);
-<a href=#426 id=426 data-nosnippet>426</a>            }
-<a href=#427 id=427 data-nosnippet>427</a>        }
-<a href=#428 id=428 data-nosnippet>428</a>    }
-<a href=#429 id=429 data-nosnippet>429</a>
-<a href=#430 id=430 data-nosnippet>430</a>    <span class="doccomment">/// Position outputs (`lon`, `lat`) must be bit-identical regardless of
-<a href=#431 id=431 data-nosnippet>431</a>    /// whether `with_speed` is `false` or `true` (and regardless of call order),
-<a href=#432 id=432 data-nosnippet>432</a>    /// across all 15 frame bodies (modern, boundary, and ancient epochs).
-<a href=#433 id=433 data-nosnippet>433</a>    </span><span class="attr">#[test]
-<a href=#434 id=434 data-nosnippet>434</a>    </span><span class="kw">fn </span>positions_with_and_without_speed_are_bit_identical() {
-<a href=#435 id=435 data-nosnippet>435</a>        <span class="kw">let </span>all_frame_ids = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">9</span>, <span class="number">10</span>, <span class="number">11</span>, <span class="number">12</span>, <span class="number">13</span>, <span class="number">15</span>];
-<a href=#436 id=436 data-nosnippet>436</a>        <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="number">24 </span>{
-<a href=#437 id=437 data-nosnippet>437</a>            <span class="kw">let </span>jd_ut = <span class="number">2_435_000.5 </span>+ k <span class="kw">as </span>f64 * <span class="number">1234.56789</span>;
-<a href=#438 id=438 data-nosnippet>438</a>            <span class="kw">for </span>id <span class="kw">in </span>all_frame_ids {
-<a href=#439 id=439 data-nosnippet>439</a>                <span class="kw">let </span>(a, b) = <span class="kw">if </span>k % <span class="number">2 </span>== <span class="number">0 </span>{
-<a href=#440 id=440 data-nosnippet>440</a>                    (
-<a href=#441 id=441 data-nosnippet>441</a>                        ecliptic(jd_ut, id, <span class="bool-val">false</span>).unwrap(),
-<a href=#442 id=442 data-nosnippet>442</a>                        ecliptic(jd_ut, id, <span class="bool-val">true</span>).unwrap(),
-<a href=#443 id=443 data-nosnippet>443</a>                    )
-<a href=#444 id=444 data-nosnippet>444</a>                } <span class="kw">else </span>{
-<a href=#445 id=445 data-nosnippet>445</a>                    <span class="kw">let </span>s = ecliptic(jd_ut, id, <span class="bool-val">true</span>).unwrap();
-<a href=#446 id=446 data-nosnippet>446</a>                    <span class="kw">let </span>p = ecliptic(jd_ut, id, <span class="bool-val">false</span>).unwrap();
-<a href=#447 id=447 data-nosnippet>447</a>                    (p, s)
-<a href=#448 id=448 data-nosnippet>448</a>                };
-<a href=#449 id=449 data-nosnippet>449</a>                <span class="macro">assert_eq!</span>(
-<a href=#450 id=450 data-nosnippet>450</a>                    [a[<span class="number">0</span>].to_bits(), a[<span class="number">1</span>].to_bits()],
-<a href=#451 id=451 data-nosnippet>451</a>                    [b[<span class="number">0</span>].to_bits(), b[<span class="number">1</span>].to_bits()],
-<a href=#452 id=452 data-nosnippet>452</a>                    <span class="string">"speed flag altered position bits at JD {jd_ut} id {id}: {a:?} vs {b:?}"
-<a href=#453 id=453 data-nosnippet>453</a>                </span>);
-<a href=#454 id=454 data-nosnippet>454</a>            }
-<a href=#455 id=455 data-nosnippet>455</a>        }
-<a href=#456 id=456 data-nosnippet>456</a>
-<a href=#457 id=457 data-nosnippet>457</a>        <span class="comment">// Check modern-boundary (1899-12-03, 2101-01-30) and ancient epochs (with and without Chiron).
-<a href=#458 id=458 data-nosnippet>458</a>        </span><span class="kw">let </span>boundary_and_ancient = [<span class="number">1_000_000.5</span>, <span class="number">2_414_991.5</span>, <span class="number">2_488_463.5</span>, <span class="number">3_500_000.5</span>];
-<a href=#459 id=459 data-nosnippet>459</a>        <span class="kw">for </span>(idx, <span class="kw-2">&amp;</span>jd_ut) <span class="kw">in </span>boundary_and_ancient.iter().enumerate() {
-<a href=#460 id=460 data-nosnippet>460</a>            <span class="kw">for </span>id <span class="kw">in </span>[<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">10</span>, <span class="number">11</span>, <span class="number">12</span>, <span class="number">13</span>] {
-<a href=#461 id=461 data-nosnippet>461</a>                <span class="kw">let </span>(a, b) = <span class="kw">if </span>idx % <span class="number">2 </span>== <span class="number">0 </span>{
-<a href=#462 id=462 data-nosnippet>462</a>                    (
-<a href=#463 id=463 data-nosnippet>463</a>                        ecliptic(jd_ut, id, <span class="bool-val">false</span>).unwrap(),
-<a href=#464 id=464 data-nosnippet>464</a>                        ecliptic(jd_ut, id, <span class="bool-val">true</span>).unwrap(),
-<a href=#465 id=465 data-nosnippet>465</a>                    )
-<a href=#466 id=466 data-nosnippet>466</a>                } <span class="kw">else </span>{
-<a href=#467 id=467 data-nosnippet>467</a>                    <span class="kw">let </span>s = ecliptic(jd_ut, id, <span class="bool-val">true</span>).unwrap();
-<a href=#468 id=468 data-nosnippet>468</a>                    <span class="kw">let </span>p = ecliptic(jd_ut, id, <span class="bool-val">false</span>).unwrap();
-<a href=#469 id=469 data-nosnippet>469</a>                    (p, s)
-<a href=#470 id=470 data-nosnippet>470</a>                };
-<a href=#471 id=471 data-nosnippet>471</a>                <span class="macro">assert_eq!</span>(
-<a href=#472 id=472 data-nosnippet>472</a>                    [a[<span class="number">0</span>].to_bits(), a[<span class="number">1</span>].to_bits()],
-<a href=#473 id=473 data-nosnippet>473</a>                    [b[<span class="number">0</span>].to_bits(), b[<span class="number">1</span>].to_bits()],
-<a href=#474 id=474 data-nosnippet>474</a>                    <span class="string">"speed flag altered position bits at JD {jd_ut} id {id}: {a:?} vs {b:?}"
-<a href=#475 id=475 data-nosnippet>475</a>                </span>);
-<a href=#476 id=476 data-nosnippet>476</a>            }
-<a href=#477 id=477 data-nosnippet>477</a>        }
-<a href=#478 id=478 data-nosnippet>478</a>    }
-<a href=#479 id=479 data-nosnippet>479</a>}
+<a href=#317 id=317 data-nosnippet>317</a><span class="doccomment">/// House cusps 1..=12 and the Swiss `ascmc` angle array.
+<a href=#318 id=318 data-nosnippet>318</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>houses(
+<a href=#319 id=319 data-nosnippet>319</a>    jd_ut: f64,
+<a href=#320 id=320 data-nosnippet>320</a>    latitude: f64,
+<a href=#321 id=321 data-nosnippet>321</a>    longitude: f64,
+<a href=#322 id=322 data-nosnippet>322</a>    house_system: u8,
+<a href=#323 id=323 data-nosnippet>323</a>) -&gt; <span class="prelude-ty">Result</span>&lt;(Vec&lt;f64&gt;, [f64; <span class="number">10</span>]), AstroError&gt; {
+<a href=#324 id=324 data-nosnippet>324</a>    <span class="kw">if </span>!SUPPORTED_HOUSE_SYSTEMS.contains(<span class="kw-2">&amp;</span>house_system) {
+<a href=#325 id=325 data-nosnippet>325</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(AstroError::InvalidHouseSystem(house_system <span class="kw">as </span>i32));
+<a href=#326 id=326 data-nosnippet>326</a>    }
+<a href=#327 id=327 data-nosnippet>327</a>
+<a href=#328 id=328 data-nosnippet>328</a>    <span class="kw">let </span>res = compat::swe_houses_ex(jd_ut, latitude, longitude, house_system <span class="kw">as </span>char, <span class="bool-val">false</span>)
+<a href=#329 id=329 data-nosnippet>329</a>        .map_err(|<span class="kw">_</span>| AstroError::HouseCalculationError)<span class="question-mark">?</span>;
+<a href=#330 id=330 data-nosnippet>330</a>
+<a href=#331 id=331 data-nosnippet>331</a>    <span class="kw">let </span><span class="kw-2">mut </span>ascmc = [<span class="number">0.0</span>; <span class="number">10</span>];
+<a href=#332 id=332 data-nosnippet>332</a>    ascmc[<span class="number">0</span>] = res.ascendant;
+<a href=#333 id=333 data-nosnippet>333</a>    ascmc[<span class="number">1</span>] = res.mc;
+<a href=#334 id=334 data-nosnippet>334</a>    ascmc[<span class="number">2</span>] = res.armc;
+<a href=#335 id=335 data-nosnippet>335</a>    ascmc[<span class="number">3</span>] = res.vertex;
+<a href=#336 id=336 data-nosnippet>336</a>    ascmc[<span class="number">4</span>] = res.equatorial_ascendant;
+<a href=#337 id=337 data-nosnippet>337</a>    ascmc[<span class="number">5</span>] = res.co_ascendant_koch;
+<a href=#338 id=338 data-nosnippet>338</a>    ascmc[<span class="number">6</span>] = res.co_ascendant_munkasey;
+<a href=#339 id=339 data-nosnippet>339</a>    ascmc[<span class="number">7</span>] = res.polar_ascendant_munkasey;
+<a href=#340 id=340 data-nosnippet>340</a>
+<a href=#341 id=341 data-nosnippet>341</a>    <span class="prelude-val">Ok</span>((res.cusps, ascmc))
+<a href=#342 id=342 data-nosnippet>342</a>}
+<a href=#343 id=343 data-nosnippet>343</a>
+<a href=#344 id=344 data-nosnippet>344</a><span class="doccomment">/// Ayanamsa in degrees for a Swiss sidereal mode number.
+<a href=#345 id=345 data-nosnippet>345</a>///
+<a href=#346 id=346 data-nosnippet>346</a>/// `t0` / `ayan_t0` (Swiss user-defined mode 255) are not supported; an
+<a href=#347 id=347 data-nosnippet>347</a>/// unknown mode yields `0.0`, as the previous Swiss Ephemeris engine did.
+<a href=#348 id=348 data-nosnippet>348</a>/// [`try_ayanamsa`] reports those cases as errors instead.
+<a href=#349 id=349 data-nosnippet>349</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>ayanamsa(jd_ut: f64, method_id: i32, _t0: f64, _ayan_t0: f64) -&gt; f64 {
+<a href=#350 id=350 data-nosnippet>350</a>    try_ayanamsa(jd_ut, method_id).unwrap_or(<span class="number">0.0</span>)
+<a href=#351 id=351 data-nosnippet>351</a>}
+<a href=#352 id=352 data-nosnippet>352</a>
+<a href=#353 id=353 data-nosnippet>353</a><span class="doccomment">/// Ayanamsa in degrees, or an error for an unsupported mode or a
+<a href=#354 id=354 data-nosnippet>354</a>/// non-finite result.
+<a href=#355 id=355 data-nosnippet>355</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>try_ayanamsa(jd_ut: f64, method_id: i32) -&gt; <span class="prelude-ty">Result</span>&lt;f64, AstroError&gt; {
+<a href=#356 id=356 data-nosnippet>356</a>    <span class="kw">if </span>!jd_ut.is_finite() {
+<a href=#357 id=357 data-nosnippet>357</a>        <span class="kw">return </span><span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(<span class="string">"non-finite Julian day {jd_ut}"</span>)));
+<a href=#358 id=358 data-nosnippet>358</a>    }
+<a href=#359 id=359 data-nosnippet>359</a>    <span class="kw">let </span>deg = compat::swe_get_ayanamsa_ut_ex(jd_ut, method_id)
+<a href=#360 id=360 data-nosnippet>360</a>        .map_err(|e| ffi(<span class="macro">format!</span>(<span class="string">"sidereal mode {method_id}: {e}"</span>)))<span class="question-mark">?</span>;
+<a href=#361 id=361 data-nosnippet>361</a>    <span class="kw">if </span>deg.is_finite() {
+<a href=#362 id=362 data-nosnippet>362</a>        <span class="prelude-val">Ok</span>(deg)
+<a href=#363 id=363 data-nosnippet>363</a>    } <span class="kw">else </span>{
+<a href=#364 id=364 data-nosnippet>364</a>        <span class="prelude-val">Err</span>(ffi(<span class="macro">format!</span>(
+<a href=#365 id=365 data-nosnippet>365</a>            <span class="string">"sidereal mode {method_id} gave {deg} at JD {jd_ut}"
+<a href=#366 id=366 data-nosnippet>366</a>        </span>)))
+<a href=#367 id=367 data-nosnippet>367</a>    }
+<a href=#368 id=368 data-nosnippet>368</a>}
+<a href=#369 id=369 data-nosnippet>369</a>
+<a href=#370 id=370 data-nosnippet>370</a><span class="attr">#[cfg(test)]
+<a href=#371 id=371 data-nosnippet>371</a></span><span class="kw">mod </span>frame_tests {
+<a href=#372 id=372 data-nosnippet>372</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#373 id=373 data-nosnippet>373</a>
+<a href=#374 id=374 data-nosnippet>374</a>    <span class="kw">fn </span>assert_close(jd_ut: f64, id: i32, with_speed: bool) {
+<a href=#375 id=375 data-nosnippet>375</a>        <span class="kw">let </span>fast = ecliptic(jd_ut, id, with_speed).unwrap();
+<a href=#376 id=376 data-nosnippet>376</a>        <span class="kw">let </span>slow = provider_ecliptic(jd_ut, jd_tt(jd_ut - <span class="number">0.5</span>), id, with_speed).unwrap();
+<a href=#377 id=377 data-nosnippet>377</a>        <span class="kw">let </span>dlon = ((fast[<span class="number">0</span>] - slow[<span class="number">0</span>] + <span class="number">180.0</span>).rem_euclid(<span class="number">360.0</span>) - <span class="number">180.0</span>).abs();
+<a href=#378 id=378 data-nosnippet>378</a>        <span class="kw">let </span>dlat = (fast[<span class="number">1</span>] - slow[<span class="number">1</span>]).abs();
+<a href=#379 id=379 data-nosnippet>379</a>        <span class="kw">let </span>dspd = (fast[<span class="number">2</span>] - slow[<span class="number">2</span>]).abs();
+<a href=#380 id=380 data-nosnippet>380</a>        <span class="macro">assert!</span>(
+<a href=#381 id=381 data-nosnippet>381</a>            dlon &lt; <span class="number">1e-9 </span>&amp;&amp; dlat &lt; <span class="number">1e-9 </span>&amp;&amp; dspd &lt; <span class="number">1e-9</span>,
+<a href=#382 id=382 data-nosnippet>382</a>            <span class="string">"JD {jd_ut} id {id} speed {with_speed}: fast={fast:?} vs slow={slow:?} (dlon={dlon:.3e}, dlat={dlat:.3e}, dspd={dspd:.3e})"
+<a href=#383 id=383 data-nosnippet>383</a>        </span>);
+<a href=#384 id=384 data-nosnippet>384</a>    }
+<a href=#385 id=385 data-nosnippet>385</a>
+<a href=#386 id=386 data-nosnippet>386</a>    <span class="doccomment">/// The shared-frame path must match the upstream provider within `&lt; 1e-9°`
+<a href=#387 id=387 data-nosnippet>387</a>    /// across Sun, Moon, Mercury–Neptune, lunar nodes and apogees
+<a href=#388 id=388 data-nosnippet>388</a>    /// (3100 BCE–6000 CE), Pluto (1886–2098), and Chiron (1951–2049).
+<a href=#389 id=389 data-nosnippet>389</a>    </span><span class="attr">#[test]
+<a href=#390 id=390 data-nosnippet>390</a>    </span><span class="kw">fn </span>shared_frame_matches_the_provider_within_tolerance() {
+<a href=#391 id=391 data-nosnippet>391</a>        <span class="kw">let </span><span class="kw-2">mut </span>state = <span class="number">0x9E37_79B9_7F4A_7C15_u64</span>;
+<a href=#392 id=392 data-nosnippet>392</a>        <span class="kw">let </span><span class="kw-2">mut </span>next = || {
+<a href=#393 id=393 data-nosnippet>393</a>            state = state
+<a href=#394 id=394 data-nosnippet>394</a>                .wrapping_mul(<span class="number">6_364_136_223_846_793_005</span>)
+<a href=#395 id=395 data-nosnippet>395</a>                .wrapping_add(<span class="number">1_442_695_040_888_963_407</span>);
+<a href=#396 id=396 data-nosnippet>396</a>            (state &gt;&gt; <span class="number">11</span>) <span class="kw">as </span>f64 / (<span class="number">1u64 </span>&lt;&lt; <span class="number">53</span>) <span class="kw">as </span>f64
+<a href=#397 id=397 data-nosnippet>397</a>        };
+<a href=#398 id=398 data-nosnippet>398</a>        <span class="kw">let </span>(vsop_epochs, extra_epochs) = <span class="kw">if </span><span class="macro">cfg!</span>(debug_assertions) {
+<a href=#399 id=399 data-nosnippet>399</a>            (<span class="number">60</span>, <span class="number">20</span>)
+<a href=#400 id=400 data-nosnippet>400</a>        } <span class="kw">else </span>{
+<a href=#401 id=401 data-nosnippet>401</a>            (<span class="number">1500</span>, <span class="number">200</span>)
+<a href=#402 id=402 data-nosnippet>402</a>        };
+<a href=#403 id=403 data-nosnippet>403</a>        <span class="kw">let </span>(lo, hi) = (EXTENDED_START_JD_TT + <span class="number">2.0</span>, VSOP87_END_JD_TT - <span class="number">2.0</span>);
+<a href=#404 id=404 data-nosnippet>404</a>        <span class="kw">let </span><span class="kw-2">mut </span>checked = <span class="number">0</span>;
+<a href=#405 id=405 data-nosnippet>405</a>        <span class="kw">let </span>vsop_ids = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">10</span>, <span class="number">11</span>, <span class="number">12</span>, <span class="number">13</span>];
+<a href=#406 id=406 data-nosnippet>406</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..vsop_epochs {
+<a href=#407 id=407 data-nosnippet>407</a>            <span class="comment">// Spread over 3100 BCE-6000 CE, with extra weight on the modern era.
+<a href=#408 id=408 data-nosnippet>408</a>            </span><span class="kw">let </span>jd_ut = <span class="kw">if </span>i % <span class="number">3 </span>== <span class="number">0 </span>{
+<a href=#409 id=409 data-nosnippet>409</a>                lo + (hi - lo) * next()
+<a href=#410 id=410 data-nosnippet>410</a>            } <span class="kw">else </span>{
+<a href=#411 id=411 data-nosnippet>411</a>                <span class="number">2_415_020.5 </span>+ <span class="number">73_000.0 </span>* next()
+<a href=#412 id=412 data-nosnippet>412</a>            };
+<a href=#413 id=413 data-nosnippet>413</a>            <span class="kw">for </span>id <span class="kw">in </span>vsop_ids {
+<a href=#414 id=414 data-nosnippet>414</a>                <span class="kw">for </span>with_speed <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
+<a href=#415 id=415 data-nosnippet>415</a>                    assert_close(jd_ut, id, with_speed);
+<a href=#416 id=416 data-nosnippet>416</a>                    checked += <span class="number">1</span>;
+<a href=#417 id=417 data-nosnippet>417</a>                }
+<a href=#418 id=418 data-nosnippet>418</a>            }
+<a href=#419 id=419 data-nosnippet>419</a>        }
+<a href=#420 id=420 data-nosnippet>420</a>        <span class="macro">assert_eq!</span>(checked, vsop_epochs * vsop_ids.len() * <span class="number">2</span>);
+<a href=#421 id=421 data-nosnippet>421</a>
+<a href=#422 id=422 data-nosnippet>422</a>        <span class="comment">// Pluto: cover both pre-1900 analytic fallback (1886-1899) and modern Chebyshev (1900-2098).
+<a href=#423 id=423 data-nosnippet>423</a>        </span><span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..extra_epochs {
+<a href=#424 id=424 data-nosnippet>424</a>            <span class="kw">let </span>jd_ut = <span class="kw">if </span>i % <span class="number">4 </span>== <span class="number">0 </span>{
+<a href=#425 id=425 data-nosnippet>425</a>                <span class="number">2_410_000.5 </span>+ (<span class="number">2_414_990.5 </span>- <span class="number">2_410_000.5</span>) * next()
+<a href=#426 id=426 data-nosnippet>426</a>            } <span class="kw">else </span>{
+<a href=#427 id=427 data-nosnippet>427</a>                <span class="number">2_415_020.5 </span>+ (<span class="number">2_487_500.5 </span>- <span class="number">2_415_020.5</span>) * next()
+<a href=#428 id=428 data-nosnippet>428</a>            };
+<a href=#429 id=429 data-nosnippet>429</a>            <span class="kw">for </span>with_speed <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
+<a href=#430 id=430 data-nosnippet>430</a>                assert_close(jd_ut, <span class="number">9</span>, with_speed);
+<a href=#431 id=431 data-nosnippet>431</a>            }
+<a href=#432 id=432 data-nosnippet>432</a>        }
+<a href=#433 id=433 data-nosnippet>433</a>        <span class="kw">for _ in </span><span class="number">0</span>..extra_epochs {
+<a href=#434 id=434 data-nosnippet>434</a>            <span class="kw">let </span>jd_ut = <span class="number">2_433_650.5 </span>+ (<span class="number">2_469_440.5 </span>- <span class="number">2_433_650.5</span>) * next();
+<a href=#435 id=435 data-nosnippet>435</a>            <span class="kw">for </span>with_speed <span class="kw">in </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>] {
+<a href=#436 id=436 data-nosnippet>436</a>                assert_close(jd_ut, <span class="number">15</span>, with_speed);
+<a href=#437 id=437 data-nosnippet>437</a>            }
+<a href=#438 id=438 data-nosnippet>438</a>        }
+<a href=#439 id=439 data-nosnippet>439</a>    }
+<a href=#440 id=440 data-nosnippet>440</a>
+<a href=#441 id=441 data-nosnippet>441</a>    <span class="doccomment">/// Position outputs (`lon`, `lat`) must be bit-identical regardless of
+<a href=#442 id=442 data-nosnippet>442</a>    /// whether `with_speed` is `false` or `true` (and regardless of call order),
+<a href=#443 id=443 data-nosnippet>443</a>    /// across all 15 frame bodies (modern, boundary, and ancient epochs).
+<a href=#444 id=444 data-nosnippet>444</a>    </span><span class="attr">#[test]
+<a href=#445 id=445 data-nosnippet>445</a>    </span><span class="kw">fn </span>positions_with_and_without_speed_are_bit_identical() {
+<a href=#446 id=446 data-nosnippet>446</a>        <span class="kw">let </span>all_frame_ids = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">9</span>, <span class="number">10</span>, <span class="number">11</span>, <span class="number">12</span>, <span class="number">13</span>, <span class="number">15</span>];
+<a href=#447 id=447 data-nosnippet>447</a>        <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..<span class="number">24 </span>{
+<a href=#448 id=448 data-nosnippet>448</a>            <span class="kw">let </span>jd_ut = <span class="number">2_435_000.5 </span>+ k <span class="kw">as </span>f64 * <span class="number">1234.56789</span>;
+<a href=#449 id=449 data-nosnippet>449</a>            <span class="kw">for </span>id <span class="kw">in </span>all_frame_ids {
+<a href=#450 id=450 data-nosnippet>450</a>                <span class="kw">let </span>(a, b) = <span class="kw">if </span>k % <span class="number">2 </span>== <span class="number">0 </span>{
+<a href=#451 id=451 data-nosnippet>451</a>                    (
+<a href=#452 id=452 data-nosnippet>452</a>                        ecliptic(jd_ut, id, <span class="bool-val">false</span>).unwrap(),
+<a href=#453 id=453 data-nosnippet>453</a>                        ecliptic(jd_ut, id, <span class="bool-val">true</span>).unwrap(),
+<a href=#454 id=454 data-nosnippet>454</a>                    )
+<a href=#455 id=455 data-nosnippet>455</a>                } <span class="kw">else </span>{
+<a href=#456 id=456 data-nosnippet>456</a>                    <span class="kw">let </span>s = ecliptic(jd_ut, id, <span class="bool-val">true</span>).unwrap();
+<a href=#457 id=457 data-nosnippet>457</a>                    <span class="kw">let </span>p = ecliptic(jd_ut, id, <span class="bool-val">false</span>).unwrap();
+<a href=#458 id=458 data-nosnippet>458</a>                    (p, s)
+<a href=#459 id=459 data-nosnippet>459</a>                };
+<a href=#460 id=460 data-nosnippet>460</a>                <span class="macro">assert_eq!</span>(
+<a href=#461 id=461 data-nosnippet>461</a>                    [a[<span class="number">0</span>].to_bits(), a[<span class="number">1</span>].to_bits()],
+<a href=#462 id=462 data-nosnippet>462</a>                    [b[<span class="number">0</span>].to_bits(), b[<span class="number">1</span>].to_bits()],
+<a href=#463 id=463 data-nosnippet>463</a>                    <span class="string">"speed flag altered position bits at JD {jd_ut} id {id}: {a:?} vs {b:?}"
+<a href=#464 id=464 data-nosnippet>464</a>                </span>);
+<a href=#465 id=465 data-nosnippet>465</a>            }
+<a href=#466 id=466 data-nosnippet>466</a>        }
+<a href=#467 id=467 data-nosnippet>467</a>
+<a href=#468 id=468 data-nosnippet>468</a>        <span class="comment">// Check modern-boundary (1899-12-03, 2101-01-30) and ancient epochs (with and without Chiron).
+<a href=#469 id=469 data-nosnippet>469</a>        </span><span class="kw">let </span>boundary_and_ancient = [<span class="number">1_000_000.5</span>, <span class="number">2_414_991.5</span>, <span class="number">2_488_463.5</span>, <span class="number">3_500_000.5</span>];
+<a href=#470 id=470 data-nosnippet>470</a>        <span class="kw">for </span>(idx, <span class="kw-2">&amp;</span>jd_ut) <span class="kw">in </span>boundary_and_ancient.iter().enumerate() {
+<a href=#471 id=471 data-nosnippet>471</a>            <span class="kw">for </span>id <span class="kw">in </span>[<span class="number">0</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">10</span>, <span class="number">11</span>, <span class="number">12</span>, <span class="number">13</span>] {
+<a href=#472 id=472 data-nosnippet>472</a>                <span class="kw">let </span>(a, b) = <span class="kw">if </span>idx % <span class="number">2 </span>== <span class="number">0 </span>{
+<a href=#473 id=473 data-nosnippet>473</a>                    (
+<a href=#474 id=474 data-nosnippet>474</a>                        ecliptic(jd_ut, id, <span class="bool-val">false</span>).unwrap(),
+<a href=#475 id=475 data-nosnippet>475</a>                        ecliptic(jd_ut, id, <span class="bool-val">true</span>).unwrap(),
+<a href=#476 id=476 data-nosnippet>476</a>                    )
+<a href=#477 id=477 data-nosnippet>477</a>                } <span class="kw">else </span>{
+<a href=#478 id=478 data-nosnippet>478</a>                    <span class="kw">let </span>s = ecliptic(jd_ut, id, <span class="bool-val">true</span>).unwrap();
+<a href=#479 id=479 data-nosnippet>479</a>                    <span class="kw">let </span>p = ecliptic(jd_ut, id, <span class="bool-val">false</span>).unwrap();
+<a href=#480 id=480 data-nosnippet>480</a>                    (p, s)
+<a href=#481 id=481 data-nosnippet>481</a>                };
+<a href=#482 id=482 data-nosnippet>482</a>                <span class="macro">assert_eq!</span>(
+<a href=#483 id=483 data-nosnippet>483</a>                    [a[<span class="number">0</span>].to_bits(), a[<span class="number">1</span>].to_bits()],
+<a href=#484 id=484 data-nosnippet>484</a>                    [b[<span class="number">0</span>].to_bits(), b[<span class="number">1</span>].to_bits()],
+<a href=#485 id=485 data-nosnippet>485</a>                    <span class="string">"speed flag altered position bits at JD {jd_ut} id {id}: {a:?} vs {b:?}"
+<a href=#486 id=486 data-nosnippet>486</a>                </span>);
+<a href=#487 id=487 data-nosnippet>487</a>            }
+<a href=#488 id=488 data-nosnippet>488</a>        }
+<a href=#489 id=489 data-nosnippet>489</a>    }
+<a href=#490 id=490 data-nosnippet>490</a>}
 </code></pre></div></section></main></body></html>

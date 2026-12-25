@@ -129,7 +129,7 @@
 <a href=#129 id=129 data-nosnippet>129</a>
 <a href=#130 id=130 data-nosnippet>130</a>    <span class="kw">let </span>out = facade::analyze_liuren(input)<span class="question-mark">?</span>;
 <a href=#131 id=131 data-nosnippet>131</a>    <span class="kw">let </span>text = summary(<span class="kw-2">&amp;</span>out.chart, cmd.at.as_deref())<span class="question-mark">?</span>;
-<a href=#132 id=132 data-nosnippet>132</a>    Rendered::new(<span class="kw-2">&amp;</span>out, text)
+<a href=#132 id=132 data-nosnippet>132</a>    <span class="prelude-val">Ok</span>(Rendered::new(<span class="kw-2">&amp;</span>out, text)<span class="question-mark">?</span>.warned(cast_birth.time_warnings()))
 <a href=#133 id=133 data-nosnippet>133</a>}
 <a href=#134 id=134 data-nosnippet>134</a>
 <a href=#135 id=135 data-nosnippet>135</a><span class="kw">fn </span>summary(chart: <span class="kw-2">&amp;</span>LiurenChart, at: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>str&gt;) -&gt; <span class="prelude-ty">Result</span>&lt;String&gt; {
