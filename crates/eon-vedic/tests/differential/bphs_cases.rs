@@ -142,6 +142,7 @@ fn build_chart(asc_deg: f64, planets: &HashMap<String, f64>) -> VedicChart {
         house_cusps: (0..12)
             .map(|i| (asc_deg + i as f64 * 30.0).rem_euclid(360.0))
             .collect(),
+        midheaven_deg: None,
         karakas: Vec::new(),
         arudha_padas: Vec::new(),
         special_lagnas: Vec::new(),

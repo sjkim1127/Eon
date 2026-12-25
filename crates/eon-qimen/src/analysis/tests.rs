@@ -225,25 +225,93 @@ fn escape_formations_need_stem_door_and_deity() {
 }
 
 #[test]
-fn jade_maiden_and_three_wonders_attach_to_the_envoy_door() {
+fn jade_maiden_guards_the_door_over_earth_ding() {
     let mut pan = plain_pan();
     blank(&mut pan);
     pan.value_envoy_door = Some(Door::Kai);
     {
         let s = state_mut(&mut pan, Palace::Qian6);
         s.door = Some(Door::Kai);
-        s.heaven_stem = Some(S::Ding);
-        s.earth_stem = Some(S::Ji);
+        s.heaven_stem = Some(S::Ji);
+        s.earth_stem = Some(S::Ding);
     }
     let insights = analyze_plate(&pan);
     assert_eq!(insights.envoy_palace, Some(Palace::Qian6));
     assert!(ids(&insights).contains(&"yu_nv_shou_men"));
-    assert!(!ids(&insights).contains(&"san_qi_de_shi"));
 
-    state_mut(&mut pan, Palace::Qian6).heaven_stem = Some(S::Bing);
+    // A lodged earth 丁 counts too.
+    let s = state_mut(&mut pan, Palace::Qian6);
+    s.earth_stem = Some(S::Wu);
+    s.lodged_earth_stem = Some(S::Ding);
+    assert!(ids(&analyze_plate(&pan)).contains(&"yu_nv_shou_men"));
+
+    // Heaven 丁 with the envoy door is not the formation.
+    let s = state_mut(&mut pan, Palace::Qian6);
+    s.lodged_earth_stem = None;
+    s.heaven_stem = Some(S::Ding);
+    assert!(!ids(&analyze_plate(&pan)).contains(&"yu_nv_shou_men"));
+
+    // Nor is earth 丁 away from the envoy door.
+    state_mut(&mut pan, Palace::Qian6).earth_stem = Some(S::Ding);
+    pan.value_envoy_door = Some(Door::Xiu);
+    assert!(!ids(&analyze_plate(&pan)).contains(&"yu_nv_shou_men"));
+}
+
+/// 遁甲演義: 陽1局 甲己日 庚午時, 丁 and the value envoy 休門 meet in 兌7.
+#[test]
+fn jade_maiden_guards_the_door_in_the_classical_hour() {
+    let pan = pan_with(
+        GanZi::new(S::Jia, B::Zi),
+        GanZi::new(S::Geng, B::Wu),
+        false,
+        1,
+    );
     let insights = analyze_plate(&pan);
-    assert!(ids(&insights).contains(&"san_qi_de_shi"));
-    assert!(!ids(&insights).contains(&"yu_nv_shou_men"));
+    let hit = insights
+        .patterns
+        .iter()
+        .find(|p| p.id == "yu_nv_shou_men")
+        .expect("玉女守門");
+    assert_eq!(hit.palace, Some(Palace::Dui7));
+}
+
+/// 煙波釣叟歌: 乙逢犬馬 (己辛), 丙鼠猴 (戊庚), 六丁玉女騎龍虎 (壬癸).
+#[test]
+fn three_wonders_gain_the_envoy_over_their_two_yi() {
+    let expected = [
+        (S::Yi, [S::Ji, S::Xin]),
+        (S::Bing, [S::Wu, S::Geng]),
+        (S::Ding, [S::Ren, S::Gui]),
+    ];
+    let yi = [S::Wu, S::Ji, S::Geng, S::Xin, S::Ren, S::Gui];
+    for (wonder, over) in expected {
+        for earth in yi {
+            // No value envoy door: the formation does not depend on it.
+            let mut pan = plain_pan();
+            blank(&mut pan);
+            pan.value_envoy_door = None;
+            let s = state_mut(&mut pan, Palace::Qian6);
+            s.heaven_stem = Some(wonder);
+            s.earth_stem = Some(earth);
+            assert_eq!(
+                ids(&analyze_plate(&pan)).contains(&"san_qi_de_shi"),
+                over.contains(&earth),
+                "{wonder:?} over {earth:?}"
+            );
+        }
+    }
+
+    // Lodged stems count, one hit per palace.
+    let mut pan = plain_pan();
+    blank(&mut pan);
+    let s = state_mut(&mut pan, Palace::Kun2);
+    s.heaven_stem = Some(S::Wu);
+    s.lodged_heaven_stem = Some(S::Yi);
+    s.earth_stem = Some(S::Ji);
+    s.lodged_earth_stem = Some(S::Xin);
+    let insights = analyze_plate(&pan);
+    let hits = ids(&insights);
+    assert_eq!(hits.iter().filter(|i| **i == "san_qi_de_shi").count(), 1);
 }
 
 #[test]

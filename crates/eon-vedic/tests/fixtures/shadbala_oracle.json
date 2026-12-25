@@ -7,10 +7,10 @@
     "expected": {
       "uchcha_bala": 57.27,
       "naisargika_bala": 60.0,
-      "ayana_bala": 42.85,
+      "ayana_bala": 85.7,
       "paksha_bala": 31.1
     },
-    "notes": "Verified: Sun declination at mid-April (~10.05 deg) results in ~42.85 Ayana Bala."
+    "notes": "Verified: Sun declination at mid-April (~10.05 deg) results in ~42.85, doubled for the Sun."
   },
   {
     "case_id": "full_moon_paksha_max",
@@ -25,14 +25,14 @@
   },
   {
     "case_id": "mercury_strong_dig_and_varga",
-    "description": "Mercury in 10th house check Dig Bala and Saptavargaja",
+    "description": "Mercury in the 11th sign from the ascendant: check Dig Bala and Saptavargaja",
     "input": { "year": 2024, "month": 4, "day": 15, "hour": 0, "lat": 37.5665, "lon": 126.9780 },
     "test_planet": "Mercury",
     "expected": {
-      "dig_bala": 40.0,
-      "saptavargaja_bala": 42.85
+      "dig_bala": 39.89,
+      "saptavargaja_bala": 112.5
     },
-    "notes": "Mercury at 00:00 UTC is in 10th house (Dig Bala 40)."
+    "notes": "Ascendant 56.41, Mercury 356.07: arc from the descendant 119.66 / 3. Saptavargaja: six friendly vargas at 15 and one great friend at 22.5."
   },
   {
     "case_id": "saturn_night_strength",
@@ -40,10 +40,10 @@
     "input": { "year": 2026, "month": 3, "day": 20, "hour": 12, "lat": 37.5665, "lon": 126.9780 },
     "test_planet": "Saturn",
     "expected": {
-      "kala_score": 60.0,
+      "kala_score": 41.72,
       "is_night_birth": true
     },
-    "notes": "Saturn gains 60 points for Nathonnata in night birth."
+    "notes": "Saturn has only Nathonnata here: 8 h 20 min from apparent noon gives 60 - 18.28."
   }
 
 ]

@@ -7,6 +7,56 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-25
+
+Fixes for defects found by checking against classical sources and independent computation. Many of
+them change results.
+
+### Changed
+
+Some library types changed in ways that can break code written against 5.1:
+
+- `eon-vedic`: `VedicChart` has a new field, `midheaven_deg`. Harsha Bala scores range from 0 to 20
+  (was 0 to 4), and saham `formula` strings changed.
+- `eon-western`: `PerfectionKind` has a new variant, `LeavesSignBeforePerfection`; `Refranation` has
+  a new field, `stationing`; `AcgParan` has a new field, `separation_deg`. New `analyze_horary_at`,
+  which is needed to foresee a station.
+- `eon-qimen`: `SAN_QI_ENTER_ENVOY` is renamed `SAN_QI_DE_SHI`; the old name remains, deprecated.
+  Pattern ids are unchanged.
+
+### Fixed
+
+- Vedic Shadbala now follows BPHS ch. 27 and B. V. Raman. Drik Bala is a quarter of the drishti
+  pinda, with the correct 180-300 degree curve, additive special aspects, no node aspects and no
+  clamp. Saptavargaja is summed on the classical scale with moolatrikona. Ojayugma gives 15 each for
+  rasi and navamsa, and Drekkana uses the occupied decanate. Dig Bala is measured by arc. The Sun's
+  Ayana Bala is doubled, Mercury's declination always adds, and the Sun's Chesta Bala equals its
+  undoubled Ayana Bala. The Mars-Saturn motion scores are corrected, Nathonnata varies with the time
+  of day, and the year-lord and month-lord strengths are counted. Totals, Bhava Bala and some yoga
+  gradings change.
+- A graha's Shadbala `status` is `Strong` when its total reaches the BPHS requirement for that graha
+  and `Weak` otherwise; it replaces fixed limits of 240 and 120.
+- Sripati house placement: the cusps are where the houses start, and were treated as their middles.
+- Vedic whole-sign house cusps are now the sidereal sign boundaries counted from the sidereal
+  ascendant (they were tropical boundaries shifted by the ayanamsa), and the IC, descendant and
+  midheaven rows of the varga nakshatra reports are read from the real angles.
+- Tajika annual charts: the Muntha is no longer one sign early; Harsha Bala scores five points per
+  place of joy (0-20), with the Moon's joy in the 3rd house, the male/female house groups and a
+  night score for Mercury; the night triplicity rulers of Sagittarius to Pisces are corrected; the
+  year lord is chosen by Pancha-vargiya Bala among candidates that aspect the annual ascendant, with
+  the classical tie-breaks and Moon exception; and the Yash, Mitra, Mahatmya, Samartha, Bhratri,
+  Gaurava, Putra, Karma, Roga, Bandhu, Mrityu, Paradesa, Vivaha, Labha, Karyasiddhi, Vanik, Preeti
+  and Jadatha sahams follow Samjnatantra 3.5-3.22 (Labha: Hillajatajika). Each saham's `formula` now
+  states the terms actually used for that chart, day or night.
+- QiMen 玉女守門 is the value envoy door's palace with 丁 on the earth plate, and 三奇得使 is heaven 乙 over
+  己/辛, 丙 over 戊/庚 or 丁 over 壬/癸, regardless of the envoy door. Palace patterns and scores change.
+- Astrocartography and primary directions: sidereal time was wrong for years before -99. The paran
+  search now honours `orb_deg` and no longer misses crossings in the last partial latitude step or
+  near the circumpolar limit.
+- Horary: prohibition names the planet that perfects first; collection of light requires both
+  significators to receive the collector in an essential dignity; refranation now means the applying
+  planet stationing before exactness, and leaving the sign first is reported separately.
+
 ## [5.1.0] - 2026-12-25
 
 The readable outputs show the computed data, and reports can be cut to that data alone. No
@@ -806,7 +856,8 @@ Human Design, QiMen DunJia, numerology and the Destiny Tier synthesis), the
 `eon` CLI and the MCP server. See the
 [release notes](https://github.com/sjkim1127/Eon/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sjkim1127/Eon/compare/v5.1.0...HEAD
+[Unreleased]: https://github.com/sjkim1127/Eon/compare/v6.0.0...HEAD
+[6.0.0]: https://github.com/sjkim1127/Eon/compare/v5.1.0...v6.0.0
 [5.1.0]: https://github.com/sjkim1127/Eon/compare/v5.0.1...v5.1.0
 [5.0.1]: https://github.com/sjkim1127/Eon/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/sjkim1127/Eon/compare/v4.0.1...v5.0.0

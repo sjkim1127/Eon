@@ -96,6 +96,7 @@ fn test_libra_lagna_saturn_yogakaraka() {
         sav: Sarvashtakavarga { points: [0; 12] },
         bav: vec![],
         house_cusps: vec![],
+        midheaven_deg: None,
         karakas: vec![],
         arudha_padas: vec![],
         special_lagnas: vec![],

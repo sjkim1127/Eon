@@ -595,6 +595,7 @@ mod tests {
             sav: crate::analysis::ashtakavarga::Sarvashtakavarga { points: [0u8; 12] },
             bav: vec![],
             house_cusps: vec![0.0; 12],
+            midheaven_deg: None,
             karakas: vec![],
             arudha_padas: vec![],
             special_lagnas: vec![],

@@ -84,3 +84,30 @@ fn test_varga_nakshatra_report_d1_ansan() {
     // D108: Lagna Taurus (from user's D108 table)
     assert_eq!(d108.lagna_rasi, 2, "D108 Lagna Taurus");
 }
+
+#[test]
+fn the_angle_rows_are_the_angles_not_the_cusps() {
+    use chrono::{TimeZone, Utc};
+    use eon_vedic::chart::VedicChartCalculator;
+
+    let calculator = VedicChartCalculator::default();
+    let time = Utc.with_ymd_and_hms(1990, 5, 15, 5, 0, 0).unwrap();
+    let chart = calculator.calculate(time, 37.5, 127.0).unwrap();
+    let (_, angles) = calculator
+        .engine()
+        .get_houses(time, 37.5, 127.0, b'W' as i32)
+        .unwrap();
+    let mc = chart.midheaven_deg.unwrap();
+    assert!((mc - (angles[1] - chart.ayanamsa).rem_euclid(360.0)).abs() < 1e-9);
+
+    let reports = build_varga_nakshatra_reports(&chart);
+    let rows = &reports.reports["rasi"].rows;
+    let sign = |name: &str| rows.iter().find(|r| r.planet == name).unwrap().sign;
+    let sign_of = |degrees: f64| (degrees.rem_euclid(360.0) / 30.0) as u8 + 1;
+    assert_eq!(sign("MC (H10)"), sign_of(mc));
+    assert_eq!(sign("IC (H4)"), sign_of(mc + 180.0));
+    assert_eq!(
+        sign("DSC (H7)"),
+        sign_of(chart.ascendant.sidereal_deg + 180.0)
+    );
+}

@@ -386,6 +386,7 @@ mod tests {
             sav: Sarvashtakavarga { points: [0; 12] },
             bav: vec![],
             house_cusps: vec![],
+            midheaven_deg: None,
             karakas: vec![],
             arudha_padas: vec![],
             special_lagnas: vec![],
