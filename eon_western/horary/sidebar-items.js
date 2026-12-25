@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["HoraryStricture","PerfectionKind","SolarCondition"],"fn":["analyze_horary","calculate_solar_conditions","is_moon_void_of_course"],"struct":["HoraryAnalysis","PlanetSolarCondition"]};
+window.SIDEBAR_ITEMS = {"enum":["HoraryStricture","PerfectionKind","SolarCondition"],"fn":["analyze_horary","analyze_horary_at","calculate_solar_conditions","is_moon_void_of_course"],"struct":["HoraryAnalysis","PlanetSolarCondition"]};

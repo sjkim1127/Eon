@@ -186,49 +186,35 @@
 <a href=#186 id=186 data-nosnippet>186</a>        <span class="bool-val">false</span>,
 <a href=#187 id=187 data-nosnippet>187</a>    ));
 <a href=#188 id=188 data-nosnippet>188</a>
-<a href=#189 id=189 data-nosnippet>189</a>    <span class="comment">// Add IC (H4), DSC (H7), MC (H10) if house_cusps available
-<a href=#190 id=190 data-nosnippet>190</a>    </span><span class="kw">if </span>chart.house_cusps.len() &gt;= <span class="number">12 </span>{
-<a href=#191 id=191 data-nosnippet>191</a>        rows.push(build_row_raw(
-<a href=#192 id=192 data-nosnippet>192</a>            <span class="string">"IC (H4)"</span>,
-<a href=#193 id=193 data-nosnippet>193</a>            chart.house_cusps[<span class="number">3</span>],
-<a href=#194 id=194 data-nosnippet>194</a>            varga_type,
-<a href=#195 id=195 data-nosnippet>195</a>            lagna_rasi,
-<a href=#196 id=196 data-nosnippet>196</a>            <span class="bool-val">false</span>,
-<a href=#197 id=197 data-nosnippet>197</a>            <span class="bool-val">false</span>,
-<a href=#198 id=198 data-nosnippet>198</a>        ));
-<a href=#199 id=199 data-nosnippet>199</a>        rows.push(build_row_raw(
-<a href=#200 id=200 data-nosnippet>200</a>            <span class="string">"DSC (H7)"</span>,
-<a href=#201 id=201 data-nosnippet>201</a>            chart.house_cusps[<span class="number">6</span>],
-<a href=#202 id=202 data-nosnippet>202</a>            varga_type,
-<a href=#203 id=203 data-nosnippet>203</a>            lagna_rasi,
-<a href=#204 id=204 data-nosnippet>204</a>            <span class="bool-val">false</span>,
-<a href=#205 id=205 data-nosnippet>205</a>            <span class="bool-val">false</span>,
-<a href=#206 id=206 data-nosnippet>206</a>        ));
-<a href=#207 id=207 data-nosnippet>207</a>        rows.push(build_row_raw(
-<a href=#208 id=208 data-nosnippet>208</a>            <span class="string">"MC (H10)"</span>,
-<a href=#209 id=209 data-nosnippet>209</a>            chart.house_cusps[<span class="number">9</span>],
-<a href=#210 id=210 data-nosnippet>210</a>            varga_type,
-<a href=#211 id=211 data-nosnippet>211</a>            lagna_rasi,
-<a href=#212 id=212 data-nosnippet>212</a>            <span class="bool-val">false</span>,
-<a href=#213 id=213 data-nosnippet>213</a>            <span class="bool-val">false</span>,
-<a href=#214 id=214 data-nosnippet>214</a>        ));
-<a href=#215 id=215 data-nosnippet>215</a>    }
-<a href=#216 id=216 data-nosnippet>216</a>
-<a href=#217 id=217 data-nosnippet>217</a>    VargaNakshatraReport {
-<a href=#218 id=218 data-nosnippet>218</a>        varga_id: varga_id.to_string(),
-<a href=#219 id=219 data-nosnippet>219</a>        varga_label: varga_label.to_string(),
-<a href=#220 id=220 data-nosnippet>220</a>        lagna_rasi,
-<a href=#221 id=221 data-nosnippet>221</a>        rows,
-<a href=#222 id=222 data-nosnippet>222</a>    }
-<a href=#223 id=223 data-nosnippet>223</a>}
-<a href=#224 id=224 data-nosnippet>224</a>
-<a href=#225 id=225 data-nosnippet>225</a><span class="doccomment">/// Build varga nakshatra reports for all D1~D144 vargas
-<a href=#226 id=226 data-nosnippet>226</a></span><span class="kw">pub fn </span>build_varga_nakshatra_reports(chart: <span class="kw-2">&amp;</span>VedicChart) -&gt; VargaNakshatraReports {
-<a href=#227 id=227 data-nosnippet>227</a>    <span class="kw">let </span><span class="kw-2">mut </span>reports = std::collections::HashMap::new();
-<a href=#228 id=228 data-nosnippet>228</a>    <span class="kw">for </span>(varga_type, varga_id, varga_label) <span class="kw">in </span>VARGA_MAPPING.iter() {
-<a href=#229 id=229 data-nosnippet>229</a>        <span class="kw">let </span>report = build_report_for_varga(chart, <span class="kw-2">*</span>varga_type, varga_id, varga_label);
-<a href=#230 id=230 data-nosnippet>230</a>        reports.insert(varga_id.to_string(), report);
-<a href=#231 id=231 data-nosnippet>231</a>    }
-<a href=#232 id=232 data-nosnippet>232</a>    VargaNakshatraReports { reports }
-<a href=#233 id=233 data-nosnippet>233</a>}
+<a href=#189 id=189 data-nosnippet>189</a>    <span class="comment">// The angles: IC, descendant and midheaven.
+<a href=#190 id=190 data-nosnippet>190</a>    </span><span class="kw">if let </span><span class="prelude-val">Some</span>(mc) = chart.midheaven_deg {
+<a href=#191 id=191 data-nosnippet>191</a>        <span class="kw">let </span>angles = [
+<a href=#192 id=192 data-nosnippet>192</a>            (<span class="string">"IC (H4)"</span>, (mc + <span class="number">180.0</span>) % <span class="number">360.0</span>),
+<a href=#193 id=193 data-nosnippet>193</a>            (<span class="string">"DSC (H7)"</span>, (chart.ascendant.sidereal_deg + <span class="number">180.0</span>) % <span class="number">360.0</span>),
+<a href=#194 id=194 data-nosnippet>194</a>            (<span class="string">"MC (H10)"</span>, mc),
+<a href=#195 id=195 data-nosnippet>195</a>        ];
+<a href=#196 id=196 data-nosnippet>196</a>        <span class="kw">for </span>(name, degrees) <span class="kw">in </span>angles {
+<a href=#197 id=197 data-nosnippet>197</a>            rows.push(build_row_raw(
+<a href=#198 id=198 data-nosnippet>198</a>                name, degrees, varga_type, lagna_rasi, <span class="bool-val">false</span>, <span class="bool-val">false</span>,
+<a href=#199 id=199 data-nosnippet>199</a>            ));
+<a href=#200 id=200 data-nosnippet>200</a>        }
+<a href=#201 id=201 data-nosnippet>201</a>    }
+<a href=#202 id=202 data-nosnippet>202</a>
+<a href=#203 id=203 data-nosnippet>203</a>    VargaNakshatraReport {
+<a href=#204 id=204 data-nosnippet>204</a>        varga_id: varga_id.to_string(),
+<a href=#205 id=205 data-nosnippet>205</a>        varga_label: varga_label.to_string(),
+<a href=#206 id=206 data-nosnippet>206</a>        lagna_rasi,
+<a href=#207 id=207 data-nosnippet>207</a>        rows,
+<a href=#208 id=208 data-nosnippet>208</a>    }
+<a href=#209 id=209 data-nosnippet>209</a>}
+<a href=#210 id=210 data-nosnippet>210</a>
+<a href=#211 id=211 data-nosnippet>211</a><span class="doccomment">/// Build varga nakshatra reports for all D1~D144 vargas
+<a href=#212 id=212 data-nosnippet>212</a></span><span class="kw">pub fn </span>build_varga_nakshatra_reports(chart: <span class="kw-2">&amp;</span>VedicChart) -&gt; VargaNakshatraReports {
+<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span><span class="kw-2">mut </span>reports = std::collections::HashMap::new();
+<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">for </span>(varga_type, varga_id, varga_label) <span class="kw">in </span>VARGA_MAPPING.iter() {
+<a href=#215 id=215 data-nosnippet>215</a>        <span class="kw">let </span>report = build_report_for_varga(chart, <span class="kw-2">*</span>varga_type, varga_id, varga_label);
+<a href=#216 id=216 data-nosnippet>216</a>        reports.insert(varga_id.to_string(), report);
+<a href=#217 id=217 data-nosnippet>217</a>    }
+<a href=#218 id=218 data-nosnippet>218</a>    VargaNakshatraReports { reports }
+<a href=#219 id=219 data-nosnippet>219</a>}
 </code></pre></div></section></main></body></html>
