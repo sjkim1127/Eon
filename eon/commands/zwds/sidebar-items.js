@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["SchoolArg"],"fn":["execute","pattern_label","run"],"struct":["ZwdsCommand"]};
+window.SIDEBAR_ITEMS = {"enum":["SchoolArg"],"fn":["execute","palace_rows","pattern_label","run"],"struct":["ZwdsCommand"]};

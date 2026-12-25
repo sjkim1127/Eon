@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["MinorLuckArg"],"fn":["execute","gwimun_line","gwimun_pairs","marker_list","run","tiaohou_line"],"struct":["SajuCommand"]};
+window.SIDEBAR_ITEMS = {"enum":["MinorLuckArg"],"fn":["detail_fields","execute","gwimun_line","gwimun_pairs","marker_list","run","tiaohou_line"],"struct":["SajuCommand"]};
