@@ -60,6 +60,7 @@ fn create_mock_chart(planets: Vec<VedicPosition>) -> VedicChart {
         sav: eon_vedic::analysis::ashtakavarga::Sarvashtakavarga { points: [0; 12] },
         bav: vec![],
         house_cusps: vec![],
+        midheaven_deg: None,
         karakas: vec![],
         arudha_padas: vec![],
         special_lagnas: vec![],
@@ -221,9 +222,11 @@ fn test_shadbala_sthana_bala_factor() {
 
 #[test]
 fn test_shadbala_dig_bala_factor() {
-    let chart = create_mock_chart(vec![
+    let mut chart = create_mock_chart(vec![
         create_mock_position(VedicPlanet::Sun, 1, 1, 10, 10.0), // Sun gets maximum Dig Bala in 10th house
     ]);
+    // Ascendant at 100 degrees puts the 10th cardinal point on the Sun.
+    chart.ascendant.sidereal_deg = 100.0;
     let pos = &chart.planets[0];
     let strength = StrengthEngine::calculate(pos, &chart);
     // Assert the new field added by the implementation track

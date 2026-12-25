@@ -186,32 +186,18 @@ fn build_report_for_varga(
         false,
     ));
 
-    // Add IC (H4), DSC (H7), MC (H10) if house_cusps available
-    if chart.house_cusps.len() >= 12 {
-        rows.push(build_row_raw(
-            "IC (H4)",
-            chart.house_cusps[3],
-            varga_type,
-            lagna_rasi,
-            false,
-            false,
-        ));
-        rows.push(build_row_raw(
-            "DSC (H7)",
-            chart.house_cusps[6],
-            varga_type,
-            lagna_rasi,
-            false,
-            false,
-        ));
-        rows.push(build_row_raw(
-            "MC (H10)",
-            chart.house_cusps[9],
-            varga_type,
-            lagna_rasi,
-            false,
-            false,
-        ));
+    // The angles: IC, descendant and midheaven.
+    if let Some(mc) = chart.midheaven_deg {
+        let angles = [
+            ("IC (H4)", (mc + 180.0) % 360.0),
+            ("DSC (H7)", (chart.ascendant.sidereal_deg + 180.0) % 360.0),
+            ("MC (H10)", mc),
+        ];
+        for (name, degrees) in angles {
+            rows.push(build_row_raw(
+                name, degrees, varga_type, lagna_rasi, false, false,
+            ));
+        }
     }
 
     VargaNakshatraReport {

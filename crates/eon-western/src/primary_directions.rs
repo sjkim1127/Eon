@@ -8,7 +8,7 @@
 //! - `Cardan`: `0.98630137°/year` (`360 / 365`)
 //!
 //! Direct directions move the promissor with diurnal rotation toward the significator
-//! (`arc = significator_OA - promissor_OA` for eastern hemisphere / `RA` for MC);
+//! (`arc = promissor_OA - significator_OA` for the Ascendant, `promissor_RA - RAMC` for the MC);
 //! Converse directions reverse the arc.
 
 use crate::WesternError;

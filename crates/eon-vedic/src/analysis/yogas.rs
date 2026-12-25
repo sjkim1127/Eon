@@ -1116,6 +1116,7 @@ mod tests {
             arudha_padas: vec![],
             special_lagnas: vec![],
             house_cusps: vec![],
+            midheaven_deg: None,
             bhava_strengths: vec![],
             vimshopaka_scores: vec![],
             aspects: vec![],

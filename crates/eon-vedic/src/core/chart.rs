@@ -129,6 +129,10 @@ pub struct VedicChart {
     pub sav: crate::analysis::ashtakavarga::Sarvashtakavarga,
     pub bav: Vec<crate::analysis::ashtakavarga::AshtakavargaPoints>, // Planetary BAV
     pub house_cusps: Vec<f64>,
+    /// Sidereal longitude of the midheaven (the culminating degree, not a house
+    /// boundary). `None` for a chart that was not computed from a time and place.
+    #[serde(default)]
+    pub midheaven_deg: Option<f64>,
     pub karakas: Vec<crate::analysis::jaimini::KarakaAssignment>,
     pub arudha_padas: Vec<crate::analysis::jaimini::ArudhaPada>,
     pub special_lagnas: Vec<crate::analysis::jaimini::SpecialLagna>,
@@ -256,26 +260,22 @@ impl VedicChartCalculator {
 
         let (cusps, ascmc) = self.engine.get_houses(time, latitude, longitude, hsys)?;
 
-        let sidereal_cusps: Vec<f64> = cusps
-            .iter()
-            .map(|c| (c - ayanamsa + 360.0) % 360.0)
-            .collect();
         let asc_sidereal = (ascmc[0] - ayanamsa + 360.0) % 360.0;
-
-        let mut sandhis = Vec::new();
-        if self.config.house_system == crate::core::config::HouseSystem::Sripati
-            && !sidereal_cusps.is_empty()
-        {
-            for i in 0..12 {
-                let c1 = sidereal_cusps[i];
-                let c2 = sidereal_cusps[(i + 1) % 12];
-                let mut diff = c2 - c1;
-                if diff < 0.0 {
-                    diff += 360.0;
-                }
-                sandhis.push((c1 + diff / 2.0) % 360.0);
+        let sidereal_cusps: Vec<f64> = match self.config.house_system {
+            // Sign boundaries do not move with the ayanamsa: they are those of the
+            // sidereal zodiac, counted from the sign of the sidereal ascendant.
+            crate::core::config::HouseSystem::WholeSign => {
+                let first = (asc_sidereal / 30.0).floor() * 30.0;
+                (0..12)
+                    .map(|i| (first + f64::from(i) * 30.0) % 360.0)
+                    .collect()
             }
-        }
+            // Quadrant cusps are built from the angles, so they rotate with them.
+            crate::core::config::HouseSystem::Sripati => cusps
+                .iter()
+                .map(|c| (c - ayanamsa + 360.0) % 360.0)
+                .collect(),
+        };
 
         let asc_rasi = (asc_sidereal / 30.0).floor() as u8 + 1;
 
@@ -294,10 +294,11 @@ impl VedicChartCalculator {
                     ((rasi as i32 - asc_rasi as i32 + 12) % 12) as u8 + 1
                 }
                 crate::core::config::HouseSystem::Sripati => {
+                    // A Sripati cusp is where its house starts.
                     let mut h = 0;
                     for i in 0..12 {
-                        let s_start = sandhis[(i + 11) % 12];
-                        let s_end = sandhis[i];
+                        let s_start = sidereal_cusps[i];
+                        let s_end = sidereal_cusps[(i + 1) % 12];
 
                         let in_house = if s_start < s_end {
                             sidereal >= s_start && sidereal < s_end
@@ -461,6 +462,7 @@ impl VedicChartCalculator {
             sav: crate::analysis::ashtakavarga::Sarvashtakavarga { points: [0; 12] },
             bav: Vec::new(),
             house_cusps: sidereal_cusps,
+            midheaven_deg: Some((ascmc[1] - ayanamsa + 360.0) % 360.0),
             karakas: Vec::new(),
             arudha_padas: Vec::new(),
             special_lagnas: Vec::new(),

@@ -269,7 +269,11 @@ pub const STEM_PAIRS: [(HeavenlyStem, HeavenlyStem, PatternInfo); 11] = [
     ),
 ];
 
-pub const SAN_QI_ENTER_ENVOY: PatternInfo = pat(
+/// The former name of [`SAN_QI_DE_SHI`].
+#[deprecated(note = "use SAN_QI_DE_SHI")]
+pub const SAN_QI_ENTER_ENVOY: PatternInfo = SAN_QI_DE_SHI;
+
+pub const SAN_QI_DE_SHI: PatternInfo = pat(
     "san_qi_de_shi",
     "三奇得使",
     "Three Wonders Gain the Envoy",

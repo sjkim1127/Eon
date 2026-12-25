@@ -193,7 +193,7 @@ checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
 name = "eon-astro"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "serde",
@@ -206,7 +206,7 @@ dependencies = [
 
 [[package]]
 name = "eon-bench"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -219,7 +219,7 @@ dependencies = [
 
 [[package]]
 name = "eon-cli"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -239,7 +239,7 @@ dependencies = [
 
 [[package]]
 name = "eon-core"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -250,7 +250,7 @@ dependencies = [
 
 [[package]]
 name = "eon-data"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "bincode",
  "chrono",
@@ -261,7 +261,7 @@ dependencies = [
 
 [[package]]
 name = "eon-iching"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "eon-core",
  "eon-saju",
@@ -272,7 +272,7 @@ dependencies = [
 
 [[package]]
 name = "eon-liuren"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -283,7 +283,7 @@ dependencies = [
 
 [[package]]
 name = "eon-numerology"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -292,7 +292,7 @@ dependencies = [
 
 [[package]]
 name = "eon-qimen"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -302,7 +302,7 @@ dependencies = [
 
 [[package]]
 name = "eon-saju"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -315,7 +315,7 @@ dependencies = [
 
 [[package]]
 name = "eon-service"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "eon-tz"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "parse-zoneinfo",
@@ -346,7 +346,7 @@ dependencies = [
 
 [[package]]
 name = "eon-vedic"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -358,7 +358,7 @@ dependencies = [
 
 [[package]]
 name = "eon-western"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "eon-astro",
@@ -368,7 +368,7 @@ dependencies = [
 
 [[package]]
 name = "eon-zwds"
-version = "5.1.0"
+version = "6.0.0"
 dependencies = [
  "chrono",
  "eon-core",

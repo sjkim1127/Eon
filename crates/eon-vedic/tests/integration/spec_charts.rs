@@ -109,6 +109,7 @@ pub fn chart_at(ascendant: f64, grahas: [f64; 9], is_day_birth: bool) -> VedicCh
         sav: eon_vedic::analysis::ashtakavarga::Sarvashtakavarga { points: [0; 12] },
         bav: Vec::new(),
         house_cusps: Vec::new(),
+        midheaven_deg: None,
         karakas: Vec::new(),
         arudha_padas: Vec::new(),
         special_lagnas: Vec::new(),

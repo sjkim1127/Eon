@@ -59,8 +59,8 @@ pub use hellenistic::{
     PlanetDeclination, PlanetaryHourInfo, StationEvent, StationKind, ZrPeriod,
 };
 pub use horary::{
-    analyze_horary, calculate_solar_conditions, is_moon_void_of_course, HoraryAnalysis,
-    HoraryStricture, PerfectionKind, PlanetSolarCondition, SolarCondition,
+    analyze_horary, analyze_horary_at, calculate_solar_conditions, is_moon_void_of_course,
+    HoraryAnalysis, HoraryStricture, PerfectionKind, PlanetSolarCondition, SolarCondition,
 };
 pub use planet_return::calculate_planet_return;
 pub use primary_directions::{

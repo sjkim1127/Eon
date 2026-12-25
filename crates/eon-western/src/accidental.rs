@@ -426,7 +426,11 @@ fn accidental_dignity(
 }
 
 /// Dignities of `ruler` at the place of `planet` (Lilly's table, p. 104).
-fn dignities_of(ruler: &str, planet: &WesternPlanetData, day: bool) -> Vec<EssentialDignityKind> {
+pub(crate) fn dignities_of(
+    ruler: &str,
+    planet: &WesternPlanetData,
+    day: bool,
+) -> Vec<EssentialDignityKind> {
     use EssentialDignityKind as K;
 
     let sign = planet.sign_index % 12;

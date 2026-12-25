@@ -151,8 +151,9 @@ details, so the scores rank the palaces of one plate against each other and are 
 - **Formations**: heaven stem over earth stem (青龍返首 戊/丙, 飛鳥跌穴 丙/戊, 太白入熒 庚/丙,
   熒入太白 丙/庚, 青龍逃走 乙/辛, 白虎猖狂 辛/乙, 螣蛇夭矯 癸/丁, 朱雀投江 丁/癸, 大格 庚/癸,
   小格 庚/壬, 刑格 庚/己); 三奇升殿 (乙 in 震, 丙 in 離, 丁 in 兌); 三奇入墓 (乙 in 坤, 丙 in 乾,
-  丁 in 艮); 六儀擊刑 (戊 in 震, 己 in 坤, 庚 in 艮, 辛 in 離, 壬癸 in 巽); 三奇得使 and 玉女守門 (a wonder
-  stem in the palace of the value envoy door; 丁 is the jade maiden); all nine escapes
+  丁 in 艮); 六儀擊刑 (戊 in 震, 己 in 坤, 庚 in 艮, 辛 in 離, 壬癸 in 巽); 三奇得使 (heaven 乙 over
+  earth 己 or 辛, 丙 over 戊 or 庚, 丁 over 壬 or 癸: 乙逢犬馬, 丙鼠猴, 六丁玉女騎龍虎); 玉女守門
+  (the palace of the value envoy door has 丁 on the earth plate); all nine escapes
   (天遁 丙/丁+生門, 地遁 乙/己+開門, 人遁 丁+太陰+休門, 神遁 丙+九天+生門, 鬼遁 丁+九地+杜門,
   風遁 乙+開/休/生門 in 巽4, 雲遁 乙/辛+開/休/生門, 龍遁 乙+開/休/生門 in 坎1 or over 癸,
   虎遁 乙/辛+休/生門 in 艮8 or 庚+開門 in 兌7); 三詐 (真詐/重詐/休詐: wonder+開/休/生門+太陰/九地/六合);
@@ -163,6 +164,11 @@ details, so the scores rank the palaces of one plate against each other and are 
   head); 伏吟/反吟 of the stars and of the doors (every one at home / every one opposite); and
   五不遇時 (the hour stem is the same-polarity controller of the day stem). The centre palace is
   skipped.
+- **三奇得使 and 玉女守門 sources**: 三奇得使 is the reading of 《煙波釣叟歌》, 《遁甲演義》 and 《奇門遁甲
+  統宗》 and does not depend on the value envoy door; 《奇門寶鑑御定》 reads it differently, as a
+  wonder together with an auspicious value envoy door (開休生). Some of its pairs are also other
+  formations (乙 over 辛 is 青龍逃走, 丁 over 癸 is 朱雀投江); both are reported. 玉女守門 follows
+  御定 (地盤六丁守直使之門), 《遁甲演義》 and 《煙波釣叟歌》. Lodged stems count for both.
 - **用神**: the querent is the palace of the day stem (日干宮) and the matter of the hour the palace
   of the hour stem (時干宮); 甲 hides under its xun head and a stem in the centre is entrusted to Kun 2.
   Per question: wealth 生門 and heaven 戊; career 開門 and the 值符 deity; marriage heaven 乙 for a man
@@ -421,10 +427,15 @@ All techniques are tropical and use the VSOP87 / ELP2000 positions of `eon-astro
 - **Horary Astrology (`eon_western::horary`)**: William Lilly considerations before judgment
   (early/late Ascendant, Saturn in 1st/7th, Via Combusta, Void-of-Course Moon), solar conditions
   (Cazimi 17′, Combust 8.5°, Under the Beams 17°), significator assignment, and perfection analysis
-  (Direct Application, Prohibition, Refranation, Translation of Light, Collection of Light, Mutual
-  Reception).
+  (Direct Application, Prohibition, Refranation, Leaving the Sign, Translation of Light, Collection
+  of Light, Mutual Reception). Prohibition names the interferer that perfects first. Collection of
+  light needs both significators to receive the collector in an essential dignity (Lilly's table).
+  Refranation is the applying (swifter) significator stationing, in either direction, before the
+  aspect is exact: `analyze_horary_at` follows the ephemeris from the instant of the chart, while
+  `analyze_horary` extrapolates the chart's speeds linearly and cannot report it.
 - **Astrocartography / ACG (`eon_western::acg`)**: exact equatorial `(RA, Dec)` meridian (`MC`/`IC`)
-  and horizon (`ASC`/`DSC`) lines using Meeus Ch. 12 GMST, paran latitude crossings, and nearest-line
+  and horizon (`ASC`/`DSC`) lines using Meeus Ch. 12 GMST, paran latitudes (crossings, and
+  approaches within the orb that do not cross, up to the circumpolar limit), and nearest-line
   relocation proximity lookup.
 - **Hellenistic & Modern Extensions (`eon_western::hellenistic`)**: Zodiacal Releasing (Valens L1–L4
   with *Loosing of the Bond*), Almuten Figuris (5 Hylegic points + house/day/hour rulers),

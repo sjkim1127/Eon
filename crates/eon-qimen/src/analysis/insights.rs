@@ -328,6 +328,16 @@ fn palace_patterns(pan: &QimenPan, state: &PalaceState, envoy: Option<Palace>) -
     if state.palace == Palace::Center5 {
         return hits;
     }
+    // 玉女守門: the earth-plate 丁 under the value envoy door (地盤六丁守直使之門).
+    let earth_ding =
+        [state.earth_stem, state.lodged_earth_stem].contains(&Some(HeavenlyStem::Ding));
+    if envoy == Some(state.palace) && earth_ding {
+        hits.push(hit(
+            lore::YU_NV_SHOU_MEN,
+            Some(state.palace),
+            "Earth 丁 guards the value envoy door".to_string(),
+        ));
+    }
     for heaven in [state.heaven_stem, state.lodged_heaven_stem]
         .into_iter()
         .flatten()
@@ -336,7 +346,7 @@ fn palace_patterns(pan: &QimenPan, state: &PalaceState, envoy: Option<Palace>) -
             .into_iter()
             .flatten()
         {
-            for hit in stem_patterns(pan, state, envoy, heaven, earth) {
+            for hit in stem_patterns(pan, state, heaven, earth) {
                 if hits.iter().all(|known| known.id != hit.id) {
                     hits.push(hit);
                 }
@@ -350,7 +360,6 @@ fn palace_patterns(pan: &QimenPan, state: &PalaceState, envoy: Option<Palace>) -
 fn stem_patterns(
     pan: &QimenPan,
     state: &PalaceState,
-    envoy: Option<Palace>,
     heaven: HeavenlyStem,
     earth: HeavenlyStem,
 ) -> Vec<PatternHit> {
@@ -397,16 +406,17 @@ fn stem_patterns(
         ));
     }
 
-    if envoy == Some(p) && is_wonder {
-        let info = if heaven == HeavenlyStem::Ding {
-            lore::YU_NV_SHOU_MEN
-        } else {
-            lore::SAN_QI_ENTER_ENVOY
-        };
+    // 三奇得使 (煙波釣叟歌): 乙逢犬馬 (甲戌己, 甲午辛), 丙鼠猴 (甲子戊, 甲申庚),
+    // 六丁玉女騎龍虎 (甲辰壬, 甲寅癸).
+    use HeavenlyStem::*;
+    if matches!(
+        (heaven, earth),
+        (Yi, Ji | Xin) | (Bing, Wu | Geng) | (Ding, Ren | Gui)
+    ) {
         hits.push(hit(
-            info,
+            lore::SAN_QI_DE_SHI,
             Some(p),
-            format!("{} accompanies the value envoy door", heaven.hanja()),
+            format!("Heaven {} over earth {}", heaven.hanja(), earth.hanja()),
         ));
     }
 

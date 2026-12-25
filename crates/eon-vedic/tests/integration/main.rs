@@ -4,6 +4,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 
+mod bhava_and_status;
 mod chakra;
 mod chara_dasha;
 mod compatibility_shadbala_kp_dasha;

@@ -1,6 +1,10 @@
+use crate::analysis::nature::FunctionalNature;
 use crate::chart::{VedicChart, VedicPosition};
 use crate::constants::*;
+use crate::panchanga::Panchanga;
 use crate::planets::VedicPlanet;
+
+use chrono::{Datelike, NaiveDate};
 
 use serde::{Deserialize, Serialize}; // Time calculation needed
 
@@ -14,12 +18,12 @@ pub struct PlanetStrength {
     pub kala_score: f64,         // 0.0 ~ 60.0 (Time strength - Day/Night)
     pub drik_score: f64,         // Aspect strength (can be negative)
     pub paksha_score: f64,       // Moon Phase strength
-    pub ayana_score: f64,        // Declination strength
-    pub saptavargaja_score: f64, // 0.0 ~ 60.0 (Strength across 7 Vargas)
+    pub ayana_score: f64,        // Declination strength (doubled for the Sun)
+    pub saptavargaja_score: f64, // Sum over the 7 vargas (13.125 ~ 225.0)
     // Additional Sthana Bala components (BPHS)
     pub kendra_bala: f64,           // 0.0 ~ 60.0 (Kendra house strength)
-    pub drekkana_bala: f64,         // 0.0 ~ 60.0 (Drekkana strength)
-    pub ojayugmarasyamsa_bala: f64, // 0.0 ~ 15.0 (Odd/Even sign strength)
+    pub drekkana_bala: f64,         // 0.0 or 15.0 (Drekkana strength)
+    pub ojayugmarasyamsa_bala: f64, // 0.0 ~ 30.0 (Odd/Even sign strength)
     pub yuddha_bala: f64,           // Planetary war adjustment (can be positive or negative)
     pub ishta_phala: f64,           // Auspiciousness (0-60)
     pub kashta_phala: f64,          // Inauspiciousness (0-60)
@@ -66,7 +70,7 @@ impl StrengthEngine {
         chart: &crate::chart::VedicChart,
     ) -> ProvisionalParts {
         let ex_score = Self::calculate_uchcha_bala(pos.planet, pos.sidereal_deg);
-        let dig_score = Self::calculate_dig_bala(pos.planet, pos.house_index);
+        let dig_score = Self::calculate_dig_bala(pos, chart.ascendant.sidereal_deg);
         let chesta_score = Self::calculate_chesta_bala(pos, chart);
         let naisargika_score = Self::calculate_naisargika_bala(pos.planet);
         let kala_score = Self::calculate_kala_bala(pos.planet, chart);
@@ -108,6 +112,19 @@ impl StrengthEngine {
         }
     }
 
+    /// The Shadbala total (virupas) a graha needs to be strong, BPHS ch. 27. The nodes have
+    /// none.
+    fn required_total(planet: VedicPlanet) -> Option<f64> {
+        match planet {
+            VedicPlanet::Sun | VedicPlanet::Jupiter => Some(390.0),
+            VedicPlanet::Moon => Some(360.0),
+            VedicPlanet::Mars | VedicPlanet::Saturn => Some(300.0),
+            VedicPlanet::Mercury => Some(420.0),
+            VedicPlanet::Venus => Some(330.0),
+            _ => None,
+        }
+    }
+
     fn build_strength(
         pos: &VedicPosition,
         parts: ProvisionalParts,
@@ -118,17 +135,16 @@ impl StrengthEngine {
             Self::calculate_ishta_kashta(parts.ex_score, parts.chesta_score);
         let total = base_total + yuddha_bala;
 
-        // Simple status determination
         let status = if parts.ex_score >= 50.0 {
             "Exalted".to_string()
         } else if parts.ex_score <= 10.0 {
             "Debilitated".to_string()
-        } else if total > 240.0 {
-            "Strong".to_string()
-        } else if total < 120.0 {
-            "Weak".to_string()
         } else {
-            "Neutral".to_string()
+            match Self::required_total(pos.planet) {
+                Some(required) if total >= required => "Strong".to_string(),
+                Some(_) => "Weak".to_string(),
+                None => "Neutral".to_string(),
+            }
         };
 
         let sthana_bala = parts.ex_score
@@ -161,7 +177,7 @@ impl StrengthEngine {
             kala_bala: parts.kala_score,
             chesta_bala: parts.chesta_score,
             naisargika_bala: parts.naisargika_score,
-            drik_bala: parts.drik_score.clamp(-60.0, 60.0),
+            drik_bala: parts.drik_score,
         }
     }
 
@@ -300,33 +316,32 @@ impl StrengthEngine {
         (ishta, kashta)
     }
 
-    /// Ayana Bala (Equinoctial/Declination Strength) - BPHS Standard
-    /// Based on planet's declination and nature.
-    /// BPHS Formula: (Ecliptic Obliquity ± Declination) / (2 * Ecliptic Obliquity) * 60
-    /// Ecliptic Obliquity = 23°27' = 23.45°
-    /// Sun, Mars, Jupiter, Venus, Mercury: Strong in North (+).
-    /// Moon, Saturn: Strong in South (-).
+    /// Ayana Bala (declination strength), BPHS ch. 27 and Raman art. 75.
+    ///
+    /// `(obliquity ± declination) / (2 * obliquity) * 60`: north declination
+    /// adds for the Sun, Mars, Jupiter and Venus, south declination for the
+    /// Moon and Saturn, and either one for Mercury. The Sun's is doubled.
     fn calculate_ayana_bala(planet: VedicPlanet, declination: f64) -> f64 {
-        use crate::core::constants::ECLIPTIC_OBLIQUITY;
+        let score = Self::ayana_virupas(planet, declination);
+        if planet == VedicPlanet::Sun {
+            score * 2.0
+        } else {
+            score
+        }
+    }
 
-        let direction_factor = match planet {
-            VedicPlanet::Sun
-            | VedicPlanet::Mars
-            | VedicPlanet::Jupiter
-            | VedicPlanet::Venus
-            | VedicPlanet::Mercury => 1.0, // BPHS: Mercury is North-strong, not neutral
-            VedicPlanet::Moon | VedicPlanet::Saturn => -1.0,
+    /// Ayana Bala before the Sun's doubling (0 to 60).
+    fn ayana_virupas(planet: VedicPlanet, declination: f64) -> f64 {
+        let signed = match planet {
+            VedicPlanet::Sun | VedicPlanet::Mars | VedicPlanet::Jupiter | VedicPlanet::Venus => {
+                declination
+            }
+            VedicPlanet::Mercury => declination.abs(),
+            VedicPlanet::Moon | VedicPlanet::Saturn => -declination,
             _ => return 30.0,
         };
 
-        // BPHS Formula: (23.45 + direction * dec) / (2 * 23.45) * 60
-        // For north-strong planets with max north declination (+23.45): (23.45 + 23.45) / 46.9 * 60 = 60
-        // For north-strong planets with max south declination (-23.45): (23.45 - 23.45) / 46.9 * 60 = 0
-        let score = (ECLIPTIC_OBLIQUITY + direction_factor * declination)
-            / (2.0 * ECLIPTIC_OBLIQUITY)
-            * 60.0;
-
-        score.max(0.0).min(60.0)
+        ((ECLIPTIC_OBLIQUITY + signed) / (2.0 * ECLIPTIC_OBLIQUITY) * 60.0).clamp(0.0, 60.0)
     }
 
     /// Paksha Bala (Moon Phase Strength)
@@ -373,126 +388,65 @@ impl StrengthEngine {
         }
     }
 
-    /// Drik Bala (Aspect Strength) - BPHS Standard
-    /// Calculates the sum of aspect values (Drishti) from all other planets.
-    /// Benefic aspects add positive strength, malefic aspects subtract.
-    /// No arbitrary scaling - direct aspect values are used.
-    fn calculate_drik_bala(pos: &VedicPosition, chart: &crate::chart::VedicChart) -> f64 {
-        let mut total_drik = 0.0;
+    /// Drik Bala (aspect strength), BPHS ch. 27 and Raman arts. 110-120: a
+    /// quarter of the drishti pinda, in which the aspects of benefics add and
+    /// those of malefics subtract. Only the seven grahas cast aspects; the
+    /// nodes have no place in Shadbala.
+    fn calculate_drik_bala(pos: &VedicPosition, chart: &VedicChart) -> f64 {
+        let mut pinda = 0.0;
 
         for aspector in &chart.planets {
             if aspector.planet == pos.planet {
                 continue;
             }
+            let sign = match aspector.planet {
+                VedicPlanet::Moon
+                | VedicPlanet::Mercury
+                | VedicPlanet::Jupiter
+                | VedicPlanet::Venus => 1.0,
+                VedicPlanet::Sun | VedicPlanet::Mars | VedicPlanet::Saturn => -1.0,
+                _ => continue,
+            };
 
-            let diff = (pos.sidereal_deg - aspector.sidereal_deg + 360.0) % 360.0;
-            let val = Self::get_aspect_value(aspector.planet, diff);
-
-            // Influence of aspecting planet nature (BPHS standard)
-            let is_malefic = matches!(
-                aspector.planet,
-                VedicPlanet::Sun
-                    | VedicPlanet::Mars
-                    | VedicPlanet::Saturn
-                    | VedicPlanet::Rahu
-                    | VedicPlanet::Ketu
-            );
-
-            // BPHS: Direct aspect values (no division by 4)
-            if is_malefic {
-                total_drik -= val;
-            } else {
-                total_drik += val;
-            }
+            let angle = (pos.sidereal_deg - aspector.sidereal_deg).rem_euclid(360.0);
+            pinda += sign * Self::get_aspect_value(aspector.planet, angle);
         }
 
-        total_drik
+        pinda / 4.0
     }
 
-    fn get_aspect_value(planet: VedicPlanet, diff: f64) -> f64 {
-        // BPHS standard aspect strength in Virupas (1 Virupa = 1/60 of full strength)
-        // Fixed formula based on BPHS Chapter 27, Verse 23-25
-        let mut val = if diff > 30.0 && diff <= 60.0 {
-            // 30° to 60°: (D - 30) / 2 → 0 to 15 Virupas
-            (diff - 30.0) / 2.0
-        } else if diff > 60.0 && diff <= 90.0 {
-            // 60° to 90°: (D - 60) + 15 → 15 to 45 Virupas (increasing)
-            (diff - 60.0) + 15.0
-        } else if diff > 90.0 && diff <= 120.0 {
-            // 90° to 120°: 45 - (D - 90) / 2 → 45 to 30 Virupas (decreasing)
-            45.0 - (diff - 90.0) / 2.0
-        } else if diff > 120.0 && diff <= 150.0 {
-            // 120° to 150°: 30 - (D - 120) → 30 to 0 Virupas (decreasing)
-            30.0 - (diff - 120.0)
-        } else if diff > 150.0 && diff <= 180.0 {
-            // 150° to 180°: (D - 150) * 2 → 0 to 60 Virupas (increasing to maximum)
-            (diff - 150.0) * 2.0
-        } else if diff > 180.0 && diff <= 300.0 {
-            // 180° to 300°: Mirror of 60° to 180° (decreasing from 60)
-            let reverse_diff = 360.0 - diff; // Convert to equivalent forward angle
-            if reverse_diff <= 30.0 {
-                0.0
-            } else if reverse_diff <= 60.0 {
-                (reverse_diff - 30.0) / 2.0
-            } else if reverse_diff <= 90.0 {
-                (reverse_diff - 60.0) + 15.0
-            } else if reverse_diff <= 120.0 {
-                45.0 - (reverse_diff - 90.0) / 2.0
-            } else if reverse_diff <= 150.0 {
-                30.0 - (reverse_diff - 120.0)
-            } else {
-                (reverse_diff - 150.0) * 2.0
-            }
+    /// Sphuta drishti in virupas (BPHS ch. 26, Raman art. 114) at `angle`
+    /// degrees from the aspecting to the aspected planet, plus the visesha
+    /// drishti of Mars, Jupiter and Saturn (Raman art. 115).
+    fn get_aspect_value(planet: VedicPlanet, angle: f64) -> f64 {
+        let ordinary = if angle < 30.0 {
+            0.0
+        } else if angle < 60.0 {
+            (angle - 30.0) / 2.0
+        } else if angle < 90.0 {
+            (angle - 60.0) + 15.0
+        } else if angle < 120.0 {
+            (120.0 - angle) / 2.0 + 30.0
+        } else if angle < 150.0 {
+            150.0 - angle
+        } else if angle < 180.0 {
+            (angle - 150.0) * 2.0
+        } else if angle < 300.0 {
+            (300.0 - angle) / 2.0
         } else {
             0.0
         };
 
-        // Special Aspects (these override the standard curve)
-        // BPHS: Special aspects peak at 60.0 and decrease linearly within ±15°
-        match planet {
-            VedicPlanet::Mars => {
-                // Mars has full aspect (60) at 4th (90°) and 8th (210°)
-                let diff_4th = (diff - 90.0).abs();
-                if diff_4th < 15.0 {
-                    let special_val = 60.0 * (1.0 - diff_4th / 15.0);
-                    val = val.max(special_val);
-                }
-                let diff_8th = (diff - 210.0).abs();
-                if diff_8th < 15.0 {
-                    let special_val = 60.0 * (1.0 - diff_8th / 15.0);
-                    val = val.max(special_val);
-                }
-            }
-            VedicPlanet::Jupiter => {
-                // Jupiter has full aspect (60) at 5th (120°) and 9th (240°)
-                let diff_5th = (diff - 120.0).abs();
-                if diff_5th < 15.0 {
-                    let special_val = 60.0 * (1.0 - diff_5th / 15.0);
-                    val = val.max(special_val);
-                }
-                let diff_9th = (diff - 240.0).abs();
-                if diff_9th < 15.0 {
-                    let special_val = 60.0 * (1.0 - diff_9th / 15.0);
-                    val = val.max(special_val);
-                }
-            }
-            VedicPlanet::Saturn => {
-                // Saturn has full aspect (60) at 3rd (60°) and 10th (270°)
-                let diff_3rd = (diff - 60.0).abs();
-                if diff_3rd < 15.0 {
-                    let special_val = 60.0 * (1.0 - diff_3rd / 15.0);
-                    val = val.max(special_val);
-                }
-                let diff_10th = (diff - 270.0).abs();
-                if diff_10th < 15.0 {
-                    let special_val = 60.0 * (1.0 - diff_10th / 15.0);
-                    val = val.max(special_val);
-                }
-            }
-            _ => {}
-        }
+        // Each range is the house of the special aspect.
+        let within = |start: f64| (start..start + 30.0).contains(&angle);
+        let special = match planet {
+            VedicPlanet::Mars if within(90.0) || within(210.0) => 15.0,
+            VedicPlanet::Jupiter if within(120.0) || within(240.0) => 30.0,
+            VedicPlanet::Saturn if within(60.0) || within(270.0) => 45.0,
+            _ => 0.0,
+        };
 
-        val.max(0.0).min(60.0)
+        ordinary + special
     }
 
     /// Naisargika Bala (Natural Strength)
@@ -510,45 +464,33 @@ impl StrengthEngine {
         }
     }
 
-    /// Kala Bala (Time Strength) - Updated with Tribhaga Logic
+    /// Kala Bala (temporal strength) without Paksha and Ayana Bala, which
+    /// are reported on their own.
     fn calculate_kala_bala(planet: VedicPlanet, chart: &VedicChart) -> f64 {
-        let mut score = 0.0;
         let p = &chart.panchanga;
+        let mut score = Self::calculate_nathonnata_bala(planet, p);
 
-        // 1. Nathonnata Bala (Diva-Ratri)
-        let div_ratri = if planet == VedicPlanet::Mercury {
-            60.0
-        } else {
-            let is_day_strong = matches!(
-                planet,
-                VedicPlanet::Sun | VedicPlanet::Jupiter | VedicPlanet::Venus
-            );
-            let is_night_strong = matches!(
-                planet,
-                VedicPlanet::Moon | VedicPlanet::Mars | VedicPlanet::Saturn
-            );
-            if p.is_day_birth && is_day_strong {
-                60.0
-            } else if !p.is_day_birth && is_night_strong {
-                60.0
-            } else {
-                0.0
-            }
-        };
-        score += div_ratri;
+        // Abda (year lord) and Masa (month lord) Bala
+        let (year_lord, month_lord) = Self::year_and_month_lords(p);
+        if planet == year_lord {
+            score += 15.0;
+        }
+        if planet == month_lord {
+            score += 30.0;
+        }
 
-        // 2. Vara Bala (Day Lord)
+        // Vara Bala (day lord)
         if planet == p.day_lord {
             score += 45.0;
         }
 
-        // 3. Hora Bala (Hour Lord)
+        // Hora Bala (hour lord)
         if planet == p.hour_lord {
             score += 60.0;
         }
 
-        // 4. Tribhaga Bala (Day/Night 3 Parts)
-        // Jupiter always gets 60. The lord of the birth-time third (calculated using full UTC timestamps) gets 60.
+        // Tribhaga Bala: Jupiter always gets 60, as does the lord of the third
+        // of the day or night in which the birth falls.
         if planet == VedicPlanet::Jupiter || planet == p.tribhaga_lord {
             score += 60.0;
         }
@@ -556,44 +498,83 @@ impl StrengthEngine {
         score
     }
 
-    /// Chesta Bala (Motion Strength) - BPHS Standard
-    /// Planets gain strength based on their motion state classification.
-    /// BPHS defines 7-8 motion states with specific scores:
-    /// - Vakra (Retrograde): 60
-    /// - Anuvakra (Post-retrograde stationary): 30  
-    /// - Vikala (Very Slow): 15
-    /// - Mandatara (Slow): 7.5
-    /// - Manda (Medium): 15
-    /// - Sama (Average): 30
-    /// - Chara (Fast): 45
-    /// - Ati-chara (Very Fast): 60
+    /// Nathonnata (diva-ratri) Bala, BPHS ch. 27 and Raman arts. 47-51: the
+    /// Sun, Jupiter and Venus go from 60 at noon to 0 at midnight, the Moon,
+    /// Mars and Saturn the other way round, and Mercury always has 60.
     ///
-    /// For Sun and Moon (which don't retrograde), BPHS uses Ayana-based calculation:
-    /// - Sun: Based on Uttarayana (northward) vs Dakshinayana (southward) movement
-    /// - Moon: Based on Paksha (waxing vs waning) already covered in Paksha Bala
+    /// Apparent noon is the middle of sunrise and sunset. During polar day
+    /// and night there is none, and the day or night birth decides.
+    fn calculate_nathonnata_bala(planet: VedicPlanet, p: &Panchanga) -> f64 {
+        let by_day = match planet {
+            VedicPlanet::Sun | VedicPlanet::Jupiter | VedicPlanet::Venus => true,
+            VedicPlanet::Moon | VedicPlanet::Mars | VedicPlanet::Saturn => false,
+            VedicPlanet::Mercury => return 60.0,
+            _ => return 0.0,
+        };
+
+        let daylight = (p.sunset - p.sunrise).num_seconds();
+        let diva = if daylight > 0 && daylight < 86_400 {
+            let noon = p.sunrise + chrono::Duration::seconds(daylight / 2);
+            let after_noon = (p.current_time - noon).num_seconds().rem_euclid(86_400);
+            let from_noon = after_noon.min(86_400 - after_noon);
+            60.0 * (1.0 - from_noon as f64 / 43_200.0)
+        } else if p.is_day_birth {
+            60.0
+        } else {
+            0.0
+        };
+
+        if by_day {
+            diva
+        } else {
+            60.0 - diva
+        }
+    }
+
+    /// Lords of the 360-day year and 30-day month of the birth, counted by
+    /// the ahargana of Raman arts. 59-64 (day 1 is Wednesday 2 May 1827).
+    fn year_and_month_lords(p: &Panchanga) -> (VedicPlanet, VedicPlanet) {
+        const WEEKDAY_LORDS: [VedicPlanet; 7] = [
+            VedicPlanet::Sun,
+            VedicPlanet::Moon,
+            VedicPlanet::Mars,
+            VedicPlanet::Mercury,
+            VedicPlanet::Jupiter,
+            VedicPlanet::Venus,
+            VedicPlanet::Saturn,
+        ];
+        const EPOCH_WEEKDAY: i64 = 3; // Wednesday, counted from Sunday
+
+        // The local date of the sunrise that began the Vedic day: the UTC
+        // date of the sunrise or a neighbour, whichever has the day lord.
+        let utc_date = p.sunrise.date_naive();
+        let date = [Some(utc_date), utc_date.pred_opt(), utc_date.succ_opt()]
+            .into_iter()
+            .flatten()
+            .find(|d| WEEKDAY_LORDS[d.weekday().num_days_from_sunday() as usize] == p.day_lord)
+            .unwrap_or(utc_date);
+        let epoch = NaiveDate::from_ymd_opt(1827, 5, 2).expect("valid date");
+        let ahargana = (date - epoch).num_days() + 1;
+
+        // Lord of the weekday of the first day of the period.
+        let lord = |days_in_period: i64| {
+            let first_day = ahargana.div_euclid(days_in_period) * days_in_period + 1;
+            WEEKDAY_LORDS[(EPOCH_WEEKDAY + first_day - 1).rem_euclid(7) as usize]
+        };
+
+        (lord(360), lord(30))
+    }
+
+    /// Chesta Bala (motional strength), BPHS ch. 27.
+    ///
+    /// The Sun's equals its Ayana Bala (before the doubling, so that it stays
+    /// within 60) and the Moon's its Paksha Bala. The other grahas get the
+    /// score of their motion state: vakra 60, anuvakra 30, vikala 15, manda
+    /// 30, mandatara 15, sama 7.5, chara 45, atichara 30. Anuvakra
+    /// (retrograde into the previous sign) is not told apart from vakra.
     fn calculate_chesta_bala(pos: &VedicPosition, chart: &VedicChart) -> f64 {
-        use crate::core::constants::*;
-
-        // Sun: BPHS Ayana-based Chesta Bala
-        // Base: Declination produces 0~60 range
-        //   - Summer solstice (+23.45 deg) = 60, Winter solstice (-23.45 deg) = 0
-        // Directional correction (Uttarayana/Dakshinayana):
-        //   - Even with identical declination, northward-moving Sun (Uttarayana) is stronger
-        //   - Sidereal reference: Makara (270 deg) ~ Mithuna (90 deg) = Uttarayana -> +5
-        //   - Karka (90 deg) ~ Dhanu (270 deg) = Dakshinayana -> 0
         if pos.planet == VedicPlanet::Sun {
-            let dec = pos.declination;
-            let lon = pos.sidereal_deg;
-
-            // Base Ayana Chesta Bala (pure declination proportion)
-            let base = ((dec + ECLIPTIC_OBLIQUITY) / (2.0 * ECLIPTIC_OBLIQUITY)) * 60.0;
-
-            // Uttarayana directional bonus: Winter Solstice (Makara 270) -> Summer Solstice (Mithuna 90)
-            // Grants additional strength to Sun moving northward
-            let is_uttarayana = !(90.0..270.0).contains(&lon);
-            let direction_bonus = if is_uttarayana { 5.0 } else { 0.0 };
-
-            return (base + direction_bonus).clamp(0.0, 60.0);
+            return Self::ayana_virupas(VedicPlanet::Sun, pos.declination);
         }
 
         // Moon: Paksha-based strength
@@ -604,7 +585,7 @@ impl StrengthEngine {
         // Get speed in degrees per day
         let speed = pos.speed;
 
-        // Retrograde planets always get maximum Chesta Bala
+        // Vakra
         if pos.is_retrograde || speed < 0.0 {
             return 60.0;
         }
@@ -656,37 +637,32 @@ impl StrengthEngine {
         arc / 3.0
     }
 
-    /// Dig Bala (Directional Strength)
-    /// Max 60 units at powerful house, 0 units at opposite (weakest) house.
-    fn calculate_dig_bala(planet: VedicPlanet, house: u8) -> f64 {
-        let power_house = match planet {
-            VedicPlanet::Mercury | VedicPlanet::Jupiter => 1,
-            VedicPlanet::Sun | VedicPlanet::Mars => 10,
-            VedicPlanet::Saturn => 7,
-            VedicPlanet::Moon | VedicPlanet::Venus => 4,
+    /// Dig Bala (directional strength), BPHS ch. 27 and Raman arts. 41-45:
+    /// the arc between the planet and its powerless point, divided by 3.
+    ///
+    /// The points are the cardinal points of equal houses from the ascendant.
+    fn calculate_dig_bala(pos: &VedicPosition, ascendant: f64) -> f64 {
+        let powerless_offset = match pos.planet {
+            VedicPlanet::Sun | VedicPlanet::Mars => 90.0, // 4th
+            VedicPlanet::Mercury | VedicPlanet::Jupiter => 180.0, // 7th
+            VedicPlanet::Moon | VedicPlanet::Venus => 270.0, // 10th
+            VedicPlanet::Saturn => 0.0,                   // ascendant
             _ => return 30.0,
         };
 
-        let weak_house = match power_house {
-            1 => 7,
-            10 => 4,
-            7 => 1,
-            4 => 10,
-            _ => 1,
-        };
+        let mut arc = (pos.sidereal_deg - ascendant - powerless_offset).rem_euclid(360.0);
+        if arc > 180.0 {
+            arc = 360.0 - arc;
+        }
 
-        // Shortest distance in houses (12 houses total)
-        let diff = (house as i32 - weak_house).abs();
-        let dist_houses = if diff > 6 { 12 - diff } else { diff };
-
-        // Score = (Houses Dist / 6) * 60 = Houses Dist * 10
-        dist_houses as f64 * 10.0
+        arc / 3.0
     }
 
-    /// Saptavargaja Bala (Strength across 7 Vargas) - Updated with Panchadha Maitri
-    /// D1, D2, D3, D7, D9, D12, D30
-    /// Points: Great Friend/Own (45), Friend (30), Neutral (15), Enemy (10), Great Enemy (5) -> Normalize to 0~60 (sum / 7)
-    fn calculate_saptavargaja_bala(pos: &VedicPosition, chart: &crate::chart::VedicChart) -> f64 {
+    /// Saptavargaja Bala: the sum over D1, D2, D3, D7, D9, D12 and D30 of the
+    /// planet's dignity, on the scale of Raman art. 30. Moolatrikona (45)
+    /// counts in the rasi only; own varga 30, great friend 22.5, friend 15,
+    /// neutral 7.5, enemy 3.75, great enemy 1.875.
+    fn calculate_saptavargaja_bala(pos: &VedicPosition, chart: &VedicChart) -> f64 {
         let vargas = [
             pos.rasi,
             pos.hora_rasi,
@@ -697,45 +673,36 @@ impl StrengthEngine {
             pos.trimsamsa_rasi,
         ];
 
-        let p_house = pos.house_index;
+        let mut total = 0.0;
+        for (index, rasi) in vargas.into_iter().enumerate() {
+            if index == 0 && FunctionalNature::moolatrikona_rasi(pos.planet) == Some(rasi) {
+                total += 45.0;
+                continue;
+            }
 
-        let mut total_v_points = 0.0;
-        for rasi in vargas {
             let lord = VedicPlanet::get_ruler_of(rasi);
+            if lord == pos.planet {
+                total += 30.0;
+                continue;
+            }
 
-            // Find lord's house in D1 for Temporal Friendship (Tatkalika)
-            let l_house = chart
-                .planets
-                .iter()
-                .find(|p| p.planet == lord)
-                .map(|p| p.house_index)
-                .unwrap_or(0);
-
-            // BPHS: Use Panchadha Maitri (Natural + Temporal Relationship)
-            let relation = if l_house == 0 {
-                pos.planet.naisargika_relation(lord)
-            } else {
-                pos.planet.panchadha_relation(lord, p_house, l_house)
+            // Panchadha maitri: natural plus temporal friendship, the latter
+            // from the signs occupied in the rasi chart.
+            let relation = match chart.planets.iter().find(|p| p.planet == lord) {
+                Some(l) => pos.planet.panchadha_relation(lord, pos.rasi, l.rasi),
+                None => pos.planet.naisargika_relation(lord),
             };
 
-            let pts = if pos.planet == lord {
-                45.0 // Own Sign (Swakshetra)
-            } else {
-                match relation {
-                    2 => 45.0,  // Adhimitra (Great Friend)
-                    1 => 30.0,  // Mitra (Friend)
-                    0 => 15.0,  // Sama (Neutral)
-                    -1 => 10.0, // Shatru (Enemy)
-                    -2 => 5.0,  // Adhishatru (Great Enemy)
-                    _ => 15.0,
-                }
+            total += match relation {
+                2 => 22.5,
+                1 => 15.0,
+                -1 => 3.75,
+                -2 => 1.875,
+                _ => 7.5,
             };
-
-            total_v_points += pts;
         }
 
-        // Normalize sum (max 45*7 = 315) to 60 units
-        (total_v_points / 315.0) * 60.0
+        total
     }
 
     /// Kendra Bala (BPHS Sthana Bala component)
@@ -751,76 +718,43 @@ impl StrengthEngine {
         }
     }
 
-    /// Drekkana Bala (BPHS Sthana Bala component)
-    /// Based on masculine/feminine/neuter nature of planet and drekkana placement
-    /// Masculine planets: Sun, Mars, Jupiter
-    /// Feminine planets: Moon, Venus
-    /// Neuter planets: Mercury, Saturn
+    /// Drekkana Bala (BPHS ch. 27): 15 for a male planet in the first
+    /// decanate of its sign, a female one in the second and a neuter one in
+    /// the third.
     fn calculate_drekkana_bala(pos: &VedicPosition) -> f64 {
-        // Determine planet nature
-        let is_masculine = matches!(
-            pos.planet,
-            VedicPlanet::Sun | VedicPlanet::Mars | VedicPlanet::Jupiter
-        );
-        let is_feminine = matches!(pos.planet, VedicPlanet::Moon | VedicPlanet::Venus);
+        let strong_decanate = match pos.planet {
+            VedicPlanet::Sun | VedicPlanet::Mars | VedicPlanet::Jupiter => 0,
+            VedicPlanet::Moon | VedicPlanet::Venus => 1,
+            VedicPlanet::Mercury | VedicPlanet::Saturn => 2,
+            _ => return 0.0,
+        };
 
-        // Get drekkana sign (D3)
-        let drekk_rasi = pos.drekkana_rasi;
-
-        // Odd signs (1,3,5,7,9,11) are masculine
-        // Even signs (2,4,6,8,10,12) are feminine
-        let drekk_is_masculine = drekk_rasi % 2 == 1;
-
-        // BPHS: Matching nature gets 15 points
-        if is_masculine && drekk_is_masculine {
+        if (pos.sidereal_deg.rem_euclid(30.0) / 10.0) as u8 == strong_decanate {
             15.0
-        } else if is_feminine && !drekk_is_masculine {
-            15.0
-        } else if !is_masculine && !is_feminine {
-            // Neuter planets (Mercury, Saturn) get 7.5 always
-            7.5
         } else {
             0.0
         }
     }
 
-    /// Ojayugmarasyamsa Bala (BPHS Sthana Bala component)
-    /// Based on odd/even sign placement in D1 (Rasi) and D9 (Navamsa)
-    /// Masculine planets get strength in odd signs
-    /// Feminine planets get strength in even signs
-    /// Mercury gets strength in both (neuter)
+    /// Ojayugmarasyamsa Bala (BPHS ch. 27, Raman art. 31): 15 each for the
+    /// rasi and the navamsa, even ones for the Moon and Venus, odd ones for
+    /// the other grahas.
     fn calculate_ojayugmarasyamsa_bala(pos: &VedicPosition) -> f64 {
-        let is_masculine = matches!(
-            pos.planet,
-            VedicPlanet::Sun | VedicPlanet::Mars | VedicPlanet::Jupiter
-        );
-        let is_feminine = matches!(pos.planet, VedicPlanet::Moon | VedicPlanet::Venus);
-        let is_mercury = pos.planet == VedicPlanet::Mercury;
+        let wants_odd = match pos.planet {
+            VedicPlanet::Moon | VedicPlanet::Venus => false,
+            VedicPlanet::Sun
+            | VedicPlanet::Mars
+            | VedicPlanet::Mercury
+            | VedicPlanet::Jupiter
+            | VedicPlanet::Saturn => true,
+            _ => return 0.0,
+        };
 
-        let rasi_is_odd = pos.rasi % 2 == 1;
-        let navamsa_is_odd = pos.navamsa_rasi % 2 == 1;
-
-        let mut score = 0.0;
-
-        // D1 (Rasi) strength: 7.5 points max
-        if is_mercury {
-            score += 7.5; // Mercury always gets points
-        } else if is_masculine && rasi_is_odd {
-            score += 7.5;
-        } else if is_feminine && !rasi_is_odd {
-            score += 7.5;
-        }
-
-        // D9 (Navamsa) strength: 7.5 points max
-        if is_mercury {
-            score += 7.5; // Mercury always gets points
-        } else if is_masculine && navamsa_is_odd {
-            score += 7.5;
-        } else if is_feminine && !navamsa_is_odd {
-            score += 7.5;
-        }
-
-        score
+        [pos.rasi, pos.navamsa_rasi]
+            .into_iter()
+            .filter(|sign| (sign % 2 == 1) == wants_odd)
+            .map(|_| 15.0)
+            .sum()
     }
 
     /// Classical planetary disc diameter (*bimba*, in yojanas) from *Sūrya Siddhānta* 7.13,
@@ -908,5 +842,275 @@ mod graha_yuddha_tests {
                 );
             }
         }
+    }
+}
+
+/// Expected values are hand-computed from BPHS ch. 27 and B. V. Raman,
+/// *Graha and Bhava Balas* (arts. 30-31, 36, 41-51, 60-75, 110-120).
+#[cfg(test)]
+mod shadbala_tests {
+    use super::*;
+    use chrono::{DateTime, TimeZone, Utc};
+
+    fn at(planet: VedicPlanet, deg: f64) -> VedicPosition {
+        VedicPosition {
+            planet,
+            tropical_deg: deg,
+            sidereal_deg: deg,
+            nakshatra: 1,
+            pada: 1,
+            rasi: (deg / 30.0) as u8 + 1,
+            house_index: (deg / 30.0) as u8 + 1,
+            speed: 1.0,
+            is_retrograde: false,
+            is_combust: false,
+            declination: 0.0,
+            hora_rasi: 1,
+            drekkana_rasi: 1,
+            chaturthamsha_rasi: 1,
+            panchamsa_rasi: 1,
+            saptamsa_rasi: 1,
+            ashtamsa_rasi: 1,
+            navamsa_rasi: 1,
+            dasamsa_rasi: 1,
+            shashtamsa_rasi: 1,
+            rudramsa_rasi: 1,
+            dwadasamsa_rasi: 1,
+            shodashamsa_rasi: 1,
+            vimsamsa_rasi: 1,
+            chaturvimshamsa_rasi: 1,
+            saptavimsamsa_rasi: 1,
+            trimsamsa_rasi: 1,
+            khavedamsa_rasi: 1,
+            akshavedamsa_rasi: 1,
+            shashtyamsa_rasi: 1,
+            navanavamsa_rasi: 1,
+            ashtottaramsa_rasi: 1,
+            dwadasdwadasamsa_rasi: 1,
+        }
+    }
+
+    fn chart(ascendant: f64, planets: Vec<VedicPosition>) -> VedicChart {
+        VedicChart {
+            midheaven_deg: None,
+            ascendant: at(VedicPlanet::Ascendant, ascendant),
+            planets,
+            aspects: Vec::new(),
+            sav: crate::analysis::ashtakavarga::Sarvashtakavarga { points: [0; 12] },
+            bav: Vec::new(),
+            house_cusps: Vec::new(),
+            karakas: Vec::new(),
+            arudha_padas: Vec::new(),
+            special_lagnas: Vec::new(),
+            bhava_strengths: Vec::new(),
+            vimshopaka_scores: Vec::new(),
+            avasthas: Vec::new(),
+            panchanga: Default::default(),
+            analysis_report: None,
+            ayanamsa: 0.0,
+            shadbalas: Vec::new(),
+        }
+    }
+
+    fn close(actual: f64, expected: f64) {
+        assert!(
+            (actual - expected).abs() < 0.05,
+            "actual {actual}, expected {expected}"
+        );
+    }
+
+    fn strength(chart: &VedicChart, planet: VedicPlanet) -> PlanetStrength {
+        let pos = chart.planets.iter().find(|p| p.planet == planet).unwrap();
+        StrengthEngine::calculate(pos, chart)
+    }
+
+    /// Raman, examples 53-55: the Sun receives 41.50 (Jupiter) + 35.20 (Moon)
+    /// - 13.25 (Saturn) = 63.45, a quarter of which is 15.86.
+    #[test]
+    fn drik_bala_is_a_quarter_of_the_drishti_pinda_and_nodes_cast_nothing() {
+        let chart = chart(
+            0.0,
+            vec![
+                at(VedicPlanet::Sun, 180.9),
+                at(VedicPlanet::Moon, 311.283),
+                at(VedicPlanet::Mars, 229.517),
+                at(VedicPlanet::Mercury, 181.533),
+                at(VedicPlanet::Jupiter, 84.017),
+                at(VedicPlanet::Venus, 171.167),
+                at(VedicPlanet::Saturn, 124.383),
+                at(VedicPlanet::Rahu, 0.9),
+                at(VedicPlanet::Ketu, 60.9),
+            ],
+        );
+        let sun = strength(&chart, VedicPlanet::Sun);
+        close(sun.drik_score, 15.86);
+        assert_eq!(sun.drik_bala, sun.drik_score);
+    }
+
+    /// Ordinary value plus Raman's visesha drishti (art. 115), then a quarter.
+    #[test]
+    fn drik_bala_curve_and_special_aspects() {
+        let drik = |aspector, angle: f64| {
+            let chart = chart(0.0, vec![at(aspector, 0.0), at(VedicPlanet::Venus, angle)]);
+            strength(&chart, VedicPlanet::Venus).drik_score
+        };
+        // (300 - 200) / 2 = 50
+        close(drik(VedicPlanet::Sun, 200.0), -12.5);
+        // Saturn at 75: (75 - 60) + 15 = 30, plus 45
+        close(drik(VedicPlanet::Saturn, 75.0), -18.75);
+        // Jupiter at 130: 150 - 130 = 20, plus 30
+        close(drik(VedicPlanet::Jupiter, 130.0), 12.5);
+        // Mars at 220: (300 - 220) / 2 = 40, plus 15
+        close(drik(VedicPlanet::Mars, 220.0), -13.75);
+        // Mars at 180 has no special aspect: 60
+        close(drik(VedicPlanet::Mars, 180.0), -15.0);
+    }
+
+    #[test]
+    fn saptavargaja_sums_the_seven_vargas_on_raman_scale() {
+        let mut sun = at(VedicPlanet::Sun, 125.0); // Leo: moolatrikona, 45
+        sun.hora_rasi = 4; // Moon, great friend, 22.5
+        sun.drekkana_rasi = 9; // Jupiter, neutral, 7.5
+        sun.saptamsa_rasi = 10; // Saturn, great enemy, 1.875
+        sun.navamsa_rasi = 5; // own sign outside D1, 30
+        sun.dwadasamsa_rasi = 3; // Mercury, friend, 15
+        sun.trimsamsa_rasi = 1; // Mars, great friend, 22.5
+        let chart = chart(
+            0.0,
+            vec![
+                sun,
+                at(VedicPlanet::Moon, 155.0),
+                at(VedicPlanet::Mars, 215.0),
+                at(VedicPlanet::Mercury, 95.0),
+                at(VedicPlanet::Jupiter, 125.0),
+                at(VedicPlanet::Saturn, 305.0),
+            ],
+        );
+        close(
+            strength(&chart, VedicPlanet::Sun).saptavargaja_score,
+            144.375,
+        );
+    }
+
+    #[test]
+    fn ojayugma_gives_fifteen_each_for_rasi_and_navamsa() {
+        let score = |planet, rasi: u8, navamsa: u8| {
+            let mut pos = at(planet, f64::from(rasi - 1) * 30.0);
+            pos.navamsa_rasi = navamsa;
+            StrengthEngine::calculate_ojayugmarasyamsa_bala(&pos)
+        };
+        assert_eq!(score(VedicPlanet::Mercury, 1, 1), 30.0);
+        assert_eq!(score(VedicPlanet::Saturn, 2, 3), 15.0);
+        assert_eq!(score(VedicPlanet::Venus, 2, 4), 30.0);
+        assert_eq!(score(VedicPlanet::Sun, 2, 2), 0.0);
+        assert_eq!(score(VedicPlanet::Rahu, 1, 1), 0.0);
+    }
+
+    #[test]
+    fn drekkana_bala_uses_the_decanate_of_the_occupied_sign() {
+        let score = |planet, deg| StrengthEngine::calculate_drekkana_bala(&at(planet, deg));
+        assert_eq!(score(VedicPlanet::Sun, 35.0), 15.0);
+        assert_eq!(score(VedicPlanet::Sun, 45.0), 0.0);
+        assert_eq!(score(VedicPlanet::Moon, 45.0), 15.0);
+        assert_eq!(score(VedicPlanet::Saturn, 55.0), 15.0);
+        assert_eq!(score(VedicPlanet::Mercury, 35.0), 0.0);
+        assert_eq!(score(VedicPlanet::Rahu, 55.0), 0.0);
+    }
+
+    /// Ascendant 100 degrees: nadir 190, descendant 280, midheaven 10.
+    #[test]
+    fn dig_bala_is_the_arc_from_the_powerless_point_over_three() {
+        for (planet, deg, expected) in [
+            (VedicPlanet::Saturn, 100.0, 0.0),
+            (VedicPlanet::Saturn, 280.0, 60.0),
+            (VedicPlanet::Sun, 10.0, 60.0),
+            (VedicPlanet::Sun, 130.0, 20.0),
+            (VedicPlanet::Moon, 100.0, 30.0),
+            (VedicPlanet::Jupiter, 250.0, 10.0),
+        ] {
+            let chart = chart(100.0, vec![at(planet, deg)]);
+            close(strength(&chart, planet).dig_bala, expected);
+        }
+    }
+
+    #[test]
+    fn ayana_bala_doubles_the_sun_and_always_adds_for_mercury() {
+        let ayana = |planet, declination| {
+            let mut pos = at(planet, 0.0);
+            pos.declination = declination;
+            strength(&chart(0.0, vec![pos]), planet)
+        };
+        close(ayana(VedicPlanet::Sun, 23.45).ayana_score, 120.0);
+        close(ayana(VedicPlanet::Sun, 0.0).ayana_score, 60.0);
+        close(ayana(VedicPlanet::Mercury, -23.45).ayana_score, 60.0);
+        close(ayana(VedicPlanet::Mars, -23.45).ayana_score, 0.0);
+        // Sun's chesta bala is its (undoubled) ayana bala, without extras.
+        close(ayana(VedicPlanet::Sun, 0.0).chesta_bala, 30.0);
+    }
+
+    #[test]
+    fn chesta_bala_motion_scores_follow_bphs() {
+        for (speed, expected) in [
+            (-0.1, 60.0), // vakra
+            (0.1, 15.0),  // vikala
+            (0.3, 15.0),  // mandatara
+            (0.45, 30.0), // manda
+            (0.55, 7.5),  // sama
+            (0.7, 45.0),  // chara
+            (1.0, 30.0),  // atichara
+        ] {
+            let mut mars = at(VedicPlanet::Mars, 0.0);
+            mars.speed = speed;
+            let chart = chart(0.0, vec![mars]);
+            close(strength(&chart, VedicPlanet::Mars).chesta_bala, expected);
+        }
+    }
+
+    fn utc(day: u32, hour: u32) -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(1918, 10, day, hour, 0, 0).unwrap()
+    }
+
+    /// Raman's standard horoscope day, Wednesday 16 October 1918: the lord of
+    /// the year is Saturn and the lord of the month Mercury (examples 24-25).
+    fn standard_day(time: DateTime<Utc>) -> VedicChart {
+        let mut chart = chart(0.0, Vec::new());
+        let p = &mut chart.panchanga;
+        p.current_time = time;
+        p.sunrise = utc(16, 6);
+        p.sunset = utc(16, 18);
+        p.next_sunrise = utc(17, 6);
+        p.is_day_birth = time < p.sunset;
+        p.day_lord = VedicPlanet::Mercury;
+        p.hour_lord = VedicPlanet::Moon;
+        p.tribhaga_lord = VedicPlanet::Saturn;
+        chart
+    }
+
+    #[test]
+    fn nathonnata_bala_varies_with_the_time_from_noon() {
+        let nathonnata = |time, planet| {
+            StrengthEngine::calculate_nathonnata_bala(planet, &standard_day(time).panchanga)
+        };
+        close(nathonnata(utc(16, 9), VedicPlanet::Sun), 45.0);
+        close(nathonnata(utc(16, 9), VedicPlanet::Moon), 15.0);
+        close(nathonnata(utc(16, 9), VedicPlanet::Mercury), 60.0);
+        close(nathonnata(utc(17, 0), VedicPlanet::Jupiter), 0.0);
+        close(nathonnata(utc(17, 0), VedicPlanet::Saturn), 60.0);
+        close(nathonnata(utc(17, 3), VedicPlanet::Venus), 15.0);
+    }
+
+    #[test]
+    fn kala_bala_includes_the_year_and_month_lords() {
+        let chart = standard_day(utc(16, 12));
+        // Saturn: tribhaga 60 + year lord 15.
+        close(
+            StrengthEngine::calculate_kala_bala(VedicPlanet::Saturn, &chart),
+            75.0,
+        );
+        // Mercury: nathonnata 60 + weekday 45 + month lord 30.
+        close(
+            StrengthEngine::calculate_kala_bala(VedicPlanet::Mercury, &chart),
+            135.0,
+        );
     }
 }

@@ -104,9 +104,10 @@ fn test_tajika_yogas_detection() {
 fn test_muntha_12_houses_progression() {
     let chart = create_test_chart(1990, 5, 15, 12, 37.5, 127.0);
 
-    for age in 1..=12 {
-        let muntha = TajikaEngine::analyze_muntha(&chart, 1, age);
-        assert_eq!(muntha.muntha_rasi, (age - 1) as u8 % 12 + 1);
+    // Samjnatantra 1.66: one sign a year, the natal ascendant's own sign in the first year.
+    for completed_years in 0..=24 {
+        let muntha = TajikaEngine::analyze_muntha(&chart, 1, completed_years);
+        assert_eq!(muntha.muntha_rasi, (completed_years % 12) as u8 + 1);
         assert!(!muntha.summary.is_empty());
         assert!(!muntha.details.is_empty());
     }
@@ -231,4 +232,242 @@ fn mudda_dasha_starts_from_the_natal_moon_and_the_completed_years() {
     assert_eq!(periods[9].planet, VedicPlanet::Moon);
     assert!((periods[9].duration_days - 7.5).abs() < 1e-9);
     assert!((periods[9].end_day_offset - 360.0).abs() < 1e-9);
+}
+
+/// A chart with all seven planets, the ascendant at `ascendant_deg`.
+fn full_chart(ascendant_deg: f64, is_day: bool, longitudes: [f64; 7]) -> VedicChart {
+    use VedicPlanet::{Jupiter, Mars, Mercury, Moon, Saturn, Sun, Venus};
+    let planets = [Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn];
+    let placed: Vec<_> = planets.into_iter().zip(longitudes).collect();
+    let rasi = (ascendant_deg / 30.0) as u8 + 1;
+    let mut chart = chart_with(rasi, &placed);
+    chart.ascendant.sidereal_deg = ascendant_deg;
+    chart.panchanga.is_day_birth = is_day;
+    for position in &mut chart.planets {
+        position.house_index = (position.rasi + 12 - rasi) % 12 + 1;
+    }
+    let first = f64::from(rasi - 1) * 30.0;
+    chart.house_cusps = (0..12)
+        .map(|i| (first + f64::from(i) * 30.0) % 360.0)
+        .collect();
+    chart
+}
+
+#[test]
+fn harsha_bala_scores_five_for_each_of_the_four_places_of_joy() {
+    use VedicPlanet::{Jupiter, Mars, Mercury, Moon, Saturn, Sun, Venus};
+    let score = |chart: &VedicChart, planet| {
+        eon_vedic::analysis::tajika::TajikaBala::calculate_harsha_bala(chart, planet)
+    };
+    // Aries rising. Sun in the 9th, Moon in the 3rd, Mars in the 6th, Mercury in the 1st,
+    // Jupiter in the 11th, Venus in the 5th, Saturn in the 12th: every first joy.
+    let longitudes = [250.0, 70.0, 160.0, 10.0, 310.0, 130.0, 340.0];
+    let day = full_chart(5.0, true, longitudes);
+    let night = full_chart(5.0, false, longitudes);
+    // Male planets (Sun, Mars, Jupiter) rejoice by day and in houses 4-6 and 10-12.
+    assert_eq!(score(&day, Sun), 10);
+    assert_eq!(score(&night, Sun), 5);
+    assert_eq!(score(&day, Mars), 15);
+    assert_eq!(score(&day, Jupiter), 15);
+    // Female planets (Moon, Mercury, Venus, Saturn) rejoice at night and in 1-3 and 7-9.
+    assert_eq!(score(&night, Moon), 15);
+    assert_eq!(score(&day, Moon), 10);
+    assert_eq!(score(&night, Mercury), 15);
+    assert_eq!(score(&night, Venus), 10);
+    assert_eq!(score(&night, Saturn), 10);
+}
+
+#[test]
+fn night_triplicity_rulers_of_the_last_four_signs_are_the_constant_ones() {
+    use VedicPlanet::{Jupiter, Mars, Moon, Saturn};
+    for (rasi, ruler) in [(9, Saturn), (10, Mars), (11, Jupiter), (12, Moon)] {
+        // Every other office belongs to a planet that does not aspect the ascendant:
+        // the ruler under test is in the ascendant's sign and the rest in the 2nd.
+        let ascendant = f64::from(rasi - 1) * 30.0 + 5.0;
+        let other = (ascendant + 40.0) % 360.0;
+        let mut longitudes = [other; 7];
+        let index = match ruler {
+            Moon => 1,
+            Mars => 2,
+            Jupiter => 4,
+            _ => 6,
+        };
+        longitudes[index] = ascendant;
+        // Natal lagna in the sign after the annual one, muntha there too.
+        let natal = rasi % 12 + 1;
+        for is_day in [true, false] {
+            let chart = full_chart(ascendant, is_day, longitudes);
+            assert_eq!(
+                TajikaEngine::select_year_lord(&chart, natal, 0),
+                ruler,
+                "sign {rasi}, day {is_day}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_annual_lagna_lord_needs_an_aspect_and_the_moon_passes_the_year_on() {
+    use VedicPlanet::{Mercury, Moon, Saturn, Venus};
+    // Taurus rising, natal lagna and muntha in Cancer. Venus, lord of the annual
+    // ascendant, is in the 2nd and does not aspect it; the Moon does.
+    // Longitudes: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn.
+    let day = full_chart(35.0, true, [115.0, 100.0, 85.0, 86.0, 87.0, 61.0, 165.0]);
+    // By day the Moon is not the triplicity ruler: the planet in Ithasala with her rules.
+    assert_eq!(TajikaEngine::select_year_lord(&day, 4, 0), Saturn);
+    // Without an Ithasala, the lord of the Moon's sign.
+    let alone = full_chart(35.0, true, [115.0, 160.0, 85.0, 86.0, 87.0, 61.0, 207.0]);
+    assert_eq!(TajikaEngine::select_year_lord(&alone, 4, 0), Mercury);
+    // By night the Moon is the triplicity ruler of Taurus and keeps the year.
+    let night = full_chart(35.0, false, [115.0, 100.0, 85.0, 86.0, 87.0, 61.0, 165.0]);
+    assert_eq!(TajikaEngine::select_year_lord(&night, 4, 0), Moon);
+    assert_ne!(TajikaEngine::select_year_lord(&alone, 4, 0), Venus);
+}
+
+#[test]
+fn the_strongest_aspecting_candidate_by_pancha_vargiya_bala_rules_the_year() {
+    use VedicPlanet::{Mars, Saturn, Venus};
+    // Libra rising by day, natal lagna Capricorn (muntha Capricorn), Sun in Aries.
+    // Candidates: Saturn (muntha, natal lagna, triplicity of Libra is Mercury), Venus
+    // (annual lagna), Mars (lord of the Sun's sign).
+    // Saturn is exalted at 20 Libra; Venus and Mars are weak.
+    let chart = full_chart(185.0, true, [15.0, 45.0, 100.0, 40.0, 75.0, 160.0, 200.0]);
+    let bala = TajikaEngine::calculate_pancha_vargeeya_bala(&chart);
+    let total = |p| bala.iter().find(|b| b.planet == p).unwrap().total_virupas;
+    assert!(total(Saturn) > total(Venus) && total(Saturn) > total(Mars));
+    assert_eq!(TajikaEngine::select_year_lord(&chart, 10, 0), Saturn);
+}
+
+/// Longitudes of the sahama test chart: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn.
+const SAHAMA_SKY: [f64; 7] = [17.0, 71.0, 137.0, 29.0, 233.0, 307.0, 353.0];
+
+#[test]
+fn sahamas_follow_samjnatantra_by_day_and_by_night() {
+    let [sun, moon, mars, mercury, jupiter, venus, saturn] = SAHAMA_SKY;
+    // Gemini rising: the lagna lord is Mercury. The Sun is in Aries (Mars) and the
+    // Moon in Gemini (Mercury).
+    let lagna = 75.0;
+    let at = |a: f64, b: f64, c: f64| (a - b + c).rem_euclid(360.0);
+    let house = |n: u32| 60.0 + f64::from(n - 1) * 30.0;
+    for is_day in [true, false] {
+        let chart = full_chart(lagna, is_day, SAHAMA_SKY);
+        let sahams = TajikaEngine::calculate_all_sahams(&chart);
+        let punya = if is_day {
+            at(moon, sun, lagna)
+        } else {
+            at(sun, moon, lagna)
+        };
+        let vidya = if is_day {
+            at(sun, moon, lagna)
+        } else {
+            at(moon, sun, lagna)
+        };
+        // (name, by day, by night)
+        let expected = [
+            ("Punya", punya, punya),
+            ("Vidya", vidya, vidya),
+            ("Yash", at(jupiter, punya, lagna), at(punya, jupiter, lagna)),
+            ("Mitra", at(vidya, punya, venus), at(punya, vidya, venus)),
+            ("Mahatmya", at(punya, mars, lagna), at(mars, punya, lagna)),
+            (
+                "Samartha",
+                at(mars, mercury, lagna),
+                at(mercury, mars, lagna),
+            ),
+            (
+                "Bhratri",
+                at(jupiter, saturn, lagna),
+                at(jupiter, saturn, lagna),
+            ),
+            ("Gaurava", at(jupiter, moon, sun), at(jupiter, sun, moon)),
+            ("Putra", at(jupiter, moon, lagna), at(jupiter, moon, lagna)),
+            ("Karma", at(mars, mercury, lagna), at(mercury, mars, lagna)),
+            ("Roga", at(lagna, moon, lagna), at(lagna, moon, lagna)),
+            ("Bandhu", at(mercury, moon, lagna), at(mercury, moon, lagna)),
+            (
+                "Mrityu",
+                at(house(8), moon, saturn),
+                at(house(8), moon, saturn),
+            ),
+            // The 9th house is Aquarius (Saturn), the 11th Aries (Mars).
+            (
+                "Paradesa",
+                at(house(9), saturn, lagna),
+                at(house(9), saturn, lagna),
+            ),
+            (
+                "Labha",
+                at(house(11), mars, lagna),
+                at(house(11), mars, lagna),
+            ),
+            ("Vivaha", at(venus, saturn, lagna), at(venus, saturn, lagna)),
+            ("Vanik", at(moon, mercury, lagna), at(moon, mercury, lagna)),
+            ("Preeti", at(vidya, punya, lagna), at(vidya, punya, lagna)),
+            (
+                "Karyasiddhi",
+                at(saturn, sun, mars),
+                at(saturn, moon, mercury),
+            ),
+            (
+                "Jadatha",
+                at(mars, saturn, mercury),
+                at(saturn, mars, mercury),
+            ),
+        ];
+        for (name, by_day, by_night) in expected {
+            let want = if is_day { by_day } else { by_night };
+            let got = sahams.iter().find(|s| s.name == name).unwrap();
+            assert!(
+                (got.longitude - want).abs() < 1e-9,
+                "{name} day={is_day}: {} != {want} ({})",
+                got.longitude,
+                got.formula
+            );
+        }
+    }
+}
+
+#[test]
+fn samartha_is_read_from_jupiter_when_mars_rules_the_ascendant() {
+    let [_, _, mars, _, jupiter, _, _] = SAHAMA_SKY;
+    for is_day in [true, false] {
+        let chart = full_chart(5.0, is_day, SAHAMA_SKY);
+        let sahams = TajikaEngine::calculate_all_sahams(&chart);
+        let samartha = sahams.iter().find(|s| s.name == "Samartha").unwrap();
+        assert!((samartha.longitude - (jupiter - mars + 5.0).rem_euclid(360.0)).abs() < 1e-9);
+        assert_eq!(samartha.formula, "Jupiter - Mars + Lagna");
+    }
+}
+
+#[test]
+fn sahama_formula_strings_name_the_terms_used_for_the_chart() {
+    let formula = |is_day, name: &str| {
+        TajikaEngine::calculate_all_sahams(&full_chart(75.0, is_day, SAHAMA_SKY))
+            .into_iter()
+            .find(|s| s.name == name)
+            .unwrap()
+            .formula
+    };
+    assert_eq!(formula(true, "Punya"), "Moon - Sun + Lagna");
+    assert_eq!(formula(false, "Punya"), "Sun - Moon + Lagna");
+    assert_eq!(formula(false, "Vanik"), "Moon - Mercury + Lagna");
+    assert_eq!(formula(false, "Gaurava"), "Jupiter - Sun + Moon");
+    assert_eq!(formula(true, "Karyasiddhi"), "Saturn - Sun + SunSignLord");
+    assert_eq!(
+        formula(false, "Karyasiddhi"),
+        "Saturn - Moon + MoonSignLord"
+    );
+}
+
+#[test]
+fn whole_sign_cusps_are_sidereal_sign_boundaries() {
+    // Several hours of one day, so the ascendant falls at many degrees within its sign.
+    for hour in 0..24 {
+        let chart = create_test_chart(1990, 5, 15, hour, 37.5, 127.0);
+        let first = f64::from(chart.ascendant.rasi - 1) * 30.0;
+        let expected: Vec<f64> = (0..12)
+            .map(|i| (first + f64::from(i) * 30.0) % 360.0)
+            .collect();
+        assert_eq!(chart.house_cusps, expected, "hour {hour}");
+    }
 }

@@ -164,9 +164,10 @@ pub struct MunthaAnalysis {
 pub struct TajikaEngine;
 
 impl TajikaEngine {
-    /// Calculate Muntha (Annual Progressed Point)
-    pub fn calculate_muntha(birth_lagna_rasi: u8, age_years: u32) -> u8 {
-        let rasi_0 = (birth_lagna_rasi as u32 + 11 + age_years - 1) % 12;
+    /// Muntha: the natal ascendant's sign, advanced one sign for every completed year of
+    /// life (Samjnatantra 1.66). In the first year it is the natal ascendant's own sign.
+    pub fn calculate_muntha(birth_lagna_rasi: u8, completed_years: u32) -> u8 {
+        let rasi_0 = (u32::from(birth_lagna_rasi) + 11 + completed_years % 12) % 12;
         (rasi_0 + 1) as u8
     }
 
@@ -335,351 +336,175 @@ impl TajikaEngine {
             (chart.ascendant.rasi + 10) % 12 + 1,
         ));
 
-        let calc_saham = |a: f64, b: f64, ref_pt: f64, day_mode: bool| -> f64 {
-            if day_mode == is_day {
-                (a - b + ref_pt + 360.0) % 360.0
-            } else {
-                (b - a + ref_pt + 360.0) % 360.0
-            }
+        // A term of a saham: its name in the formula and its longitude.
+        type Term = (&'static str, f64);
+        // `a - b + c`, the order in which the classical rules give a saham.
+        let project = |[a, b, c]: [Term; 3]| (a.1 - b.1 + c.1).rem_euclid(360.0);
+
+        let asc: Term = ("Lagna", lagna);
+        let su: Term = ("Sun", sun);
+        let mo: Term = ("Moon", moon);
+        let ma: Term = ("Mars", mars);
+        let me: Term = ("Mercury", merc);
+        let ju: Term = ("Jupiter", jup);
+        let ve: Term = ("Venus", ven);
+        let sa: Term = ("Saturn", sat);
+        let ll: Term = ("LagnaLord", lagna_lord);
+        let h8: Term = ("H8", h8_cusp);
+        let h9: Term = ("H9", h9_cusp);
+        let h11: Term = ("H11", h11_cusp);
+        let h12: Term = ("H12", h12_cusp);
+        let l9: Term = ("H9Lord", h9_lord);
+        let l11: Term = ("H11Lord", h11_lord);
+        let l12: Term = ("H12Lord", h12_lord);
+        let sign_lord =
+            |longitude: f64| get_p(VedicPlanet::get_ruler_of((longitude / 30.0) as u8 + 1));
+        let sun_lord: Term = ("SunSignLord", sign_lord(sun));
+        let moon_lord: Term = ("MoonSignLord", sign_lord(moon));
+
+        // The formula for this chart: by day as written, by night as written for the night.
+        let by = |day: [Term; 3], night: [Term; 3]| if is_day { day } else { night };
+        // By night the two terms of the arc change places.
+        let reversed = |[a, b, c]: [Term; 3]| by([a, b, c], [b, a, c]);
+
+        let punya: Term = ("Punya", project(reversed([mo, su, asc])));
+        let vidya: Term = ("Vidya", project(reversed([su, mo, asc])));
+        // Mars cannot be measured from himself when he rules the ascendant.
+        let samartha = if lagna_lord_pos == VedicPlanet::Mars {
+            [ju, ma, asc]
+        } else {
+            reversed([ma, ll, asc])
         };
 
-        let sahams_def = vec![
+        // Samjnatantra 3.5-3.22, as quoted in Balabhadra's Hayanaratna 4.2-4.3; Labha is
+        // the Hillajatajika's. Those without "reversed" hold by day and night alike. The
+        // sahams that neither text defines keep the day-and-night reversal.
+        let sahams_def: [(&str, &str, [Term; 3]); 36] = [
             (
                 "Punya",
                 "Fortune / Prosperity (Punya)",
-                "Moon - Sun + Lagna",
-                moon,
-                sun,
-                lagna,
-                true,
+                reversed([mo, su, asc]),
             ),
             (
                 "Vidya",
                 "Learning / Wisdom (Vidya)",
-                "Sun - Moon + Lagna",
-                sun,
-                moon,
-                lagna,
-                true,
+                reversed([su, mo, asc]),
             ),
-            (
-                "Yash",
-                "Honor / Fame (Yash)",
-                "Jupiter - Punya + Lagna",
-                jup,
-                (moon - sun + lagna + 360.0) % 360.0,
-                lagna,
-                true,
-            ),
+            ("Yash", "Honor / Fame (Yash)", reversed([ju, punya, asc])),
             (
                 "Mitra",
                 "Friendship / Allies (Mitra)",
-                "Jupiter - Punya + Lagna",
-                jup,
-                (moon - sun + lagna + 360.0) % 360.0,
-                lagna,
-                false,
+                reversed([vidya, punya, ve]),
             ),
             (
                 "Mahatmya",
                 "Dignity / Greatness (Mahatmya)",
-                "Punya - Mars + Lagna",
-                (moon - sun + lagna + 360.0) % 360.0,
-                mars,
-                lagna,
-                true,
+                reversed([punya, ma, asc]),
             ),
-            (
-                "Asha",
-                "Hope / Aspirations (Asha)",
-                "Saturn - Venus + Lagna",
-                sat,
-                ven,
-                lagna,
-                true,
-            ),
-            (
-                "Samartha",
-                "Capability / Power (Samartha)",
-                "Mars - LagnaLord + Lagna",
-                mars,
-                lagna_lord,
-                lagna,
-                true,
-            ),
-            (
-                "Bhratri",
-                "Siblings / Kinship (Bhratri)",
-                "Jupiter - Saturn + Lagna",
-                jup,
-                sat,
-                lagna,
-                true,
-            ),
+            ("Asha", "Hope / Aspirations (Asha)", reversed([sa, ve, asc])),
+            ("Samartha", "Capability / Power (Samartha)", samartha),
+            ("Bhratri", "Siblings / Kinship (Bhratri)", [ju, sa, asc]),
             (
                 "Gaurava",
                 "Self-Esteem / Respect (Gaurava)",
-                "Sun - Moon + Lagna",
-                sun,
-                moon,
-                lagna,
-                true,
+                by([ju, mo, su], [ju, su, mo]),
             ),
-            (
-                "Pitri",
-                "Father (Pitri)",
-                "Saturn - Sun + Lagna",
-                sat,
-                sun,
-                lagna,
-                true,
-            ),
-            (
-                "Matri",
-                "Mother (Matri)",
-                "Moon - Venus + Lagna",
-                moon,
-                ven,
-                lagna,
-                true,
-            ),
-            (
-                "Putra",
-                "Children / Offspring (Putra)",
-                "Jupiter - Moon + Lagna",
-                jup,
-                moon,
-                lagna,
-                true,
-            ),
+            ("Pitri", "Father (Pitri)", reversed([sa, su, asc])),
+            ("Matri", "Mother (Matri)", reversed([mo, ve, asc])),
+            ("Putra", "Children / Offspring (Putra)", [ju, mo, asc]),
             (
                 "Jeeva",
                 "Vitality / Life Force (Jeeva)",
-                "Saturn - Jupiter + Lagna",
-                sat,
-                jup,
-                lagna,
-                true,
+                reversed([sa, ju, asc]),
             ),
             (
                 "Karma",
                 "Profession / Calling (Karma)",
-                "Mars - Sun + Lagna",
-                mars,
-                sun,
-                lagna,
-                true,
+                reversed([ma, me, asc]),
             ),
-            (
-                "Roga",
-                "Health / Sickness (Roga)",
-                "Lagna - Moon + Lagna",
-                lagna,
-                moon,
-                lagna,
-                true,
-            ),
-            (
-                "Kali",
-                "Conflict / Strife (Kali)",
-                "Jupiter - Mars + Lagna",
-                jup,
-                mars,
-                lagna,
-                true,
-            ),
+            ("Roga", "Health / Sickness (Roga)", [asc, mo, asc]),
+            ("Kali", "Conflict / Strife (Kali)", reversed([ju, ma, asc])),
             (
                 "Shastru",
                 "Enemies / Competitors (Shastru)",
-                "Mars - Saturn + Lagna",
-                mars,
-                sat,
-                lagna,
-                true,
+                reversed([ma, sa, asc]),
             ),
-            (
-                "Bandhu",
-                "Relatives / Community (Bandhu)",
-                "Mercury - Moon + Lagna",
-                merc,
-                moon,
-                lagna,
-                true,
-            ),
-            (
-                "Mrityu",
-                "Vulnerability / Risk (Mrityu)",
-                "H8 - Moon + Lagna",
-                h8_cusp,
-                moon,
-                lagna,
-                true,
-            ),
+            ("Bandhu", "Relatives / Community (Bandhu)", [me, mo, asc]),
+            ("Mrityu", "Vulnerability / Risk (Mrityu)", [h8, mo, sa]),
             (
                 "Paradesa",
                 "Foreign Lands / Travel (Paradesa)",
-                "H9 - H9Lord + Lagna",
-                h9_cusp,
-                h9_lord,
-                lagna,
-                true,
+                [h9, l9, asc],
             ),
-            (
-                "Vivaha",
-                "Marriage / Union (Vivaha)",
-                "Venus - Sun + Lagna",
-                ven,
-                sun,
-                lagna,
-                true,
-            ),
+            ("Vivaha", "Marriage / Union (Vivaha)", [ve, sa, asc]),
             (
                 "Santana",
                 "Lineage / Progeny (Santana)",
-                "Saturn - Moon + Lagna",
-                sat,
-                moon,
-                lagna,
-                true,
+                reversed([sa, mo, asc]),
             ),
             (
                 "Strishraddha",
                 "Partner Devotion (Strishraddha)",
-                "Venus - Mercury + Lagna",
-                ven,
-                merc,
-                lagna,
-                true,
+                reversed([ve, me, asc]),
             ),
             (
                 "Vyaya",
                 "Expenditure / Loss (Vyaya)",
-                "H12 - H12Lord + Lagna",
-                h12_cusp,
-                h12_lord,
-                lagna,
-                true,
+                reversed([h12, l12, asc]),
             ),
-            (
-                "Labha",
-                "Gains / Attainment (Labha)",
-                "H11 - H11Lord + Lagna",
-                h11_cusp,
-                h11_lord,
-                lagna,
-                true,
-            ),
+            ("Labha", "Gains / Attainment (Labha)", [h11, l11, asc]),
             (
                 "Karyasiddhi",
                 "Enterprise Success (Karyasiddhi)",
-                "Saturn - Sun + Lagna",
-                sat,
-                sun,
-                lagna,
-                false,
+                by([sa, su, sun_lord], [sa, mo, moon_lord]),
             ),
-            (
-                "Vanik",
-                "Trade / Commerce (Vanik)",
-                "Mercury - Moon + Lagna",
-                merc,
-                moon,
-                lagna,
-                false,
-            ),
-            (
-                "Preeti",
-                "Affection / Love (Preeti)",
-                "Punya - Vidya + Lagna",
-                (moon - sun + lagna + 360.0) % 360.0,
-                (sun - moon + lagna + 360.0) % 360.0,
-                lagna,
-                true,
-            ),
+            ("Vanik", "Trade / Commerce (Vanik)", [mo, me, asc]),
+            ("Preeti", "Affection / Love (Preeti)", [vidya, punya, asc]),
             (
                 "Jadatha",
                 "Stagnation / Delays (Jadatha)",
-                "Mars - Saturn + Lagna",
-                mars,
-                sat,
-                lagna,
-                false,
+                reversed([ma, sa, me]),
             ),
-            (
-                "Dainya",
-                "Poverty / Lack (Dainya)",
-                "H9Lord - LagnaLord + Lagna",
-                h9_lord,
-                lagna_lord,
-                lagna,
-                true,
-            ),
-            (
-                "Rajya",
-                "Power / Kingdom (Rajya)",
-                "Saturn - Sun + Lagna",
-                sat,
-                sun,
-                lagna,
-                true,
-            ),
+            ("Dainya", "Poverty / Lack (Dainya)", reversed([l9, ll, asc])),
+            ("Rajya", "Power / Kingdom (Rajya)", reversed([sa, su, asc])),
             (
                 "SantanaSukha",
                 "Joy of Children (SantanaSukha)",
-                "Jupiter - Venus + Lagna",
-                jup,
-                ven,
-                lagna,
-                true,
+                reversed([ju, ve, asc]),
             ),
             (
                 "Desanthara",
                 "Relocation / Emigration (Desanthara)",
-                "H9 - Lagna + Lagna",
-                h9_cusp,
-                lagna,
-                lagna,
-                true,
+                reversed([h9, asc, asc]),
             ),
             (
                 "Dharma",
                 "Righteousness / Ethics (Dharma)",
-                "Jupiter - Sun + Lagna",
-                jup,
-                sun,
-                lagna,
-                true,
+                reversed([ju, su, asc]),
             ),
             (
                 "Svami",
                 "Sovereign / Leadership (Svami)",
-                "LagnaLord - Sun + Lagna",
-                lagna_lord,
-                sun,
-                lagna,
-                true,
+                reversed([ll, su, asc]),
             ),
             (
                 "Gurubhaktu",
                 "Devotion / Faith (Gurubhaktu)",
-                "Sun - Jupiter + Lagna",
-                sun,
-                jup,
-                lagna,
-                true,
+                reversed([su, ju, asc]),
             ),
         ];
 
-        for (name, name_kr, formula, a, b, ref_pt, day_mode) in sahams_def {
-            let long = calc_saham(a, b, ref_pt, day_mode);
+        for (name, name_kr, terms) in sahams_def {
+            let long = project(terms);
             let rasi = (long / 30.0).floor() as u8 + 1;
             let house = ((rasi as i16 - chart.ascendant.rasi as i16 + 12) % 12 + 1) as u8;
             let lord = VedicPlanet::get_ruler_of(rasi);
+            let [a, b, c] = terms;
 
             results.push(Saham {
                 name: name.to_string(),
                 name_kr: name_kr.to_string(),
-                formula: formula.to_string(),
+                formula: format!("{} - {} + {}", a.0, b.0, c.0),
                 longitude: long,
                 rasi,
                 house,
@@ -1067,7 +892,8 @@ impl TajikaEngine {
         !has_dignity && !aspected
     }
 
-    /// Tri-Rashi Pati Selection Table
+    /// Triplicity ruler of the annual ascendant (Hayanaratna 5.7). Sagittarius to Pisces
+    /// have the same ruler by day and by night.
     fn get_tri_rashi_pati(lagna_rasi: u8, is_day: bool) -> VedicPlanet {
         match (lagna_rasi, is_day) {
             (1, true) => VedicPlanet::Sun,
@@ -1087,116 +913,152 @@ impl TajikaEngine {
             (8, true) => VedicPlanet::Mars,
             (8, false) => VedicPlanet::Venus,
             (9, true) => VedicPlanet::Saturn,
-            (9, false) => VedicPlanet::Mercury,
+            (9, false) => VedicPlanet::Saturn,
             (10, true) => VedicPlanet::Mars,
-            (10, false) => VedicPlanet::Moon,
+            (10, false) => VedicPlanet::Mars,
             (11, true) => VedicPlanet::Jupiter,
-            (11, false) => VedicPlanet::Sun,
+            (11, false) => VedicPlanet::Jupiter,
             (12, true) => VedicPlanet::Moon,
-            (12, false) => VedicPlanet::Mars,
+            (12, false) => VedicPlanet::Moon,
             _ => VedicPlanet::Sun,
         }
     }
 
-    /// Selection of Year Lord (Varsheshwara) - Full Orthodox Tajika Implementation
+    /// The year lord (Varshesha), chosen from five office-bearers: the lords of the
+    /// Muntha, of the natal and the annual ascendant, of the Sun's sign by day or the
+    /// Moon's by night, and the triplicity ruler (Hayanaratna 5.8-5.9).
+    ///
+    /// Only a candidate that aspects the annual ascendant qualifies; the strongest in
+    /// Pancha-vargiya Bala wins. Equals are separated by the strength of the aspect, then
+    /// by the number of offices held, then in the order: lord of the Sun's or Moon's sign,
+    /// triplicity ruler, planet in Ithasala with the Moon, annual ascendant lord. With no
+    /// aspecting candidate the Muntha lord rules (the authorities differ here; this is
+    /// Yadava's). A winning Moon keeps the year only as triplicity ruler; otherwise it
+    /// passes to the planet in Ithasala with her, or else to the lord of her sign.
     pub fn select_year_lord(
         chart: &VedicChart,
         birth_lagna_rasi: u8,
-        age_years: u32,
+        completed_years: u32,
     ) -> VedicPlanet {
         let annual_lagna_rasi = chart.ascendant.rasi;
-        let muntha_rasi = Self::calculate_muntha(birth_lagna_rasi, age_years);
+        let muntha_rasi = Self::calculate_muntha(birth_lagna_rasi, completed_years);
         let is_day = chart.panchanga.is_day_birth;
+        let find = |planet| chart.planets.iter().find(|p| p.planet == planet);
 
-        let mut candidates = Vec::new();
-        candidates.push(VedicPlanet::get_ruler_of(muntha_rasi));
-        candidates.push(VedicPlanet::get_ruler_of(birth_lagna_rasi));
-        candidates.push(VedicPlanet::get_ruler_of(annual_lagna_rasi));
-
-        if is_day {
-            if let Some(sun) = chart.planets.iter().find(|p| p.planet == VedicPlanet::Sun) {
-                candidates.push(VedicPlanet::get_ruler_of(sun.rasi));
-            }
+        let muntha_lord = VedicPlanet::get_ruler_of(muntha_rasi);
+        let annual_lord = VedicPlanet::get_ruler_of(annual_lagna_rasi);
+        let luminary = if is_day {
+            VedicPlanet::Sun
         } else {
-            if let Some(moon) = chart.planets.iter().find(|p| p.planet == VedicPlanet::Moon) {
-                candidates.push(VedicPlanet::get_ruler_of(moon.rasi));
-            }
-        }
+            VedicPlanet::Moon
+        };
+        let luminary_lord = find(luminary).map(|p| VedicPlanet::get_ruler_of(p.rasi));
+        let triplicity_lord = Self::get_tri_rashi_pati(annual_lagna_rasi, is_day);
+        let offices: Vec<VedicPlanet> = [
+            Some(muntha_lord),
+            Some(VedicPlanet::get_ruler_of(birth_lagna_rasi)),
+            Some(annual_lord),
+            luminary_lord,
+            Some(triplicity_lord),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
 
-        candidates.push(Self::get_tri_rashi_pati(annual_lagna_rasi, is_day));
+        let strengths = Self::calculate_pancha_vargeeya_bala(chart);
+        let strength = |planet| {
+            strengths
+                .iter()
+                .find(|b| b.planet == planet)
+                .map_or(0.0, |b| b.total_virupas)
+        };
+        let with_moon =
+            |planet| Self::tajika_contact(chart, VedicPlanet::Moon, planet) == Some(true);
+        let tie_rank = |planet| {
+            [
+                Some(planet) == luminary_lord,
+                planet == triplicity_lord,
+                with_moon(planet),
+                planet == annual_lord,
+            ]
+        };
 
-        let eligible: Vec<VedicPlanet> = candidates
-            .into_iter()
-            .filter(|&p| {
-                if let Some(pos) = chart.planets.iter().find(|pos| pos.planet == p) {
-                    let dist = (pos.rasi as i16 - annual_lagna_rasi as i16 + 12) % 12;
-                    let aspect = Self::get_aspect_type((dist + 1) as u8);
-                    !matches!(aspect, TajikaAspectType::Sama)
-                        || p == VedicPlanet::get_ruler_of(annual_lagna_rasi)
-                } else {
-                    false
+        let winner = offices
+            .iter()
+            .filter_map(|&planet| {
+                let position = find(planet)?;
+                let houses = (annual_lagna_rasi + 12 - position.rasi) % 12 + 1;
+                if matches!(Self::get_aspect_type(houses), TajikaAspectType::Sama) {
+                    return None;
                 }
+                let aspect =
+                    Self::aspect_points(chart.ascendant.sidereal_deg - position.sidereal_deg);
+                let claims = offices.iter().filter(|&&p| p == planet).count();
+                Some((planet, strength(planet), aspect, claims))
             })
-            .collect();
+            .max_by(|a, b| {
+                a.1.total_cmp(&b.1)
+                    .then(a.2.total_cmp(&b.2))
+                    .then(a.3.cmp(&b.3))
+                    .then_with(|| tie_rank(a.0).cmp(&tie_rank(b.0)))
+            })
+            .map_or(muntha_lord, |candidate| candidate.0);
 
-        if eligible.is_empty() {
-            return VedicPlanet::get_ruler_of(muntha_rasi);
+        if winner != VedicPlanet::Moon || triplicity_lord == VedicPlanet::Moon {
+            return winner;
         }
+        strengths
+            .iter()
+            .filter(|b| b.planet != VedicPlanet::Moon && with_moon(b.planet))
+            .max_by(|a, b| a.total_virupas.total_cmp(&b.total_virupas))
+            .map(|b| b.planet)
+            .or_else(|| find(VedicPlanet::Moon).map(|p| VedicPlanet::get_ruler_of(p.rasi)))
+            .unwrap_or(winner)
+    }
 
-        let mut strongest = eligible[0];
-        let mut max_bala = 0;
-
-        for p in eligible {
-            let bala = TajikaBala::calculate_harsha_bala(chart, p);
-            if bala >= max_bala {
-                max_bala = bala;
-                strongest = p;
-            }
-        }
-
-        strongest
+    /// Points (of 60) of a Tajika aspect, for the arc from the aspecting planet to the
+    /// aspected point (Samjnatantra 2.11-2.12): fixed at whole signs, linear between.
+    fn aspect_points(arc: f64) -> f64 {
+        const POINTS: [f64; 12] = [
+            60.0, 0.0, 40.0, 15.0, 45.0, 0.0, 60.0, 0.0, 45.0, 15.0, 10.0, 0.0,
+        ];
+        let signs = arc.rem_euclid(360.0) / 30.0;
+        let from = signs as usize % 12;
+        let to = (from + 1) % 12;
+        POINTS[from] + (POINTS[to] - POINTS[from]) * signs.fract()
     }
 }
 
 pub struct TajikaBala;
 
 impl TajikaBala {
-    /// Harsha Bala (4 factors of Joy)
+    /// Harsha Bala: five points for each of the four places of joy, 0 to 20
+    /// (Hayanaratna 2.9).
+    ///
+    /// The places are a fixed house of each planet; its own sign or exaltation; day for
+    /// the male planets (Sun, Mars, Jupiter) and night for the female (Moon, Mercury,
+    /// Venus, Saturn); and houses 1-3 and 7-9 for the female, 4-6 and 10-12 for the male.
     pub fn calculate_harsha_bala(chart: &VedicChart, planet: VedicPlanet) -> u32 {
-        let mut score = 0;
-        let p_pos = chart.planets.iter().find(|p| p.planet == planet);
-
-        if let Some(p) = p_pos {
-            let h = p.house_index;
-            match planet {
-                VedicPlanet::Sun if h == 9 => score += 1,
-                VedicPlanet::Moon if h == 4 => score += 1,
-                VedicPlanet::Mars if h == 6 => score += 1,
-                VedicPlanet::Mercury if h == 1 => score += 1,
-                VedicPlanet::Jupiter if h == 11 => score += 1,
-                VedicPlanet::Venus if h == 5 => score += 1,
-                VedicPlanet::Saturn if h == 12 => score += 1,
-                _ => {}
-            }
-
-            let lord = VedicPlanet::get_ruler_of(p.rasi);
-            if lord == planet || p.rasi == planet.exaltation_rasi() {
-                score += 1;
-            }
-
-            let is_day = chart.panchanga.is_day_birth;
-            match planet {
-                VedicPlanet::Sun | VedicPlanet::Mars | VedicPlanet::Jupiter if is_day => score += 1,
-                VedicPlanet::Moon | VedicPlanet::Venus | VedicPlanet::Saturn if !is_day => {
-                    score += 1
-                }
-                _ => {}
-            }
-
-            if [1, 4, 7, 10].contains(&h) {
-                score += 1;
-            }
-        }
-        score
+        let Some(p) = chart.planets.iter().find(|p| p.planet == planet) else {
+            return 0;
+        };
+        let (joy_house, female) = match planet {
+            VedicPlanet::Sun => (9, false),
+            VedicPlanet::Moon => (3, true),
+            VedicPlanet::Mars => (6, false),
+            VedicPlanet::Mercury => (1, true),
+            VedicPlanet::Jupiter => (11, false),
+            VedicPlanet::Venus => (5, true),
+            VedicPlanet::Saturn => (12, true),
+            _ => return 0,
+        };
+        let h = p.house_index;
+        let places = [
+            h == joy_house,
+            VedicPlanet::get_ruler_of(p.rasi) == planet || p.rasi == planet.exaltation_rasi(),
+            chart.panchanga.is_day_birth != female,
+            matches!(h, 1..=3 | 7..=9) == female,
+        ];
+        places.into_iter().map(|joy| u32::from(joy) * 5).sum()
     }
 }

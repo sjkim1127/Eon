@@ -412,7 +412,8 @@ impl VedicAnalysisReport {
 }
 
 impl TajikaReport {
-    /// Builds the annual report of `chart`, with the Gregorian dasha year.
+    /// Builds the annual report of `chart`, the solar return after `completed_years` of life,
+    /// with the Gregorian dasha year.
     pub fn generate(chart: &VedicChart, birth_lagna_rasi: u8, age_years: u32) -> Self {
         Self::generate_with_year_days(chart, birth_lagna_rasi, age_years, 365.2425)
     }
