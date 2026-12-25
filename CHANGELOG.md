@@ -7,6 +7,36 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-25
+
+The readable outputs show the computed data, and reports can be cut to that data alone. No
+calculation changes.
+
+### Added
+
+- `--no-handbook` for `analyze` and `prompt`, and `no_handbook` for the `eon_analyze` MCP tool,
+  leave the interpretation handbook out of the agent and markdown reports, which makes them less
+  than half as long. The JSON format refuses it.
+
+The readable outputs now show data that was computed but only available as JSON. JSON output is
+unchanged.
+
+- `saju` text: ten gods of each pillar, five-element and ten-god percentages, void branches,
+  relations between stems and branches, and the major luck cycles.
+- `vedic` text: the position, house, retrogradation and combustion of every graha, the
+  Vimshottari mahadashas and the current antardasha.
+- `western` text: the major aspects, tightest first.
+- `zwds` text: all twelve palaces with their stars, brightness, transformations and 大限 ages.
+- `analyze` and `prompt` agent and markdown reports: all of the above, the saju spirit markers,
+  the planets of the Western chart, the nine QiMen palaces and, for numerology, the
+  personality, birthday and maturity numbers, karmic debts and pinnacle cycles. Reports are
+  correspondingly longer.
+
+### Changed
+
+- Readable outputs are more compact: identical handbook decoders are listed once, and spirit
+  markers, relations and major aspects are grouped by name.
+
 ## [5.0.1] - 2026-12-25
 
 Fixes for defects found by a second audit. Several of them change results.
@@ -776,7 +806,8 @@ Human Design, QiMen DunJia, numerology and the Destiny Tier synthesis), the
 `eon` CLI and the MCP server. See the
 [release notes](https://github.com/sjkim1127/Eon/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sjkim1127/Eon/compare/v5.0.1...HEAD
+[Unreleased]: https://github.com/sjkim1127/Eon/compare/v5.1.0...HEAD
+[5.1.0]: https://github.com/sjkim1127/Eon/compare/v5.0.1...v5.1.0
 [5.0.1]: https://github.com/sjkim1127/Eon/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/sjkim1127/Eon/compare/v4.0.1...v5.0.0
 [4.0.1]: https://github.com/sjkim1127/Eon/compare/v4.0.0...v4.0.1

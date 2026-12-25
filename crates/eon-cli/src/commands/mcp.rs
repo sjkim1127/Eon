@@ -65,6 +65,10 @@ fn analyze_definition() -> Value {
                     "enum": ["agent", "json", "markdown"],
                     "description": "Output format: 'agent' for a compact LLM prompt context, 'markdown' for a report with tables, 'json' for the full structured data (very large)",
                     "default": "agent"
+                },
+                "no_handbook": {
+                    "type": "boolean",
+                    "description": "Leave the interpretation handbook out of the 'agent' and 'markdown' formats; the calculated data stays and the reply is less than half as long"
                 }
             },
             "required": ["birth"]
@@ -114,7 +118,7 @@ fn tool_definitions() -> Vec<Value> {
 }
 
 /// Reads the `eon_analyze` arguments: the birth fields and the output format.
-fn analyze_arguments(args: &Value) -> Result<(BirthArgs, String)> {
+fn analyze_arguments(args: &Value) -> Result<(BirthArgs, String, bool)> {
     let a = Args(args);
     let format = a.raw_str("format")?.unwrap_or_else(|| "agent".to_string());
     if !matches!(format.as_str(), "agent" | "json" | "markdown") {
@@ -139,7 +143,9 @@ fn analyze_arguments(args: &Value) -> Result<(BirthArgs, String)> {
         lunar_calendar: a.lunar_calendar("lunar_calendar")?,
         name: a.raw_str("name")?,
     };
-    Ok((birth, format))
+    let no_handbook = a.bool("no_handbook")?;
+    super::analyze::check_handbook_option(&format, no_handbook)?;
+    Ok((birth, format, no_handbook))
 }
 
 /// The definitions with the members that `revision` does not know removed.
@@ -185,7 +191,7 @@ pub(super) fn call_tool(name: &str, args: &Value) -> Option<Result<ToolOutput, S
 fn analyze(args: &Value) -> Result<ToolOutput, String> {
     let invalid = |e: anyhow::Error| format!("Invalid arguments: {e}");
     let failed = |e: &dyn std::fmt::Display| format!("Analysis failed: {e}");
-    let (birth_args, format) = analyze_arguments(args).map_err(invalid)?;
+    let (birth_args, format, no_handbook) = analyze_arguments(args).map_err(invalid)?;
     let input = birth_args.to_analysis_input().map_err(invalid)?;
     let is_male = birth_args.is_male().unwrap_or(true);
     // Host boundary: the tool call is evaluated now.
@@ -202,7 +208,7 @@ fn analyze(args: &Value) -> Result<ToolOutput, String> {
         "markdown" => "markdown",
         _ => "agent",
     };
-    let text = super::analyze::report(&omni, format, &birth_args.time_warnings())
+    let text = super::analyze::report(&omni, format, !no_handbook, &birth_args.time_warnings())
         .map_err(|e| failed(&e))?;
     Ok(ToolOutput { format, text })
 }

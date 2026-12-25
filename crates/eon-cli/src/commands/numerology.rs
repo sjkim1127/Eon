@@ -288,6 +288,35 @@ pub(crate) fn report_lines(result: &NumerologyResult) -> String {
         arrows(&result.birth_grid, GridLineStatus::Present),
         arrows(&result.birth_grid, GridLineStatus::Absent)
     ));
+    let core = &result.core;
+    out.push_str(&format!(
+        "- **Personality Number**: {}\n- **Birthday Number**: {}\n- **Maturity Number**: {}\n",
+        or_dash(core.personality),
+        core.birthday,
+        or_dash(core.maturity)
+    ));
+    let debts: Vec<String> = result
+        .karmic_debts
+        .iter()
+        .map(|k| format!("{}/{} in {}", k.debt_number, k.reduces_to, k.source))
+        .collect();
+    out.push_str(&format!(
+        "- **Karmic debt**: {}\n",
+        if debts.is_empty() {
+            "none".to_string()
+        } else {
+            debts.join("; ")
+        }
+    ));
+    let pinnacles: Vec<&str> = result
+        .pinnacles
+        .iter()
+        .map(|p| p.description_en.as_str())
+        .collect();
+    out.push_str(&format!(
+        "- **Pinnacle cycles**: {}\n",
+        pinnacles.join("; ")
+    ));
     out
 }
 

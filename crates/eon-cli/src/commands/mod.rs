@@ -31,6 +31,22 @@ pub mod zwds;
 /// - `agent`: high-density context block for LLM prompts (`text` is accepted as an alias)
 /// - `json`: full typed engine DTOs
 /// - `markdown`: human-readable report with tables
+/// Items sharing a key, keeping the order in which each key first appears.
+pub(crate) fn group_by<T, K: PartialEq>(
+    items: impl IntoIterator<Item = T>,
+    key: impl Fn(&T) -> K,
+) -> Vec<(K, Vec<T>)> {
+    let mut groups: Vec<(K, Vec<T>)> = Vec::new();
+    for item in items {
+        let k = key(&item);
+        match groups.iter_mut().find(|(existing, _)| *existing == k) {
+            Some((_, group)) => group.push(item),
+            None => groups.push((k, vec![item])),
+        }
+    }
+    groups
+}
+
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum OutputFormat {
     #[default]

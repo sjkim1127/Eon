@@ -1,5 +1,6 @@
 use anyhow::Result;
 use clap::{Args, ValueEnum};
+use eon_service::dto::ZwdsAnalysisOutput;
 use eon_service::dto::{ZwdsAnalysisInput, ZwdsDestinyPattern, ZwdsSchool};
 use eon_service::facade;
 use std::fmt::Write as _;
@@ -68,6 +69,45 @@ pub struct ZwdsCommand {
     pub format: EngineFormat,
 }
 
+/// One row per palace: stem-branch, stars with brightness and transformation, and 大限 ages.
+pub(crate) fn palace_rows(res: &ZwdsAnalysisOutput) -> Vec<String> {
+    res.chart
+        .palaces
+        .iter()
+        .map(|palace| {
+            let stars: Vec<String> = palace
+                .stars
+                .iter()
+                .map(|s| {
+                    let mut name = s.star.hanja().to_string();
+                    if let Some(brightness) = s.brightness {
+                        name.push_str(&format!("[{brightness:?}]"));
+                    }
+                    if let Some(si_hua) = s.si_hua {
+                        name.push_str(&format!("({si_hua:?})"));
+                    }
+                    name
+                })
+                .collect();
+            let ages = palace
+                .daxian_range
+                .map(|(from, to)| format!(" | 大限 {from}-{to}"))
+                .unwrap_or_default();
+            format!(
+                "{} {}{}: {}{ages}",
+                palace.name.english(),
+                palace.heavenly_stem,
+                palace.earthly_branch,
+                if stars.is_empty() {
+                    "no stars".to_string()
+                } else {
+                    stars.join(" ")
+                }
+            )
+        })
+        .collect()
+}
+
 pub fn execute(cmd: &ZwdsCommand) -> Result<Rendered> {
     let input = cmd.birth.to_analysis_input()?;
     let is_male = cmd.birth.is_male()?;
@@ -96,6 +136,10 @@ pub fn execute(cmd: &ZwdsCommand) -> Result<Rendered> {
     writeln!(t, "Five Elements Bureau: {:?}", res.chart.five_elements)?;
     if cmd.school == SchoolArg::ZhongZhou {
         writeln!(t, "School: Zhongzhou (中州派)")?;
+    }
+    writeln!(t, "Twelve palaces:")?;
+    for row in palace_rows(&res) {
+        writeln!(t, "- {row}")?;
     }
     writeln!(t, "Stars in Life Palace:")?;
     for s in &soul.stars {

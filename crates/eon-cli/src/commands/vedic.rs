@@ -3,6 +3,8 @@ use chrono::{DateTime, Utc};
 use clap::Args;
 use eon_service::dto::{VedicAnalysisInput, VedicAnalysisOutput, VedicExtraDashas};
 use eon_service::facade;
+use eon_vedic::dasha::{DashaPeriod, Vimshottari};
+use eon_vedic::planets::VedicPlanet;
 use eon_vedic::rasi_dashas::RasiDashaPeriod;
 use std::fmt::Write as _;
 
@@ -53,6 +55,64 @@ pub struct VedicCommand {
     /// Output format: json (default), text
     #[arg(short, long, value_enum, default_value = "json")]
     pub format: EngineFormat,
+}
+
+/// Graha positions and the Vimshottari dasha, shared by the text and report outputs.
+pub(crate) fn chart_fields(
+    res: &VedicAnalysisOutput,
+    now: DateTime<Utc>,
+) -> Vec<(&'static str, String)> {
+    let planets: Vec<String> = res
+        .chart
+        .planets
+        .iter()
+        .filter(|p| p.planet != VedicPlanet::Ascendant)
+        .map(|p| {
+            let mut entry = format!("{:?} {} H{}", p.planet, p.describe(), p.house_index);
+            if p.is_retrograde {
+                entry.push_str(" R");
+            }
+            if p.is_combust {
+                entry.push_str(" combust");
+            }
+            entry
+        })
+        .collect();
+    let mut fields = vec![("Planets", planets.join("; "))];
+
+    let timeline = &res.report.dasha_timeline;
+    if timeline.is_empty() {
+        return fields;
+    }
+    let span = |d: &DashaPeriod| {
+        format!(
+            "{} to {}",
+            d.start_date.format("%Y-%m-%d"),
+            d.end_date.format("%Y-%m-%d")
+        )
+    };
+    // Each period starts where the previous one ends.
+    let majors: Vec<String> = timeline
+        .iter()
+        .map(|d| format!("{:?} {}", d.planet, d.end_date.format("%Y-%m-%d")))
+        .collect();
+    fields.push((
+        "Vimshottari mahadashas",
+        format!(
+            "from {}, each until: {}",
+            timeline[0].start_date.format("%Y-%m-%d"),
+            majors.join("; ")
+        ),
+    ));
+    let current = Vimshottari::period_at(timeline, now).map_or_else(
+        || "none".to_string(),
+        |major| match Vimshottari::period_at(&major.sub_periods, now) {
+            Some(minor) => format!("{:?} > {:?} ({})", major.planet, minor.planet, span(minor)),
+            None => format!("{:?} ({})", major.planet, span(major)),
+        },
+    );
+    fields.push(("Current dasha", current));
+    fields
 }
 
 pub fn execute(cmd: &VedicCommand) -> Result<Rendered> {
@@ -122,6 +182,9 @@ pub fn execute(cmd: &VedicCommand) -> Result<Rendered> {
             .map(|q| format!(" ({q:?})"))
             .unwrap_or_default();
         writeln!(t, "- {}{quality}: {}", y.name, y.description)?;
+    }
+    for (label, value) in chart_fields(&res, now) {
+        writeln!(t, "{label}: {value}")?;
     }
     if let Some(dashas) = &res.dashas {
         write_dashas(&mut t, dashas, now)?;
