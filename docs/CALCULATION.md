@@ -45,7 +45,9 @@ effect at the local birth time (`BirthInfo::dst_offset_minutes`) before applying
 correction, so e.g. Seoul 1988-07-01 12:00 (UTC+10) is 11:00 standard time and about 10:28 true solar
 time. Year and Month pillars use the absolute UTC instant and are unaffected. Zi Wei Dou Shu uses the
 standard clock without the longitude shift. Local times that do not exist (the spring-forward gap) are
-moved forward by one hour.
+moved forward by one hour when converted to UTC, and a time that occurs twice (the fall-back overlap)
+is read as the earlier one. The CLI and MCP tools report both with a `warnings` entry
+(`eon_service::birth::local_time_warning`).
 
 ## 6. Unknown Birth Time
 
@@ -339,6 +341,24 @@ Placidus cusps of the time within a sidereal day of the judgment moment at
 which that ascendant rises at the place; planets are those of the moment. The
 default ayanamsa is Krishnamurti. Latitudes beyond ±66° are rejected, and no
 judgment is made.
+
+## 8b. Annual Chart (Tajika), 專旺格 and HeLuo Eras
+
+The Tajika rules follow K. S. Charak, *A Textbook of Varshaphala*.
+
+- **Ithasala / Esharapha**: the faster planet is fixed by rank (Moon, Mercury, Venus, Sun, Mars,
+  Jupiter, Saturn). The signs must aspect (3/11, 5/9, 1/7, 4/10); the degrees within the signs
+  decide, within half the sum of the two Deeptamsha orbs (15, 12, 8, 7, 9, 7, 9 for Sun to Saturn).
+  A retrograde faster planet forms neither. From 29° the faster planet acts from the next sign.
+- **Kamboola / Khallasara**: judged on an Ithasala of the annual lagna lord. The other Tajika yogas
+  are not computed.
+- **Pancha-Vargeeya Bala**: Charak's Hadda table and drekkana lords; friendship is positional.
+- **Mudda dasha**: starts from the natal Moon's nakshatra plus the completed years.
+- **專旺格 and 從旺**: not formed with an officer (官殺) in the stems, or with an officer branch when
+  no 三合 or 三會 set of the day master's element is complete. A complete set is not otherwise
+  required.
+- **HeLuo 三元**: 1864-1923 upper, 1924-1983 middle, 1984-2043 lower, repeating every 180 years,
+  counted by the year of the year pillar. The sources do not state the boundary day.
 
 ## 9. Two-Person Comparisons
 

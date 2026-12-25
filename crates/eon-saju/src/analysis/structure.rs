@@ -289,7 +289,8 @@ impl StructureAnalysis {
                     .any(|hs| hs.element() == dm_el || hs.element() == yin_el)
             });
 
-            if strength.deuk_se.support_ratio >= config.strength.polarized_high {
+            let sovereign = strength.deuk_se.support_ratio >= config.strength.polarized_high;
+            if sovereign && !officer_breaks_sovereign(dm_el, pillars, &all_branches) {
                 // /   5 (, , , , )
                 use crate::core::branch::EarthlyBranch::*;
                 use crate::core::element::Element;
@@ -359,7 +360,7 @@ impl StructureAnalysis {
                         ),
                     ],
                 };
-            } else {
+            } else if !sovereign {
                 let ten_god_percentages =
                     crate::analysis::balance::ten_god_percentages_with_commanding(
                         pillars, commanding, config,
@@ -591,6 +592,38 @@ impl Analyzable for StructureAnalysis {
     }
 }
 
+/// Whether an officer (官殺) spoils the 專旺 and 從旺 structures of a `day_master` element:
+/// one in the stems, or a branch of that element while the chart has no complete 三合 or 三會
+/// set of the day master's own element (子平真詮 論雜格, 滴天髓闡微 獨象, 三命通會 卷六).
+fn officer_breaks_sovereign(
+    day_master: crate::core::element::Element,
+    pillars: &FourPillars,
+    branches: &[crate::core::branch::EarthlyBranch],
+) -> bool {
+    use crate::core::branch::EarthlyBranch::{self, *};
+    use crate::core::element::Element;
+
+    let officer = day_master.controlled_by();
+    let mut stems = vec![pillars.year.stem, pillars.month.stem];
+    stems.extend(pillars.hour.map(|h| h.stem));
+    if stems.iter().any(|stem| stem.element() == officer) {
+        return true;
+    }
+
+    let sets: &[[EarthlyBranch; 3]] = match day_master {
+        Element::Wood => &[[Hai, Mao, Wei], [Yin, Mao, Chen]],
+        Element::Fire => &[[Yin, Wu, Xu], [Si, Wu, Wei]],
+        Element::Metal => &[[Si, You, Chou], [Shen, You, Xu]],
+        Element::Water => &[[Shen, Zi, Chen], [Hai, Zi, Chou]],
+        Element::Earth => &[],
+    };
+    // With a complete set, 三命通會 tolerates a little of the officer element.
+    let complete = sets
+        .iter()
+        .any(|set| set.iter().all(|b| branches.contains(b)));
+    !complete && branches.iter().any(|branch| branch.element() == officer)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -611,6 +644,37 @@ mod tests {
             raw_input: SajuInput::new_solar(1990, 1, 1, 12, 0),
             supplementary_pillars: Default::default(),
         }
+    }
+
+    #[test]
+    fn officer_branches_outside_a_complete_set_break_a_sovereign_structure() {
+        // 庚午 辛巳 庚辰 辛巳: three Fire branches (官殺) and no 巳酉丑 or 申酉戌.
+        let chart = pillars(
+            (S::Geng, B::Wu),
+            (S::Xin, B::Si),
+            (S::Geng, B::Chen),
+            (S::Xin, B::Si),
+        );
+        let analysis =
+            StructureAnalysis::from_pillars_with_config(&chart, &AnalysisConfig::default());
+        assert!(
+            !matches!(
+                analysis.structure,
+                StructureType::JongHyeok | StructureType::JongWang | StructureType::JongGang
+            ),
+            "{:?}",
+            analysis.structure
+        );
+        // A complete 巳酉丑 frame tolerates the Fire of 巳.
+        let frame = pillars(
+            (S::Geng, B::Chou),
+            (S::Xin, B::Si),
+            (S::Geng, B::You),
+            (S::Xin, B::You),
+        );
+        let analysis =
+            StructureAnalysis::from_pillars_with_config(&frame, &AnalysisConfig::default());
+        assert_eq!(analysis.structure, StructureType::JongHyeok);
     }
 
     #[test]

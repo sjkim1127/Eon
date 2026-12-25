@@ -166,7 +166,7 @@ pub fn execute(cmd: &NumerologyCommand) -> Result<Rendered> {
     }
     write_grid(&mut t, &res.result.birth_grid)?;
 
-    Rendered::new(&res, t)
+    Ok(Rendered::new(&res, t)?.warned(cmd.birth.time_warnings()))
 }
 
 /// Letter transits and essence: the requested age table, else the target age(s).

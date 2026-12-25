@@ -39,7 +39,12 @@ pub fn execute(cmd: &IchingCommand) -> Result<Rendered> {
         "Principal Governing Line (元堂爻): Line {}",
         res.result.yuan_dang_yao
     )?;
-    writeln!(t, "Ti-Yong Relation (體用): {:?}", res.result.ti_yong)?;
+    let ti_yong = &res.result.ti_yong;
+    writeln!(
+        t,
+        "Ti-Yong Relation (體用): Ti {:?}, Yong {:?}, {:?}",
+        ti_yong.ti_element, ti_yong.yong_element, ti_yong.relationship
+    )?;
     writeln!(
         t,
         "Lifetime Transformation Cycles: {} periods",
@@ -54,7 +59,7 @@ pub fn execute(cmd: &IchingCommand) -> Result<Rendered> {
         )?;
     }
 
-    Rendered::new(&res, t)
+    Ok(Rendered::new(&res, t)?.warned(cmd.birth.time_warnings()))
 }
 
 pub fn run(cmd: IchingCommand) -> Result<()> {

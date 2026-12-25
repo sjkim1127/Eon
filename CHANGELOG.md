@@ -7,6 +7,37 @@ recorded in [`crates/eon-bench/fixtures/CHANGELOG.md`](crates/eon-bench/fixtures
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-25
+
+Fixes for defects found by a second audit. Several of them change results.
+
+### Fixed
+
+- **Tajika yogas** (changes results): Ithasala and Esharapha used two fixed speeds and compared
+  longitudes, so only conjunctions could apply. Kamboola was reported whenever the Moon was not
+  debilitated, and Khallasara only when no other yoga existed. All four now follow Charak's rules.
+- **Pancha-Vargeeya Bala** (changes results): equal 6° Hadda steps, a wrong exaltation degree,
+  a non-Tajika drekkana and no friendship grading are replaced by Charak's tables. Grade names
+  are now Parakrami, Poorna Bali, Madhya and Alpa.
+- **Mudda dasha** (changes results): the annual dasha started from the annual chart's Moon and
+  ignored the age. It now starts from the natal Moon and the completed years, with the balance of
+  the first period, so it has ten periods. `calculate_mudda_dasha` reads a natal chart;
+  `calculate_mudda_dasha_for` is new.
+- **專旺格 and 從旺** (changes results): formed in charts whose officer branches outweigh any
+  complete set, such as 庚午 辛巳 庚辰 辛巳 (was 從革格, now 偏官格).
+- **HeLuo 三元** (changes results): every year before 1924 counted as upper and every year from
+  1984 as lower, and a birth before 立春 took the era of the new year.
+- **Skipped and repeated local times** were resolved without notice. The CLI and MCP output now
+  carries a warning (`warnings` in JSON).
+- **Prenatal eclipses**: the kind was guessed from the node distance (2023-10-28 came out
+  penumbral); it now follows the shadow geometry.
+- **Behenian stars**: Antares was missing, and Zubenelgenubi and Denebola were counted.
+- **Ephemeris flags** that ask for another frame or centre (J2000, topocentric and others) are
+  rejected instead of ignored.
+- `eon_kp_horary` rejected the `timezone` argument that every other MCP tool takes.
+- The `eon iching` text output printed the Ti-Yong relation as a Rust structure.
+- README: numerology pairs are compared, not scored, and `analyze -f text` is the agent format.
+
 ## [5.0.0] - 2026-12-24
 
 The heuristic compatibility scores are gone. They were Eon's own weightings with no source to
@@ -745,7 +776,8 @@ Human Design, QiMen DunJia, numerology and the Destiny Tier synthesis), the
 `eon` CLI and the MCP server. See the
 [release notes](https://github.com/sjkim1127/Eon/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/sjkim1127/Eon/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/sjkim1127/Eon/compare/v5.0.1...HEAD
+[5.0.1]: https://github.com/sjkim1127/Eon/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/sjkim1127/Eon/compare/v4.0.1...v5.0.0
 [4.0.1]: https://github.com/sjkim1127/Eon/compare/v4.0.0...v4.0.1
 [4.0.0]: https://github.com/sjkim1127/Eon/compare/v3.0.0...v4.0.0

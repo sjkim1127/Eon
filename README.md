@@ -133,7 +133,7 @@ eon analyze --birth "1990-05-15 10:30" --gender m -f json
 # Clean Markdown report
 eon analyze --birth "1990-05-15 10:30" --gender m -f markdown
 
-# Concise summary text
+# Plain-text context (`text` is an alias of `agent`)
 eon analyze --birth "1990-05-15 10:30" --gender m -f text
 ```
 
@@ -336,7 +336,7 @@ show and give no score or verdict.
 
 `--system numerology` classifies each pair by the temperament groups 1-5-7 / 2-4-8 / 3-6-9.
 It is included in `--system all`; the
-Expression and Soul Urge pairs need `--name` and `--partner-name`, otherwise only the Life Path pair is scored.
+Expression and Soul Urge pairs need `--name` and `--partner-name`, otherwise only the Life Path pair is compared.
 
 The partner takes the same options as the first person with a `--partner-` prefix
 (`--partner-birth`, `--partner-gender`, `--partner-city`, `--partner-lat`, `--partner-lon`,

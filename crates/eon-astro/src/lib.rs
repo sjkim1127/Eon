@@ -645,6 +645,21 @@ mod tests {
         }
     }
 
+    /// A flag that would change the frame or centre must not be dropped: the
+    /// caller would take an apparent geocentric value for the one asked for.
+    #[test]
+    fn frame_and_center_flags_are_rejected_not_ignored() {
+        let engine = AstroEngine::new();
+        let at = Utc.with_ymd_and_hms(2000, 1, 1, 12, 0, 0).unwrap();
+        // J2000, NONUT, NOGDEFL, NOABERR, XYZ, RADIANS, BARYCTR, TOPOCTR
+        for flag in [32, 64, 512, 1024, 4096, 8192, 16384, 32768] {
+            assert!(engine.get_planet_full(at, 0, flag | 256).is_err(), "{flag}");
+        }
+        for flag in [0, 2, 4, 256] {
+            assert!(engine.get_planet_full(at, 0, flag).is_ok(), "{flag}");
+        }
+    }
+
     /// Chiron's element table only covers 1950-2050: outside it the engine
     /// must fail rather than return an extrapolated position. Pluto leaves its
     /// 1885-2099 series for the DE441 table instead.

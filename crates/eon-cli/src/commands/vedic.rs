@@ -146,7 +146,7 @@ pub fn execute(cmd: &VedicCommand) -> Result<Rendered> {
         writeln!(t, "{label}: {value}")?;
     }
 
-    Rendered::new(&res, t)
+    Ok(Rendered::new(&res, t)?.warned(cmd.birth.time_warnings()))
 }
 
 /// Labelled lines of the mrityu bhaga, the lords of the 64th navamsa and 22nd

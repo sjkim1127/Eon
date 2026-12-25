@@ -8,19 +8,17 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Era {
-    SangWon, // 1864 ~ 1923
+    SangWon, // 1864 ~ 1923, and every 180 years before and after
     JungWon, // 1924 ~ 1983
     HaWon,   // 1984 ~ 2043
 }
 
 impl Era {
     pub fn from_year(year: i32) -> Self {
-        if year < 1924 {
-            Self::SangWon
-        } else if year < 1984 {
-            Self::JungWon
-        } else {
-            Self::HaWon
+        match (year - 1864).rem_euclid(180) / 60 {
+            0 => Self::SangWon,
+            1 => Self::JungWon,
+            _ => Self::HaWon,
         }
     }
 }
@@ -286,7 +284,14 @@ pub fn calculate_heluo(
     day_ganzi: &GanZi,
     hour_ganzi: &GanZi,
 ) -> HeLuoResult {
-    let era = Era::from_year(birth_year);
+    // The era belongs to the sexagenary year: a birth before 立春 still counts in the
+    // year before, which the year pillar shows.
+    let pillar_year = if GanZi::from_year(birth_year - 1) == *year_ganzi {
+        birth_year - 1
+    } else {
+        birth_year
+    };
+    let era = Era::from_year(pillar_year);
 
     // 1. Map stems to numbers and sum
     let stem_nums = vec![
@@ -937,5 +942,48 @@ mod tests {
 
         assert_eq!(seen.len(), 64);
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+}
+
+#[cfg(test)]
+mod era_tests {
+    use super::Era;
+
+    #[test]
+    fn the_three_eras_repeat_every_180_years() {
+        for (year, era) in [
+            (1803, Era::JungWon),
+            (1804, Era::HaWon),
+            (1863, Era::HaWon),
+            (1864, Era::SangWon),
+            (1923, Era::SangWon),
+            (1924, Era::JungWon),
+            (1983, Era::JungWon),
+            (1984, Era::HaWon),
+            (2043, Era::HaWon),
+            (2044, Era::SangWon),
+        ] {
+            assert_eq!(Era::from_year(year), era, "{year}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod era_boundary_tests {
+    use super::calculate_heluo;
+    use crate::core::ganzi::GanZi;
+
+    #[test]
+    fn a_birth_before_lichun_takes_the_era_of_its_pillar_year() {
+        // January 1984 is still the 癸亥 year, the last one of the middle era.
+        let year = GanZi::from_year(1983);
+        for hour in 1984..2044 {
+            let hour = GanZi::from_year(hour);
+            let of = |birth_year| {
+                let result = calculate_heluo(birth_year, true, &year, &hour, &hour, &hour);
+                serde_json::to_string(&result).unwrap()
+            };
+            assert_eq!(of(1984), of(1983));
+        }
     }
 }

@@ -99,7 +99,7 @@ pub fn execute(cmd: &TransitCommand) -> Result<Rendered> {
             writeln!(t, "  [{label}] {event}")?;
         }
     }
-    Rendered::new(&res, t)
+    Ok(Rendered::new(&res, t)?.warned(cmd.birth.time_warnings()))
 }
 
 pub fn run(cmd: TransitCommand) -> Result<()> {

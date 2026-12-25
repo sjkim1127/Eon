@@ -716,7 +716,7 @@ fn kp_horary_definition() -> Value {
         ("city", json!({ "type": "string", "description": "Place name, in English or Korean" })),
         ("lat", json!({ "type": "number", "description": "Latitude, within 66 degrees of the equator" })),
         ("lon", json!({ "type": "number", "description": "Longitude (-180 to 180)" })),
-        ("tz", json!({ "type": "string", "description": "IANA timezone" })),
+        ("timezone", json!({ "type": "string", "description": "IANA timezone" })),
         ("ayanamsa", json!({ "type": "string", "enum": ["Krishnamurti", "Lahiri", "FaganBradley", "Raman"], "description": "Default Krishnamurti" })),
     ]
     .into_iter()
@@ -1033,7 +1033,10 @@ pub(super) fn call(name: &str, args: &Value) -> Option<Result<ToolOutput, String
                 city: a.str("city")?,
                 lat: a.lat("lat")?,
                 lon: a.lon("lon")?,
-                tz: a.str("tz")?,
+                tz: {
+                    let (timezone, tz) = (a.str("timezone")?, a.str("tz")?);
+                    timezone.or(tz)
+                },
                 ayanamsa: a.str("ayanamsa")?,
                 format,
             };

@@ -466,7 +466,7 @@ pub fn execute(cmd: &QimenCommand) -> Result<Rendered> {
         "(Scores are a heuristic over classical tables; see docs/CALCULATION.md section 7a.)"
     )?;
 
-    Ok(Rendered::from_parts(json, t))
+    Ok(Rendered::from_parts(json, t).warned(chart_birth.time_warnings()))
 }
 
 pub fn run(cmd: QimenCommand) -> Result<()> {

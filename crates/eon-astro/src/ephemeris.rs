@@ -131,7 +131,18 @@ fn query_provider(
 /// Swiss flag bits that select a frame/center this engine does not implement.
 /// `SEFLG_SWIEPH` (2) and `SEFLG_MOSEPH` (4) only choose an ephemeris source
 /// and are accepted.
-const UNSUPPORTED_FLAGS: i32 = 8 /* HELCTR */ | 16 /* TRUEPOS */ | 2048 /* EQUATORIAL */ | 65536 /* SIDEREAL */;
+const UNSUPPORTED_FLAGS: i32 = 8 /* HELCTR */
+    | 16 /* TRUEPOS */
+    | 32 /* J2000 */
+    | 64 /* NONUT */
+    | 512 /* NOGDEFL */
+    | 1024 /* NOABERR */
+    | 2048 /* EQUATORIAL */
+    | 4096 /* XYZ */
+    | 8192 /* RADIANS */
+    | 16384 /* BARYCTR */
+    | 32768 /* TOPOCTR */
+    | 65536 /* SIDEREAL */;
 
 /// House systems `compat::swe_houses_ex` understands (Swiss letters).
 const SUPPORTED_HOUSE_SYSTEMS: &[u8] = b"PKORCAEWMBTXVUSGiILQFY";

@@ -3,7 +3,6 @@ use clap::Args;
 use eon_service::facade;
 
 use super::BirthArgs;
-use crate::format::agent::format_agent_context;
 
 #[derive(Args, Debug)]
 pub struct PromptCommand {
@@ -29,18 +28,7 @@ pub fn run(cmd: PromptCommand) -> Result<()> {
         println!("Synthesize these cross-engine insights to provide deep, actionable, compassionate, and precise counseling.\n");
     }
 
-    let text = format_agent_context(
-        &omni.input,
-        Some(&omni.saju),
-        omni.vedic.as_ref(),
-        omni.western.as_ref(),
-        omni.zwds.as_ref(),
-        omni.qimen.as_ref(),
-        omni.numerology.as_ref(),
-        Some(&omni.handbook),
-        &omni.skipped_engines,
-    );
-
+    let text = super::analyze::report(&omni, "agent", &cmd.birth.time_warnings())?;
     println!("{}", text);
     Ok(())
 }

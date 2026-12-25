@@ -171,15 +171,14 @@ fn numerology_counts_the_gregorian_date_of_a_julian_birth() {
 }
 
 #[test]
-fn heluo_era_uses_the_gregorian_year_of_a_julian_birth() {
+fn heluo_era_of_a_julian_birth_follows_the_year_pillar() {
     let iching = |input| {
         let output = facade::analyze_iching(SajuAnalysisInput::new(input, true, false, None))
             .expect("iching");
         serde_json::to_value(output.result).unwrap()
     };
-    // Julian 19 to 31 December 1923 are 1 to 13 January 1924: the Julian year is in the
-    // era before the Gregorian one.
-    let mut era_matters = false;
+    // Julian 19 to 31 December 1923 are 1 to 13 January 1924: the calendar year is already
+    // in the middle era, but before 立春 the year is still 癸亥, the last of the upper one.
     for day in 19..=31 {
         let input = julian(1923, 12, day);
         let date = civil_date(&input).unwrap();
@@ -189,7 +188,7 @@ fn heluo_era_uses_the_gregorian_year_of_a_julian_birth() {
         assert_eq!(iching(input), expected, "julian 1923-12-{day}");
 
         let chart = saju(gregorian).report.pillars;
-        let earlier_era = eon_saju::analysis::heluo::calculate_heluo(
+        let of_the_pillar_year = eon_saju::analysis::heluo::calculate_heluo(
             1923,
             true,
             &chart.year,
@@ -197,9 +196,12 @@ fn heluo_era_uses_the_gregorian_year_of_a_julian_birth() {
             &chart.day,
             &chart.hour.expect("known birth time"),
         );
-        era_matters |= serde_json::to_value(earlier_era).unwrap() != expected;
+        assert_eq!(
+            serde_json::to_value(of_the_pillar_year).unwrap(),
+            expected,
+            "julian 1923-12-{day}"
+        );
     }
-    assert!(era_matters, "no date of the range depends on the era");
 }
 
 /// Zi Wei Dou Shu reads the standard clock of the zone; 5 is the hour of 巳 (09:00-11:00).
