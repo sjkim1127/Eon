@@ -36,7 +36,7 @@ All legacy web UI frontend code (Dioxus/React) has been decommissioned. Eon is n
 Eon/
 ├── Cargo.toml                   # Workspace manifest
 ├── Cargo.lock
-├── README.md                    # Primary repository documentation
+├── README.md                    # Overview; translated in README.{ko,zh-CN,ja}.md
 ├── AGENTS.md                    # AI agent instructions (this document)
 ├── CHANGELOG.md                 # Release history; add user-visible changes under [Unreleased]
 ├── CONTRIBUTING.md              # Workflow, quality gates, test layout, commit style
@@ -69,7 +69,7 @@ Eon/
 │
 ├── .github/workflows/           # CI/CD (formatting, clippy, tests, MSRV, fixtures, cargo-deny, release)
 ├── scripts/                     # Release packaging and version synchronization scripts
-└── docs/                        # Domain analysis and architectural documentation
+└── docs/                        # CLI, MCP and library reference; domain and calculation documents
 ```
 
 ---
