@@ -43,7 +43,7 @@ do not edit them by hand. Before a release, check for a newer release at
 
 1. Read the `ziguard.awk` of the new archive: the script runs it on the data.
 2. `scripts/update_tzdata.sh <version> <sha256>` (needs network access).
-3. Update the version test in `crates/eon-tz`, the README, the notices and the
+3. Update the version test in `crates/eon-tz`, `docs/CLI.md`, `docs/LIBRARY.md`, the notices and the
    CHANGELOG (list the zones whose results change).
 
 `scripts/update_tzdata.sh --check <version> <sha256>` verifies that the vendored

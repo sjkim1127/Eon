@@ -30,3 +30,6 @@ The engine is structured into 3 primary conceptual layers: **Calculation**, **An
 1. [Calculation Logic Specifications (CALCULATION.md)](./CALCULATION.md) - Astronomical time correction and GanZi determination.
 2. [Analysis Specifications (ANALYSIS.md)](./ANALYSIS.md) - five-element/ten-god distribution, strength criteria and climate balance.
 3. [Structure & Useful God Specifications (INTERPRETATION.md)](./INTERPRETATION.md) - Metaphysical synthesis and recommendation algorithms.
+4. [CLI Reference (CLI.md)](./CLI.md) - Commands and options of the `eon` binary.
+5. [MCP Server (MCP.md)](./MCP.md) - Setup, tools and protocol revisions.
+6. [Library Guide (LIBRARY.md)](./LIBRARY.md) - Architecture, crates and use from Rust.
