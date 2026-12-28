@@ -9,6 +9,9 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+# rust-cache does not hash the root manifest, which holds the build profiles.
+# Without it in the key, a profile change keeps restoring the old cache and
+# never replaces it, so the changed crates are rebuilt on every run.
 jobs:
   lints:
     name: Format & Clippy
@@ -19,6 +22,8 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Run Clippy Linter
@@ -33,6 +38,8 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@cargo-llvm-cov
       - name: Install cargo-nextest
@@ -55,6 +62,8 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Validate release helper syntax
         run: |
           bash -n \
@@ -87,6 +96,8 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Build Eon CLI (Release)
         run: cargo build --locked --release --bin eon
       - name: Smoke Test Eon CLI
@@ -105,6 +116,8 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       # Timings on shared runners are noise and are never compared; the run
       # fails only if a case errors or the checksums change with thread count.
       - name: Run eon-bench --quick
@@ -129,6 +142,8 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Install cargo-nextest
         uses: taiki-e/install-action@nextest
       - name: Run workspace tests
@@ -155,6 +170,8 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       # Fails on discrete mismatches or float drift beyond the documented
       # tolerance; bit differences within tolerance and flips at a boundary
       # are reported in the uploaded JSON.
@@ -177,6 +194,8 @@ jobs:
         run: rustup toolchain install && rustup target add aarch64-linux-android aarch64-apple-ios wasm32-wasip1 wasm32-unknown-unknown
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       # Library crates an embedding application links; the CLI is not checked.
       - name: Check library crates
         run: |
@@ -201,5 +220,7 @@ jobs:
           echo "MSRV=$msrv" >> "$GITHUB_ENV"
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Check every target with the MSRV
         run: cargo "+$MSRV" check --locked --workspace --all-targets
