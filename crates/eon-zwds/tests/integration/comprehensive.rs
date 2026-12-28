@@ -79,11 +79,11 @@ fn year_branch_stars_sit_in_their_classical_palaces() {
     assert_eq!(actual, expected);
 }
 
-#[path = "vectors/horoscope.rs"]
+#[path = "../vectors/horoscope.rs"]
 mod horoscope;
-#[path = "vectors/patterns.rs"]
+#[path = "../vectors/patterns.rs"]
 mod patterns;
-#[path = "vectors/stars.rs"]
+#[path = "../vectors/stars.rs"]
 mod stars;
-#[path = "vectors/support.rs"]
+#[path = "../vectors/support.rs"]
 mod support;

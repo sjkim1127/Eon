@@ -30,6 +30,17 @@ cargo deny --locked check                      # licenses, sources, advisories
 python3 scripts/sync_release_version.py --check
 ```
 
+[cargo-nextest](https://nexte.st) runs the tests in parallel and takes about
+half as long as `cargo test`. It skips doctests, so run both commands:
+
+```bash
+cargo nextest run --locked --workspace
+cargo test --locked --workspace --doc
+```
+
+The ephemeris crates are built with optimizations in dev and test builds too
+(see `Cargo.toml`), because unoptimized they dominate the test time.
+
 Changes that can alter results must also pass the cross-platform fixtures
 (`cargo test --locked --release -p eon-bench --test fixtures`); see
 AGENTS.md §4-4 before blessing new fixtures. Performance changes need

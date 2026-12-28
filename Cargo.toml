@@ -64,6 +64,21 @@ eon-iching = { path = "crates/eon-iching", version = "=6.0.0" }
 eon-liuren = { path = "crates/eon-liuren", version = "=6.0.0" }
 eon-service = { path = "crates/eon-service", version = "=6.0.0" }
 
+# The ephemeris is the hot path of almost every test. Unoptimized it makes the
+# suite about three times slower (one transit search alone took 15 s), so these
+# crates are optimized in dev and test builds too. Debug assertions and overflow
+# checks stay on.
+[profile.dev.package.eon-astro]
+opt-level = 3
+[profile.dev.package.xalen-ephem]
+opt-level = 3
+[profile.dev.package.xalen-coords]
+opt-level = 3
+[profile.dev.package.xalen-time]
+opt-level = 3
+[profile.dev.package.vsop87]
+opt-level = 3
+
 [profile.release]
 opt-level = 3         # Maximum speed optimization
 lto = true            # Link-Time Optimization across all crates

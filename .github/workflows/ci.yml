@@ -35,8 +35,10 @@ jobs:
         uses: Swatinem/rust-cache@v2
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@cargo-llvm-cov
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@nextest
       - name: Run Tests & Generate Coverage
-        run: cargo llvm-cov --locked --all-features --workspace --lcov --output-path lcov.info
+        run: cargo llvm-cov nextest --locked --all-features --workspace --lcov --output-path lcov.info
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
@@ -74,6 +76,11 @@ jobs:
   cli-build:
     name: CLI Build & Smoke Test
     runs-on: ubuntu-latest
+    # The smoke test checks behaviour, not speed, so it skips fat LTO. The
+    # release workflow builds the shipping profile.
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust (rust-toolchain.toml)
@@ -122,8 +129,13 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@nextest
       - name: Run workspace tests
-        run: cargo test --locked --workspace
+        run: cargo nextest run --locked --workspace
+      # nextest does not run doctests.
+      - name: Run doctests
+        run: cargo test --locked --workspace --doc
 
   fixtures:
     name: Cross-platform fixtures (${{ matrix.os }})
@@ -132,6 +144,11 @@ jobs:
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    # Without fat LTO to build faster. The release workflow compares the fixtures
+    # with the shipping profile.
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust (rust-toolchain.toml)

@@ -132,7 +132,7 @@ cargo test --locked --workspace
 cargo deny --locked check
 python3 scripts/sync_release_version.py --check
 ```
-Do not use Rust features newer than the MSRV (`rust-version` in the root `Cargo.toml`, checked by the `msrv` CI job). Integration tests are grouped by kind as `tests/<kind>/main.rs` binaries with one module per topic; add a module to an existing group instead of a new top-level test file. Everything in the repository is written in English (see CONTRIBUTING.md); localized API output such as the `*_ko` fields is data.
+For a faster loop, `cargo nextest run --locked --workspace` plus `cargo test --locked --workspace --doc` covers the same tests as `cargo test` (CI uses this pair). Do not use Rust features newer than the MSRV (`rust-version` in the root `Cargo.toml`, checked by the `msrv` CI job). Integration tests are grouped by kind as `tests/<kind>/main.rs` binaries with one module per topic; add a module to an existing group instead of a new top-level test file. Everything in the repository is written in English (see CONTRIBUTING.md); localized API output such as the `*_ko` fields is data.
 
 ### 4-3. Performance Changes
 A change made for speed must come with before/after numbers from the benchmark suite, run on the same machine, and its discrete checksums must not change unless the change is meant to alter results (say so in the PR):
@@ -143,7 +143,7 @@ scripts/bench_at_ref.sh main before.json
 See `crates/eon-bench/README.md`. Never add timing assertions to tests or CI; shared runners are too noisy.
 
 ### 4-4. Cross-Platform Fixtures
-`cargo test --release -p eon-bench --test fixtures` compares every engine's results with `crates/eon-bench/fixtures/eon-fixtures.jsonl` (CI runs it on Linux, macOS and Windows). Never regenerate the fixtures to make a failure go away: a change in results must be intended, explained in a new `crates/eon-bench/fixtures/CHANGELOG.md` entry (including whether it can alter downstream replays), and blessed with `EON_BLESS_FIXTURES=<entry-id>`.
+`cargo test --release -p eon-bench --test fixtures` compares every engine's results with `crates/eon-bench/fixtures/eon-fixtures.jsonl` (CI runs it on Linux, macOS and Windows without fat LTO; the release workflow runs it with the shipping profile). Never regenerate the fixtures to make a failure go away: a change in results must be intended, explained in a new `crates/eon-bench/fixtures/CHANGELOG.md` entry (including whether it can alter downstream replays), and blessed with `EON_BLESS_FIXTURES=<entry-id>`.
 
 ---
 

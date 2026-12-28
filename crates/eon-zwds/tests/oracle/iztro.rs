@@ -156,7 +156,7 @@ fn birth_for(c: &OracleCase) -> BirthInfo {
 }
 
 fn load_fixture() -> OracleFixture {
-    let raw = include_str!("fixtures/iztro_oracle.json");
+    let raw = include_str!("../fixtures/iztro_oracle.json");
     let fixture: OracleFixture = serde_json::from_str(raw).unwrap();
     assert!(!fixture.iztro_version.is_empty());
     assert!(fixture.cases.len() >= 15);
@@ -251,8 +251,8 @@ fn matches_iztro_oracle_end_to_end_from_solar_dates() {
     }
 }
 
-#[path = "vectors/brightness.rs"]
+#[path = "../vectors/brightness.rs"]
 mod brightness;
 
-#[path = "vectors/iztro_full.rs"]
+#[path = "../vectors/iztro_full.rs"]
 mod full;
