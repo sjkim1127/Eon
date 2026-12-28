@@ -24,6 +24,9 @@ jobs:
         uses: Swatinem/rust-cache@v2
       - name: Run all tests
         run: cargo test --workspace --locked
+      # CI compares the fixtures without fat LTO; this checks the profile that ships.
+      - name: Compare results with the committed fixtures
+        run: cargo test --locked --release -p eon-bench --test fixtures
 
   publish-crates:
     name: Publish to crates.io

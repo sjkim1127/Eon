@@ -9,6 +9,9 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+# rust-cache does not hash the root manifest, which holds the build profiles.
+# Without it in the key, a profile change keeps restoring the old cache and
+# never replaces it, so the changed crates are rebuilt on every run.
 jobs:
   lints:
     name: Format & Clippy
@@ -19,6 +22,8 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Run Clippy Linter
@@ -33,10 +38,14 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@cargo-llvm-cov
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@nextest
       - name: Run Tests & Generate Coverage
-        run: cargo llvm-cov --locked --all-features --workspace --lcov --output-path lcov.info
+        run: cargo llvm-cov nextest --locked --all-features --workspace --lcov --output-path lcov.info
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
@@ -53,6 +62,8 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Validate release helper syntax
         run: |
           bash -n \
@@ -74,12 +85,19 @@ jobs:
   cli-build:
     name: CLI Build & Smoke Test
     runs-on: ubuntu-latest
+    # The smoke test checks behaviour, not speed, so it skips fat LTO. The
+    # release workflow builds the shipping profile.
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust (rust-toolchain.toml)
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Build Eon CLI (Release)
         run: cargo build --locked --release --bin eon
       - name: Smoke Test Eon CLI
@@ -98,6 +116,8 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       # Timings on shared runners are noise and are never compared; the run
       # fails only if a case errors or the checksums change with thread count.
       - name: Run eon-bench --quick
@@ -122,8 +142,15 @@ jobs:
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@nextest
       - name: Run workspace tests
-        run: cargo test --locked --workspace
+        run: cargo nextest run --locked --workspace
+      # nextest does not run doctests.
+      - name: Run doctests
+        run: cargo test --locked --workspace --doc
 
   fixtures:
     name: Cross-platform fixtures (${{ matrix.os }})
@@ -132,12 +159,19 @@ jobs:
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    # Without fat LTO to build faster. The release workflow compares the fixtures
+    # with the shipping profile.
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust (rust-toolchain.toml)
         run: rustup toolchain install
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       # Fails on discrete mismatches or float drift beyond the documented
       # tolerance; bit differences within tolerance and flips at a boundary
       # are reported in the uploaded JSON.
@@ -160,6 +194,8 @@ jobs:
         run: rustup toolchain install && rustup target add aarch64-linux-android aarch64-apple-ios wasm32-wasip1 wasm32-unknown-unknown
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       # Library crates an embedding application links; the CLI is not checked.
       - name: Check library crates
         run: |
@@ -184,5 +220,7 @@ jobs:
           echo "MSRV=$msrv" >> "$GITHUB_ENV"
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('Cargo.toml') }}
       - name: Check every target with the MSRV
         run: cargo "+$MSRV" check --locked --workspace --all-targets

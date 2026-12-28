@@ -9,6 +9,9 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+# rust-cache does not hash the root manifest, which holds the build profiles.
+# Without it in the key, a profile change keeps restoring the old cache and
+# never replaces it, so the changed crates are rebuilt on every run.
 jobs:
   regression-tests:
     runs-on: ubuntu-latest
@@ -21,6 +24,8 @@ jobs:
 
     - name: Rust Cache
       uses: Swatinem/rust-cache@v2
+      with:
+        key: ${{ hashFiles('Cargo.toml') }}
 
     - name: Run Vedic Regression Suite
       run: cargo test --locked --test regression -p eon-vedic -- --nocapture
